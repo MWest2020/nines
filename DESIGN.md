@@ -537,9 +537,10 @@ another project, so the GPU VM an intern started on the 1st for "a quick test" o
 `--project ml-sandbox`. Stop it (its disk is still billed) or delete it, never the app, and set a
 budget alert (at most €300, or it never fires). *Drift*: last night's on-call resized `web-1` to
 m-4 in the console (keep it: write it into the code) and opened SSH to the world (revert it: apply
-the code); this morning's "cleanup" renamed `db/orders-db` to `db/orders-database` in the code. The
-name in the code is the name in the cloud, so the plan destroys production's database and creates
-an empty one: applying blindly costs €400 and resets. Plan, read, reconcile, apply, commit (a
+the code); this morning's "cleanup" renamed `db/orders-db` to `db/orders-database` in the code. In
+terra the name in the code is the name in the cloud (real tools can move a resource to a new
+address with a moved block or a state move, and Bram says so), so the plan destroys production's
+database and creates an empty one: applying blindly costs €400 and resets. Plan, read, reconcile, apply, commit (a
 contractor may skip the commit). Lotte's debug VM is not in the state, so terra never sees it.
 *Network review*: what to ask first, tiers in public and private subnets, a database rule that
 names the app's security group instead of 0.0.0.0/0, stateful security groups against stateless
