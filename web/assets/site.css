@@ -496,7 +496,7 @@ code {
   .hero-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding: 56px var(--gutter) 88px; align-items: center; }
   .logo-word { font-size: 144px; text-shadow: 0 18px 0 #5a4418; }
   .logo-tag { font-size: 32px; }
-  .term-screen { height: calc(21 * 1.45em + 22px); }
+  .term-screen { height: calc(19 * 1.45em + 22px); }
   .doc-head .h-pixel { font-size: 64px; }
   .features { padding-top: 72px; }
   .feature { margin-bottom: 88px; }

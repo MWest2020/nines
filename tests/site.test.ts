@@ -100,6 +100,8 @@ describe('the built site', () => {
     expect(page('/robots.txt')).toContain('Sitemap: https://worldofnines.com/sitemap.xml');
     expect(page('/_redirects')).toContain('/privacy.html /privacy/ 301');
     expect(page('/_headers')).toContain('/assets/*');
+    // file names in the contribute tree are text, not markup
+    expect(page('/contribute/')).toContain('<dt>&lt;name&gt;.png</dt>');
     for (const f of ['/card-en.png', '/card-nl.png', '/favicon.ico', '/apple-touch-icon.png', '/404.html']) expect(r.files.has(f), f).toBe(true);
     const card = r.files.get('/card-en.png') as Buffer;
     expect([card.readUInt32BE(16), card.readUInt32BE(20)]).toEqual([1200, 630]);

@@ -370,7 +370,7 @@ function contributePage(locale, assets) {
         <h2 class="h-pixel">${c.treeTitle}</h2>
         <div class="tree" role="group" aria-label="content/quests/your-quest/">
           <p class="tree-root">content/quests/<span class="t-path">your-quest</span>/</p>
-          <dl>${c.tree.map(([f, d]) => `<div><dt>${f}</dt><dd>${d}</dd></div>`).join('')}</dl>
+          <dl>${c.tree.map(([f, d]) => `<div><dt>${esc(f)}</dt><dd>${d}</dd></div>`).join('')}</dl>
         </div>
         <h2 class="h-pixel">${c.stepsTitle}</h2>
         <ol class="steps">${c.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
@@ -433,14 +433,15 @@ function privacyPage(locale, assets) {
 function notFoundPage(assets) {
   const en = COPY.en.notFound;
   const nl = COPY.nl.notFound;
-  return `${head({ locale: 'en', page: 'notfound', title: `${en.title} · Nines`, description: en.text, path: null, assets })}${header('en', 'notfound')}
+  return `${head({ locale: 'en', page: 'notfound', title: `${en.title} · Nines`, description: en.plain, path: null, assets })}${header('en', 'notfound')}
     <main id="main" class="doc">
       <div class="wrap wrap-narrow doc-body notfound">
         <h1 class="h-pixel">404</h1>
         <pre class="term-mini"><span class="t-prompt">dev@nines:~$</span> cd /this-page
 <span class="t-err">${esc(en.text)}</span></pre>
+        <p>${esc(en.plain)}</p>
         <p><a class="btn" href="/">${en.home}</a></p>
-        <p lang="nl">${esc(nl.text)} <a href="/nl/">${nl.home}</a></p>
+        <p lang="nl">${esc(nl.plain)} <a href="/nl/">${nl.home}</a></p>
       </div>
     </main>${footer('en')}`;
 }
