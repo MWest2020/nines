@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePng, encodePng } from './png.mjs';
+import { drawText, measure, SIGNS_FILE, signLayout } from './signs.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -416,6 +417,78 @@ export function drawTiles() {
 
 export const TILES_FILE = 'assets/tiles/nines-tiles.png';
 
+// ---- the sign tileset (tools/art/signs.mjs has the layout): name plates in English and Dutch,
+// rack labels, a notice board and a poster. Text is the game's own pixel font.
+
+/** Each building's plate colour: light text on a dark plate, like the dialogue box. */
+const PLATE = {
+  'server-room': P.night, office: P.slate, 'homelab-store': P.forest, 'career-office': P.plum,
+  'the-stack': P.ink, grachtgarant: P.water, bakery: P.brick,
+};
+
+function drawPlate(img, ox, oy, widthTiles, text, fill) {
+  const w = widthTiles * 16;
+  // ink outline with cut corners, the fill, a lighter top edge, and the text centred
+  rect(img, ox + 1, oy + 2, w - 2, 12, P.ink);
+  rect(img, ox + 2, oy + 1, w - 4, 14, P.ink);
+  rect(img, ox + 2, oy + 2, w - 4, 12, fill);
+  rect(img, ox + 3, oy + 2, w - 6, 1, P.grey);
+  rect(img, ox + 2, oy + 13, w - 4, 1, P.shadow);
+  const tx = ox + Math.floor((w - measure(text)) / 2);
+  drawText(text, tx, oy + 4, (x, y) => set(img, x, y, P.paper));
+}
+
+function drawRackLabel(img, ox, oy, text) {
+  const w = measure(text) + 2;
+  const x0 = ox + Math.floor((16 - w) / 2);
+  rect(img, x0, oy + 5, w, 9, P.paper);
+  drawText(text, x0 + 1, oy + 6, (x, y) => set(img, x, y, P.ink));
+}
+
+export function drawSigns(layout = signLayout()) {
+  const img = image(layout.columns * 16, layout.rows * 16);
+  const at = (i) => [(i % layout.columns) * 16, Math.floor(i / layout.columns) * 16];
+  let ox;
+  let oy;
+
+  // the notice board: a wooden frame, cork, three notes and a pin
+  [ox, oy] = at(layout.board);
+  rect(img, ox + 1, oy + 2, 14, 11, P.bark);
+  rect(img, ox + 2, oy + 3, 12, 9, P.sand);
+  rect(img, ox + 3, oy + 4, 4, 5, P.paper);
+  rect(img, ox + 8, oy + 4, 5, 3, P.ice);
+  rect(img, ox + 8, oy + 8, 4, 3, P.paper);
+  rect(img, ox + 4, oy + 5, 2, 1, P.grey);
+  rect(img, ox + 4, oy + 7, 2, 1, P.grey);
+  set(img, ox + 10, oy + 4, P.brick);
+  rect(img, ox + 1, oy + 13, 14, 1, P.shadow);
+
+  // the poster: a sheet with a title bar and lines of text
+  [ox, oy] = at(layout.poster);
+  rect(img, ox + 3, oy + 1, 10, 14, P.ink);
+  rect(img, ox + 4, oy + 2, 8, 12, P.paper);
+  rect(img, ox + 4, oy + 2, 8, 3, P.clay);
+  for (const y of [7, 9, 11]) rect(img, ox + 5, oy + y, y === 11 ? 4 : 6, 1, P.grey);
+
+  for (const [label, i] of Object.entries(layout.racks)) {
+    [ox, oy] = at(i);
+    drawRackLabel(img, ox, oy, label);
+  }
+
+  for (const [id, f] of Object.entries(layout.facades)) {
+    for (const l of ['en', 'nl']) {
+      // a plate spans `width` tiles in a row of the sheet; it may wrap to the next row
+      const plate = image(f.width * 16, 16);
+      drawPlate(plate, 0, 0, f.width, f.text[l], PLATE[id] ?? P.night);
+      for (let k = 0; k < f.width; k++) {
+        const [tx, ty] = at(f[l] + k);
+        for (let y = 0; y < 16; y++) img.data.set(plate.data.subarray((y * plate.width + k * 16) * 4, (y * plate.width + k * 16 + 16) * 4), ((ty + y) * img.width + tx) * 4);
+      }
+    }
+  }
+  return img;
+}
+
 // ---- the Android launcher icon: the player, standing and facing you, on a night-blue ground
 //
 // Whole-number scales only, so the pixels stay square. Per density (mdpi 1x ... xxxhdpi 4x):
@@ -471,6 +544,7 @@ export function allArt() {
   const out = Object.values(CHARACTERS).map((c) => [c.file, drawCharacter(c)]);
   for (const file of Object.values(BOARDS)) out.push([file, drawBoard()]);
   out.push([TILES_FILE, drawTiles()]);
+  out.push([SIGNS_FILE, drawSigns()]);
   out.push(...drawIcons());
   return out;
 }
