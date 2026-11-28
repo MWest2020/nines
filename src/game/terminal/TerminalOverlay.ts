@@ -50,6 +50,8 @@ export interface TerminalHost {
   achieved?(id: string): boolean;
   /** the device's now, read when a machine starts (src/game/terminal/clock.ts); tests pass a fixed one */
   clock?(): SimClock;
+  /** the server rack the machine stands in (JV-A3): the header reads "web-01 · rack JV-A3" */
+  rack?: string;
   /** apply money, karma and flags from fired events; returns what actually changed */
   applyEvents(events: readonly FiredEvent[]): EventsApplied;
   /** the last objective was met: pay the reward (a hustle rolls its `risk` first). Null when it
@@ -172,7 +174,9 @@ export class TerminalOverlay {
     this.root = el('div', 'nt-overlay');
     this.root.setAttribute('role', 'dialog');
     this.root.setAttribute('aria-modal', 'true');
-    this.root.setAttribute('aria-label', t('ui.terminal.label', { host: scenario.host }));
+    // the machine's name as its label in the world says it (DESIGN.md, Racks and hosts)
+    const name = host.rack ? t('ui.terminal.rack', { host: scenario.host, rack: host.rack }) : scenario.host;
+    this.root.setAttribute('aria-label', t('ui.terminal.label', { host: name }));
     this.root.tabIndex = -1;
     // Keys typed here are the terminal's: never let them reach Phaser's window listener, which
     // would move the player or swallow WASD and Space. Key-ups do reach it, so a direction held
@@ -214,7 +218,7 @@ export class TerminalOverlay {
 
     const win = el('div', 'nt-window');
     const head = el('div', 'nt-head');
-    head.append(el('span', 'nt-host', scenario.host));
+    head.append(el('span', 'nt-host', name));
     if (host.skipProcedures) head.append(el('span', 'nt-tag', t('ui.terminal.contractor')));
     this.practiceTag = el('span', 'nt-tag nt-practice', t('ui.terminal.practice_tag'));
     this.practiceTag.hidden = !host.practice;

@@ -7,17 +7,25 @@
 // done; a pager that goes off on entering a map starts its quest and opens at once. A gate
 // giver whose town has no map yet says that the town opens later.
 //
-// Using a terminal opens the quest's terminal overlay (src/game/terminal).
+// Using a terminal opens the quest's terminal overlay (src/game/terminal), with the rack it
+// stands in. Reading a sign shows what it says in the dialogue box: its title on the name tab and
+// its text, or for a server rack the rack id and the hosts in it (DESIGN.md, Signs and doors).
 //
 // The career coach (an npc with role: coach) opens the career screen after her lines, and speaks
 // again when the player chose or changed a path there (her lines name the mentor).
 
 import Phaser from 'phaser';
 import { questKey } from '../content/types';
-import type { GameApi } from './api';
+import type { DialogueLine, GameApi } from './api';
 import { battleOpen, gateLater, openBattle } from './battle/open';
 import { openQuestTerminal } from './terminal/wire';
 import { type EnterEvent, type TalkEvent, type UseEvent, WORLD_EVENTS } from './world/events';
+
+/** What a sign says, as a dialogue line: a rack's id and hosts, or the sign's own text. */
+export function signLine(sign: NonNullable<UseEvent['sign']>): DialogueLine {
+  if (sign.rack !== undefined) return { speaker: 'ui.sign.rack', text: 'ui.sign.rack_hosts', params: { rack: sign.rack, hosts: sign.hosts ?? '' } };
+  return { ...(sign.title ? { speaker: sign.title } : {}), text: sign.text ?? '' };
+}
 
 export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
   // Hand control back a step late, like the API's busy flag, so the key that closed a
@@ -49,7 +57,8 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
   game.events.on(WORLD_EVENTS.use, (e: UseEvent) => {
     const run = async (): Promise<void> => {
       if (e.kind === 'shop') return api.openShop();
-      if (e.kind === 'terminal' && e.quest?.scenario) return openQuestTerminal(api, e.quest);
+      if (e.kind === 'sign' && e.sign) return api.showDialogue([signLine(e.sign)]);
+      if (e.kind === 'terminal' && e.quest?.scenario) return openQuestTerminal(api, e.quest, e.rack);
       if (e.quest) {
         const q = e.quest;
         const state = api.store.questState(q.id);

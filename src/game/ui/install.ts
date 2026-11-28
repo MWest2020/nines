@@ -76,7 +76,7 @@ export class GameUi implements GameApi {
     const release = this.hold();
     try {
       const hud = await this.hud();
-      await hud.showPages(pagesOf(lines.map((l) => ({ speaker: l.speaker ? this.t(l.speaker) : null, text: this.t(l.text, l.params) }))));
+      await hud.showPages(pagesOf(lines.map((l) => ({ speaker: l.speaker ? this.t(l.speaker, l.params) : null, text: this.t(l.text, l.params) }))));
     } finally {
       release();
     }
