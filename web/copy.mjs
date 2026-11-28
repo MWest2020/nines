@@ -31,6 +31,8 @@ export const COPY = {
     },
     playCta: 'Play in your browser',
     playNote: 'Free for now. Nothing to install. No account.',
+    // shown only a week before the supporter gate goes on (src/core/paywall.json, announce)
+    paygateNotice: 'From {date}, everything after Junior Village asks a one-time supporter unlock of {price}: no subscription, no ads. Junior Village, the Career Trail and the terminal stay free, and everyone who started before keeps playing all of it for free.',
     googlePlay: 'Coming to Google Play',
     googlePlayNote: 'Android app in testing',
     home: {
@@ -197,6 +199,8 @@ export const COPY = {
     },
     playCta: 'Speel in je browser',
     playNote: 'Nu nog gratis. Niets te installeren. Geen account.',
+    // alleen te zien een week voordat de supporter-slagboom aangaat (src/core/paywall.json, announce)
+    paygateNotice: 'Vanaf {date} vraagt alles na Junior Village een eenmalige supporter-unlock van {price}: geen abonnement, geen advertenties. Junior Village, de Career Trail en de terminal blijven gratis, en wie daarvoor al begon speelt alles gratis verder.',
     googlePlay: 'Binnenkort op Google Play',
     googlePlayNote: 'Android-app in de testfase',
     home: {
