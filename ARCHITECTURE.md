@@ -79,6 +79,11 @@ src/
                     player's sheet from the drip layers (DESIGN.md, Drip)
     palette.ts      the palette by name (the art script has the same table; a test checks)
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
+    paywall.ts      the supporter gate (built, switched off; flags in paywall.json): which towns are
+                    behind it, who passes (early players, an unlock)
+    unlock.ts       the save's supporter unlock and the web unlock code (Ed25519, checked offline)
+    billing.ts      how the unlock is bought: the Billing interface, no store, a mock Play store, the
+                    website's code
     chiptune.ts     the jukebox's note text parsed into pitches and timings
   world/          the map as a grid (pure)
     grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
@@ -114,6 +119,8 @@ src/
                     buttons, DOM), pad.ts (their events), settings.ts, viewport.ts (soft keyboard)
     offline.ts      registers the service worker (not inside the Android app)
     back.ts         the Android back button: window.ninesBack(), called by MainActivity.java
+    paygate.ts      the supporter gate's browser side: billing per platform, the #unlock= link, the
+                    start check of a code in the save, the notice; ui/PaygateOverlay.ts is its screen
   offline/sw.js     the service worker (hand-written; the build adds the file list and version)
 assets/           tilesets and sheets outside content (Kenney packs, own art), each in ASSETS.md;
                   store/icon-512.png for the Play listing
@@ -135,6 +142,7 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/medior_smoke.py  the gate, Medior City, the career coach and one path quest in a browser
   e2e/doors_smoke.py   a sign read and every door walked through, in both towns; a sign on a phone
   e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
+  e2e/paygate_smoke.py the supporter gate forced on in a test build: taxi, gate screen, codes, link
 ```
 
 Dependencies point one way: `game → battle, core, sim, rules, terminal, world, content/types`;
@@ -800,7 +808,7 @@ uses (no dependencies of its own); it never sees content files.
 ```json
 {
   "format": "nines-save",
-  "version": 6,
+  "version": 7,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -821,6 +829,7 @@ uses (no dependencies of its own); it never sees content files.
     "probation": false,
     "contractor": false,
     "earlyPlayer": true,
+    "unlock": null,
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
                "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
                "accessory": "headphones-gold"},
@@ -836,6 +845,7 @@ the one-off event bonuses already paid (`<quest>/<event>`); `tokens` is the AI t
 City); `karma` (-100..100), `strikes` (times caught since the last community service), `caught`
 (times caught ever, which with the seed fixes the next risk roll), `probation` and `contractor`
 (DESIGN.md, Karma); `earlyPlayer` says the game started before any paywall existed (below);
+`unlock` is the supporter unlock (null, `"play"` or a web unlock code; The supporter gate, below);
 `outfit` is what the player wears (DESIGN.md, Drip; owned pieces are in `items`).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
@@ -854,7 +864,11 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   outfit, which is the old player sprite pixel for pixel. Loading checks its shape only (known skin,
   hair, colour and face; piece ids as strings; a broken field takes the default's value,
   `core/drip.ts repairOutfit`); the store then swaps any piece the player does not own, or the
-  content no longer has, for a free basic (`fitOutfit`). Bad values are repaired (a missing, negative or fractional token count
+  content no longer has, for a free basic (`fitOutfit`). Version 7 (29 Nov 2026, the supporter
+  gate, built switched off) added `unlock`; `MIGRATIONS[6]` gives an older save none (nobody had
+  one) and never touches `earlyPlayer`. Loading keeps `"play"` or a string with the exact shape of a
+  web unlock code (`core/unlock.ts repairUnlock`); anything else (true, a number, a garbled or
+  foreign code) is null, never a pass. Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`
@@ -862,8 +876,9 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   writing. When the browser refuses storage, the game plays on in memory.
 - **Early players and a future paywall.** Mark, 28 Nov 2026: Nines ships free, with no
   paywall. If one comes, it sits at the Medior gate, and it **must let early players through for
-  free**: the pull request that adds it sets `PAYWALL_ENABLED` to true and asks
-  `mayPassMediorGate(game, paid)` in `src/core/paywall.ts`, which passes `earlyPlayer` saves.
+  free**: the gate (built, switched off since 29 Nov 2026; The supporter gate, below) asks
+  `mayPassMediorGate` in `src/core/paywall.ts`, which passes `earlyPlayer` saves, and the pull
+  request that switches it on sets `enabled` in `src/core/paywall.json`.
   It must not change `MIGRATIONS[4]` (a format-4 save opened later is still an early player's)
   and must not reset the marker. Limits it must handle: the marker lives in `localStorage`, so a
   player could set it by hand (accepted for a game that is free today; there is no account to check
@@ -876,7 +891,9 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   who imports it. So a marker that came in by import is not proof on its own. That paywall pull
   request should treat a readable pre-5 or `earlyPlayer` save among those backups as proof, and choose a more durable proof for players
   who reinstall (for example a free Play-side entitlement granted to everyone who installed before
-  the paywall) before it ships. `tests/core/paywall.test.ts` holds these rules.
+  the paywall) before it ships. `tests/core/paywall.test.ts` holds these rules. The gate itself is
+  built and switched off (The supporter gate, below); this durability question belongs to the pull
+  request that switches it on.
 - **Robust loading.** After migration every field is checked and anything missing or of the
   wrong type falls back to a new game's value, so a hand-edited or partly broken save still
   loads. An unreadable save is copied to the next free `nines.save.unreadable.<n>` (never
@@ -944,6 +961,77 @@ the QR codes, or pasted text. The player carries the code over themselves; the g
   device) and pasted codes. Live scanning in the app would need `android.permission.CAMERA`; that
   is Mark's call (https://github.com/MWest2020/nines/issues/43), and until he decides the app stays
   permission-free.
+
+### The supporter gate
+
+Mark, 29 Nov 2026 ("klinkt goed"; DESIGN.md, Medior City, The supporter gate): built now, switched
+off, one flag to switch on, at the Medior border, a one-time supporter unlock (Google Play Billing in
+the app, Stripe plus a signed code on the website), early players free, and a notice a week before.
+
+- **Flags** (`src/core/paywall.json`, read by `src/core/paywall.ts` and by the website's build):
+  `enabled` (false) is the gate, the one flag to switch it on; `announce` (false) is the notice,
+  with `announceDate` (the day it goes on, `en` and `nl`); `price` (`€4.99`, the web price; the app
+  shows Google Play's own) and `productId` (`supporter_unlock`). A test build may override the two
+  flags with `NINES_PAYGATE=on|off` and `NINES_PAYGATE_ANNOUNCE=on|off`, and bring a throwaway
+  public key with `NINES_UNLOCK_TEST_KEY` (only together with `NINES_PAYGATE`; `vite.config.ts`
+  refuses it otherwise, and `tools/check-dist.mjs` fails a `dist/` that does not check codes against
+  the issuer's key). Production builds set none of them.
+- **The rule** is `core/game.ts townOpen`: the road is open (`roadOpen`, the gate battles as before)
+  and, while the gate is on, the town is Junior Village or the player passes it
+  (`paywall.ts gateAllows`: `earlyPlayer` or an `unlock`). Every caller of townOpen follows: the
+  barriers (`closedGates`), the reachable maps a save may stand on (`openMaps`), the taxi
+  (`destinations`, `rideTaxi`, refused as `paywall`), the Career Trail's stones and towns, and the
+  career coach. Gate battles ask `gateWon`, not townOpen, so the rate-limiter interview stays free.
+  `paywalled(town)` (road open, gate shut) is when the gate screen opens: walking into the barrier
+  or pressing use at it (`WORLD_EVENTS.paygate`, once per bump), or asking Fenna for that town.
+  With `enabled` false, townOpen is roadOpen for every save (`tests/core/paygate.test.ts`), new
+  games are early players as before, no screen, menu row, notice or link handling exists, and the
+  existing suite and browser smoke tests run unchanged.
+- **The gate screen** (`src/game/ui/PaygateOverlay.ts`, DOM, like Transfer progress): what you get,
+  what stays free, the price once, "early players pass for free", then the way in by platform
+  (`src/game/paygate.ts billingFor`): the website gets the code field; the app gets Buy and Restore
+  purchase through the `Billing` interface (`src/core/billing.ts`). An early player or an unlocked
+  save opening it from the menu sees a thank-you instead.
+- **Google Play Billing** (PLAY_STORE.md, In-app product): one non-consumable product,
+  `supporter_unlock`. This build has the interface and a mock (`mockStore`, tests only); the app
+  uses `noBilling` and shows "not available". The plugin, which adds `com.android.vending.BILLING`
+  to the manifest, comes with the pull request that switches the gate on. Its answers go through
+  `core/unlock.ts applyStoreAnswer`: owned writes `"play"` into the save; a definitive "not owned"
+  (a refund, a save brought from another account) takes `"play"` back and leaves a web code alone;
+  no answer (offline) changes nothing.
+- **The web unlock code** (`src/core/unlock.ts`), Bazibo's design with Nines' own domain and key:
+  `NINES1.` + base64url(16-byte payload: version 1, product 1, issued day, 10-byte id) + `.` +
+  base64url(Ed25519 signature over `nines-unlock-v1` || payload). Strict base64url (one spelling per
+  code), at most 400 characters looked at, checked offline with WebCrypto against
+  `UNLOCK_PUBLIC_KEY` = `koZHTaYkA56WOIELtNgP_oli-QsGaAoL8b0u61-qPsw`; a revocation list of code ids
+  (`REVOKED`, empty). The private key and the format note live in `~/.config/nines-unlock/` on the
+  agents' host (mode 0600), never in a repo. A browser without Ed25519 gets "try a recent
+  browser". Entry: the field on the gate screen, or the mail's link `#unlock=<code>` (taken at start
+  and removed from the address with `history.replaceState`; the fragment never reaches a server
+  log). Web only: the app never takes a code from a link and never shows the field.
+- **In the save.** A redeemed code or a Play purchase is written to `unlock` and saved at once; it
+  moves with Transfer progress like the rest of the save. Nothing that touches `unlock` touches
+  `earlyPlayer`: an unlock is never turned into an early player. At every start
+  (`GameStore.checkUnlock`) a code in the save is checked against the key: a forged, garbled or
+  revoked code is taken out; a browser that cannot check keeps it.
+- **What it is worth, plainly: web-honour level.** There is no account and no server to ask. A code
+  is checked against our key, so it cannot be forged, but one genuine code can be shared with
+  anyone. `"play"` is honoured as written on the website (a transfer from the phone carries it, and
+  so can a hand-made `.nines` file or a `localStorage` edit); in the app Google Play's answer can take
+  it back. `earlyPlayer` has the same limits (above). This keeps honest players honest; it does not
+  stop someone who edits their save, and it is not meant to.
+- **The seam for the issuer** (a later pull request in internetnl-cli, next to Bazibo's issuer; no
+  Stripe product exists yet): a Stripe Payment Link at the web price; its webhook makes a code with
+  the private key (FORMAT.md beside it) and mails `https://worldofnines.com/play/#unlock=<code>`. If
+  it also counts devices per code the way Bazibo does (one POST after the offline check), that is
+  the game's first request outside its origin: it needs Mark's approval (AGENTS.md, rule 3), the
+  CSP's `connect-src`, the guards, the privacy page and Data safety changed in that pull request.
+  The gate screen's "Codes are sold on worldofnines.com" becomes true then; until the issuer is
+  live the gate must stay off.
+- **The notice** (`announce`): one dialogue at the next start, once per device
+  (`nines.notice.paygate` in `localStorage`, next to the save, never in it), telling an early player
+  they stay free; and a line under the site's header on every page (`web/build.mjs`). It shows only
+  while `enabled` is still false.
 
 ## i18n
 
@@ -1407,3 +1495,14 @@ Pinned exactly, each version published at least two weeks before it was added (c
   old save as `nines.save.before-import.1`, and checks that the camera is off afterwards; reads the
   same codes as pictures (the Android route); pastes a copied code and cancels. It fails on any
   request outside the origin and on any page error. CI runs it after the Medior smoke test.
+- `tests/e2e/paygate_smoke.py` (Python Playwright, the same helpers): makes a throwaway Ed25519 key
+  (`tools/unlock/test-codes.mjs`), builds the game with `NINES_PAYGATE=on` and that key into
+  `test-results/dist-paygate` (never `dist/`, which deploys), and plays: a player who started after
+  the gate asks Ctrl+Cab for Medior City and gets the gate screen (price, early players, the code
+  field, no Buy button on the web); walks into the gate (the screen again); a tampered code, a code
+  signed for Bazibo's domain and a non-code are refused and the save stays without an unlock; a
+  valid code unlocks (the save has it and is still not an early player) and the walk goes on into
+  Medior City; an early player walks through without the screen; the `#unlock=` link unlocks at
+  start and leaves the address bar. It fails on any request outside the origin and on any page
+  error. CI runs it after the transfer smoke test. The default build's smoke tests above are the
+  proof that the switched-off gate changes nothing.

@@ -15,6 +15,10 @@ everyone who played before it). Two consequences for this page: an app published
 be switched to paid on Google Play, so a paywall must be an in-app purchase, not a price; and the
 pull request that adds it updates "Contains in-app purchases" and Data safety below.
 
+**The supporter gate is built and switched off** (Mark, 29 Nov 2026, "klinkt goed"; In-app product,
+below): the first Play uploads stay as they are, free with no in-app purchases and no billing
+permission, until the pull request that switches it on.
+
 ## Target API level
 
 **API 36 (Android 16).** Google's page says: "Starting August 31 2026: New apps and app updates
@@ -159,7 +163,7 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 | Financial features | My app does not provide any financial features |
 | Health | My app does not have any health features |
 | Advertising ID | No, the app does not use an advertising ID (the manifest has no permissions at all, `AD_ID` included) |
-| Contains in-app purchases | No (for now; see the top of this page) |
+| Contains in-app purchases | No (for now; the switch-on of the supporter gate makes it Yes: In-app product, below) |
 | Contains ads | No |
 
 ### Data safety
@@ -187,6 +191,8 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
   device only are still not "collected").
 - Backups: `android:allowBackup="false"`, and on Android 12+ the data extraction rules exclude
   everything from cloud backup and device-to-device transfer. Uninstalling removes the save.
+- The supporter unlock (In-app product, below) does not change these answers while it is switched
+  off: this build has no billing library and no billing permission. At the switch-on, see below.
 - Privacy policy: `site/privacy.html` (NL/EN), served at the Pages root and shown in the game's
   menu. `tests/store-docs.test.ts` checks its claims against the manifest. Any network feature
   updates the page, this section and the form in the same pull request (AGENTS.md, rule 3).
@@ -209,7 +215,7 @@ answers for what the game contains today:
 | Crime, illegal acts (if asked) | Yes, mild and optional | A fixer offers side jobs: reading a fictional company's misplaced files for money. No violence, no real technique; the consequences are fines, probation and community service, and the game says plainly that it is illegal and points to responsible disclosure |
 | Users interact or communicate | No | |
 | Shares the user's location | No | |
-| Digital purchases | No | |
+| Digital purchases | No | Until the supporter gate is switched on; then Yes (In-app product, below) |
 | Unrestricted internet access (browser) | No | The app has no network access at all |
 | User-generated content shared with others | No | |
 
@@ -308,6 +314,78 @@ app" list on the Dashboard)
 30. **Send for review** (on the Publishing overview page if managed publishing is on). Google's
     review of a first production release usually takes a few days; the app goes live when it
     passes, or when you press Publish if managed publishing is on.
+
+## In-app product: the supporter unlock (built, switched off)
+
+**Mark's decision** (29 Nov 2026, "klinkt goed" on this proposal):
+
+- Everything stays free until Senior Metropolis is ready.
+- Build the paygate now but leave it switched off, so that switching it on later is a single flag.
+- The gate sits at the Medior City border. Behind it is everything after Junior Village; the Career
+  Trail, the terminal and Junior Village stay free.
+- A one-time "supporter unlock" of about €4.99. No subscription, no ads.
+- In the app it goes through Google Play Billing; in the browser through Stripe plus an unlock code,
+  like Bazibo.
+- Every early player (the `earlyPlayer` save marker) passes for free.
+- A week before it goes on there is a short in-game and site announcement. Build that as a second
+  flag, also off.
+
+How it is built: ARCHITECTURE.md, Saves, The supporter gate. For this page:
+
+| What | Value |
+| ---- | ----- |
+| Product type | One-time product, non-consumable (bought once, never consumed; the app acknowledges it) |
+| Product ID | `supporter_unlock` (permanent in Play Console: an id can never be reused) |
+| Name | Supporter unlock / Supporter-unlock |
+| Description | Opens everything after Junior Village: Medior City, the career paths, the Kubernetes path and the Cloud branch, and every later town. Once, no subscription. / Opent alles na Junior Village: Medior City, de loopbaanpaden, het Kubernetes-pad en de cloudtak, en elke latere stad. Eenmalig, geen abonnement. |
+| Default price | EUR 4.99 (other countries: Play's converted prices) |
+| Who gets it free | every early player: the game never shows them the gate (no Play entitlement needed) |
+
+**The billing plugin: decided for this pull request.** Interface and mock now; the plugin comes
+with the pull request that switches the gate on, so the first Play uploads stay clean. Adding any
+Google Play Billing plugin merges `com.android.vending.BILLING` into the manifest (the Billing
+Library 9.0.0 manifest declares it, and nothing else: no `INTERNET`, because billing talks to the
+Play Store app, which does the networking) and makes Play show "Contains in-app purchases" on the
+listing. CI's manifest check refuses every permission today; the switch-on pull request allows
+exactly `com.android.vending.BILLING` next to AndroidX's internal one. Candidates checked on 29 Nov
+2026, for Capacitor 8 and a one-time non-consumable without a server:
+
+| Plugin | Version | Licence | Billing Library | Notes |
+| ------ | ------- | ------- | --------------- | ----- |
+| `cordova-plugin-purchase` | 13.20.0 (27 Oct 2026) | MIT | 9.0.0 | Runs in Capacitor 8 through its Cordova layer; Bazibo ships it with the same toolchain (its `web/js/billing-native.js` adapter fits `src/core/billing.ts`); receipt validation is optional (none: no server, no request of ours); also covers the App Store if iOS ever comes. **Recommended.** |
+| `@capgo/native-purchases` | 8.11.0 (26 Nov 2026) | MPL-2.0 | 9.1.0 | A native Capacitor 8 plugin; releases several times a week (pick one at least two weeks old, AGENTS.md rule 6); MPL-2.0 adds a file-level copyleft notice to the licence check |
+| `@revenuecat/purchases-capacitor` | 15.0.0 | MIT | (RevenueCat SDK) | Needs RevenueCat's servers: a third party seeing every purchase; ruled out (AGENTS.md, rule 3) |
+
+**Data safety at the switch-on.** Still "No data collected": there is no receipt server, the
+purchase is made in Google Play's own purchase screen with Google as the seller of record, and the
+app only reads Play's answer on the device and writes `unlock: "play"` into the local save. Nothing
+leaves the device to Mark or a third party. Re-read Google's Data safety guidance for "Purchase
+history" at the switch-on and answer what is true then; if a receipt server is ever added, the
+answer becomes Yes.
+
+**The order of steps at the switch-on (Mark, in Play Console; agents prepare):**
+
+1. A week before: an app version with `announce` on and `announceDate` set (paywall.json) goes
+   through the normal release ("Release", below), together with the site; the notice tells players
+   the date and that early players stay free.
+2. Agents open the switch-on pull request: the billing plugin, its adapter behind
+   `src/core/billing.ts`, CI allowing `com.android.vending.BILLING`, the licence notices, a durable
+   early-player proof (ARCHITECTURE.md, Saves), `enabled: true`, and this page's answers. Not merged
+   yet.
+3. Payments profile: Setup > **Payments profile** must exist (a merchant account; Bazibo's may
+   already be one).
+4. Upload a build from that pull request to **Internal testing**: Play Console only lets you create
+   in-app products once an uploaded bundle contains the billing permission.
+5. Monetize with Play > Products > **One-time products** > Create: Product ID `supporter_unlock`,
+   name, description and price from the table above; add a "Buy" purchase option; **Activate**.
+6. Setup > **License testing**: add the testers' Google accounts; buy, refund and restore once on a
+   device (a test purchase costs nothing).
+7. Policy > App content: **Contains in-app purchases: Yes**; the IARC questionnaire again with
+   **Digital purchases: Yes** (the rating gains "In-app purchases"); Data safety as above.
+8. Store listing: say it plainly in both languages: Junior Village free, a one-time supporter unlock
+   for everything after it, early players free.
+9. Merge the switch-on pull request, release to production (Mark sends it for review; never replace
+   a version in review without asking him).
 
 ## Release
 
