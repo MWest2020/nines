@@ -869,8 +869,12 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   player could set it by hand (accepted for a game that is free today; there is no account to check
   against), and it is lost with the save: a reinstall, a new phone or cleared data (backup is off),
   and the recovered path, where an unreadable save starts a new game while the old one waits in
-  `nines.save.unreadable.<n>`. That paywall pull request should treat a readable pre-5 or
-  `earlyPlayer` save among those backups as proof, and choose a more durable proof for players
+  `nines.save.unreadable.<n>`. Transfer progress (below) adds two more: a `.nines` file or QR
+  code is a documented format with a public checksum, so anyone can write one with
+  `earlyPlayer: true` (on Android, where the stored save is out of reach, this is a new way to edit
+  it), and a genuine file made while the game is free carries the marker to any device or person
+  who imports it. So a marker that came in by import is not proof on its own. That paywall pull
+  request should treat a readable pre-5 or `earlyPlayer` save among those backups as proof, and choose a more durable proof for players
   who reinstall (for example a free Play-side entitlement granted to everyone who installed before
   the paywall) before it ships. `tests/core/paywall.test.ts` holds these rules.
 - **Robust loading.** After migration every field is checked and anything missing or of the
@@ -910,20 +914,27 @@ the QR codes, or pasted text. The player carries the code over themselves; the g
   `MIGRATIONS` up to `SAVE_VERSION`; then every field a new game has must be present with the same
   kind of value (fields of nested objects with fixed keys, like the player's position, too); then
   `deserialize`'s repairs, as for any stored save. Unknown fields are dropped. The checksum finds
-  damage; it is not a signature (a player who edits the JSON and recomputes it gets their edit in,
-  exactly as by editing `localStorage`).
+  damage; it is not a signature: a player who edits the JSON and recomputes it gets their edit in.
+  On the web that is no more than editing `localStorage`; in the Android app (no devtools in a
+  release, backup off) it is a new way to edit the save. Accepted while the game is free; the
+  early-player limits above say what a paywall must do about it.
 - **The early-player marker stays the save's own.** Transfer codes exist since save format 5, so a
   code with an older save was never made by the game and is refused: no import ever runs
   `MIGRATIONS[4]`, which would make any save an early player. A format-5+ save keeps `earlyPlayer`
   only when it says `true`, and nothing of the receiving device's save is mixed in (an import
-  replaces, it does not merge): importing never mints the marker, and a device that had it keeps it
-  in the backup below. `tests/core/transfer.test.ts` holds these rules.
+  replaces, it does not merge): importing a genuine save never mints the marker, and a device that
+  had it keeps it in the backup below. The marker travels with the save, though, to whoever
+  imports it (early-player limits, above). `tests/core/transfer.test.ts` holds these rules.
 - **Import = replace, after a confirmation, with a backup.** The confirmation shows the incoming
   progress (quests done, money, XP) and, when this device has progress, this device's too and a
   warning. On Import, the running game is saved first, then `SaveSlot.replace` (`core/persist.ts`)
   copies the stored save to the next free `nines.save.before-import.<n>` (never overwritten), writes
-  the import, and from then on writes nothing more, so the old game cannot save over the import
-  before the page reloads with it. A device whose save is from a newer version refuses the import
+  the import and a new `nines.save.import` mark, and from then on writes nothing more, so the old
+  game cannot save over the import before the page reloads with it. Every slot checks that mark
+  before it writes: a second tab of the game, opened before the import, stops saving (the menu
+  says so) instead of writing its old state over the import. The backup can be restored by hand on
+  the web (devtools); in the Android app it is out of the player's reach (a restore button would
+  be a later addition). Backups are a few kilobytes each and are not pruned. A device whose save is from a newer version refuses the import
   (that save is kept); a storage failure writes nothing.
 - **Platforms.** Web: all of the above; the camera (`getUserMedia`) only while the scan view is
   open, stopped when it closes or the page is hidden; frames are read in memory (BarcodeDetector

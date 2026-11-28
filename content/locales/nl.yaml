@@ -94,7 +94,7 @@ ui.battle.gate_later: "De weg naar {town} is open, maar {town} zelf gaat later o
 ui.battle.transcript: "Gesprek"
 ui.battle.moving: "verplaatsen"
 ui.save_newer: "Dit spel is opgeslagen door een nieuwere versie van Nines. Werk de game bij om verder te spelen; tot die tijd wordt er niets opgeslagen."
-ui.save_off: "Niet opslaan: het spel van een nieuwere versie blijft bewaard."
+ui.save_off: "Niet opslaan: het spel van een nieuwere versie, of een import in een ander tabblad, blijft bewaard. Herlaad."
 ui.transfer.title: "Voortgang overzetten"
 ui.transfer.intro: "Neem je voortgang mee naar een andere telefoon of browser. Er gaat niets over internet: je brengt hem zelf over, als bestand, als QR-codes of als code om te plakken."
 ui.transfer.send: "Vanaf dit toestel"

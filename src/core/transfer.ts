@@ -13,9 +13,10 @@
 // before it can become a save, and it is migrated forward like any stored save.
 //
 // The checksum finds a damaged or mixed-up code. It is not a signature: somebody who edits the
-// JSON by hand and recomputes it gets their edit in, exactly as they could by editing the stored
-// save in the browser. What a code can never do is make a save better than its own JSON says
-// (below, the early-player marker).
+// JSON by hand and recomputes it gets their edit in. On the web that is no more than editing the
+// stored save; in the Android app it is a new way to edit it (ARCHITECTURE.md, Saves, early-player
+// limits). What a genuine code can never do is make a save better than its own JSON says (below,
+// the early-player marker).
 
 import { MIGRATIONS, newGame, SAVE_VERSION, serialize, type GameState, deserialize } from './save';
 import type { LocaleId } from '../content/types';
@@ -304,7 +305,8 @@ export function readText(text: string): { body: string } | { collector: Collecto
   if (s.length > MAX_CODE + 64 * MAX_PARTS) refuse('too_big');
   const trimmed = s.trim();
   if (trimmed.startsWith(CODE_PREFIX)) {
-    const body = trimmed.slice(CODE_PREFIX.length);
+    // a code wrapped over lines by a mail or chat app: line breaks are not in the alphabet
+    const body = trimmed.slice(CODE_PREFIX.length).replace(/[\r\n\t]+/g, '');
     if (body.length > MAX_CODE || !B45_RE.test(body)) refuse(body.length > MAX_CODE ? 'too_big' : 'format');
     return { body };
   }

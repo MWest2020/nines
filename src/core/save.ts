@@ -11,8 +11,11 @@ export const SAVE_KEY = 'nines.save';
 /** Unreadable saves are kept as nines.save.unreadable.1, .2, ...: never overwritten. */
 export const BACKUP_PREFIX = 'nines.save.unreadable.';
 /** The save as it was before an import replaced it (src/core/transfer.ts): nines.save.before-import.1,
- *  .2, ...: never overwritten, so an import can always be undone by hand. */
+ *  .2, ...: never overwritten (on the web an import can be undone by hand in devtools). */
 export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
+/** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
+ *  tab never saves its old game over an import made in another tab. */
+export const IMPORT_MARK_KEY = 'nines.save.import';
 export const SAVE_VERSION = 6;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;

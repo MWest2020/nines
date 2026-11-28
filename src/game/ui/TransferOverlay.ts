@@ -46,6 +46,35 @@ const CYCLE_MS = 1600;
 const SCAN_MS = 200;
 /** A picture larger than this is not a screenshot or a phone photo of a QR code. */
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+/** Pixels: a small file can still be a huge image (a 20000 x 20000 PNG), too big to decode. */
+const MAX_IMAGE_PIXELS = 40_000_000;
+/** The longest side a picture is decoded at; QR codes stay readable well below it. */
+const IMAGE_SIDE = 2048;
+
+/** A picture as a bitmap no larger than IMAGE_SIDE, or null when it is not one or too large. Its
+ *  size is read from the file's header (an <img> from a blob: URL) before anything is decoded. */
+async function pictureBitmap(file: File): Promise<ImageBitmap | null> {
+  if (file.size > MAX_IMAGE_BYTES) return null;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    const loaded = new Promise<boolean>((ok) => {
+      img.onload = () => ok(true);
+      img.onerror = () => ok(false);
+    });
+    img.src = url;
+    if (!(await loaded)) return null;
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h || w * h > MAX_IMAGE_PIXELS) return null;
+    const k = Math.min(1, IMAGE_SIDE / Math.max(w, h));
+    return await createImageBitmap(img, { resizeWidth: Math.max(1, Math.round(w * k)), resizeHeight: Math.max(1, Math.round(h * k)), resizeQuality: 'high' });
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 const FILE_MIME = 'application/x-nines';
 
 /** The Android app (Capacitor): no camera, and files are saved through MainActivity. */
@@ -395,13 +424,8 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
         const read = await makeReader();
         let found = 0;
         for (const file of files) {
-          if (file.size > MAX_IMAGE_BYTES) continue;
-          let bitmap: ImageBitmap;
-          try {
-            bitmap = await createImageBitmap(file);
-          } catch {
-            continue;
-          }
+          const bitmap = await pictureBitmap(file);
+          if (!bitmap) continue;
           try {
             for (const text of await read(bitmap)) if (take(text) !== 'not-ours') found++;
           } finally {

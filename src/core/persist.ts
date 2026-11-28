@@ -5,7 +5,7 @@
 // version writes one while this one is open.
 
 import type { LocaleId } from '../content/types';
-import { type GameState, IMPORT_BACKUP_PREFIX, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo } from './save';
+import { type GameState, IMPORT_BACKUP_PREFIX, IMPORT_MARK_KEY, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo } from './save';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -76,6 +76,21 @@ export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, see
     writable = !present;
   }
   if (outcome.kind === 'newer') writable = false;
+  const markNow = (): string | null => {
+    try {
+      return storage.getItem(IMPORT_MARK_KEY);
+    } catch {
+      return null;
+    }
+  };
+  // the import mark this slot opened with: another tab's import changes it (SaveSlot.replace)
+  let mark = markNow();
+  /** False (and stop writing) when another tab imported a save since this one opened. */
+  const sameImport = (): boolean => {
+    if (markNow() === mark) return true;
+    writable = false;
+    return false;
+  };
   const status: SaveStatus =
     outcome.kind === 'ok' ? 'loaded' : outcome.kind === 'unreadable' ? 'recovered' : outcome.kind === 'newer' ? 'newer' : 'new';
   const game = outcome.kind === 'ok' ? outcome.game : newGame(fallbackLocale, seed);
@@ -85,7 +100,7 @@ export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, see
       return writable;
     },
     save(g) {
-      if (!writable) return false;
+      if (!writable || !sameImport()) return false;
       const v = storedVersion(storage);
       if (v !== null && v > SAVE_VERSION) {
         writable = false;
@@ -99,6 +114,7 @@ export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, see
       }
     },
     replace(g) {
+      if (writable && !sameImport()) return { ok: false, reason: 'storage' };
       if (!writable) return { ok: false, reason: status === 'newer' || (storedVersion(storage) ?? 0) > SAVE_VERSION ? 'newer' : 'storage' };
       const v = storedVersion(storage);
       if (v !== null && v > SAVE_VERSION) {
@@ -115,6 +131,9 @@ export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, see
           storage.setItem(backup, raw);
         }
         saveTo(storage, g);
+        // a new mark: other tabs stop writing; numbered, so no clock is needed
+        mark = String((Number(markNow()) || 0) + 1);
+        storage.setItem(IMPORT_MARK_KEY, mark);
       } catch {
         return { ok: false, reason: 'storage' };
       }

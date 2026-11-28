@@ -2,6 +2,7 @@ package work.westerweel.nines;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.util.Base64;
 import android.webkit.WebView;
 import android.widget.Toast;
@@ -71,6 +72,7 @@ public class MainActivity extends BridgeActivity {
                     Matcher m = EXPORT_NAME.matcher(contentDisposition);
                     if (m.find()) name = m.group(1);
                 }
+                if (pendingExport != null) return; // one save-as screen at a time
                 pendingExport = data;
                 saveAs.launch(name);
             });
@@ -81,7 +83,17 @@ public class MainActivity extends BridgeActivity {
     private void writeExport(Uri uri) {
         byte[] data = pendingExport;
         pendingExport = null;
-        if (uri == null || data == null) return;
+        if (uri == null) return;
+        if (data == null) {
+            // the app was stopped while the save-as screen was open: remove the empty file it made
+            try {
+                DocumentsContract.deleteDocument(getContentResolver(), uri);
+            } catch (Exception ignored) {
+                // best effort
+            }
+            Toast.makeText(this, R.string.export_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
         try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
             if (out == null) throw new java.io.IOException("no stream");
             out.write(data);

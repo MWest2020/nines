@@ -94,7 +94,7 @@ ui.battle.gate_later: "The road to {town} is open, but {town} itself opens later
 ui.battle.transcript: "Conversation"
 ui.battle.moving: "moving"
 ui.save_newer: "This save was made by a newer version of Nines. Update the game to carry on with it; until then nothing is saved."
-ui.save_off: "Not saving: a newer version's save is kept."
+ui.save_off: "Not saving: a newer version's save, or one imported in another tab, is kept. Reload."
 ui.transfer.title: "Transfer progress"
 ui.transfer.intro: "Take your progress to another phone or browser. Nothing goes through the internet: you carry it over yourself, as a file, as QR codes or as a code to paste."
 ui.transfer.send: "From this device"

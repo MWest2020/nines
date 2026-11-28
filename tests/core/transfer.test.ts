@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { memoryStorage, openSave } from '../../src/core/persist';
-import { IMPORT_BACKUP_PREFIX, MIGRATIONS, newGame, SAVE_KEY, SAVE_VERSION, serialize, type GameState } from '../../src/core/save';
+import { IMPORT_BACKUP_PREFIX, IMPORT_MARK_KEY, MIGRATIONS, newGame, SAVE_KEY, SAVE_VERSION, serialize, type GameState } from '../../src/core/save';
 import {
   base45Decode,
   base45Encode,
@@ -137,6 +137,12 @@ describe('the code: a file or pasted text', () => {
   it('accepts surrounding white space and a trailing newline (a file saved by an editor)', async () => {
     const code = await encodeCode(played());
     expect((await decodeCode(`\n  ${code}\r\n`, 'en')).game).toEqual(played());
+  });
+
+  it('accepts a code wrapped over several lines by a mail or chat app', async () => {
+    const code = await encodeCode(played());
+    const wrapped = code.match(/.{1,70}/g)!.join('\r\n');
+    expect((await decodeCode(wrapped, 'en')).game).toEqual(played());
   });
 
   it('refuses text that is not a code', async () => {
@@ -385,6 +391,25 @@ describe('importing into the save slot', () => {
     expect(slot.writable).toBe(false);
     expect(slot.save(game)).toBe(false);
     expect(storage.data.get(SAVE_KEY)).toBe(serialize(incoming));
+  });
+
+  it('another tab opened before the import stops writing instead of saving its old game over it', () => {
+    const storage = memoryStorage({ [SAVE_KEY]: serialize(played()) });
+    const tabA = openSave(storage, 'en', 1);
+    const tabB = openSave(storage, 'en', 1);
+    const incoming = { ...newGame('en', 3), money: 77 };
+    expect(tabA.slot.replace(incoming).ok).toBe(true);
+    expect(storage.data.get(IMPORT_MARK_KEY)).toBe('1');
+    expect(tabB.slot.writable).toBe(true);
+    expect(tabB.slot.save(tabB.game)).toBe(false);
+    expect(tabB.slot.writable).toBe(false);
+    expect(tabB.slot.replace(played())).toEqual({ ok: false, reason: 'storage' });
+    expect(storage.data.get(SAVE_KEY)).toBe(serialize(incoming));
+    // after the reload, a tab opens with the new mark and saves as usual; a second import counts on
+    const again = openSave(storage, 'en', 1);
+    expect(again.slot.save(again.game)).toBe(true);
+    expect(again.slot.replace(played()).ok).toBe(true);
+    expect(storage.data.get(IMPORT_MARK_KEY)).toBe('2');
   });
 
   it('an empty slot needs no backup', () => {
