@@ -585,12 +585,12 @@ function mediorCity() {
   m.put('detail', 38, 29, TT(5), true);
   m.put('detail', 27, 28, U(381), true);
 
-  // the swag shop on the car park's east side, its counter in the door, a mirror on the wall
+  // the swag shop on the car park's east side, its counter in the shop window, a mirror on the wall
   // (DESIGN.md, Swag shop)
   building(m, 36, 19, 6, 3, ROOF_SAND, WALLS.brick);
   for (let x = 36; x < 42; x++) m.put('detail', x, 22, x === 36 ? U(328) : x === 41 ? U(332) : U(329)); // awning
   m.put('detail', 37, 23, N(23)); // a clothes rail in the window
-  m.put('detail', 38, 23, U(285)); // the door, where the counter is
+  m.put('detail', 38, 23, U(387)); // the shop window, where the counter is (no door: nothing to walk into)
   m.put('detail', 40, 23, N(19)); // the mirror
   // the taxi stand on the boulevard by the Career Office (DESIGN.md, Taxi)
   m.put('detail', 5, 14, N(16), true);

@@ -889,8 +889,8 @@ card adds a line about rubber-duck debugging. It changes no price.
 The same shop screen and rules as the Homelab Store (`core/game.ts buy`), at two new counters
 (`shop.yaml` `shops`, an item's `at`, a map object's `shop` property):
 
-- **The Swag Shop** in Medior City, a shop front on the car park's east side, with a mirror on its
-  wall; and
+- **The Swag Shop** in Medior City, a shop front on the car park's east side that sells through
+  its window (no door to walk into), with a mirror on its wall; and
 - **the Swag Stand** in Junior Village, a stall with a clothes rail and a mirror on the grass south
   of the main street, by the café terrace.
 
