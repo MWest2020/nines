@@ -96,7 +96,7 @@ export const COPY = {
       bandText: 'Runs in any modern browser, on a laptop or a phone. Your progress stays in that browser.',
       faqTitle: 'Questions',
       faq: [
-        ['Is it free?', 'For now, yes: in the browser, and soon on Google Play. It won\'t stay that way. Building Nines further takes time, so new parts will ask for a contribution. Anyone who started before that keeps playing for free on the device they play on.'],
+        ['Is it free?', 'For now, yes: in the browser, and soon on Google Play. It won\'t stay that way. Building Nines further takes time, so later parts will ask for a contribution. Anyone who started before that keeps playing for free on the device they play on.'],
         ['Does it run offline?', 'Yes. After the first visit your browser keeps a copy and the game runs without a connection. The Android app runs fully offline.'],
         ['What do I actually learn?', 'Reading a machine before you touch it: <code>df</code> and <code>du</code> before <code>rm</code>, <code>nginx -t</code> before a restart, <code>kubectl logs</code> before <code>kubectl delete</code>. Git and CI configs, Kubernetes objects, cloud permissions and cost, and how to talk through a system design. It will not replace a real lab; it keeps the reflexes warm between them.'],
         ['Is it a real shell?', 'No. It is a simulator written for the game: every machine is a small model of files, services and clusters, running in your browser tab. Pipes, redirection, variables, sudo, apt, vim and nano work the way your fingers expect, error messages included, and an unknown command says so honestly. You cannot break anything real, however hard you try.'],
@@ -262,7 +262,7 @@ export const COPY = {
       bandText: 'Draait in elke moderne browser, op een laptop of een telefoon. Je voortgang blijft in die browser.',
       faqTitle: 'Vragen',
       faq: [
-        ['Is het gratis?', 'Nu nog wel: in de browser, en straks op Google Play. Dat blijft niet zo. Nines verder bouwen kost tijd, dus voor nieuwe delen vragen we straks een bijdrage. Wie daarvoor al begon, speelt gratis verder op het apparaat waarop die speelt.'],
+        ['Is het gratis?', 'Nu nog wel: in de browser, en straks op Google Play. Dat blijft niet zo. Nines verder bouwen kost tijd, dus voor latere delen vragen we straks een bijdrage. Wie daarvoor al begon, speelt gratis verder op het apparaat waarop die speelt.'],
         ['Werkt het offline?', 'Ja. Na het eerste bezoek bewaart je browser een kopie en draait het spel zonder verbinding. De Android-app werkt helemaal offline.'],
         ['Wat leer ik er nou echt van?', 'Een machine lezen voordat je eraan zit: <code>df</code> en <code>du</code> vóór <code>rm</code>, <code>nginx -t</code> vóór een herstart, <code>kubectl logs</code> vóór <code>kubectl delete</code>. Git en CI-configs, Kubernetes-objecten, cloudrechten en -kosten, en hoe je een system design uitlegt. Het vervangt geen echt lab; het houdt je reflexen tussendoor op peil.'],
         ['Is het een echte shell?', 'Nee. Het is een simulator, speciaal voor het spel geschreven: elke machine is een klein model van bestanden, services en clusters, en draait in je browsertab. Pipes, redirection, variabelen, sudo, apt, vim en nano doen wat je vingers verwachten, foutmeldingen inbegrepen, en een onbekend commando zegt dat eerlijk. Je kunt niets echts kapotmaken, hoe je ook je best doet.'],
