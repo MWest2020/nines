@@ -9,8 +9,10 @@ world is about servers, laptops and coffee, not adventure, and its UI is our own
 **What we never do.** No Nintendo or Pokémon IP and nothing that could be mistaken for it: no
 creature collecting or battling, no "trainer" or "gym" framing, no badges handed out by town
 leaders, no pocket-monster-style encyclopedia, no white rounded dialogue box with a coloured
-double border, no right-hand pop-up menu with a black triangle cursor, no A/B button labels, no
-sound effects that imitate theirs. Progress is a career: XP per skill branch, money, homelab
+double border, no right-hand pop-up menu with a black triangle cursor, no copy of any console's
+button shapes, colours or layout (the touch controls' round A and B are the generic gamepad
+convention in our own palette and pixel font: Mark, 28 Nov 2026), no sound effects that imitate
+theirs. Progress is a career: XP per skill branch, money, homelab
 gear, a Career Trail, karma, and one of six career paths. The trail is our own idea of a skill map; roadmap.sh inspired the concept
 of nodes lighting up, and we copy none of its content, layout or branding.
 
@@ -57,10 +59,12 @@ nothing to download or license.
 | Character frame | 16 x 16 (cameos may use 32 x 32) |
 | Character sheet | 3 columns (step, stand, step) x 4 rows (down, left, right, up): 48 x 64 px, or 96 x 128 px with 32 px frames. The validator enforces this. |
 | Walk | 4 frames per tile step at 8 fps (step, stand, step, stand); one tile per 250 ms |
-| Map | Junior Village 40 x 30 tiles; server room 15 x 10 (one screen); Medior City 44 x 34; The Stack 20 x 12 |
+| Map | Junior Village 40 x 30 tiles; Medior City 44 x 34; The Stack 20 x 12; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery |
 | Canvas text | 8 px pixel font, 10 px line height |
 | Touch targets | at least 48 x 48 CSS px for every DOM control (the touch controls, the terminal and battle overlays); D-pad 144 x 144 (48 px arms), use 64, back 56, menu and Career Trail 48. Buttons drawn on the canvas (the menu, shop and trail) scale with the view and are smaller on a phone: the D-pad moves their focus and the use button presses them |
-| Dialogue box | 232 x 48 px at the bottom of the view, 4 px margin, 3 lines of text |
+| Dialogue box | 232 x 48 px at the bottom of the view, 4 px margin, 3 lines of text; paper `#f8f0d8` on ink `#101820` (contrast about 16:1), the name in gold (about 13:1) |
+| Name plate | 16 px high, as wide as its longest label (English or Dutch) plus 3 px each side, in whole tiles; the pixel font in paper on the building's colour |
+| Rack label | the rack's row and number (A3) in ink on a paper plate, 9 px high, on the rack's top tile |
 
 ## Palette
 
@@ -353,8 +357,8 @@ the same CC0 Kenney sheets (no new sheets) and our own tiles by `tools/maps/buil
 
 **The map** (44 x 34). A three-lane boulevard runs west to east with zebra crossings, parked taxis
 and a van. North of it, west to east: the Career Office (Petra stands in front), The Stack
-(co-working and colocation, the one interior), the Grachtgarant tower (a fictional insurer;
-Marieke in front) and the Byte Bakery. A back alley behind the buildings, reached through the gap
+(co-working and colocation), the Grachtgarant tower (a fictional insurer;
+Marieke in front) and the Byte Bakery, each with its name plate and a way in (Signs and doors). A back alley behind the buildings, reached through the gap
 between The Stack and the tower, is where Mo waits. South: the plaza with a fountain, a café
 terrace (Lars), Hugo's whiteboard, Amara by the fountain and Kim on the plaza; the car park with
 its pay station; a small park. The road east to Senior Summit is closed with barriers and a sign:
@@ -405,6 +409,95 @@ road from the village comes in (Cloud branch, below). Marieke's
 certificate renewal at Grachtgarant is the enterprise job: it needs a clean record (`karma >= 0
 && !probation`) and has procedures a contractor skips. Mo's car-park job is the city's side
 hustle, only for players at karma -20 or below.
+
+### Signs and doors
+
+Mark, 28 Nov 2026: "elk bordje moet leesbaar zijn. elk gebouw te bewandelen. bordje op
+buitenkant". Three rules, for every map now and later; the content validator enforces the first
+two (ARCHITECTURE.md, Validation), so a map that breaks one does not build.
+
+1. **Every sign is readable.** A street sign, a signpost, a notice board, a whiteboard, a poster,
+   a name plate or a rack label is a `sign` object: face it and press A (Enter, Space) or tap it,
+   and the dialogue box says what it says, from the locale files in English and Dutch. The tiles
+   that count as signs are listed per sheet in `src/world/signs.ts`; a sign tile without a sign
+   object over it is an error. A sign is read from a solid tile (the plate, the board, the rack),
+   never from a floor or a door under it.
+2. **Every building can be entered.** Every door tile (also listed in `src/world/signs.ts`) has a
+   door object into an interior, and that interior's way out lands on the tile in front of the
+   same door. A building with no quest yet gets a small generic interior and something to look at
+   or someone to talk to. A door that leads nowhere is not drawn.
+3. **A name on the outside.** Every building you can enter has a name plate on its facade, drawn
+   by `tools/art/draw-art.mjs` in the game's own pixel font (`src/game/ui/glyphs.json`), from the
+   locale key `sign.<id>.label`, once in English and once in Dutch; the world shows the plate of
+   the player's language. The plate is also a sign (rule 1): its title is the label, its text says
+   a little more.
+
+| Town | Building | Name plate (EN / NL) | Inside |
+| ---- | -------- | -------------------- | ------ |
+| Junior Village | data centre | Server room / Serverruimte | the server room: rows A and B of racks, the rack plan on the wall |
+| Junior Village | office | Office / Kantoor | desks, the meeting room (Daan's Friday meeting, `meeting-room`), Iris, a notice board and the meeting room's whiteboard |
+| Junior Village | shop | Homelab Store / Homelabwinkel | the counter (the shop), shelves, a poster |
+| Medior City | career office | Career Office / Loopbaanbureau | Fatima at the front desk, waiting chairs, the six paths on a poster |
+| Medior City | co-working | The Stack / The Stack | desks and the colocation room (already built) |
+| Medior City | insurer | Grachtgarant / Grachtgarant | the lobby: Ruud at reception, the directory |
+| Medior City | bakery | Byte Bakery / Byte Bakkerij | Lotte behind the counter, two tables, the menu board |
+
+A new building follows the same three rules: draw its door, add its interior map with a way
+out to the tile in front of that door, add `sign.<id>.label` and `sign.<id>.text` to both locale
+files, add the id to `FACADES` in `tools/art/signs.mjs`, run `node tools/art/draw-art.mjs` and
+place the plate with `facadeSign` in `tools/maps/build-maps.mjs`.
+
+**Legible on a phone.** The dialogue box keeps paper text on an ink panel (about 16:1) and the
+8 px pixel font; on a phone in portrait the canvas is scaled 1.5 to 1.75 times, so a capital is
+11 to 12 CSS px tall, the size of 16 px body text. The doors smoke test takes a phone screenshot
+of a sign in Dutch, and each change to the box is checked on it.
+
+### Racks and hosts
+
+Mark, 28 Nov 2026: "server nummers denk ik. straks hebben we helemaal grote sites". Every server
+rack has a visible label and a name, in one scheme that still works for a data centre with rows
+of racks:
+
+- **A rack** is `<site>-<row><n>`: the site's code (`JV` Junior Village's server room, `MC` The
+  Stack's colocation room in Medior City; a new site picks two or three capitals), the row as a
+  letter from the back wall forwards, and the rack's number in its row, from the left. `JV-A3` is
+  the third rack of row A in Junior Village.
+- **A host** is `<role>-<nn>`: what it does and a two-digit number (`web-01`, `db-02`,
+  `k8s-01`, `build-01`, `pb-staging-02`). A host lives in one rack.
+- **On the rack** a small paper label shows its row and number (`A3`), in the pixel font.
+  Reading the rack shows `Rack JV-A3 · Hosts: web-01`. A rack with a quest's machine opens the
+  terminal instead, and the terminal's header names it the same way: `web-01 · rack JV-A3`.
+- **The prompt agrees with the label.** A terminal object carries `host`; it must be one of its
+  rack's hosts and the `host` of the scenario it opens, which is what the prompt shows
+  (`dev@web-01`). The validator refuses any disagreement, a rack id or host name off the scheme,
+  a rack id used twice and a host in two racks.
+
+| Rack | Hosts | Terminal |
+| ---- | ----- | -------- |
+| JV-A1 | db-01, db-02 | |
+| JV-A2 | web-02, web-03 | |
+| JV-A3 | web-01 | `rack-web-01` (disk full) |
+| JV-A4 | bakery-01 | `rack-bakery-01` (the bakery hotfix) |
+| JV-A5 | pb-staging-02 | `rack-bank-01` (the bank pentest) |
+| JV-A6 | app-01 | `rack-app-01` (service down) |
+| JV-A7 | k8s-01, k8s-02 | |
+| JV-A8 | jump-01 | `rack-k8s-01` (CrashLoopBackOff) |
+| JV-B1 | backup-01 | |
+| JV-B2 | api-02 | `cameo-rack-1` (the sample cameo, "It's always DNS") |
+| JV-B3 | mail-01 | |
+| JV-B4 | log-01 | |
+| JV-B5 | api-03 | `cameo-rack-2` (free for a guest quest) |
+| JV-B6 | mon-01 | |
+| MC-A1 | fs-01 | |
+| MC-A2 | fs-02 | `stack-rack-storage` (one disk left) |
+| MC-A3 | backup-02 | |
+| MC-A4 | db-03 | |
+| MC-B1 | web-04, web-05 | |
+| MC-B2 | cache-01 | |
+| MC-B3 | portal-01 | `stack-rack-portal` (the insurer's certificate) |
+
+Laptops and desks are not racks, but their terminal objects carry `host` too, checked against
+the scenario the same way (`ravi-laptop` is `build-01`, `cameo-desk-1` is `dev-01`).
 
 ### Kubernetes learning path
 
@@ -858,9 +951,13 @@ meters and hints in a narrower column on the right.
 
 ### Mobile controls
 
-Touch devices get a D-pad, one action button and one back button, labelled with icons, not
-letters. Tapping a tile walks there along a path; tapping an NPC or an object walks next to it
-and uses it. Keyboard: arrows or WASD, Enter or Space to use, Escape to go back.
+Touch devices get a D-pad, a round A button (use, talk, read) and a round B button (back), with
+the letters in the game's own pixel font: gold on ink for A, paper on ink for B (Mark, 28 Nov
+2026; A/B is a generic gamepad convention, and no console's shape, colours or layout is copied).
+Screen readers still hear "Use or talk" and "Back". Tapping a tile walks there along a path;
+tapping an NPC, an object or a sign walks next to it and uses or reads it. Keyboard: arrows or
+WASD; A is Enter or Space; B is Escape, or Backspace on the menu and screens. The menu's Keys
+entry says so.
 
 Portrait (view on top, controls below):
 
@@ -873,9 +970,9 @@ Portrait (view on top, controls below):
 ├──────────────────────────────┤
 │ €350                ☰    ◎   │
 │        ┌────┐                │
-│   ┌────┤ ▲  ├────┐   ( ✋ )  │  use / talk
+│   ┌────┤ ▲  ├────┐   ( A )   │  use / talk / read
 │   │ ◀  │    │  ▶ │           │
-│   └────┤ ▼  ├────┘  ( ↩ )    │  back
+│   └────┤ ▼  ├────┘  ( B )    │  back
 │        └────┘                │
 └──────────────────────────────┘
 ```
@@ -886,16 +983,16 @@ Landscape (controls on both sides of the view):
 ┌──────────────────────────────────────────────────────────────┐
 │ €350                                                 ☰   ◎   │
 │     ┌───┐       ┌──────────────────────────┐                 │
-│ ┌───┤ ▲ ├───┐   │                          │      ( ✋ )     │
+│ ┌───┤ ▲ ├───┐   │                          │      ( A )      │
 │ │ ◀ │   │ ▶ │   │    game view 240 x 160   │                 │
-│ └───┤ ▼ ├───┘   │                          │   ( ↩ )         │
+│ └───┤ ▼ ├───┘   │                          │   ( B )         │
 │     └───┘       └──────────────────────────┘                 │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 On a desktop without touch the controls are hidden; a window under 600 px wide shows them, and
 the menu's Controls setting (Auto, On, Off) overrides both. The icons are our own pixel shapes
-(arrows, an open hand, a turn-back arrow, three bars, a milestone stone), never letters. The
+(arrows, three bars, a milestone stone) and the letters A and B in our pixel font. The
 money and the current quest stay in the HUD band on the canvas; the controls area carries big
 menu and Career Trail buttons. The terminal overlay replaces the controls
 while it is open, so the D-pad never fights the soft keyboard.

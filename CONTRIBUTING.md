@@ -28,6 +28,8 @@ The rules, short:
   shown as text; the game never opens it.
 - **Pick a free cameo slot** for your character and, for a terminal quest, a free cameo rack for
   your machine; the validator tells you when one is taken.
+- **Use the rack's host name** as your scenario's `host` (Racks and hosts, below): the label on
+  the rack, the terminal's header and the prompt all say the same name.
 
 **Licence of your contribution.** By opening a pull request you agree that:
 
@@ -108,8 +110,10 @@ dialogue:
   `linux-services` ("Services and their logs", Junior): the quest is about DNS, but there is no
   Junior networking stone, and a Junior quest lights a Junior stone.
 - **`start`** for a terminal quest is a cameo rack: a spare terminal object kept free for
-  guests. Today the server room has `cameo-rack-1` (taken by this sample) and `cameo-rack-2`
-  (free), and The Stack in Medior City has `cameo-desk-1` (free) for a Medior guest. An unclaimed rack is a rack like any other in the game; yours becomes a machine the
+  guests. Today the server room has `cameo-rack-1` (rack JV-B2, host `api-02`, taken by this
+  sample) and `cameo-rack-2` (rack JV-B5, host `api-03`, free), and The Stack in Medior City has
+  `cameo-desk-1` (host `dev-01`, free) for a Medior guest. Your scenario's `host` is the host on
+  that label. An unclaimed rack is a rack like any other in the game; yours becomes a machine the
   moment your `quest.yaml` names it. Two quests on one rack are refused:
 
   ```
@@ -181,6 +185,19 @@ shoes (`F`). Only the PNG goes into your folder; the command stays out of it.
 Schema: `schemas/scenario.schema.json`. Required: `schema`, `host`, `user`, `home`, `motd`,
 `mounts`, `objectives`. A terminal quest has this file; a battle has `battle.yaml` instead
 (never both).
+
+**Racks and hosts** (DESIGN.md, Racks and hosts). Racks are named `<site>-<row><n>` (`JV-B2`:
+Junior Village's server room, row B, rack 2; `MC-A2` in The Stack) and hosts `<role>-<nn>`
+(`web-01`, `db-02`, `api-02`). Every terminal object in a map carries the `host` of the machine
+it opens, and a rack's label lists its hosts. `host` in your scenario must be the host of the
+terminal you start at, so the prompt (`dev@api-02`), the terminal's header (`api-02 · rack
+JV-B2`) and the rack's label agree; the validator refuses a mismatch:
+
+```
+content/maps/server-room.json: terminal "cameo-rack-1" is labelled host api-02, but quest your-quest opens the machine api-09: the prompt and the label must agree
+```
+
+In your story text, name a machine by its host and rack too: "api-02 is in rack JV-B2".
 
 **The machine.** A host name, a user, a home directory, the filesystem and its services. Files
 are plain text; give a big file a `size` and only its last lines as `content`.
@@ -329,14 +346,14 @@ Schema: `schemas/locale.schema.json`: a flat map of key to text (at most 600 cha
 ```yaml
 # en.yaml
 title: "It's always DNS"
-offer.3: "It's not DNS. It can't be DNS. Could you look? api-02 is the spare rack in the server room."
+offer.3: "It's not DNS. It can't be DNS. Could you look? api-02 is in rack JV-B2, a spare in the server room."
 hint.resolved: "The log says db.internal resolved to 10.0.4.12, the old server. ..."
 ```
 
 ```yaml
 # nl.yaml
 title: "Het is altijd DNS"
-offer.3: "Het is geen DNS. Het kan geen DNS zijn. Wil jij even kijken? api-02 is het reserverek in de serverruimte."
+offer.3: "Het is geen DNS. Het kan geen DNS zijn. Wil jij even kijken? api-02 staat in rack JV-B2, een reserverek in de serverruimte."
 hint.resolved: "Het log zegt dat db.internal 10.0.4.12 werd, de oude server. ..."
 ```
 
@@ -416,3 +433,19 @@ What differs from the walkthrough:
 
 `content/quests/friday-scope/` is a short example, `docs/content-backlog.md` lists topics that
 still need a battle, and ARCHITECTURE.md (Battles) explains the scoring.
+
+## Maps: signs, doors and racks
+
+Most cameos never touch a map. When a pull request does change one (a maintainer's new rack, a
+new building), three rules hold for every map (DESIGN.md, Signs and doors; the validator checks
+the first two and the racks):
+
+- **Every sign is readable.** A sign tile (a signpost, a board, a whiteboard, a poster, a name
+  plate, a rack label; the list per sheet is in `src/world/signs.ts`) lies under a `sign` object
+  whose `text` (and optional `title`) are keys in `content/locales/en.yaml` and `nl.yaml`.
+- **Every door can be entered.** A door tile has a `door` object into an interior, and that
+  interior's way out lands in front of the same door. No door is only decoration.
+- **A name on the outside.** A building you can enter has a name plate drawn by
+  `tools/art/draw-art.mjs` from `sign.<id>.label` in both languages.
+- **Racks and hosts** follow `<site>-<row><n>` and `<role>-<nn>`; a rack is placed with `rack()`
+  in `tools/maps/build-maps.mjs`, which draws its label and adds its sign.
