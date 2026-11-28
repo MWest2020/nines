@@ -2,7 +2,8 @@
 // the page's claims are checked against the Android project, so a change that makes it untrue
 // (a permission, backup turned on) fails here until the page is updated in the same pull request.
 
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ANDROID_LICENSES, licensesPage, npmLicenses } from '../tools/vite-plugin-licenses';
@@ -61,5 +62,44 @@ describe('licence notices', () => {
     expect(page).toContain('androidx.appcompat:appcompat:');
     expect(page).toContain("content=\"default-src 'none';");
     expect(page).not.toMatch(/<script|\bsrc\s*=|<link/i);
+  });
+});
+
+describe('store graphics (store/, PLAY_STORE.md, Screenshot checklist)', () => {
+  const header = (file: string) => {
+    const b = readFileSync(join(ROOT, file));
+    expect(b.subarray(1, 4).toString('ascii')).toBe('PNG');
+    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20), colourType: b[25]!, bytes: b.length };
+  };
+
+  it('are what tools/store/draw-store.mjs draws', () => {
+    expect(() => execFileSync(process.execPath, [join(ROOT, 'tools', 'store', 'draw-store.mjs'), '--check'], { stdio: 'pipe' })).not.toThrow();
+  });
+
+  it('the icon is a 512 x 512 32-bit PNG under 1 MB; the feature graphics 1024 x 500 without alpha', () => {
+    expect(header('store/icon-512.png')).toMatchObject({ width: 512, height: 512, colourType: 6 });
+    expect(header('store/icon-512.png').bytes).toBeLessThan(1024 * 1024);
+    for (const l of ['en', 'nl']) {
+      const h = header(`store/feature-graphic-${l}.png`);
+      expect(h).toMatchObject({ width: 1024, height: 500, colourType: 2 });
+      expect(h.bytes).toBeLessThan(15 * 1024 * 1024);
+    }
+  });
+
+  it('2 to 8 phone screenshots per language, without alpha, each side 320 to 3840 px, at most 2:1, 1080 px or more wide', () => {
+    for (const l of ['en', 'nl']) {
+      const dir = join('store', 'screenshots', l);
+      const files = readdirSync(join(ROOT, dir)).filter((f) => f.endsWith('.png'));
+      expect(files.length).toBeGreaterThanOrEqual(4);
+      expect(files.length).toBeLessThanOrEqual(8);
+      for (const f of files) {
+        const h = header(join(dir, f));
+        expect(h.colourType, f).toBe(2);
+        expect(Math.min(h.width, h.height), f).toBeGreaterThanOrEqual(1080);
+        expect(Math.max(h.width, h.height), f).toBeLessThanOrEqual(3840);
+        expect(Math.max(h.width, h.height) / Math.min(h.width, h.height), f).toBeLessThanOrEqual(2);
+        expect(h.bytes, f).toBeLessThan(8 * 1024 * 1024);
+      }
+    }
   });
 });

@@ -1,0 +1,187 @@
+"""Phone screenshots for the Google Play listing, taken from the real game (dist/) the way the
+browser smoke tests play it, in English and Dutch.
+
+A phone in portrait: 360 x 640 CSS px at a device pixel ratio of 3, so every screenshot is
+1080 x 1920 px (9:16), inside Play's rules for phone screenshots (PNG or JPEG, each side 320 to
+3840 px, the long side at most twice the short one; 1080 px or more on the short side for Play's
+larger placements). The touch controls show, as on a phone. Saves are seeded, so each run shows
+the same scenes.
+
+After `npm run build`, one browser at a time and under the memory cap from AGENTS.md:
+
+  timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
+    uv run -q --with-requirements tests/e2e/requirements.txt python -u tools/store/screenshots.py [en|nl]
+
+It writes store/screenshots/<locale>/01-village.png ... 06-medior-city.png:
+
+  1. Junior Village with the D-pad and the use button;
+  2. the terminal in the disk-full quest, after df and du;
+  3. a battle: the rate-limiter interview in the war room, one round in;
+  4. the Career Trail with the Junior quests lit;
+  5. Medior City: Petra, the career coach, and the career screen;
+  6. Medior City's boulevard.
+
+It fails on any request that leaves the origin and on any page error.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests" / "e2e"))
+
+from playwright.sync_api import Page, sync_playwright  # noqa: E402
+
+from battle_smoke import INTERVIEW, answer_for, card_ids, pick_by_click, press_until_overlay  # noqa: E402
+from medior_smoke import career_open  # noqa: E402
+from smoke import BASE, DIST, run, serve  # noqa: E402
+
+OUT = ROOT / "store" / "screenshots"
+SIZE = (1080, 1920)
+
+JUNIOR_DONE = {
+    "disk-full": "done", "service-down": "done", "broken-pipeline": "done", "its-always-dns": "done",
+    "crashloop-config": "done", "night-pager": "done", "friday-scope": "done",
+}
+
+
+def save(locale: str, player: dict, quests: dict, **extra) -> str:
+    game = {
+        "locale": locale, "money": 430, "xp": {"linux": 60, "cicd": 25, "networking": 20, "incident": 30, "kubernetes": 15},
+        "quests": quests, "items": ["raspberry-pi"], "flags": {}, "tech_debt": 0, "seed": 4242, "ticks": 3,
+        "claimed": [], "tokens": 2, "hints": {}, "path": None, "karma": 10, "strikes": 0, "caught": 0,
+        "probation": False, "contractor": False, "earlyPlayer": True, "player": player, **extra,
+    }
+    return json.dumps({"format": "nines-save", "version": 5, "game": game})
+
+
+class Shooter:
+    def __init__(self, browser, origin: str, device: dict, locale: str):
+        self.browser, self.origin, self.device, self.locale = browser, origin, device, locale
+        self.outside: list[str] = []
+        self.errors: list[str] = []
+        self.out = OUT / locale
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.files: list[Path] = []
+
+    def open(self, save_json: str) -> Page:
+        ctx = self.browser.new_context(**self.device)
+        ctx.add_init_script(f"localStorage.setItem('nines.save', {json.dumps(save_json)});")
+        page = ctx.new_page()
+        page.on("request", lambda r: None if r.url.startswith((self.origin, "data:", "blob:")) else self.outside.append(r.url))
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.goto(self.origin + BASE)
+        page.wait_for_selector("canvas")
+        page.wait_for_timeout(1500)  # boot, map fade-in
+        return page
+
+    def shot(self, page: Page, name: str) -> None:
+        page.wait_for_timeout(400)
+        path = self.out / name
+        page.screenshot(path=str(path))
+        self.files.append(path)
+        print(f"  shot {path.relative_to(ROOT)}")
+        page.context.close()
+
+
+def village(s: Shooter) -> None:
+    page = s.open(save(s.locale, {"map": "junior-village", "x": 19, "y": 16, "facing": "down"}, {"disk-full": "done"}))
+    s.shot(page, "01-village.png")
+
+
+def terminal(s: Shooter) -> None:
+    page = s.open(save(s.locale, {"map": "server-room", "x": 4, "y": 4, "facing": "up"}, {"service-down": "done"}))
+    page.keyboard.press("Enter")  # the rack in front: rack-web-01, the disk-full quest
+    page.locator(".nt-overlay").wait_for(state="visible", timeout=5000)
+    page.wait_for_timeout(300)
+    run(page, "df -h", "/dev/sdb1")
+    run(page, "du -sh /var/*", "/var/log")
+    page.locator(".nt-input").click()
+    page.keyboard.type("cd /var/log")
+    s.shot(page, "02-terminal.png")
+
+
+def battle(s: Shooter) -> None:
+    page = s.open(save(s.locale, {"map": "junior-village", "x": 37, "y": 15, "facing": "up"}, JUNIOR_DONE))
+    press_until_overlay(page)
+    page.wait_for_timeout(500)
+    for card in answer_for(card_ids(page), INTERVIEW)[:1]:
+        pick_by_click(page, card)
+    s.shot(page, "03-battle.png")
+
+
+def trail(s: Shooter) -> None:
+    page = s.open(save(s.locale, {"map": "junior-village", "x": 19, "y": 16, "facing": "down"}, JUNIOR_DONE))
+    page.locator(".tc-menu").click()
+    page.wait_for_timeout(400)
+    page.keyboard.press("Enter")  # the first item: Career Trail
+    page.wait_for_timeout(800)
+    s.shot(page, "04-career-trail.png")
+
+
+def coach(s: Shooter) -> None:
+    quests = {**JUNIOR_DONE, "rate-limiter-interview": "done"}
+    page = s.open(save(s.locale, {"map": "medior-city", "x": 8, "y": 13, "facing": "up"}, quests))
+    page.keyboard.press("Enter")  # Petra, the career coach
+    page.wait_for_timeout(700)
+    for _ in range(20):
+        if career_open(page):
+            break
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(800)
+    if not career_open(page):
+        raise AssertionError("the career screen did not open after Petra's lines")
+    page.keyboard.press("ArrowRight")  # SRE
+    page.wait_for_timeout(300)
+    s.shot(page, "05-career-coach.png")
+
+
+def city(s: Shooter) -> None:
+    quests = {**JUNIOR_DONE, "rate-limiter-interview": "done"}
+    page = s.open(save(s.locale, {"map": "medior-city", "x": 13, "y": 13, "facing": "down"}, quests, path="sre"))
+    s.shot(page, "06-medior-city.png")
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    data = path.read_bytes()
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def main() -> None:
+    if not (DIST / "index.html").exists():
+        sys.exit("dist/ is missing: run npm run build first")
+    locales = sys.argv[1:] or ["en", "nl"]
+    httpd, origin = serve()
+    try:
+        with sync_playwright() as p:
+            exe = os.environ.get("CHROME")  # as in the smoke tests: a browser other than Playwright's own
+            browser = p.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--disable-gpu"])
+            for locale in locales:
+                print(f"screenshots: {locale}")
+                device = {
+                    **p.devices["Pixel 7"],
+                    "viewport": {"width": SIZE[0] // 3, "height": SIZE[1] // 3},
+                    "screen": {"width": SIZE[0] // 3, "height": SIZE[1] // 3},
+                    "device_scale_factor": 3,
+                    "locale": "nl-NL" if locale == "nl" else "en-US",
+                }
+                s = Shooter(browser, origin, device, locale)
+                for scene in (village, terminal, battle, trail, coach, city):
+                    scene(s)
+                for f in s.files:
+                    if png_size(f) != SIZE:
+                        raise AssertionError(f"{f} is {png_size(f)}, not {SIZE}")
+                if s.outside or s.errors:
+                    raise AssertionError(f"requests outside the origin: {s.outside}; page errors: {s.errors}")
+            browser.close()
+    finally:
+        httpd.shutdown()
+    print("done")
+
+
+if __name__ == "__main__":
+    main()
