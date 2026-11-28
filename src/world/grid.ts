@@ -287,15 +287,29 @@ export function approachArea(
   occupied: ReadonlySet<string> = new Set(),
   avoid: ReadonlySet<string> = new Set(),
 ): { path: Facing[]; facing: Facing } | null {
+  // read it where using the tile reads this sign; a rack whose only face is its machine's
+  // terminal (the terminal's header names the rack) is approached at that terminal instead
+  const tiles: { x: number; y: number }[] = [];
+  for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (isSolid(w, x, y)) tiles.push({ x, y });
+  const reads = tiles.filter((t) => usableAt(w, t.x, t.y)?.type === 'sign');
+  const r = readableFrom(w, from, o, reads, occupied, avoid);
+  return r ?? readableFrom(w, from, o, tiles, occupied, avoid);
+}
+
+function readableFrom(
+  w: WorldMap,
+  from: { x: number; y: number },
+  o: Pick<WorldObject, 'x' | 'y' | 'w' | 'h'>,
+  tiles: readonly { x: number; y: number }[],
+  occupied: ReadonlySet<string>,
+  avoid: ReadonlySet<string>,
+): { path: Facing[]; facing: Facing } | null {
   let best: { path: Facing[]; facing: Facing } | null = null;
-  for (let y = o.y; y < o.y + o.h; y++) {
-    for (let x = o.x; x < o.x + o.w; x++) {
-      if (!isSolid(w, x, y)) continue;
-      const a = approach(w, from, { x, y }, occupied, avoid);
-      // standing on a tile of the sign itself (a door under a name plate) does not count
-      const end = a && a.path.reduce((p, f) => ahead(p.x, p.y, f), { x: from.x, y: from.y });
-      if (a && end && !covers(o, end.x, end.y) && (!best || a.path.length < best.path.length)) best = a;
-    }
+  for (const { x, y } of tiles) {
+    const a = approach(w, from, { x, y }, occupied, avoid);
+    // standing on a tile of the sign itself (a door under a name plate) does not count
+    const end = a && a.path.reduce((p, f) => ahead(p.x, p.y, f), { x: from.x, y: from.y });
+    if (a && end && !covers(o, end.x, end.y) && (!best || a.path.length < best.path.length)) best = a;
   }
   return best;
 }

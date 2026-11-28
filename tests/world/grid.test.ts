@@ -1,6 +1,7 @@
 // The world grid on the real maps: where the player starts, what blocks, what doors do.
 
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -27,7 +28,7 @@ import {
   usableAt,
   type WorldMap,
 } from '../../src/world/grid';
-import { dutchTiles, signGids } from '../../src/world/signs';
+import { DOOR_TILES, dutchTiles, signGids } from '../../src/world/signs';
 import { content, ROOT } from '../helpers';
 
 const world = (id: string): WorldMap => {
@@ -250,6 +251,13 @@ describe('signs, doors and racks', () => {
         expect(spots.some((s) => Math.abs(s.x - d.x) <= 2 && Math.abs(s.y - d.y) <= 2), `${w.id}/${d.name}`).toBe(true);
       }
     }
+  });
+
+  it('the doors smoke test walks through the same door tiles the validator knows', () => {
+    const py = readFileSync(join(ROOT, 'tests', 'e2e', 'doors_smoke.py'), 'utf8');
+    const table = py.slice(py.indexOf('DOOR_TILES = {'), py.indexOf('}\n', py.indexOf('DOOR_TILES = {')) + 1);
+    const fromPy = Object.fromEntries([...table.matchAll(/"([^"]+)": \{([\d, ]+)\}/g)].map((m) => [m[1]!, m[2]!.split(',').map((n) => Number(n.trim()))]));
+    expect(fromPy).toEqual(Object.fromEntries(Object.entries(DOOR_TILES).map(([k, v]) => [k, [...v]])));
   });
 
   it('the Dutch name plates are the English ones swapped tile for tile', () => {

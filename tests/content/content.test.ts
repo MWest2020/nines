@@ -419,6 +419,15 @@ describe('the validator checks maps', () => {
     expect(errorsAfterMap('byte-bakery', (m) => (obj(m, 'exit').properties[1].value = 'career-exit'))).toMatch(/door "bakery-door" leads into byte-bakery, but no door there leads back out in front of it/);
     // an exit mat inside is a door tile too
     expect(errorsAfterMap('village-office', drop('exit'))).toMatch(/the door tile at \(7,9\) on layer "ground" has no door object/);
+    // a building has a name plate outside and something to look at inside
+    expect(errorsAfterMap('medior-city', drop('sign-bakery'))).toMatch(/door "bakery-door" at \(37,10\) has no name plate on its building/);
+    expect(
+      errorsAfterMap('byte-bakery', (m) => {
+        const l = layer(m, 'objects');
+        l.objects = (l.objects as Json[]).filter((o) => o.name !== 'menu-board' && o.name !== 'npc-1');
+        layer(m, 'detail').data[1 * 15 + 9] = 0;
+      }),
+    ).toMatch(/door "bakery-door" leads into byte-bakery, which has nothing to look at and nobody to talk to/);
   });
   it('racks and hosts: <site>-<row><n> racks, <role>-<nn> hosts, and the label agrees with the machine', () => {
     const prop = (o: Json, name: string) => (o.properties as Json[]).find((p) => p.name === name)!;
@@ -431,6 +440,13 @@ describe('the validator checks maps', () => {
       /terminal "rack-web-01" is host web-09, but rack JV-A3 lists web-01[\s\S]*terminal "rack-web-01" is labelled host web-09, but quest disk-full opens the machine web-01/,
     );
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').properties = []))).toMatch(/terminal "rack-web-01" needs the property host/);
+    // a rack drawn without its sign has no label and no hosts
+    const dropRack = (m: Json) => {
+      const l = layer(m, 'objects');
+      l.objects = (l.objects as Json[]).filter((o) => o.name !== 'rack-jv-b3');
+      layer(m, 'props').data[5 * 15 + 4] = 0; // and its label
+    };
+    expect(errorsAfterMap('server-room', dropRack)).toMatch(/the server rack at \(4,5\) on layer "detail" has no rack sign/);
     copy();
     const sc = join(dir, 'quests', 'disk-full', 'scenario.yaml');
     writeFileSync(sc, readFileSync(sc, 'utf8').replace('host: web-01', 'host: web-07'));

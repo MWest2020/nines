@@ -678,7 +678,12 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   tileset image): every sign tile on a visible layer lies inside a `sign` object; a sign is a
   rectangle on whole tiles, covers sign art and says something: a `text` (and optional `title`)
   that are keys in `content/locales`, or `rack` and `hosts`. Every door tile has a `door` object
-  on it, and the map it leads to has a door back whose arrival point is next to that door tile.
+  on it, and the map it leads to has a door back whose arrival point is next to that door tile;
+  a building's door (any door tile but the exit mat inside) leads into a map with a sign or an
+  NPC slot and has a name plate (a sign titled `sign.<id>.label`) within three tiles. A sign is
+  readable only where using its tile reads it (not a terminal in front of it); a rack whose
+  machine has a terminal is named by that terminal's header instead. Every server rack tile lies
+  inside a rack sign.
 - **racks and hosts** (DESIGN.md, Racks and hosts): a rack sign's `rack` is `<site>-<row><n>` and
   unique, its `hosts` are `<role>-<nn>` and each lives in one rack; a rack label tile (tile
   property `rack_label`) lies inside the sign of that rack; a terminal inside a rack is one of its

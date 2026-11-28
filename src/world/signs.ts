@@ -13,8 +13,8 @@ import type { TiledMap } from '../content/types';
 
 /** Tile ids (local to their sheet) that carry text or a picture to read: signs, boards, posters. */
 export const SIGN_TILES: Readonly<Record<string, readonly number[] | 'all'>> = {
-  // street name sign, bus stop sign, blue sign; the P of a car park
-  'assets/kenney/rpg-urban-pack/tilemap_packed.png': [166, 167, 168, 442],
+  // street name sign, bus stop sign, blue sign, the round sign on a pole; the P of a car park
+  'assets/kenney/rpg-urban-pack/tilemap_packed.png': [166, 167, 168, 190, 442],
   // the wooden signpost
   'assets/kenney/tiny-town/tilemap_packed.png': [83],
   // the whiteboard
@@ -25,12 +25,23 @@ export const SIGN_TILES: Readonly<Record<string, readonly number[] | 'all'>> = {
 
 /** Tile ids (local to their sheet) that look like a door or a doorway. */
 export const DOOR_TILES: Readonly<Record<string, readonly number[]>> = {
-  // wooden, double, glass, grey double doors; sliding doors shut and open; arched and plain doors
-  'assets/kenney/rpg-urban-pack/tilemap_packed.png': [283, 284, 285, 339, 366, 412, 413, 414, 415, 417, 418, 419],
-  // open doorways, house doors and double doors
-  'assets/kenney/tiny-town/tilemap_packed.png': [74, 78, 85, 86, 87, 89, 90, 91],
+  // wooden, double, glass, grey double doors; a door ajar, an open double doorway, a dark double
+  // door; sliding doors shut and open; arched and plain doors
+  'assets/kenney/rpg-urban-pack/tilemap_packed.png': [283, 284, 285, 310, 311, 312, 339, 366, 412, 413, 414, 415, 417, 418, 419],
+  // open doorways, house doors and double doors, gates and arches
+  'assets/kenney/tiny-town/tilemap_packed.png': [74, 78, 85, 86, 87, 89, 90, 91, 111, 112, 113, 114],
   // the exit mat inside a building
   'assets/tiles/nines-tiles.png': [13],
+};
+
+/** Door tiles that are a building's way out (the exit mat inside): they need no name plate. */
+export const EXIT_TILES: Readonly<Record<string, readonly number[]>> = {
+  'assets/tiles/nines-tiles.png': [13],
+};
+
+/** Server rack tiles (both LED states, top and bottom): each lies inside a rack sign. */
+export const RACK_TILES: Readonly<Record<string, readonly number[]>> = {
+  'assets/tiles/nines-tiles.png': [1, 2, 3, 4],
 };
 
 /** A tileset image as the lists name it: relative to the repository, from the map's relative path. */
@@ -59,6 +70,12 @@ export const signGids = (map: TiledMap): Set<number> => gidsOf(map, SIGN_TILES);
 
 /** Global tile ids of the map's door tiles. */
 export const doorGids = (map: TiledMap): Set<number> => gidsOf(map, DOOR_TILES);
+
+/** Global tile ids of the map's exit mats (a door tile that leads out of a building). */
+export const exitGids = (map: TiledMap): Set<number> => gidsOf(map, EXIT_TILES);
+
+/** Global tile ids of the map's server rack tiles. */
+export const rackGids = (map: TiledMap): Set<number> => gidsOf(map, RACK_TILES);
 
 /** A string tile property per global tile id (rack_label: which rack a label tile names). */
 export function tileStrings(map: TiledMap, name: string): Map<number, string> {

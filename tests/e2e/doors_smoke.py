@@ -36,10 +36,10 @@ from smoke import BASE, DIST, MAPS, TILE, Grid, Player, serve  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
 CHROME = os.environ.get("CHROME")
-# door tiles, per sheet (src/world/signs.ts DOOR_TILES): the doors this test must walk through
+# door tiles, per sheet: a copy of src/world/signs.ts DOOR_TILES (tests/world/grid.test.ts keeps them equal)
 DOOR_TILES = {
-    "assets/kenney/rpg-urban-pack/tilemap_packed.png": {283, 284, 285, 339, 366, 412, 413, 414, 415, 417, 418, 419},
-    "assets/kenney/tiny-town/tilemap_packed.png": {74, 78, 85, 86, 87, 89, 90, 91},
+    "assets/kenney/rpg-urban-pack/tilemap_packed.png": {283, 284, 285, 310, 311, 312, 339, 366, 412, 413, 414, 415, 417, 418, 419},
+    "assets/kenney/tiny-town/tilemap_packed.png": {74, 78, 85, 86, 87, 89, 90, 91, 111, 112, 113, 114},
     "assets/tiles/nines-tiles.png": {13},
 }
 

@@ -115,7 +115,7 @@
 }
 
 /* A, use (bigger, up and to the right) and B, back (down and to the left): round buttons with
-   the letter in the game's pixel font, gold on ink for A and paper on ink for B */
+   the letter in the game's pixel font, gold for A and paper for B on the controls' shadow blue */
 .tc-use {
   top: 8px;
   right: 8px;

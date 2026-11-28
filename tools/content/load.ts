@@ -33,8 +33,8 @@ import {
   type TiledMap,
   type TiledTileLayer,
 } from '../../src/content/types';
-import { covers, GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap, tileLayer, type WorldMap } from '../../src/world/grid';
-import { doorGids, HOST_NAME, hostList, RACK_ID, signGids, tileStrings } from '../../src/world/signs';
+import { covers, GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap, tileLayer, usableAt, type WorldMap } from '../../src/world/grid';
+import { doorGids, exitGids, HOST_NAME, hostList, RACK_ID, rackGids, signGids, tileStrings } from '../../src/world/signs';
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
@@ -540,6 +540,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const signs = w.objects.filter((o) => o.type === 'sign');
     const signTiles = signGids(map);
     const doorTiles = doorGids(map);
+    const exitTiles = exitGids(map);
+    const rackTiles = rackGids(map);
     const rackLabels = tileStrings(map, 'rack_label');
     const coveredSigns = new Set<string>();
     for (const l of map.layers) {
@@ -557,6 +559,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
             err(file, `the rack label ${label} at (${x},${y}) is not inside a rack sign for rack <site>-${label}`);
           }
         }
+        if (rackTiles.has(gid) && !signs.some((s) => s.props.rack !== undefined && covers(s, x, y))) {
+          err(file, `the server rack at (${x},${y}) on layer "${l.name}" has no rack sign: every rack has a label <site>-<row><n> and its hosts (rack() in tools/maps/build-maps.mjs)`);
+        }
         if (doorTiles.has(gid)) {
           const door = w.objects.find((o) => o.type === 'door' && o.x === x && o.y === y);
           if (!door) {
@@ -572,6 +577,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
             return spot !== undefined && Math.abs(spot.x - x) <= 1 && Math.abs(spot.y - y) <= 1;
           });
           if (!back) err(file, `door "${door.name}" leads into ${there.id}, but no door there leads back out in front of it (a door to ${id} whose to_point is next to (${x},${y}))`);
+          if (!exitTiles.has(gid)) {
+            // a building's door: something inside to look at or someone to talk to, a name outside
+            if (!there.objects.some((o) => o.type === 'sign' || isNpcSlot(o.name))) err(file, `door "${door.name}" leads into ${there.id}, which has nothing to look at and nobody to talk to (a sign or an NPC slot)`);
+            const plate = signs.some((s) => /^sign\.[a-z0-9-]+\.label$/.test(s.props.title ?? '') && x >= s.x - 3 && x < s.x + s.w + 3 && y >= s.y - 3 && y < s.y + s.h + 3);
+            if (!plate) err(file, `door "${door.name}" at (${x},${y}) has no name plate on its building (a sign titled sign.<id>.label within 3 tiles: facadeSign in tools/maps/build-maps.mjs)`);
+          }
         }
       });
     }
@@ -1140,10 +1151,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const standOn = (o.type === 'spawn' && !isNpcSlot(o.name)) || o.type === 'door';
       let ok: boolean;
       if (o.type === 'sign') {
-        // read by facing one of its solid tiles from a tile the player can walk to
+        // read by facing one of its solid tiles from a tile the player can walk to, where using
+        // that tile reads this sign (not a terminal in front of it); a rack whose machine has a
+        // terminal is named by that terminal's header instead
         ok = false;
-        for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (w.solid[y * w.width + x] && next(x, y)) ok = true;
-        if (!ok) err(file, `sign "${o.name}" at (${o.x},${o.y}) cannot be read: no solid tile of it is next to a tile the player can walk to`);
+        for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (next(x, y) && usableAt(w, x, y)?.name === o.name) ok = true;
+        const named = o.props.rack !== undefined && w.objects.some((t) => t.type === 'terminal' && covers(o, t.x, t.y));
+        if (!ok && !named) err(file, `sign "${o.name}" at (${o.x},${o.y}) cannot be read: no solid tile of it that reads it is next to a tile the player can walk to`);
         continue;
       }
       ok = standOn ? at(o.x, o.y) : next(o.x, o.y);

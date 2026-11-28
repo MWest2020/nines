@@ -425,12 +425,14 @@ two (ARCHITECTURE.md, Validation), so a map that breaks one does not build.
 2. **Every building can be entered.** Every door tile (also listed in `src/world/signs.ts`) has a
    door object into an interior, and that interior's way out lands on the tile in front of the
    same door. A building with no quest yet gets a small generic interior and something to look at
-   or someone to talk to. A door that leads nowhere is not drawn.
+   or someone to talk to (the validator wants a sign or an NPC slot inside). A door that leads
+   nowhere is not drawn.
 3. **A name on the outside.** Every building you can enter has a name plate on its facade, drawn
    by `tools/art/draw-art.mjs` in the game's own pixel font (`src/game/ui/glyphs.json`), from the
    locale key `sign.<id>.label`, once in English and once in Dutch; the world shows the plate of
    the player's language. The plate is also a sign (rule 1): its title is the label, its text says
-   a little more.
+   a little more. The validator wants a plate (a sign titled `sign.<id>.label`) within three
+   tiles of every building door.
 
 | Town | Building | Name plate (EN / NL) | Inside |
 | ---- | -------- | -------------------- | ------ |
@@ -497,7 +499,12 @@ of racks:
 | MC-B3 | portal-01 | `stack-rack-portal` (the insurer's certificate) |
 
 Laptops and desks are not racks, but their terminal objects carry `host` too, checked against
-the scenario the same way (`ravi-laptop` is `build-01`, `cameo-desk-1` is `dev-01`).
+the scenario the same way (`ravi-laptop` is `build-01`, `cameo-desk-1` is `dev-01`). A server
+follows `<role>-<nn>`; a personal machine may keep its owner's name (`priya-laptop`,
+`repaircafe-pc`), since it is no rack's host.
+
+Rack tiles (the two LED states of the rack's top and bottom) must lie inside a rack sign, so no
+rack is drawn without its label; the validator refuses one.
 
 ### Kubernetes learning path
 
@@ -952,7 +959,7 @@ meters and hints in a narrower column on the right.
 ### Mobile controls
 
 Touch devices get a D-pad, a round A button (use, talk, read) and a round B button (back), with
-the letters in the game's own pixel font: gold on ink for A, paper on ink for B (Mark, 28 Nov
+the letters in the game's own pixel font: gold for A, paper for B, on the controls' shadow blue (Mark, 28 Nov
 2026; A/B is a generic gamepad convention, and no console's shape, colours or layout is copied).
 Screen readers still hear "Use or talk" and "Back". Tapping a tile walks there along a path;
 tapping an NPC, an object or a sign walks next to it and uses or reads it. Keyboard: arrows or
