@@ -84,6 +84,7 @@ export function scenarioEnv(src: FactSource): Env {
       },
       ran: (cmd) => s().ran.includes(String(cmd)),
       flag: (name) => own(s().flags, String(name)) === true,
+      installed: (name) => own(s().pkg.installed, String(name)) !== undefined,
       session_active: (id) => s().logins.some((l) => l.id === String(id) && l.active),
       touched: (p) => {
         const want = String(p);

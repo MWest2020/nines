@@ -18,7 +18,7 @@ const quest = (id: string): QuestEntry => {
   return q;
 };
 const scenario = (id: string): ScenarioSpec => quest(id).scenario!;
-const open = (id: string, skipProcedures = false): Session => createSession(scenario(id), { t, skipProcedures });
+const open = (id: string, skipProcedures = false): Session => createSession(scenario(id), { t, skipProcedures, packages: content().packages });
 const editorText = (s: Session, path: string) => run(s, `edit ${path}`).ui!.editor!.content;
 const rules = (): Rules => content();
 

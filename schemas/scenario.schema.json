@@ -32,6 +32,52 @@
     "cwd": {
       "$ref": "common.schema.json#/$defs/absPath"
     },
+    "distro": {
+      "enum": [
+        "debian",
+        "alpine"
+      ],
+      "description": "the machine's flavour: debian (apt, dpkg; the default) or alpine (apk)"
+    },
+    "packages": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "changes to the distro's base packages (content/packages.yaml)",
+      "properties": {
+        "installed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$"
+          },
+          "uniqueItems": true,
+          "maxItems": 30,
+          "description": "installed on top of the base"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$"
+          },
+          "uniqueItems": true,
+          "maxItems": 30,
+          "description": "base packages this machine lacks"
+        }
+      }
+    },
+    "sudo": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "sudo on this machine; without it sudo asks no password",
+      "properties": {
+        "password": {
+          "type": "string",
+          "pattern": "^[!-~]{1,40}$",
+          "description": "sudo asks for it once per session"
+        }
+      }
+    },
     "motd": {
       "$ref": "common.schema.json#/$defs/localeKey"
     },
@@ -295,7 +341,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 8,
-                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, €1.25)",
+                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, \u20ac1.25)",
                 "items": {
                   "oneOf": [
                     {

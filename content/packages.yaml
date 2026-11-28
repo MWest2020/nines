@@ -1,0 +1,180 @@
+# The package catalogue every simulated machine's package manager installs from (apt on a
+# Debian-like machine, apk on an Alpine-like one). Nothing is downloaded: installing a package
+# only makes its commands available on that machine (src/sim/pkg.ts). A package lists, per
+# distro it exists on, its version, its installed size in kB and the dependencies apt prints;
+# `commands` are the simulator's commands it provides. A command no package provides is part
+# of every machine. `essential` packages are always installed and cannot be removed.
+#
+# A scenario picks its distro (`distro: debian | alpine`, default debian) and may add packages
+# to the base (`packages: {installed: [...]}`) or take base ones away (`packages: {missing: [...]}`).
+schema: 1
+distros:
+  debian:
+    pretty: "Nines Linux 1.0 (junior)"
+    codename: bookworm
+    mirror: "http://deb.nines.invalid/debian"
+    # what a fresh machine has besides the essential packages
+    base: [nano, git, less, procps, iproute2, ca-certificates]
+  alpine:
+    pretty: "Nines Alpine 3.20"
+    codename: v3.20
+    mirror: "https://dl-cdn.nines.invalid/alpine/v3.20"
+    base: [busybox, alpine-baselayout, apk-tools, ca-certificates]
+packages:
+  # ---- always there
+  coreutils:
+    summary: GNU core utilities
+    essential: true
+    commands: [ls, cat, mv, rm, cp, mkdir, touch, rmdir, df, du, head, tail, wc, sort, uniq, cut, tee, echo, date, uname, id, whoami, env, printenv, 'true', 'false', pwd, hostname, uptime]
+    debian: {version: "9.1-1", size: 18062}
+  bash:
+    summary: GNU Bourne Again SHell
+    essential: true
+    commands: []
+    debian: {version: "5.2.15-2+b7", size: 7163}
+  grep:
+    summary: GNU grep, egrep and fgrep
+    essential: true
+    commands: [grep]
+    debian: {version: "3.8-5", size: 1608}
+  findutils:
+    summary: utilities for finding files--find, xargs
+    essential: true
+    commands: [find]
+    debian: {version: "4.9.0-4", size: 1880}
+  systemd:
+    summary: system and service manager
+    essential: true
+    commands: [systemctl, journalctl]
+    debian: {version: "252.30-1~deb12u2", size: 23514}
+  dpkg:
+    summary: Debian package management system
+    essential: true
+    commands: [dpkg]
+    debian: {version: "1.21.22", size: 6515}
+  apt:
+    summary: commandline package manager
+    essential: true
+    commands: [apt, apt-get, apt-cache]
+    debian: {version: "2.6.1", size: 4155}
+  sudo:
+    summary: Provide limited super user privileges to specific users
+    essential: true
+    commands: [sudo]
+    debian: {version: "1.9.13p3-1+deb12u1", size: 6199}
+  busybox:
+    summary: Size optimized toolbox of many common UNIX utilities
+    essential: true
+    commands: [vi]
+    alpine: {version: "1.36.1-r29", size: 924}
+  alpine-baselayout:
+    summary: Alpine base dir structure and init scripts
+    essential: true
+    commands: []
+    alpine: {version: "3.6.5-r0", size: 8}
+  apk-tools:
+    summary: Alpine Package Keeper - package manager for alpine
+    essential: true
+    commands: [apk]
+    alpine: {version: "2.14.4-r0", size: 300}
+  # ---- the base set (a scenario may remove these)
+  nano:
+    summary: small, friendly text editor inspired by Pico
+    commands: [nano]
+    debian: {version: "7.2-1+deb12u1", size: 2718, depends: [libncursesw6]}
+    alpine: {version: "8.0-r0", size: 588}
+  git:
+    summary: fast, scalable, distributed revision control system
+    commands: [git]
+    debian: {version: "1:2.39.5-0+deb12u1", size: 44464, depends: [git-man, liberror-perl, libcurl3-gnutls]}
+    alpine: {version: "2.45.2-r0", size: 13180, depends: [pcre2, libcurl]}
+  less:
+    summary: pager program similar to more
+    commands: []
+    debian: {version: "590-2.1~deb12u2", size: 694}
+    alpine: {version: "643-r2", size: 284}
+  procps:
+    summary: /proc file system utilities
+    commands: []
+    debian: {version: "2:4.0.2-3", size: 2389}
+    alpine: {name: procps-ng, version: "4.0.4-r0", size: 516}
+  iproute2:
+    summary: networking and traffic control tools
+    commands: []
+    debian: {version: "6.1.0-3", size: 3734}
+    alpine: {version: "6.9.0-r0", size: 1500}
+  ca-certificates:
+    summary: Common CA certificates
+    commands: []
+    debian: {version: "20230311", size: 386}
+    alpine: {version: "20240705-r0", size: 680}
+  # ---- installable
+  vim:
+    summary: Vi IMproved - enhanced vi editor
+    commands: [vim, vi, view]
+    debian: {version: "2:9.0.1378-2", size: 3901, depends: [vim-common, vim-runtime, libgpm2, libsodium23]}
+    alpine: {version: "9.1.0414-r0", size: 3232, depends: [xxd, vim-common]}
+  curl:
+    summary: command line tool for transferring data with URL syntax
+    commands: [curl]
+    debian: {version: "7.88.1-10+deb12u8", size: 499, depends: [libcurl4]}
+    alpine: {version: "8.9.1-r1", size: 252, depends: [libcurl, nghttp2-libs]}
+  wget:
+    summary: retrieves files from the web
+    commands: [wget]
+    debian: {version: "1.21.3-1+b2", size: 3758}
+    alpine: {version: "1.24.5-r0", size: 488}
+  htop:
+    summary: interactive processes viewer
+    commands: [htop]
+    debian: {version: "3.2.2-2", size: 395, depends: [libnl-genl-3-200]}
+    alpine: {version: "3.3.0-r0", size: 260}
+  tree:
+    summary: displays an indented directory tree, in color
+    commands: [tree]
+    debian: {version: "2.1.0-1", size: 111}
+    alpine: {version: "2.1.1-r0", size: 76}
+  jq:
+    summary: lightweight and flexible command-line JSON processor
+    commands: [jq]
+    debian: {version: "1.6-2.1", size: 102, depends: [libjq1, libonig5]}
+    alpine: {version: "1.7.1-r0", size: 340, depends: [oniguruma]}
+  net-tools:
+    summary: NET-3 networking toolkit
+    commands: [netstat, ifconfig, route]
+    debian: {version: "2.10-0.1", size: 1001}
+    alpine: {version: "2.10-r3", size: 384}
+  ncdu:
+    summary: ncurses disk usage viewer
+    commands: [ncdu]
+    debian: {version: "1.18-0.2", size: 103}
+    alpine: {version: "2.5-r0", size: 196}
+  ripgrep:
+    summary: Recursively searches directories for a regex pattern
+    commands: [rg]
+    debian: {version: "13.0.0-4+b2", size: 4458}
+    alpine: {version: "14.1.0-r0", size: 4592}
+  neofetch:
+    summary: Shows Linux System Information with Distribution Logo
+    commands: [neofetch]
+    debian: {version: "7.1.0-4", size: 350}
+    alpine: {version: "7.1.0-r2", size: 340}
+  cowsay:
+    summary: configurable talking cow
+    commands: [cowsay]
+    debian: {version: "3.03+dfsg2-8", size: 93, depends: [libtext-charwidth-perl]}
+    alpine: {version: "3.04-r2", size: 64}
+  sl:
+    summary: Correct you if you type `sl' by mistake
+    commands: [sl]
+    debian: {version: "5.02-1+b1", size: 60}
+  tmux:
+    summary: terminal multiplexer
+    commands: []
+    debian: {version: "3.3a-3", size: 1060, depends: [libevent-core-2.1-7, libutempter0]}
+    alpine: {version: "3.4-r1", size: 668}
+  python3:
+    summary: interactive high-level object-oriented language (default python3 version)
+    commands: []
+    debian: {version: "3.11.2-1+b1", size: 80, depends: [python3.11, libpython3-stdlib]}
+    alpine: {version: "3.12.7-r0", size: 37888}

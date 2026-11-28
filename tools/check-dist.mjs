@@ -10,6 +10,9 @@ const DIST = join(import.meta.dirname, '..', 'dist');
 // Strings Phaser carries that are not requests: its console banner (we turn it off) and two
 // XML namespace identifiers.
 const ALLOWED_URLS = new Set(['https://phaser.io', 'https://phaser.io/', 'http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml']);
+// The simulated package mirrors apt and apk print (content/packages.yaml): the .invalid top-level
+// domain can never resolve (RFC 2606), so these are text, never a request.
+const DISPLAY_ONLY = /^https?:\/\/[a-z0-9.-]+\.invalid(\/[A-Za-z0-9./-]*)?$/;
 
 // Phaser's global-object fallback, inside try/catch; the CSP (no 'unsafe-eval') blocks it.
 const ALLOWED_SNIPPETS = ['new Function("return this")'];
@@ -64,7 +67,7 @@ for (const file of files) {
   }
   for (const m of text.matchAll(/https?:\/\/[A-Za-z0-9.\-_~:/?#@!$&'()*+,;=%]*/g)) {
     const url = m[0].replace(/[)'",;]+$/, '');
-    if (!ALLOWED_URLS.has(url)) problems.push(`${name}: URL ${url}`);
+    if (!ALLOWED_URLS.has(url) && !DISPLAY_ONLY.test(url)) problems.push(`${name}: URL ${url}`);
   }
   for (const re of BANNED) if (re.test(text)) problems.push(`${name}: ${re}`);
 }

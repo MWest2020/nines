@@ -3,7 +3,7 @@
 // Phaser, no clock, no randomness. The UI layer renders RunResult and applies money changes.
 
 import type { Translate } from '../core/i18n';
-import type { CheckSpec, ScenarioSpec } from '../content/types';
+import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
 import { type Compiled, compile, test } from '../rules/expr';
 import { own } from '../rules/own';
 import { SCENARIO_FACTS } from '../rules/registries';
@@ -11,8 +11,11 @@ import { type CheckNote, grade } from './check';
 import { scenarioEnv } from './facts';
 import { applyManifest, rollout } from './shell/kubectl';
 import { normalize, resolve } from './path';
-import { COMMANDS, type Ctx, hasNginx, SUBCOMMANDS, type Ui } from './shell/commands';
-import { parseLine } from './shell/parse';
+import { COMMANDS, commandAvailable, type Ctx, SUBCOMMANDS, type Ui } from './shell/commands';
+import { environment } from './shell/basic';
+import { asText, setVar, writable, writeText } from './shell/files';
+import { expandWord, parseLine, type Pipeline, type Step, type Word } from './shell/parse';
+import { alpineHint, EMPTY_CATALOG, notFoundLines } from './pkg';
 import { createState, type SimState, writeFile } from './state';
 import { expandGlob } from './vfs';
 
@@ -44,6 +47,8 @@ export interface RunResult {
   won: boolean;
   /** true only on the step that completed the last objective */
   justWon: boolean;
+  /** the terminal now waits on a question: the next line goes to answer() */
+  question?: Question;
 }
 
 /** A hustle's risk now: percent (0 to 100) and the factors that hold, as locale keys. */
@@ -71,6 +76,10 @@ export interface Session {
   state: SimState;
   compiled: CompiledScenario;
   won: boolean;
+  /** the package catalogue (content/packages.yaml) */
+  catalog: PackageCatalog;
+  /** a question the terminal waits on (sudo's password, apt's [Y/n]); the next line answers it */
+  pending: Pending | null;
 }
 
 export const DEFAULT_OUTAGE = { say: 'sh.outage', money: -100 };
@@ -111,8 +120,11 @@ export function compileScenario(spec: ScenarioSpec): CompiledScenario {
 }
 
 /** `flags`: the save's progress flags; the machine starts with those its scenario `carry`s. */
-export function createSession(spec: ScenarioSpec, opts: { t: Translate; hintBoost?: number; skipProcedures?: boolean; flags?: Record<string, boolean> }): Session {
-  const initial = createState(spec, opts.flags ?? {});
+/** `packages`: the catalogue (content/packages.yaml); without it there is no package manager and
+ *  every command is there. */
+export function createSession(spec: ScenarioSpec, opts: { t: Translate; hintBoost?: number; skipProcedures?: boolean; flags?: Record<string, boolean>; packages?: PackageCatalog }): Session {
+  const catalog = opts.packages ?? EMPTY_CATALOG;
+  const initial = createState(spec, opts.flags ?? {}, catalog);
   return {
     spec,
     t: opts.t,
@@ -122,13 +134,15 @@ export function createSession(spec: ScenarioSpec, opts: { t: Translate; hintBoos
     state: structuredClone(initial),
     compiled: compileScenario(spec),
     won: false,
+    catalog,
+    pending: null,
   };
 }
 
-/** The prompt, e.g. "dev@web-01:~/shop$ ". */
+/** The prompt, e.g. "dev@web-01:~/shop$ "; root's ends in "#". */
 export function prompt(s: SimState): string {
   const where = s.cwd === s.home ? '~' : s.cwd.startsWith(s.home + '/') ? '~' + s.cwd.slice(s.home.length) : s.cwd;
-  return `${s.user}@${s.host}:${where}$ `;
+  return `${s.user}@${s.host}:${where}${s.user === 'root' ? '#' : '$'} `;
 }
 
 /** Back to the initial machine, keeping what the player has learned (counters, hints, events). */
@@ -163,7 +177,7 @@ function subcommandOf(name: string, args: string[]): string | undefined {
   return undefined;
 }
 
-function expandWord(work: SimState, text: string, glob: boolean): string[] {
+function expandGlobWord(work: SimState, text: string, glob: boolean): string[] {
   if (!glob) return [text];
   const absPattern = resolve(work.cwd, work.home, text);
   const hits = expandGlob(work, absPattern);
@@ -307,81 +321,145 @@ function touch(work: SimState, name: string, args: readonly string[]): void {
 const CONTROL = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g;
 export const stripControl = (text: string): string => text.replace(CONTROL, '');
 
-export function run(session: Session, rawLine: string): RunResult {
-  const line = stripControl(rawLine);
-  let work = structuredClone(session.state);
-  if (line.trim() === '') return settle(session, work, [], 0, undefined, []);
-  const t = session.t;
+/** A question the terminal is waiting on: sudo's password, apt's [Y/n], su's password. */
+export interface Pending {
+  kind: 'sudo' | 'confirm' | 'su';
+  steps: Step[];
+  /** the pipeline to run again once answered (sudo, confirm) or to skip (su, a refusal) */
+  step: number;
+  /** wrong passwords so far (sudo gives up after three) */
+  tries: number;
+  prompt: string;
+}
+
+/** What the input line shows while a question is open; `secret`: do not echo what is typed. */
+export interface Question {
+  text: string;
+  secret: boolean;
+}
+
+/** Bounded output: a runaway pipeline prints at most this many lines. */
+export const MAX_OUT = 5000;
+
+function makeCtx(session: Session, work: SimState): Ctx {
   const env = scenarioEnv({ state: () => work, initial: session.initial, spec: session.spec, hintBoost: 0 });
-  const ctx: Ctx = {
+  return {
     s: work,
     spec: session.spec,
     env,
-    t,
+    t: session.t,
     serviceRules: session.compiled.serviceRules,
     deploymentRules: session.compiled.deploymentRules,
+    catalog: session.catalog,
+    root: work.user === 'root',
+    interactive: false,
+    confirmed: false,
   };
+}
 
+/** Expand `!!` (the last line) outside single quotes, as bash's history expansion does. */
+function bangBang(line: string, last: string | undefined): string | null {
+  if (!line.includes('!!')) return line;
+  let out = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i]!;
+    if (c === "'") quoted = !quoted;
+    if (!quoted && c === '!' && line[i + 1] === '!') {
+      if (last === undefined) return null;
+      out += last;
+      i++;
+    } else out += c;
+  }
+  return out;
+}
+
+export function run(session: Session, rawLine: string): RunResult {
+  if (session.pending) return answer(session, rawLine);
+  let line = stripControl(rawLine);
+  const work = structuredClone(session.state);
+  if (line.trim() === '') return settle(session, work, [], 0, undefined, []);
+  const t = session.t;
   const out: string[] = [];
-  let exit = 0;
-  let failed = false;
-  let ui: Ui | undefined;
-  let outage = false;
-
+  const expanded = bangBang(line, work.history[work.history.length - 1]);
+  if (expanded === null) {
+    if (work.history.length < 500) work.history.push(line);
+    work.counters.commands++;
+    work.counters.fails++;
+    return settle(session, work, ['bash: !!: event not found'], 1, undefined, []);
+  }
+  if (expanded !== line) {
+    // bash shows the line it is about to run
+    out.push(expanded);
+    line = expanded;
+  }
   if (work.history.length < 500) work.history.push(line);
   const parsed = parseLine(line);
   if (!parsed.ok) {
-    out.push(parsed.error === 'unsupported' ? t('sh.unsupported', { op: parsed.op }) : t(`sh.${parsed.error}`));
-    exit = 2;
-    failed = true;
-  } else {
-    let stdin: string[] | null = null;
-    for (const words of parsed.pipeline) {
-      let args = words.flatMap((w) => expandWord(work, w.text, w.glob));
-      if (args[0] === 'sudo') args = args.slice(1);
-      const name = args[0];
-      if (name === undefined) {
-        stdin = [];
-        continue;
-      }
-      const cmd = own(COMMANDS, name);
-      if (cmd) touch(work, name, args.slice(1));
-      if (!cmd || !available(work, name)) {
-        out.length = 0;
-        out.push(t('sh.not_found', { cmd: name }));
-        // the gaps players hit (src/sim/unknown.ts collects them in the page); a command this
-        // machine lacks but others have (nginx) is not a gap
-        if (!cmd && !work.unknown.includes(name) && work.unknown.length < 100) work.unknown.push(name);
-        exit = 127;
-        failed = true;
-        break;
-      }
-      const record = (n: string) => {
-        if (!work.ran.includes(n)) work.ran.push(n);
-      };
-      record(name);
-      const sub = subcommandOf(name, args.slice(1));
-      if (sub) record(`${name} ${sub}`);
-
-      const res = cmd(ctx, args.slice(1), stdin);
-      exit = res.exit;
-      failed ||= res.fail ?? res.exit !== 0;
-      if (res.ui) ui = { ...ui, ...res.ui };
-      if (res.outage) {
-        out.push(...res.out);
-        outage = true;
-        break;
-      }
-      stdin = res.out;
-    }
-    if (!outage && stdin && exit !== 127) out.push(...stdin);
+    if (parsed.error === 'syntax') out.push(`bash: syntax error near unexpected token \`${parsed.near}'`);
+    else out.push(parsed.error === 'unsupported' ? t('sh.unsupported', { op: parsed.op }) : t(`sh.${parsed.error}`));
+    work.counters.commands++;
+    work.counters.fails++;
+    work.lastExit = 2;
+    return settle(session, work, out, 2, undefined, []);
   }
+  return finish(session, work, out, execute(session, work, parsed.steps, 0, {}), true);
+}
 
-  work.counters.commands++;
-  if (failed) work.counters.fails++;
+/** The player answered the open question (a password, y or n). */
+export function answer(session: Session, rawText: string): RunResult {
+  const p = session.pending;
+  if (!p) return run(session, rawText);
+  session.pending = null;
+  const text = stripControl(rawText);
+  const work = structuredClone(session.state);
+  const out: string[] = [];
+  if (p.kind === 'confirm') {
+    if (text.trim() === '' || /^y(es)?$/i.test(text.trim())) return finish(session, work, out, execute(session, work, p.steps, p.step, { confirmed: true, again: true }), false);
+    out.push('Abort.');
+    work.lastExit = 1;
+    return finish(session, work, out, execute(session, work, p.steps, p.step + 1, {}), false);
+  }
+  if (p.kind === 'sudo') {
+    if (text === (session.spec.sudo?.password ?? '')) {
+      work.sudoOk = true;
+      return finish(session, work, out, execute(session, work, p.steps, p.step, { again: true }), false);
+    }
+    if (p.tries + 1 < 3) {
+      session.pending = { ...p, tries: p.tries + 1 };
+      session.state = work;
+      return { ...settle(session, work, ['Sorry, try again.'], 1, undefined, []), question: { text: p.prompt, secret: true } };
+    }
+    out.push('sudo: 3 incorrect password attempts');
+    work.lastExit = 1;
+    work.counters.fails++;
+    return finish(session, work, out, execute(session, work, p.steps, p.step + 1, {}), false);
+  }
+  // su: the root password is nobody's business in this game
+  out.push('su: Authentication failure');
+  work.lastExit = 1;
+  work.counters.fails++;
+  return finish(session, work, out, execute(session, work, p.steps, p.step + 1, {}), false);
+}
 
+interface Exec {
+  out: string[];
+  exit: number;
+  failed: boolean;
+  ui?: Ui;
+  outage: boolean;
+  /** the run stopped at a question */
+  pending?: Pending;
+}
+
+function finish(session: Session, work: SimState, before: string[], r: Exec, counts: boolean): RunResult {
+  if (counts) work.counters.commands++;
+  if (r.failed) work.counters.fails++;
+  let out = [...before, ...r.out];
+  if (out.length > MAX_OUT) out = [...out.slice(0, MAX_OUT), `... (${out.length - MAX_OUT} more lines)`];
   const pre: FiredEvent[] = [];
-  if (outage) {
+  let state = work;
+  if (r.outage) {
     const o = session.spec.outage;
     pre.push({
       id: 'outage',
@@ -391,9 +469,355 @@ export function run(session: Session, rawLine: string): RunResult {
       karma: 0,
       reset: true,
     });
-    work = resetMachine(session, work);
+    state = resetMachine(session, work);
+    session.pending = null;
+  } else if (r.pending) session.pending = r.pending;
+  const res = settle(session, state, out, r.exit, r.ui, pre);
+  return session.pending ? { ...res, question: { text: session.pending.prompt, secret: session.pending.kind !== 'confirm' } } : res;
+}
+
+/** Run a command list from step `from`; `resume` applies to that first step only. */
+function execute(session: Session, work: SimState, steps: Step[], from: number, resume: { confirmed?: boolean; again?: true }): Exec {
+  const res: Exec = { out: [], exit: work.lastExit, failed: false, outage: false };
+  for (let k = from; k < steps.length; k++) {
+    const st = steps[k]!;
+    // a step run again after its question was answered was already chosen to run
+    if (!(k === from && resume.again)) {
+      if (st.join === '&&' && work.lastExit !== 0) continue;
+      if (st.join === '||' && work.lastExit === 0) continue;
+    }
+    const r = runPipeline(session, work, st.pipeline, k === from ? resume : {});
+    res.out.push(...r.out);
+    res.failed ||= r.failed;
+    if (r.ui) res.ui = { ...res.ui, ...r.ui };
+    if (r.outage) {
+      res.outage = true;
+      return res;
+    }
+    if (r.ask) {
+      res.pending = { kind: r.ask.kind, steps, step: k, tries: 0, prompt: r.ask.prompt };
+      return res;
+    }
+    work.lastExit = r.exit;
+    res.exit = r.exit;
+    if (res.out.length > MAX_OUT) break;
   }
-  return settle(session, work, out, exit, ui, pre);
+  return res;
+}
+
+interface PipeResult {
+  out: string[];
+  exit: number;
+  failed: boolean;
+  ui?: Ui;
+  outage: boolean;
+  ask?: { kind: Pending['kind']; prompt: string };
+}
+
+const ASSIGN = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
+
+/** The value of $name: $?, $$, $0, the player's variables, then the login environment. */
+function varValue(work: SimState, name: string): string {
+  if (name === '?') return String(work.lastExit);
+  if (name === '$') return String(work.logins.find((l) => l.self)?.pid ?? 2101);
+  if (name === '0') return '-bash';
+  if (/^[0-9]$/.test(name)) return '';
+  const v = own(work.vars, name);
+  if (v !== undefined) return v;
+  return environment({ s: work }).find(([k]) => k === name)?.[1] ?? '';
+}
+
+function expandArgs(work: SimState, words: Word[]): { args: string[]; assignable: boolean[] } {
+  const args: string[] = [];
+  const assignable: boolean[] = [];
+  for (const w of words) {
+    // NAME=value only when NAME is unquoted text, as in bash
+    const first = w.parts[0];
+    const canAssign = first?.kind === 'lit' && !first.q && /^[A-Za-z_][A-Za-z0-9_]*=/.test(first.text);
+    // ~ and ~/ at the start of an unquoted word are the home directory
+    const parts = first?.kind === 'lit' && !first.q && (first.text === '~' || first.text.startsWith('~/')) ? [{ ...first, text: work.home + first.text.slice(1) }, ...w.parts.slice(1)] : w.parts;
+    for (const e of expandWord({ parts }, (n) => varValue(work, n))) {
+      for (const x of expandGlobWord(work, e.text, e.glob)) {
+        args.push(x);
+        assignable.push(canAssign && args.length - 1 === assignable.length);
+      }
+    }
+  }
+  return { args, assignable };
+}
+
+/** sudo's own options: what follows them is the command. */
+function sudoSplit(args: string[]): { opts: string[]; rest: string[]; bad?: string } {
+  const opts: string[] = [];
+  let i = 1;
+  for (; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === '--') {
+      i++;
+      break;
+    }
+    if (!a.startsWith('-')) break;
+    if (a === '-u') {
+      opts.push(a, args[i + 1] ?? '');
+      i++;
+      continue;
+    }
+    if (!['-i', '-s', '-k', '-K', '-l', '-v', '-E', '-H', '-n', '-S'].includes(a)) return { opts, rest: [], bad: a };
+    opts.push(a);
+  }
+  return { opts, rest: args.slice(i) };
+}
+
+const ROOT_SHELLS = new Set(['bash', 'sh', '-bash']);
+
+function enterRootShell(work: SimState, login: boolean): void {
+  if (work.user === 'root') return;
+  work.rootShell = { user: work.user, home: work.home, cwd: work.cwd };
+  work.user = 'root';
+  work.home = '/root';
+  if (login) {
+    work.oldpwd = work.cwd;
+    work.cwd = '/root';
+  }
+}
+
+function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resume: { confirmed?: boolean }): PipeResult {
+  const t = session.t;
+  const out: string[] = [];
+  let ui: Ui | undefined;
+  let stdin: string[] | null = null;
+  let exit = 0;
+  let failed = false;
+  const interactive = pipeline.length === 1 && pipeline[0]!.redirects.length === 0;
+  for (let idx = 0; idx < pipeline.length; idx++) {
+    const sc = pipeline[idx]!;
+    const last = idx === pipeline.length - 1;
+    const fromPipe = stdin;
+    stdin = null;
+    const { args: expanded, assignable } = expandArgs(work, sc.words);
+    let n = 0;
+    while (n < expanded.length && assignable[n]) n++;
+    const assigns = expanded.slice(0, n).map((a) => ASSIGN.exec(a)!);
+    let args = expanded.slice(n);
+
+    // redirections: open them first, as bash does; a bad target means the command never runs
+    const targets: { op: string; path: string; shown: string }[] = [];
+    let input: string[] | null = null;
+    let redirectError: string | null = null;
+    for (const r of sc.redirects) {
+      if (!r.target) {
+        targets.push({ op: r.op, path: '', shown: '' });
+        continue;
+      }
+      const words = expandWord(r.target, (nm) => varValue(work, nm));
+      if (words.length !== 1) {
+        redirectError = `bash: ${r.target.parts.map((p) => (p.kind === 'lit' ? p.text : `$${p.name}`)).join('')}: ambiguous redirect`;
+        break;
+      }
+      const shown = words[0]!.text;
+      const path = resolve(work.cwd, work.home, shown);
+      if (r.op === '<') {
+        const node = work.fs[path];
+        if (!node) redirectError = `bash: ${shown}: No such file or directory`;
+        else if (node.type === 'dir') redirectError = `bash: ${shown}: Is a directory`;
+        else {
+          input = node.content === undefined ? [] : node.content.replace(/\n$/, '').split('\n');
+          if (node.content === '') input = [];
+          if (!work.opened.includes(path)) work.opened.push(path);
+          if (!work.touched.includes(path)) work.touched.push(path);
+        }
+      } else {
+        const bad = writable(work, path, shown);
+        if (bad) redirectError = bad;
+        else {
+          targets.push({ op: r.op, path, shown });
+          // ">" truncates at once, even when the command then fails
+          if ((r.op === '>' || r.op === '&>' || r.op === '2>') && path !== '/dev/null') writeText(work, path, shown, '', false);
+          if (path !== '/dev/null' && !work.touched.includes(path)) work.touched.push(path);
+        }
+      }
+      if (redirectError) break;
+    }
+    if (redirectError) {
+      out.push(redirectError);
+      exit = 1;
+      failed = true;
+      continue;
+    }
+
+    if (args.length === 0) {
+      // NAME=value on its own sets a shell variable
+      for (const m of assigns) setVar(work, m[1]!, m[2]!);
+      exit = 0;
+      continue;
+    }
+
+    let root = work.user === 'root';
+    if (args[0] === 'sudo') {
+      const sp = sudoSplit(args);
+      if (sp.bad) {
+        out.push(`sudo: invalid option -- '${sp.bad.replace(/^-+/, '')}'`, 'usage: sudo [-u user] command');
+        exit = 1;
+        failed = true;
+        continue;
+      }
+      if (sp.opts.includes('-k') || sp.opts.includes('-K')) {
+        work.sudoOk = false;
+        if (sp.rest.length === 0) {
+          exit = 0;
+          continue;
+        }
+      }
+      const user = sp.opts.includes('-u') ? sp.opts[sp.opts.indexOf('-u') + 1]! : 'root';
+      if (user !== 'root' && user !== work.user) {
+        out.push(`sudo: unknown user ${user}`, 'sudo: error initializing audit plugin sudoers_audit');
+        exit = 1;
+        failed = true;
+        continue;
+      }
+      const shell = sp.opts.includes('-i') || sp.opts.includes('-s');
+      if (sp.rest.length === 0 && !shell && !sp.opts.includes('-l') && !sp.opts.includes('-v')) {
+        out.push('usage: sudo -h | -K | -k | -V', 'usage: sudo -v [-ABkNnS] [-g group] [-h host] [-p prompt] [-u user]', 'usage: sudo -l [-ABkNnS] [-g group] [-h host] [-p prompt] [-U user] [-u user] [command [arg ...]]', 'usage: sudo [-ABbEHkNnPS] [-r role] [-t type] [-C num] [-D directory] [-g group] [-h host] [-p prompt] [-R directory] [-T timeout] [-u user] [VAR=value] [-i | -s] [command [arg ...]]');
+        exit = 1;
+        failed = true;
+        continue;
+      }
+      const password = session.spec.sudo?.password;
+      if (password !== undefined && !work.sudoOk && work.user !== 'root') {
+        if (sp.opts.includes('-n')) {
+          out.push('sudo: a password is required');
+          exit = 1;
+          failed = true;
+          continue;
+        }
+        return { out, exit, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'sudo', prompt: `[sudo] password for ${work.user}: ` } };
+      }
+      if (sp.opts.includes('-l')) {
+        out.push(`Matching Defaults entries for ${work.user} on ${work.host}:`, '    env_reset, mail_badpass, secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin', '', `User ${work.user} may run the following commands on ${work.host}:`, '    (ALL : ALL) ALL');
+        exit = 0;
+        continue;
+      }
+      if (sp.opts.includes('-v') && sp.rest.length === 0) {
+        exit = 0;
+        continue;
+      }
+      root = true;
+      args = sp.rest;
+      if (args.length === 0 || (args.length === 1 && ROOT_SHELLS.has(args[0]!))) {
+        enterRootShell(work, sp.opts.includes('-i'));
+        exit = 0;
+        continue;
+      }
+    }
+    if (args[0] === 'su') {
+      const login = args.includes('-') || args.includes('-l') || args.includes('--login');
+      const target = args.slice(1).find((a) => !a.startsWith('-')) ?? 'root';
+      if (target === 'root' && root) {
+        enterRootShell(work, login);
+        exit = 0;
+        continue;
+      }
+      if (target === work.user) {
+        exit = 0;
+        continue;
+      }
+      return { out, exit, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'su', prompt: 'Password: ' } };
+    }
+    const name = args[0]!;
+    if ((name === 'exit' || name === 'logout') && work.rootShell) {
+      const back = work.rootShell;
+      work.user = back.user;
+      work.home = back.home;
+      work.oldpwd = work.cwd;
+      work.cwd = back.cwd;
+      work.rootShell = null;
+      out.push('logout');
+      exit = 0;
+      continue;
+    }
+
+    const ctx = { ...makeCtx(session, work), root, interactive, confirmed: resume.confirmed === true };
+    const cmd = own(COMMANDS, name);
+    if (cmd) touch(work, name, args.slice(1));
+    if (!cmd || !commandAvailable(session.catalog, work, name)) {
+      const lines = cmd || session.catalog.packages[name] === undefined ? notFoundLines(session.catalog, work, name, root) : null;
+      if (lines) {
+        out.push(...lines);
+        const hint = alpineHint(session.catalog, work, name);
+        if (hint) out.push(t('sh.alpine_hint', { cmd: hint }));
+      } else out.push(t('sh.not_found', { cmd: name }));
+      // the gaps players hit (src/sim/unknown.ts collects them in the page); a command this
+      // machine lacks but others have (nginx, vim before apt install) is not a gap
+      if (!cmd && !work.unknown.includes(name) && work.unknown.length < 100) work.unknown.push(name);
+      exit = 127;
+      failed = true;
+      continue;
+    }
+    const record = (x: string) => {
+      if (!work.ran.includes(x)) work.ran.push(x);
+    };
+    record(name);
+    const sub = subcommandOf(name, args.slice(1));
+    if (sub) record(`${name} ${sub}`);
+
+    // NAME=value before a command: for that command only
+    const saved = assigns.map((m) => [m[1]!, own(work.vars, m[1]!), work.exported.includes(m[1]!)] as const);
+    for (const m of assigns) {
+      setVar(work, m[1]!, m[2]!);
+      if (!work.exported.includes(m[1]!)) work.exported.push(m[1]!);
+    }
+    const r = cmd(ctx, args.slice(1), input ?? fromPipe);
+    for (const [k, v, wasExported] of saved) {
+      if (v === undefined) delete work.vars[k];
+      else setVar(work, k, v);
+      if (!wasExported) work.exported = work.exported.filter((x) => x !== k);
+    }
+    if (r.outage) {
+      out.push(...r.out);
+      return { out, exit: r.exit, failed: true, outage: true };
+    }
+    if (r.ui) ui = { ...ui, ...r.ui };
+    if (r.ask) {
+      out.push(...r.out);
+      return { out, exit: 0, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'confirm', prompt: r.ask } };
+    }
+    exit = r.exit;
+    const isErr = r.fail ?? r.exit !== 0;
+    failed ||= isErr;
+
+    // A failed command's lines are its stderr: they reach the terminal (or 2>), not the pipe or >.
+    let stdout = isErr ? [] : r.out;
+    let stderr = isErr ? r.out : [];
+    if (targets.some((x) => x.op === '2>&1')) {
+      stdout = [...stdout, ...stderr];
+      stderr = [];
+    }
+    if (targets.some((x) => x.op === '>&2')) {
+      stderr = [...stderr, ...stdout];
+      stdout = [];
+    }
+    let stdoutTaken = false;
+    for (const x of targets) {
+      if (x.op === '2>&1' || x.op === '>&2') continue;
+      const lines = x.op === '2>' || x.op === '2>>' ? stderr : x.op === '&>' ? [...stdout, ...stderr] : stdout;
+      const e = writeText(work, x.path, x.shown, asText(lines), x.op === '>>' || x.op === '2>>');
+      if (e) {
+        out.push(e);
+        exit = 1;
+        failed = true;
+      }
+      if (x.op === '2>' || x.op === '2>>') stderr = [];
+      else if (x.op === '&>') {
+        stderr = [];
+        stdoutTaken = true;
+      } else stdoutTaken = true;
+    }
+    out.push(...stderr);
+    if (stdoutTaken) stdout = [];
+    if (last) out.push(...stdout);
+    else stdin = stdout;
+  }
+  return { out, exit, failed, ...(ui ? { ui } : {}), outage: false };
 }
 
 /** The editor's Save. The path comes from the editor ui returned by `edit` (or kubectl edit). */
@@ -407,8 +831,7 @@ export function saveFile(session: Session, path: string, content: string): RunRe
   const edit = work.kubeEdit;
   if (edit && edit.path === p) {
     // kubectl edit: saving the temporary file applies it to the object it came from
-    const env = scenarioEnv({ state: () => work, initial: session.initial, spec: session.spec, hintBoost: 0 });
-    const ctx: Ctx = { s: work, spec: session.spec, env, t: session.t, serviceRules: session.compiled.serviceRules, deploymentRules: session.compiled.deploymentRules };
+    const ctx = makeCtx(session, work);
     const r = applyManifest(ctx, p, p, edit.key.split('/')[1] ?? 'default', edit.key);
     if (r.bad) {
       // like kubectl, the editor opens again on the same text, so nothing typed is lost
@@ -440,9 +863,4 @@ export function cancelEdit(session: Session, path: string): string[] {
   work.kubeEdit = null;
   session.state = work;
   return ['Edit cancelled, no changes made.'];
-}
-
-/** A command this machine has: nginx only where nginx is installed. */
-function available(s: SimState, name: string): boolean {
-  return name !== 'nginx' || hasNginx(s);
 }

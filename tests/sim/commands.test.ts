@@ -375,23 +375,28 @@ describe('the session', () => {
     const s = fresh();
     const out = sh(s, 'help');
     for (const c of ['ls', 'df', 'du', 'rm', 'systemctl', 'journalctl', 'kubectl', 'git', 'edit']) expect(out).toMatch(new RegExp(`\\n  ${c} `));
-    expect(sh(s, 'help nano')).toMatch(/^edit <file>/);
+    expect(sh(s, 'help edit')).toMatch(/^edit <file>/);
+    expect(sh(s, 'help nano')).toMatch(/^nano <file>\n.*Ctrl\+O/);
+    // vim is not installed on a fresh machine: help does not offer it until apt install vim
+    expect(sh(s, 'help vim')).toMatch(/No help for 'vim'/);
     expect(sh(s, 'help nope')).toMatch(/No help for 'nope'/);
   });
   it('unknown commands, unsupported syntax, blank lines', () => {
     const s = fresh();
     expect(run(s, 'vim2 x').exit).toBe(127);
     expect(sh(s, 'vim2 x')).toMatch(/^vim2: command not found. .*help lists/);
-    expect(sh(s, 'ls > out.txt')).toMatch(/has no '>'/);
+    expect(sh(s, 'echo $(ls)')).toMatch(/has no '\$\( \)'/);
+    expect(sh(s, 'sleep 5 &')).toMatch(/has no '&'/);
     const before = s.state.counters.commands;
     run(s, '   ');
     expect(s.state.counters.commands).toBe(before);
   });
   it('the editor opens files and saves them', () => {
     const s = fresh();
-    expect(run(s, 'edit notes.txt').ui).toEqual({ editor: { path: '/home/dev/notes.txt', content: 'alpha\nbeta\nGamma\n' } });
-    expect(run(s, 'nano new.txt').ui?.editor?.content).toBe('');
-    expect(run(s, 'vi notes.txt').out[0]).toMatch(/not vi/);
+    expect(run(s, 'edit notes.txt').ui).toEqual({ editor: { path: '/home/dev/notes.txt', content: 'alpha\nbeta\nGamma\n', mode: 'edit' } });
+    expect(run(s, 'nano new.txt').ui?.editor).toEqual({ path: '/home/dev/new.txt', content: '', mode: 'nano' });
+    // vim comes with apt install vim (tests/sim/pkg.test.ts); nano is on every Debian-like machine
+    expect(sh(s, 'vi notes.txt')).toBe("Command 'vi' not found, but can be installed with:\nsudo apt install vim");
     expect(sh(s, 'edit /var/log/old.gz')).toMatch(/too big/);
     expect(sh(s, 'edit /tmp')).toBe('edit: /tmp: Is a directory');
     saveFile(s, '/home/dev/new.txt', 'hello\n');
@@ -688,7 +693,7 @@ describe('kubectl for Medior City: readiness, rollouts from apply, rollout statu
 describe('every command', () => {
   it('has usage and a help line in both languages, and runs on a fresh machine without throwing', () => {
     for (const name of Object.keys(COMMANDS)) {
-      if (['nano', 'vi', 'vim', 'printenv', 'killall'].includes(name)) continue; // aliases
+      if (['vi', 'view', 'printenv', 'killall', 'apt-get', 'apt-cache'].includes(name)) continue; // aliases
       expect(USAGE[name], name).toBeTruthy();
       expect(t(`help.${name}`), name).not.toBe(`help.${name}`);
       const s = session(FIXTURE);

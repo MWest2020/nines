@@ -1,14 +1,17 @@
-// Tab completion for the terminal's input line: command names, a few subcommands, unit and
-// deployment names, and paths in the simulated filesystem. Pure: it reads a SimState and
+// Tab completion for the terminal's input line: the commands this machine has (installed
+// packages included, src/sim/pkg.ts), a few subcommands, unit, deployment and package names, and
+// paths in the simulated filesystem. Pure: it reads a SimState and
 // returns the new line, so it behaves the same in the browser and in tests.
 //
 // Like bash: a unique match is completed (a directory gets "/", anything else a space); several
 // matches are completed to their longest common prefix; when that adds nothing, the matches are
 // returned for the overlay to list.
 
+import type { PackageCatalog } from '../content/types';
 import { own } from '../rules/own';
 import { resolve } from '../sim/path';
-import { COMMANDS } from '../sim/shell/commands';
+import { EMPTY_CATALOG, isInstalled, shownName } from '../sim/pkg';
+import { COMMANDS, commandAvailable } from '../sim/shell/commands';
 import type { SimState } from '../sim/state';
 import { isDir, listDir } from '../sim/vfs';
 
@@ -24,6 +27,9 @@ const SUBCOMMANDS: Record<string, string[]> = {
   systemctl: ['restart', 'start', 'status'],
   git: ['add', 'commit', 'status'],
   kubectl: ['get', 'logs', 'rollout'],
+  apt: ['autoremove', 'install', 'list', 'purge', 'remove', 'search', 'show', 'update', 'upgrade'],
+  'apt-get': ['autoremove', 'install', 'purge', 'remove', 'update', 'upgrade'],
+  apk: ['add', 'del', 'info', 'search', 'update', 'upgrade'],
 };
 
 export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS).sort();
@@ -64,10 +70,20 @@ function pathCandidates(s: SimState, word: string): Candidate[] {
     });
 }
 
-function candidates(s: SimState, before: readonly string[], word: string): Candidate[] {
+function candidates(s: SimState, before: readonly string[], word: string, catalog: PackageCatalog): Candidate[] {
   const args = before[0] === 'sudo' ? before.slice(1) : before;
-  if (args.length === 0) return words(COMMAND_NAMES, word);
+  if (args.length === 0) return words(COMMAND_NAMES.filter((c) => commandAvailable(catalog, s, c)), word);
   const cmd = args[0]!;
+  // package names: what can be installed, or what is installed to remove
+  const sub = args[1];
+  if (args.length >= 2 && !word.startsWith('-')) {
+    const all = Object.entries(catalog.packages).filter(([, p]) => p[s.pkg.distro] !== undefined);
+    const names = (installed: boolean) => all.filter(([k]) => isInstalled(s, k) === installed).map(([k]) => shownName(catalog, s.pkg.distro, k)).sort();
+    if ((cmd === 'apt' || cmd === 'apt-get') && (sub === 'install' || sub === 'show')) return words(sub === 'show' ? all.map(([k]) => k).sort() : names(false), word);
+    if ((cmd === 'apt' || cmd === 'apt-get') && (sub === 'remove' || sub === 'purge')) return words(names(true), word);
+    if (cmd === 'apk' && sub === 'add') return words(names(false), word);
+    if (cmd === 'apk' && sub === 'del') return words(names(true), word);
+  }
   const subs = own(SUBCOMMANDS, cmd);
   if (subs && args.length === 1 && !word.startsWith('-')) return words(subs, word);
   const services = Object.keys(s.services).sort();
@@ -84,18 +100,19 @@ function candidates(s: SimState, before: readonly string[], word: string): Candi
   return pathCandidates(s, word);
 }
 
-/** Complete the word that ends at the cursor. */
-export function complete(s: SimState, line: string, cursor: number): Completion {
+/** Complete the word that ends at the cursor. `catalog`: the packages, so only installed commands are offered. */
+export function complete(s: SimState, line: string, cursor: number, catalog: PackageCatalog = EMPTY_CATALOG): Completion {
   const none: Completion = { line, cursor, options: [] };
   const before = line.slice(0, cursor);
   const after = line.slice(cursor);
   // inside quotes, or right after a backslash: leave the line alone
   if ((before.match(/'/g) ?? []).length % 2 === 1 || (before.match(/"/g) ?? []).length % 2 === 1 || before.endsWith('\\')) return none;
-  const segment = before.slice(before.lastIndexOf('|') + 1);
+  // the command being typed starts after the last |, ;, && or ||
+  const segment = before.slice(Math.max(before.lastIndexOf('|'), before.lastIndexOf(';'), before.lastIndexOf('&')) + 1);
   const m = /(\S*)$/.exec(segment)!;
   const word = m[1]!;
   const prior = segment.slice(0, segment.length - word.length).trim().split(/\s+/).filter((w) => w !== '');
-  const found = candidates(s, prior, word);
+  const found = candidates(s, prior, word, catalog);
   if (found.length === 0) return none;
   const head = before.slice(0, before.length - word.length);
   if (found.length === 1) {

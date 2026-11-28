@@ -39,8 +39,8 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/disk-full/quest.yaml', (s) => s.replace('money: 150', 'money: lots'))).toMatch(/money must be integer/);
   });
   it('quick commands must start with a command of the terminal and parse', () => {
-    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - htop\n'))).toMatch(/quick\[0\]: "htop" must parse, and every stage/);
-    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df -h | htop"\n'))).toMatch(/quick\[0\]/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - btop\n'))).toMatch(/quick\[0\]: "btop" must parse, and every stage/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df -h | btop"\n'))).toMatch(/quick\[0\]/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df -h && rm -rf /"\n'))).toMatch(/quick\[0\]/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df\\e[31m"\n'))).toMatch(/quick|control/);
   });
@@ -86,7 +86,7 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/disk-full/npc.yaml', (s) => s.replace('quest("disk-full")', 'quest("dsk-full")'))).toMatch(/no such quest/);
     expect(errorsAfter('quests/disk-full/npc.yaml', (s) => s.replace('quest("disk-full") == "done"', 'has_item("lambo")'))).toMatch(/no such shop item/);
     expect(errorsAfter('quests/disk-full/npc.yaml', (s) => s.replace('quest("disk-full") == "done"', 'xp("cooking") > 1'))).toMatch(/no such branch/);
-    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('!ran("df")', '!ran("htop")'))).toMatch(/not a command/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('!ran("df")', '!ran("btop")'))).toMatch(/not a command/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('!ran("df")', '!flag("nope")'))).toMatch(/no event in this scenario sets that flag/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('service("nginx") == "active"', 'service(pipeline_status) == "active"'))).toMatch(/needs a quoted name/);
   });

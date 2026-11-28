@@ -28,6 +28,8 @@ import {
   type RoadmapSpec,
   type ScenarioSpec,
   type ShopSpec,
+  type Distro,
+  type PackageCatalog,
   type TiledMap,
   type TiledTileLayer,
 } from '../../src/content/types';
@@ -40,7 +42,7 @@ import { normalize } from '../../src/sim/path';
 import { manifestId } from '../../src/sim/manifest';
 import { grade } from '../../src/sim/check';
 import { createSession } from '../../src/sim/session';
-import { parseLine } from '../../src/sim/shell/parse';
+import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
 
@@ -107,7 +109,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active']);
+const NAME_ARGS = new Set(['service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'installed']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -153,7 +155,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -251,7 +253,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
-    /^(roadmap|shop)\.yaml$/,
+    /^(roadmap|shop|packages)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/[a-z0-9-]+\.png$/,
@@ -304,6 +306,24 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const global = readLocales(join(contentDir, 'locales'));
   const roadmap = read<RoadmapSpec>(join(contentDir, 'roadmap.yaml'), 'roadmap');
   const shop = read<ShopSpec>(join(contentDir, 'shop.yaml'), 'shop');
+  const packages = read<PackageCatalog>(join(contentDir, 'packages.yaml'), 'packages');
+  if (packages) {
+    const f = join(contentDir, 'packages.yaml');
+    for (const [distro, d] of Object.entries(packages.distros) as [Distro, PackageCatalog['distros'][Distro]][]) {
+      for (const b of d.base) if (!packages.packages[b]?.[distro]) err(f, `distros.${distro}.base: "${b}" is not a package on ${distro}`);
+    }
+    const shown: Record<Distro, Set<string>> = { debian: new Set(), alpine: new Set() };
+    for (const [name, p] of Object.entries(packages.packages)) {
+      if (!p.debian && !p.alpine) err(f, `package "${name}" is built for no distro (debian or alpine)`);
+      for (const c of p.commands) if (!has(COMMANDS, c)) err(f, `package "${name}": "${c}" is not a command of this terminal (src/sim/shell)`);
+      for (const distro of ['debian', 'alpine'] as const) {
+        const n = p[distro]?.name ?? name;
+        if (!p[distro]) continue;
+        if (shown[distro].has(n)) err(f, `package name "${n}" is used twice on ${distro}`);
+        shown[distro].add(n);
+      }
+    }
+  }
 
   const needGlobal = (file: string, key: string) => {
     if (global && !has(global.en, key)) err(file, `unknown locale key "${key}" (content/locales)`);
@@ -748,11 +768,26 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
       const ids = [...scenario.objectives, ...(scenario.hints ?? []), ...(scenario.events ?? []), ...(scenario.risk?.factors ?? [])].map((x) => x.id);
       if (new Set(ids).size !== ids.length) err(sFile, 'objective, hint, event and risk factor ids must be unique');
+      // packages: names from content/packages.yaml, built for the machine's distro
+      if (packages) {
+        const distro = scenario.distro ?? 'debian';
+        for (const [what, list] of [['installed', scenario.packages?.installed ?? []], ['missing', scenario.packages?.missing ?? []]] as const) {
+          for (const n of list) if (!packages.packages[n]?.[distro]) err(sFile, `packages.${what}: "${n}" is not a package on ${distro} (content/packages.yaml)`);
+        }
+        for (const n of scenario.packages?.missing ?? []) if (packages.packages[n]?.essential) err(sFile, `packages.missing: "${n}" is essential and always installed`);
+        if (scenario.git && scenario.packages?.missing?.includes('git')) err(sFile, 'packages.missing: this machine has a git repository, so it needs git');
+        if (scenario.git && distro === 'alpine' && !scenario.packages?.installed?.includes('git')) err(sFile, 'an alpine machine with a git repository lists git under packages.installed');
+      }
       // quick commands: lines this terminal can parse, starting with one of its commands
       (scenario.quick ?? []).forEach((line, i) => {
         const parsed = parseLine(line);
-        const ok = parsed.ok && parsed.pipeline.every((stage) => stage[0] !== undefined && has(COMMANDS, stage[0].text));
-        if (!ok) err(sFile, `quick[${i}]: "${line}" must parse, and every stage must start with a command of this terminal`);
+        const first = (c: SimpleCommand) => {
+          const w = c.words[0] ? literal(c.words[0]) : null;
+          return w === 'sudo' ? (c.words[1] ? literal(c.words[1]) : null) : w;
+        };
+        // one pipeline, no lists or redirection: a tap fills the line, and it should be easy to read
+        const ok = parsed.ok && parsed.steps.length === 1 && parsed.steps[0]!.pipeline.every((c) => c.redirects.length === 0) && parsed.steps.every((st) => st.pipeline.every((c) => { const w = first(c); return w !== null && has(COMMANDS, w); }));
+        if (!ok) err(sFile, `quick[${i}]: "${line}" must parse as one pipeline (no ; && || or redirection), and every stage must start with a command of this terminal`);
       });
       for (const m of scenario.cluster ?? []) {
         if (normalize(m) !== m) err(sFile, `cluster manifest "${m}" is not normalised`);
@@ -789,6 +824,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (name === 'flag' && !flags.includes(arg)) return `no event in this scenario sets that flag, and the scenario does not carry it`;
           if (name === 'session_active' && !logins.includes(arg)) return `no such session in this scenario`;
           if (name === 'ran' && !has(COMMANDS, arg.split(' ')[0] ?? '')) return `not a command of this terminal`;
+          if (name === 'installed' && !packages?.packages[arg]?.[scenario.distro ?? 'debian']) return `no such package on ${scenario.distro ?? 'debian'} (content/packages.yaml)`;
           if ((name === 'applied_value' || name === 'applied_contains') && !/^[a-z]+\/[a-z0-9-]+\/[a-z0-9][a-z0-9.-]*$/.test(arg)) return `name an object as kind/namespace/name, e.g. configmap/shop/shop-api-config`;
           return null;
         });
@@ -803,7 +839,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const p of [scenario.home, scenario.cwd]) if (p !== undefined && filePaths.has(p)) err(sFile, `"${p}" must be a directory, it is a file`);
       // the whole thing must start
       try {
-        createSession(scenario, { t: (k) => k });
+        createSession(scenario, { t: (k) => k, ...(packages ? { packages } : {}) });
       } catch (e) {
         err(sFile, `cannot start: ${(e as Error).message}`);
       }
@@ -927,7 +963,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     }
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop) return { bundle: null, errors, sprites, tilesets };
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages) return { bundle: null, errors, sprites, tilesets };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -943,7 +979,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,

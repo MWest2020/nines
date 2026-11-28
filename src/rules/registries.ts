@@ -37,6 +37,8 @@ export const SCENARIO_FACTS: Registry = {
     pods_running: { args: ['string'], returns: 'boolean' },
     ran: { args: ['string'], returns: 'boolean' },
     flag: { args: ['string'], returns: 'boolean' },
+    /** the package (content/packages.yaml) is installed on this machine: apt install, apk add */
+    installed: { args: ['string'], returns: 'boolean' },
     /** the login with this id (scenario `sessions`) is still logged in */
     session_active: { args: ['string'], returns: 'boolean' },
     /** a command named this path, or something inside it, as an operand (cd, cat, ls, edit...),
