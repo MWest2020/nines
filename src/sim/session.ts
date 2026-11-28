@@ -406,6 +406,13 @@ export function run(session: Session, rawLine: string): RunResult {
   return finish(session, work, out, execute(session, work, parsed.steps, 0, {}), true);
 }
 
+/** Ctrl-C at a question: sudo and apt give up, and the shell comes back. */
+export function interrupt(session: Session): void {
+  if (!session.pending) return;
+  session.pending = null;
+  session.state = { ...session.state, lastExit: 130 };
+}
+
 /** The player answered the open question (a password, y or n). */
 export function answer(session: Session, rawText: string): RunResult {
   const p = session.pending;

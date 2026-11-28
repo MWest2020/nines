@@ -244,6 +244,13 @@ export function nanoKey(st: NanoState, key: string): NanoEffect {
       return {};
     case 'Tab':
       return nanoTypeText(st, '\t');
+    case 'C-r':
+    case 'C-\\':
+    case 'C-/':
+    case 'C-t':
+    case 'C-j':
+      st.message = '[ Not available in this nano ]';
+      return {};
     default:
       if ([...key].length === 1) return nanoTypeText(st, key);
       return {};

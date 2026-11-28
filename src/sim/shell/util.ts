@@ -18,7 +18,7 @@ export interface Ui {
   pager?: true;
   clear?: true;
   close?: true;
-  editor?: { path: string; content: string; mode?: EditorMode };
+  editor?: { path: string; content: string; mode?: EditorMode; isNew?: true };
   /** print the output line by line, as a slow tool does (apt install) */
   paced?: true;
 }

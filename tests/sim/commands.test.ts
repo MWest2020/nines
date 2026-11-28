@@ -394,7 +394,7 @@ describe('the session', () => {
   it('the editor opens files and saves them', () => {
     const s = fresh();
     expect(run(s, 'edit notes.txt').ui).toEqual({ editor: { path: '/home/dev/notes.txt', content: 'alpha\nbeta\nGamma\n', mode: 'edit' } });
-    expect(run(s, 'nano new.txt').ui?.editor).toEqual({ path: '/home/dev/new.txt', content: '', mode: 'nano' });
+    expect(run(s, 'nano new.txt').ui?.editor).toEqual({ path: '/home/dev/new.txt', content: '', mode: 'nano', isNew: true });
     // vim comes with apt install vim (tests/sim/pkg.test.ts); nano is on every Debian-like machine
     expect(sh(s, 'vi notes.txt')).toBe("Command 'vi' not found, but can be installed with:\nsudo apt install vim");
     expect(sh(s, 'edit /var/log/old.gz')).toMatch(/too big/);

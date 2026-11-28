@@ -488,3 +488,202 @@
   color: var(--ice);
   border-color: var(--ice);
 }
+
+/* vim and nano (ModalEditor.ts): the terminal's own colours, a block cursor, vim's status line,
+   nano's inverse title bar and shortcut bar, and a key strip with Esc and Ctrl for phones */
+.nt-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--screen);
+  color: var(--phosphor);
+}
+
+.nt-modal[hidden] {
+  display: none;
+}
+
+.nt-mtitle {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 6px;
+  color: var(--screen);
+  background: var(--phosphor);
+  white-space: pre;
+  overflow: hidden;
+}
+
+.nt-mtitle[hidden],
+.nt-mbar[hidden] {
+  display: none;
+}
+
+.nt-mpath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nt-mscreen {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 6px;
+  overflow: auto;
+  font: 14px/1.35 var(--mono);
+  white-space: pre;
+  cursor: text;
+  touch-action: pan-x pan-y;
+}
+
+.nt-mline {
+  min-height: 1.35em;
+}
+
+.nt-tilde {
+  color: var(--ice);
+}
+
+.nt-mnum {
+  color: var(--gold);
+  user-select: none;
+}
+
+.nt-mcur {
+  color: var(--screen);
+  background: var(--phosphor);
+}
+
+.nt-mcur.nt-bar {
+  color: inherit;
+  background: none;
+  box-shadow: inset 2px 0 0 var(--phosphor);
+}
+
+.nt-mstatus {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 1.5em;
+  padding: 2px 6px;
+  font: 14px/1.35 var(--mono);
+  white-space: pre;
+}
+
+.nt-modal[data-mode='nano'] .nt-mstatus {
+  justify-content: center;
+}
+
+.nt-mleft {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nt-mleft.nt-err {
+  color: var(--paper);
+  background: #a83828;
+}
+
+.nt-mleft.nt-insert {
+  font-weight: bold;
+}
+
+.nt-mright {
+  margin-left: auto;
+}
+
+.nt-mhint {
+  flex-basis: 100%;
+  padding: 4px 6px;
+  color: var(--ink);
+  background: var(--gold);
+  white-space: normal;
+}
+
+.nt-mmsg,
+.nt-mprompt {
+  padding: 0 4px;
+  color: var(--screen);
+  background: var(--phosphor);
+}
+
+.nt-modal[data-mode='nano'] .nt-mprompt {
+  flex: 1;
+}
+
+.nt-mbar {
+  padding: 2px 4px;
+  border-top: 1px solid var(--shadow);
+}
+
+.nt-mbarrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+
+.nt-mshort {
+  min-height: 32px;
+  padding: 0 6px;
+  color: var(--phosphor);
+  font: 13px var(--mono);
+  background: none;
+  border: none;
+}
+
+.nt-mshort b {
+  color: var(--screen);
+  background: var(--phosphor);
+  font-weight: normal;
+}
+
+.nt-mstrip {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  background: var(--ink);
+  border-top: 1px solid var(--slate);
+}
+
+.nt-mstrip button {
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  color: var(--ice);
+}
+
+.nt-mstrip .nt-esc {
+  color: var(--gold);
+}
+
+.nt-mstrip .nt-ctrl.nt-on {
+  color: var(--ink);
+  background: var(--gold);
+}
+
+.nt-modal[data-mode='nano'] .nt-vimonly {
+  display: none;
+}
+
+/* the catcher holds focus (and the soft keyboard) without being seen */
+.nt-catch {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  resize: none;
+  font-size: 16px;
+}
+
+.nt-prompt.nt-asking {
+  color: var(--paper);
+}

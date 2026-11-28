@@ -363,7 +363,7 @@ function editor(cmd: string): Command {
     if (n?.type === 'dir') return fail([ctx.t('sh.is_dir', { cmd, path: arg })]);
     if (!isDir(ctx.s, dirname(p))) return fail([ctx.t('sh.no_such', { cmd, path: arg })]);
     if (n && n.content === undefined && n.size > 0) return fail([ctx.t('sh.edit_too_big', { path: arg })]);
-    return ok([], { editor: { path: p, content: n?.content ?? '', mode } });
+    return ok([], { editor: { path: p, content: n?.content ?? '', mode, ...(n ? {} : { isNew: true as const }) } });
   };
 }
 
