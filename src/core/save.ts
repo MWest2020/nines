@@ -4,11 +4,12 @@
 
 import type { LocaleId } from '../content/types';
 import { clampKarma } from './karma';
+import { PAYWALL_ENABLED } from './paywall';
 
 export const SAVE_KEY = 'nines.save';
 /** Unreadable saves are kept as nines.save.unreadable.1, .2, ...: never overwritten. */
 export const BACKUP_PREFIX = 'nines.save.unreadable.';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -48,6 +49,10 @@ export interface GameState {
   probation: boolean;
   /** works as an independent contractor: skips procedures, earns more, pays for damage */
   contractor: boolean;
+  /** started before any paywall existed (core/paywall.ts): such a player never pays to pass the
+   *  Medior gate. True for every save from before format 5 and for every new game while
+   *  PAYWALL_ENABLED is false; true only when stored as `true`. */
+  earlyPlayer: boolean;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
 
@@ -57,8 +62,9 @@ export interface SaveFile {
   game: GameState;
 }
 
-/** `seed` comes from the game layer (the pure core has no randomness); tests pass a fixed one. */
-export function newGame(locale: LocaleId, seed = 0): GameState {
+/** `seed` comes from the game layer (the pure core has no randomness); tests pass a fixed one.
+ *  `paywall` is PAYWALL_ENABLED; tests pass true to see a game started after a paywall. */
+export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_ENABLED): GameState {
   return {
     locale,
     money: 0,
@@ -78,6 +84,7 @@ export function newGame(locale: LocaleId, seed = 0): GameState {
     caught: 0,
     probation: false,
     contractor: false,
+    earlyPlayer: !paywall,
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
@@ -95,6 +102,11 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // 4 (karma, 27 Nov 2026): a version-3 player never did a shady job, so they start where a new
   // game starts: karma 0, a clean record, and employed (not a contractor).
   3: (game) => ({ ...game, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false }),
+  // 5 (free on Google Play, 28 Nov 2026): every save older than format 5 was made before any
+  // paywall existed, so its player is an early player and passes a future paywall at the Medior
+  // gate for free (core/paywall.ts). Never change this step when a paywall comes: a version-4
+  // save opened years later is still an early player's.
+  4: (game) => ({ ...game, earlyPlayer: true }),
 };
 
 /** A seed derived from text (FNV-1a), for saves that predate the seed: pure and repeatable. */
@@ -186,6 +198,8 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       caught: count(game['caught']),
       probation: game['probation'] === true,
       contractor: game['contractor'] === true,
+      // only a stored `true` counts: a missing or broken value is no free pass
+      earlyPlayer: game['earlyPlayer'] === true,
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

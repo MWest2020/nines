@@ -652,7 +652,7 @@ uses (no dependencies of its own); it never sees content files.
 ```json
 {
   "format": "nines-save",
-  "version": 4,
+  "version": 5,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -672,6 +672,7 @@ uses (no dependencies of its own); it never sees content files.
     "caught": 1,
     "probation": false,
     "contractor": false,
+    "earlyPlayer": true,
     "player": {"map": "junior-village", "x": 7, "y": 6, "facing": "down"}
   }
 }
@@ -683,7 +684,7 @@ the one-off event bonuses already paid (`<quest>/<event>`); `tokens` is the AI t
 `hints` the hints paid for per quest (by locale key), `path` the career path (null until Medior
 City); `karma` (-100..100), `strikes` (times caught since the last community service), `caught`
 (times caught ever, which with the seed fixes the next risk roll), `probation` and `contractor`
-(DESIGN.md, Karma).
+(DESIGN.md, Karma); `earlyPlayer` says the game started before any paywall existed (below).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -693,12 +694,23 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   and chooses no path. Version 4 (27 Nov 2026, karma) added `karma`, `strikes`, `caught`,
   `probation` and `contractor`; `MIGRATIONS[3]` starts an old save where a new game starts
   (karma 0, a clean record, employed). Karma is clamped to -100..100 and rounded; a broken
-  count repairs to 0; the two flags are true only when stored as `true`. Bad values are repaired (a missing, negative or fractional token count
+  count repairs to 0; the two flags are true only when stored as `true`. Version 5 (28 Nov 2026,
+  free on Google Play first) added `earlyPlayer`; `MIGRATIONS[4]` sets it to `true` for every
+  older save, and `newGame` sets it to `!PAYWALL_ENABLED` (`src/core/paywall.ts`, false today),
+  so everyone who plays before a paywall exists carries the marker. Only a stored `true` counts. Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`
   also checks before every write, so a newer version saving from another tab stops this one
   writing. When the browser refuses storage, the game plays on in memory.
+- **Early players and a future paywall.** Mark, 28 Nov 2026: Nines ships free, with no
+  paywall. If one comes, it sits at the Medior gate, and it **must let early players through for
+  free**: the pull request that adds it sets `PAYWALL_ENABLED` to true and asks
+  `mayPassMediorGate(game, paid)` in `src/core/paywall.ts`, which passes `earlyPlayer` saves.
+  It must not change `MIGRATIONS[4]` (a format-4 save opened later is still an early player's)
+  and must not reset the marker. The marker lives in `localStorage`, so a player could set it by
+  hand; for a game that is free today that is accepted (there is no account to check against).
+  `tests/core/paywall.test.ts` holds these rules.
 - **Robust loading.** After migration every field is checked and anything missing or of the
   wrong type falls back to a new game's value, so a hand-edited or partly broken save still
   loads. An unreadable save is copied to the next free `nines.save.unreadable.<n>` (never

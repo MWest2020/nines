@@ -315,17 +315,17 @@ describe('save format 4: karma', () => {
     },
   };
   it('migrates a version-3 save: karma 0, a clean record, employed; everything else kept', () => {
-    expect(SAVE_VERSION).toBe(4);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(4);
     expect(MIGRATIONS[3]!({ a: 1 })).toEqual({ a: 1, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false });
-    expect(deserialize(JSON.stringify(v3), 'en')).toEqual({ kind: 'ok', game: { ...v3.game, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false } });
+    expect(deserialize(JSON.stringify(v3), 'en')).toEqual({ kind: 'ok', game: { ...v3.game, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true } });
   });
-  it('writes version 4 and reads back the same game', () => {
+  it('writes the current version and reads back the same game', () => {
     const st = memoryStorage({ [SAVE_KEY]: JSON.stringify(v3) });
     const { slot, game } = openSave(st, 'en', 1);
     expect(slot.status).toBe('loaded');
     const g = { ...game, karma: -35, strikes: 1, caught: 2, probation: true, contractor: true };
     expect(slot.save(g)).toBe(true);
-    expect(JSON.parse(st.data.get(SAVE_KEY)!).version).toBe(4);
+    expect(JSON.parse(st.data.get(SAVE_KEY)!).version).toBe(SAVE_VERSION);
     expect(deserialize(serialize(g), 'en')).toEqual({ kind: 'ok', game: g });
   });
   it('repairs bad values: karma clamped and rounded, broken counts to 0, flags only when true', () => {
