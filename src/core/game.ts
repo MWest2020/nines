@@ -32,6 +32,7 @@ import {
   riskRoll,
 } from './karma';
 import { questState } from './progress';
+import { gateAllows, PAYWALL_ENABLED } from './paywall';
 import type { GameState } from './save';
 import { addTokens, paidHints, rewardPercent, scaled } from './tokens';
 
@@ -413,15 +414,30 @@ export function gateWon(game: GameState, rules: Pick<Rules, 'quests'>, town: str
 }
 
 /**
- * Is the road to this town open? The towns lie on one road in roadmap order, so a town is open
- * when its own gate is won and every town before it is open: Senior Summit stays closed while
- * the road to Medior City is.
+ * Is the road to this town built and won? The towns lie on one road in roadmap order, so a road
+ * is open when its own gate is won and every town before it is open: Senior Summit stays closed
+ * while the road to Medior City is. The supporter gate aside (townOpen).
  */
-export function townOpen(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, town: string): boolean {
+export function roadOpen(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, town: string): boolean {
   const towns = rules.roadmap.towns;
   const at = towns.findIndex((t) => t.id === town);
   if (at < 0) return false;
   return towns.slice(0, at + 1).every((t) => gateWon(game, rules, t.id));
+}
+
+/**
+ * May the player go to this town? Its road is open (roadOpen) and, when the supporter gate is on
+ * (core/paywall.ts), the town is Junior Village or the player passes it: an early player or a save
+ * with an unlock. The road, the taxi, the Career Trail and the world's reachable maps all ask
+ * this, so no way round the gate exists. `paywall` is PAYWALL_ENABLED; tests pass both.
+ */
+export function townOpen(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, town: string, paywall: boolean = PAYWALL_ENABLED): boolean {
+  return roadOpen(game, rules, town) && gateAllows(game, rules.roadmap.towns, town, paywall);
+}
+
+/** The road to this town is open but the supporter gate keeps the player out: the gate screen. */
+export function paywalled(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, town: string, paywall: boolean = PAYWALL_ENABLED): boolean {
+  return roadOpen(game, rules, town) && !gateAllows(game, rules.roadmap.towns, town, paywall);
 }
 
 const stageOpen = (game: GameState, rules: Rules, stage: Stage): boolean =>

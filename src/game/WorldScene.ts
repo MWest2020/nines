@@ -41,7 +41,7 @@ import { type GameApi, getGameApi } from './api';
 import { PAD_EVENTS, padState } from './touch/pad';
 import { BAND, VIEW } from './ui/theme';
 import { freshKeys } from './ui/widgets';
-import { isUsable, WORLD_EVENTS, type EnterEvent, type TalkEvent, type UseEvent, type WorldStart } from './world/events';
+import { isUsable, WORLD_EVENTS, type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, type WorldStart } from './world/events';
 import { PlaceholderDialogue } from './world/PlaceholderDialogue';
 import { allNpcs, type NpcEntry, PLAYER_KEY, standFrame, tilesetKey, walkAnim } from './world/sprites';
 
@@ -71,6 +71,8 @@ export class WorldScene extends Phaser.Scene {
   private tilemap: Phaser.Tilemaps.Tilemap | null = null;
   /** gate doors still shut ("x,y"): walls until the road to their town is open */
   private gates = new Set<string>();
+  /** the shut gate last walked into ("x,y"): the gate screen opens once per bump, not every frame */
+  private bumped: string | null = null;
   private moving = false;
   private busy = false;
   /** fading out to another map (the taxi): nothing moves until the scene restarts there */
@@ -105,6 +107,7 @@ export class WorldScene extends Phaser.Scene {
     this.route = [];
     this.routeEnd = null;
     this.tapStarted = false;
+    this.bumped = null;
   }
 
   create(): void {
@@ -374,11 +377,13 @@ export class WorldScene extends Phaser.Scene {
     }
     if (!dir) {
       if (this.player.sprite.anims.isPlaying) this.face(this.player, this.player.facing);
+      this.bumped = null;
       return;
     }
     if (dir !== this.player.facing) {
       this.face(this.player, dir);
       this.turnedAt = time;
+      this.bumped = null;
       return;
     }
     if (time - this.turnedAt < TURN_MS) return;
@@ -391,8 +396,14 @@ export class WorldScene extends Phaser.Scene {
     const to = ahead(p.x, p.y, dir);
     if (!canEnter(this.world, to.x, to.y, this.occupied())) {
       this.face(p, dir);
+      const at = `${to.x},${to.y}`;
+      if (this.bumped !== at) {
+        this.bumped = at;
+        this.paygateAt(to.x, to.y);
+      }
       return false;
     }
+    this.bumped = null;
     this.moving = true;
     p.x = to.x;
     p.y = to.y;
@@ -441,6 +452,24 @@ export class WorldScene extends Phaser.Scene {
     }
     const obj = usableAt(this.world, at.x, at.y);
     if (obj) this.use(obj);
+    else this.paygateAt(at.x, at.y);
+  }
+
+  /**
+   * A shut gate whose road is open but which the supporter gate keeps shut (core/paywall.ts): the
+   * gate screen, instead of a silent barrier. Nothing happens while the gate is off (paywalled is
+   * then always false).
+   */
+  private paygateAt(x: number, y: number): void {
+    if (!this.gates.has(`${x},${y}`) || this.waiting()) return;
+    const door = objectsAt(this.world, x, y).find((o) => o.type === 'door');
+    const town = door ? own(door.props, 'town') : undefined;
+    if (town === undefined || !this.api.store.paywalled(town)) return;
+    if (this.game.events.listenerCount(WORLD_EVENTS.paygate) === 0) return;
+    this.busy = true;
+    this.player.sprite.stop();
+    const ev: PaygateEvent = { town, done: this.release };
+    this.game.events.emit(WORLD_EVENTS.paygate, ev);
   }
 
   private release = (): void => {

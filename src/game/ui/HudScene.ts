@@ -6,6 +6,7 @@
 import Phaser from 'phaser';
 import { questKey } from '../../content/types';
 import { karmaTier } from '../../core/karma';
+import { PAYWALL_ENABLED } from '../../core/paywall';
 import type { Change } from '../store';
 import { DialogueBox, type Page } from './DialogueBox';
 import { ellipsize, measure } from './font';
@@ -230,6 +231,8 @@ export class HudScene extends Phaser.Scene {
       [t('ui.privacy.title'), () => this.fromMenu(() => this.ui.openDoc('privacy'))],
       // ARCHITECTURE.md, Saves, Moving progress: a file, QR codes or text; no server
       [t('ui.transfer.title'), () => this.fromMenu(() => this.ui.openTransfer())],
+      // the supporter unlock (core/paywall.ts): only while the gate is on
+      ...(PAYWALL_ENABLED ? [[t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())] as [string, () => void]] : []),
       [t('ui.close'), () => this.closeMenu()],
     ];
     const note = store.slot.writable ? null : t('ui.save_off');

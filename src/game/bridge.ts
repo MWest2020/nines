@@ -20,7 +20,7 @@ import type { DialogueLine, GameApi } from './api';
 import { battleOpen, gateLater, openBattle } from './battle/open';
 import { openQuestTerminal } from './terminal/wire';
 import { destinations, fareFor, TAXI_ARRIVAL } from '../core/taxi';
-import { type EnterEvent, type TalkEvent, type UseEvent, WORLD_EVENTS } from './world/events';
+import { type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, WORLD_EVENTS } from './world/events';
 
 /** What a sign says, as a dialogue line: a rack's id and hosts, or the sign's own text. */
 export function signLine(sign: NonNullable<UseEvent['sign']>): DialogueLine {
@@ -89,8 +89,14 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
     const all = destinations(store.game, store.content, store.taxiStands(), e.map);
     const open = all.filter((d) => d.open);
     const shut = all.find((d) => !d.open);
+    // a town behind the supporter gate (core/paywall.ts; never while the gate is off): the driver
+    // says so, then the gate screen
+    const gated = all.find((d) => d.paywalled);
     if (open.length === 0) {
-      if (shut) await api.showDialogue([{ speaker: driver, text: 'ui.taxi.closed', params: { town: town(shut.town) } }]);
+      if (gated) {
+        await api.showDialogue([{ speaker: driver, text: 'ui.taxi.paywall', params: { town: town(gated.town) } }]);
+        await api.openPaygate();
+      } else if (shut) await api.showDialogue([{ speaker: driver, text: 'ui.taxi.closed', params: { town: town(shut.town) } }]);
       return;
     }
     const fare = fareFor(store.game);
@@ -102,6 +108,14 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
     await api.showDialogue([{ speaker: driver, text: r.fare > 0 ? 'ui.taxi.ride' : 'ui.taxi.ride_free', params: { town: town(to.town), fare: r.fare } }]);
     e.travel({ map: to.map, point: TAXI_ARRIVAL });
   }
+
+  // a gate whose road is open but which the supporter gate keeps shut: its screen
+  game.events.on(WORLD_EVENTS.paygate, (e: PaygateEvent) => {
+    void api
+      .openPaygate()
+      .catch(() => undefined)
+      .finally(() => giveBack(e.done));
+  });
 
   game.events.on(WORLD_EVENTS.enter, (e: EnterEvent) => {
     const pager = api.enterMap({ map: e.map, x: e.x, y: e.y, facing: e.facing });

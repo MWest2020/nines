@@ -11,6 +11,7 @@ import { CANVAS } from './game/touch/layout';
 import { registerOffline } from './game/offline';
 import { getGameApi } from './game/api';
 import { installBackButton } from './game/back';
+import { startPaygate } from './game/paygate';
 import type { HudScene } from './game/ui/HudScene';
 import { installGameApi, UI_SCENES } from './game/ui/install';
 import { WorldScene } from './game/WorldScene';
@@ -60,6 +61,8 @@ new Phaser.Game({
       installTouchControls(game, getGameApi(game), { toggleMenu: () => (game.scene.getScene('hud') as HudScene | null)?.toggleMenu() });
       // the Android app's back button (src/game/back.ts)
       installBackButton(game, getGameApi(game));
+      // the supporter gate (src/game/paygate.ts): with the gate off, only a code in the save is checked
+      void startPaygate(store, getGameApi(game)).catch(() => undefined);
     },
   },
   // World scenes first; the UI scenes draw over them.

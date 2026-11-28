@@ -15,7 +15,16 @@ export const WORLD_EVENTS = {
   use: 'world:use',
   /** the world shows a map, at the start and after every door: EnterEvent */
   enter: 'world:enter',
+  /** the player walks into (or uses) a gate whose road is open but which the supporter gate keeps
+   *  shut (core/paywall.ts): PaygateEvent. Never emitted while the gate is off. */
+  paygate: 'world:paygate',
 } as const;
+
+export interface PaygateEvent {
+  /** the town behind the gate */
+  town: string;
+  done: () => void;
+}
 
 export interface TalkEvent {
   map: string;
