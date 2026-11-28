@@ -79,6 +79,13 @@ jobs:
       # (tests/e2e/transfer_smoke.py).
       - name: Move progress between two devices by file, QR codes and text
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/transfer_smoke.py "$RUNNER_TEMP/transfer-shots"'
+      # The supporter gate ships switched off (src/core/paywall.ts), so the smoke tests above, on the
+      # default build, are the proof that it changes nothing. This one builds a test copy with the
+      # gate forced on and a throwaway key into test-results/dist-paygate (never dist/, which
+      # deploys) and plays the taxi, the gate screen, refused and valid codes, an early player and
+      # the #unlock= link (tests/e2e/paygate_smoke.py).
+      - name: The supporter gate, forced on in a test build
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/paygate_smoke.py "$RUNNER_TEMP/paygate-shots"'
       # worldofnines.com (web/, docs/how-to/site.md): the website around the game, the game under
       # /play/. Fails on a broken internal link or anything loaded from another origin.
       - name: Build the website
