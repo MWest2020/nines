@@ -9,7 +9,7 @@ done.2: "Een klein bedankje van het café: een wifi-heldenshirt. Het hangt in je
 npc.name: "Dewi"
 npc.idle: "Flat white, havermelk, extra shot? Komt eraan. Het wifiwachtwoord staat op het krijtbord; succes met de voorwaarden."
 npc.after: "De wifi doet het al de hele dag. Joep zegt dat het op zijn machine werkt. Voor één keer werkt het op ieders machine."
-motd: "cafe-gw. Het wifiportaal voor gasten springt terug naar de voorwaarden. Dewi's aantekeningen staan in ~/NOTE.txt."
+motd: "cafe-gw-01. Het wifiportaal voor gasten springt terug naar de voorwaarden. Dewi's aantekeningen staan in ~/NOTE.txt."
 obj.loop: "na het accepteren van de voorwaarden gaan gasten naar de welkomstpagina"
 obj.session: "een sessie van een gast duurt langer dan 0 minuten"
 obj.running: "het portaal draait met de nieuwe config"

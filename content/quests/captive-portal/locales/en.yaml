@@ -9,7 +9,7 @@ done.2: "Here's a little thank-you from the café: a Wi-Fi hero tee. It's in you
 npc.name: "Dewi"
 npc.idle: "Flat white, oat milk, extra shot? Coming up. The Wi-Fi password is on the chalkboard; good luck getting past the terms."
 npc.after: "The Wi-Fi has been up all day. Joep says it works on his machine. For once, it works on everyone's."
-motd: "cafe-gw. The guest Wi-Fi portal loops back to its terms page. Dewi's notes are in ~/NOTE.txt."
+motd: "cafe-gw-01. The guest Wi-Fi portal loops back to its terms page. Dewi's notes are in ~/NOTE.txt."
 obj.loop: "after accepting the terms, guests go to the welcome page"
 obj.session: "a guest's session lasts longer than 0 minutes"
 obj.running: "the portal runs with the new config"

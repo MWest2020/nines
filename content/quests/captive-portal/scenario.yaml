@@ -1,9 +1,9 @@
-# cafe-gw: Café Localhost's little gateway. The guest Wi-Fi shows a captive portal (the terms page)
+# cafe-gw-01: Café Localhost's little gateway. The guest Wi-Fi shows a captive portal (the terms page)
 # before a guest gets online. Since someone "tidied" its config this morning, accepting the terms
 # sends a guest back to the terms page, and every session ends after 0 minutes. Two lines to fix,
 # then a restart: a service reads its config when it starts.
 schema: 1
-host: cafe-gw
+host: cafe-gw-01
 user: dewi
 home: /home/dewi
 motd: motd
@@ -39,22 +39,22 @@ services:
     state: active
     enabled: true
     logs:
-      - "Nov 28 08:12:03 cafe-gw systemd[1]: Started wifi-portal.service - Cafe Localhost guest Wi-Fi portal."
-      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: 10.0.0.23 accepted the terms"
-      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: 10.0.0.23 sent to /terms (after_accept)"
-      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: session for 10.0.0.23 opened for 0 minutes"
-      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: session for 10.0.0.23 expired"
-      - "Nov 28 09:30:12 cafe-gw wifi-portal[812]: 10.0.0.23 shown the terms"
-      - "Nov 28 09:30:14 cafe-gw wifi-portal[812]: 10.0.0.23 accepted the terms"
-      - "Nov 28 09:30:14 cafe-gw wifi-portal[812]: 10.0.0.23 sent to /terms (after_accept)"
+      - "Nov 28 08:12:03 cafe-gw-01 systemd[1]: Started wifi-portal.service - Cafe Localhost guest Wi-Fi portal."
+      - "Nov 28 09:30:11 cafe-gw-01 wifi-portal[812]: 10.0.0.23 accepted the terms"
+      - "Nov 28 09:30:11 cafe-gw-01 wifi-portal[812]: 10.0.0.23 sent to /terms (after_accept)"
+      - "Nov 28 09:30:11 cafe-gw-01 wifi-portal[812]: session for 10.0.0.23 opened for 0 minutes"
+      - "Nov 28 09:30:11 cafe-gw-01 wifi-portal[812]: session for 10.0.0.23 expired"
+      - "Nov 28 09:30:12 cafe-gw-01 wifi-portal[812]: 10.0.0.23 shown the terms"
+      - "Nov 28 09:30:14 cafe-gw-01 wifi-portal[812]: 10.0.0.23 accepted the terms"
+      - "Nov 28 09:30:14 cafe-gw-01 wifi-portal[812]: 10.0.0.23 sent to /terms (after_accept)"
     restart:
       succeeds_if: '(file_contains("/etc/wifi-portal/portal.conf", "after_accept = /welcome") || file_contains("/etc/wifi-portal/portal.conf", "after_accept = /srv/portal/welcome.html")) && !file_contains("/etc/wifi-portal/portal.conf", "after_accept = /terms") && !file_contains("/etc/wifi-portal/portal.conf", "session_minutes = 0") && file_contains("/etc/wifi-portal/portal.conf", "session_minutes = ")'
       logs_on_success:
-        - "Nov 28 10:02:40 cafe-gw systemd[1]: Started wifi-portal.service - Cafe Localhost guest Wi-Fi portal."
-        - "Nov 28 10:02:40 cafe-gw wifi-portal[1290]: listening on :8080; after the terms, guests go to the welcome page"
+        - "Nov 28 10:02:40 cafe-gw-01 systemd[1]: Started wifi-portal.service - Cafe Localhost guest Wi-Fi portal."
+        - "Nov 28 10:02:40 cafe-gw-01 wifi-portal[1290]: listening on :8080; after the terms, guests go to the welcome page"
       logs_on_failure:
-        - "Nov 28 10:02:40 cafe-gw wifi-portal[1290]: config check failed: after_accept must not lead back to the terms page, and session_minutes must be more than 0"
-        - "Nov 28 10:02:40 cafe-gw systemd[1]: wifi-portal.service: Main process exited, code=exited, status=1/FAILURE"
+        - "Nov 28 10:02:40 cafe-gw-01 wifi-portal[1290]: config check failed: after_accept must not lead back to the terms page, and session_minutes must be more than 0"
+        - "Nov 28 10:02:40 cafe-gw-01 systemd[1]: wifi-portal.service: Main process exited, code=exited, status=1/FAILURE"
 quick:
   - "cat ~/NOTE.txt"
   - systemctl status wifi-portal
