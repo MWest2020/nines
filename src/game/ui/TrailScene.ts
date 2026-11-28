@@ -6,6 +6,7 @@
 
 import type Phaser from 'phaser';
 import type { NodeState, TrailNode, TrailView } from '../../core/game';
+import { trailRows } from '../../core/game';
 import { ARREST_AFTER, KARMA_MAX, KARMA_MIN, karmaTier } from '../../core/karma';
 import { findNpc } from '../../core/talk';
 import { questKey } from '../../content/types';
@@ -98,17 +99,19 @@ export class TrailScene extends Screen {
       this.focusable(this.ring(out, cx - 7, ROAD_Y - 7, 15, 15, () => this.pickTown(i)));
     });
 
-    // the side paths of the chosen town, one per branch, with their stones
+    // the side paths of the chosen town, one row per branch, with their stones; a branch with
+    // `row` in roadmap.yaml shares another's row ("Linux · Security"), so a town keeps to six rows
     const nodes = view.nodes.filter((nd) => nd.stage === town.stage);
-    const branches = store.content.roadmap.branches.filter((b) => nodes.some((nd) => nd.branch === b.id));
-    if (branches.length === 0) out.push(pixelText(this, P.x + 6, ROWS_Y, t('ui.roadmap.empty'), C.grey));
-    const rowH = rowHeight(branches.length);
-    branches.forEach((b, row) => {
-      const y = ROWS_Y + row * rowH;
-      const mine = nodes.filter((nd) => nd.branch === b.id);
-      out.push(pixelText(this, P.x + 6, y - 4, ellipsize(t(b.title), LABEL_W), C.paper));
-      const xp = t('ui.roadmap.xp', { xp: view.xp[b.id] ?? 0 });
-      out.push(pixelText(this, P.x + P.w - 6 - measure(xp), y - 4, xp, (view.xp[b.id] ?? 0) > 0 ? C.leaf : C.grey));
+    const rows = trailRows(store.content.roadmap, town.stage);
+    if (rows.length === 0) out.push(pixelText(this, P.x + 6, ROWS_Y, t('ui.roadmap.empty'), C.grey));
+    const rowH = rowHeight(rows.length);
+    rows.forEach((row, r) => {
+      const y = ROWS_Y + r * rowH;
+      const mine = row.branches.flatMap((b) => nodes.filter((nd) => nd.branch === b));
+      out.push(pixelText(this, P.x + 6, y - 4, ellipsize(row.titles.map((k) => t(k)).join(' · '), LABEL_W), C.paper));
+      const points = row.branches.reduce((sum, b) => sum + (view.xp[b] ?? 0), 0);
+      const xp = t('ui.roadmap.xp', { xp: points });
+      out.push(pixelText(this, P.x + P.w - 6 - measure(xp), y - 4, xp, points > 0 ? C.leaf : C.grey));
       // stones share the room between the label and the XP column
       const dx = mine.length > 1 ? Math.min(STONE_DX, Math.floor((P.x + P.w - 10 - measure(xp) - 8 - STONE_X) / (mine.length - 1))) : STONE_DX;
       g.fillStyle(hex(C.slate), 1).fillRect(P.x + 6 + LABEL_W + 4, y, STONE_X - (P.x + 10 + LABEL_W) + dx * (mine.length - 1), 1);

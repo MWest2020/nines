@@ -8,6 +8,7 @@ import { newGame, SAVE_KEY } from '../../src/core/save';
 import { ellipsize, FONT, GLYPHS, measure, paginate, sanitize, wrap } from '../../src/game/ui/font';
 import { navigate } from '../../src/game/ui/nav';
 import { GameStore, type Change } from '../../src/game/store';
+import { trailRows } from '../../src/core/game';
 import { content } from '../helpers';
 
 describe('the pixel font', () => {
@@ -63,17 +64,38 @@ describe('the pixel font', () => {
 });
 
 describe('the screens fit the content', () => {
-  // The Career Trail screen (src/game/ui/TrailScene.ts) draws six branch rows of up to five
-  // stones per town; content beyond that would run off the panel.
-  const LIMITS = { branchesPerStage: 6, nodesPerBranch: 5 };
-  it('every town has at most six branches, each with at most five stones', () => {
-    const { roadmap } = content();
+  // The Career Trail screen (src/game/ui/TrailScene.ts) draws six rows of up to five stones per
+  // town; content beyond that would run off the panel. A branch may share another's row (`row`
+  // in roadmap.yaml): the row then holds both branches' stones, and its label both titles.
+  const LIMITS = { rowsPerStage: 6, nodesPerRow: 5 };
+  it('every town has at most six rows, each with at most five stones, and the labels fit', () => {
+    const { roadmap, locales } = content();
     for (const town of roadmap.towns) {
-      const nodes = roadmap.nodes.filter((n) => n.stage === town.stage);
-      const branches = new Set(nodes.map((n) => n.branch));
-      expect(branches.size, `${town.id} has too many branches for the Career Trail screen`).toBeLessThanOrEqual(LIMITS.branchesPerStage);
-      for (const b of branches) expect(nodes.filter((n) => n.branch === b).length, `${town.id}/${b}`).toBeLessThanOrEqual(LIMITS.nodesPerBranch);
+      const rows = trailRows(roadmap, town.stage);
+      expect(rows.length, `${town.id} has too many rows for the Career Trail screen`).toBeLessThanOrEqual(LIMITS.rowsPerStage);
+      for (const r of rows) {
+        const stones = roadmap.nodes.filter((n) => n.stage === town.stage && r.branches.includes(n.branch));
+        expect(stones.length, `${town.id}/${r.id}`).toBeLessThanOrEqual(LIMITS.nodesPerRow);
+        for (const lang of LOCALES) {
+          const label = r.titles.map((k) => locales[lang][k]).join(' · ');
+          expect(measure(label), `${lang} ${town.id}/${r.id}: "${label}"`).toBeLessThanOrEqual(100);
+        }
+      }
     }
+  });
+  it('Kubernetes and Cloud each keep a row of their own in every town that has their stones', () => {
+    const { roadmap } = content();
+    for (const stage of ['junior', 'medior'] as const) {
+      const rows = trailRows(roadmap, stage);
+      expect(rows.find((r) => r.id === 'kubernetes')?.branches).toEqual(['kubernetes']);
+      expect(rows.find((r) => r.id === 'cloud')?.branches).toEqual(['cloud']);
+    }
+    expect(trailRows(roadmap, 'senior').some((r) => r.id === 'cloud')).toBe(true);
+  });
+  it('folds rows as roadmap.yaml says: Git onto CI/CD, Security onto Linux', () => {
+    const { roadmap } = content();
+    expect(trailRows(roadmap, 'junior').find((r) => r.id === 'cicd')?.branches).toEqual(['cicd', 'git']);
+    expect(trailRows(roadmap, 'medior').find((r) => r.id === 'linux')?.branches).toEqual(['linux', 'security']);
   });
 });
 
