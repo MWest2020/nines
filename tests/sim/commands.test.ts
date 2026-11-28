@@ -37,7 +37,7 @@ describe('ls', () => {
   });
   it('long format with human sizes', () => {
     const s = fresh();
-    expect(sh(s, 'ls -lh /var/log')).toBe('-rw-r--r-- root root  500M app.log\n-rw-r--r-- root root  300M old.gz');
+    expect(sh(s, 'ls -lh /var/log')).toBe('-rw-r--r-- 1 root root  500M Nov 22 20:07 app.log\n-rw-r--r-- 1 root root  300M Nov 22 20:07 old.gz');
   });
   it('several operands and a missing one', () => {
     const s = fresh();

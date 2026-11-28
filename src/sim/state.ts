@@ -11,7 +11,8 @@ import { FIXED_CLOCK, resolveSpec, type SimClock } from './time';
 import { dirname, isUnder, normalize } from './path';
 import { parseSize, utf8Length } from './size';
 
-export type FsNode = { type: 'dir' } | { type: 'file'; size: number; content?: string };
+/** A file's `mtime` is epoch ms (src/sim/time.ts); without one it dates from the machine's boot. */
+export type FsNode = { type: 'dir' } | { type: 'file'; size: number; content?: string; mtime?: number };
 
 export interface Mount {
   path: string;
@@ -125,9 +126,9 @@ export function ensureDir(fs: Record<string, FsNode>, p: string): void {
   for (const m of missing) fs[m] = { type: 'dir' };
 }
 
-export function writeFile(fs: Record<string, FsNode>, p: string, content: string, size?: number): void {
+export function writeFile(fs: Record<string, FsNode>, p: string, content: string, size?: number, mtime?: number): void {
   ensureDir(fs, dirname(p));
-  fs[p] = { type: 'file', size: size ?? utf8Length(content), content };
+  fs[p] = mtime === undefined ? { type: 'file', size: size ?? utf8Length(content), content } : { type: 'file', size: size ?? utf8Length(content), content, mtime };
 }
 
 /** A string that changes whenever a file's content (or, for size-only files, its size) does. */
@@ -192,7 +193,8 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
       const content = f.content;
       const size = f.size !== undefined ? parseSize(f.size) : utf8Length(content ?? '');
       ensureDir(fs, dirname(p));
-      fs[p] = content === undefined ? { type: 'file', size } : { type: 'file', size, content };
+      const mtime = f.mtime !== undefined ? resolveSpec(clock, f.mtime) : null;
+      fs[p] = { type: 'file', size, ...(content !== undefined ? { content } : {}), ...(mtime !== null ? { mtime } : {}) };
     }
   }
   const home = normalize(spec.home);

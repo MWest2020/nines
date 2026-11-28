@@ -1,5 +1,7 @@
 // Implementations of SCENARIO_FACTS (src/rules/registries.ts) over a SimState.
 
+import { mtimeOf } from './shell/util';
+import { machineNow } from './time';
 import type { ScenarioSpec } from '../content/types';
 import type { Env } from '../rules/expr';
 import { has, own, setOwn } from '../rules/own';
@@ -120,6 +122,11 @@ export function scenarioEnv(src: FactSource): Env {
       },
       ran: (cmd) => s().ran.includes(String(cmd)),
       flag: (name) => own(s().flags, String(name)) === true,
+      age: (p) => {
+        const st = s();
+        if (!st.fs[String(p)]) return -1;
+        return Math.max(0, Math.floor((machineNow(st.clock, st.counters.commands) - mtimeOf(st, String(p))) / 1000));
+      },
       installed: (name) => own(s().pkg.installed, String(name)) !== undefined,
       session_active: (id) => s().logins.some((l) => l.id === String(id) && l.active),
       touched: (p) => {

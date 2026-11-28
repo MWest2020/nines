@@ -16,7 +16,7 @@ import { environment } from './shell/basic';
 import { asText, setVar, writable, writeText } from './shell/files';
 import { expandWord, literal, parseLine, type Pipeline, type Step, type Word } from './shell/parse';
 import { alpineHint, EMPTY_CATALOG, notFoundLines } from './pkg';
-import { expandTimes, FIXED_CLOCK, type SimClock, storyDay } from './time';
+import { expandTimes, FIXED_CLOCK, machineNow, type SimClock, storyDay } from './time';
 import { createState, type SimState, writeFile } from './state';
 import { expandGlob } from './vfs';
 
@@ -915,7 +915,7 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
 export function saveFile(session: Session, path: string, content: string): RunResult {
   const work = structuredClone(session.state);
   const p = normalize(path);
-  writeFile(work.fs, p, stripControl(content.replace(/\r\n?/g, '\n')));
+  writeFile(work.fs, p, stripControl(content.replace(/\r\n?/g, '\n')), undefined, machineNow(work.clock, work.counters.commands));
   const out: string[] = [];
   let exit = 0;
   let ui: Ui | undefined;

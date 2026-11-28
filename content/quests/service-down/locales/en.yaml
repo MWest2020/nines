@@ -7,7 +7,7 @@ done.1: "It's up! One letter. One letter took the shop down for six hours. I'm g
 npc.name: "Bas"
 npc.idle: "Rule one of on-call: read the logs before you touch anything."
 npc.after: "I've added nginx -t to my checklist. Test the config before you restart."
-motd: "app-01. The shop is down: nginx failed to start at 03:12. Find out why, fix it, restart it."
+motd: "app-01. The shop is down: nginx failed to start at @{03:12:01|%H:%M}. Find out why, fix it, restart it."
 obj.web: "nginx is running"
 hint.status: "systemctl status nginx shows the service and its last log lines."
 hint.journal: "Restarting again won't help. Read why it failed: journalctl -u nginx"

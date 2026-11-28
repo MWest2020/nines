@@ -55,7 +55,8 @@ export interface QuestSpec {
   dialogue: { offer: string[]; active: string[]; done: string[] };
 }
 
-export type FileSpec = string | { size?: Size; content?: string };
+/** `mtime`: when it last changed, relative to now (src/sim/time.ts): -2h, -1d 03:12 */
+export type FileSpec = string | { size?: Size; content?: string; mtime?: string };
 
 export interface RestartRule {
   succeeds_if?: string;

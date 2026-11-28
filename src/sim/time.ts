@@ -205,3 +205,50 @@ export function absoluteDate(text: string): string | null {
   const rest = text.replace(TIME_TOKEN, ' ');
   return ABSOLUTE.exec(rest)?.[0] ?? null;
 }
+
+/** Epoch ms of a local wall time on a calendar date (machine zone). */
+export function localEpoch(clock: SimClock, year: number, month: number, day: number, h = 0, m = 0, s = 0): number {
+  // days from 1970-01-01 to the date (Hinnant's days-from-civil)
+  const y = month <= 2 ? year - 1 : year;
+  const era = Math.floor(y / 400);
+  const yoe = y - era * 400;
+  const mp = (month + 9) % 12;
+  const doy = Math.floor((153 * mp + 2) / 5) + day - 1;
+  const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
+  const days = era * 146097 + doe - 719468;
+  return days * DAY + ((h * 60 + m) * 60 + s) * 1000 - clock.offset * 60_000;
+}
+
+/**
+ * A time as journalctl --since takes it, at the machine's `now`: "today", "yesterday", "now",
+ * "-1h", "2 hours ago", "30 min ago", "2026-11-26", "2026-11-26 03:00[:00]", "03:00[:00]".
+ */
+export function parseWhen(clock: SimClock, now: number, text: string): number | null {
+  const t = text.trim().toLowerCase();
+  const today = civil(now + clock.offset * 60_000);
+  const midnight = localEpoch(clock, today.year, today.month, today.day);
+  if (t === 'now') return now;
+  if (t === 'today') return midnight;
+  if (t === 'yesterday') return midnight - DAY;
+  if (t === 'tomorrow') return midnight + DAY;
+  const units: Record<string, number> = { s: 1, sec: 1, second: 1, seconds: 1, m: 60, min: 60, minute: 60, minutes: 60, h: 3600, hour: 3600, hours: 3600, d: 86400, day: 86400, days: 86400, w: 604800, week: 604800, weeks: 604800 };
+  const ago = /^(\d+)\s*([a-z]+)\s+ago$/.exec(t) ?? /^-(\d+)\s*([a-z]+)$/.exec(t);
+  if (ago && Object.hasOwn(units, ago[2]!)) return now - Number(ago[1]) * units[ago[2]!]! * 1000;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[ t](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(t);
+  if (iso) return localEpoch(clock, Number(iso[1]), Number(iso[2]), Number(iso[3]), Number(iso[4] ?? 0), Number(iso[5] ?? 0), Number(iso[6] ?? 0));
+  const wall = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(t);
+  if (wall) return midnight + ((Number(wall[1]) * 60 + Number(wall[2])) * 60 + Number(wall[3] ?? 0)) * 1000;
+  return null;
+}
+
+/** The time at the start of a syslog line ("Nov 26 03:12:01 host ..."), in the year that puts it
+ *  at or before `now` (logs have no year); null when the line has none. */
+export function syslogTime(clock: SimClock, now: number, line: string): number | null {
+  const m = /^([A-Z][a-z]{2}) +(\d{1,2}) (\d{2}):(\d{2}):(\d{2})/.exec(line);
+  if (!m) return null;
+  const month = MONTHS.indexOf(m[1]!) + 1;
+  if (month === 0) return null;
+  const year = civil(now + clock.offset * 60_000).year;
+  const at = localEpoch(clock, year, month, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5]));
+  return at > now + DAY ? localEpoch(clock, year - 1, month, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])) : at;
+}

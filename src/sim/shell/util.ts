@@ -78,7 +78,7 @@ export const USAGE: Record<string, string> = {
   mv: 'mv <source...> <destination>',
   edit: 'edit <file>',
   systemctl: 'systemctl status|restart|start|stop|reload|is-active <unit>',
-  journalctl: 'journalctl -u <unit> [-n N]',
+  journalctl: 'journalctl -u <unit> [-n N] [--since TIME] [--until TIME]',
   kubectl: 'kubectl get pods|deploy|svc|ep|cm|ns|events|rs|nodes|all [-n ns | -A] [-o wide|yaml|name] | describe pod|deploy|svc|cm|node [name] | logs <pod> | apply -f <file> | rollout restart|status|history|undo deployment/<name> | scale deployment/<name> --replicas=N | edit cm/<name> | delete pod <pod> | top pods|nodes',
   git: 'git status | add <path...> | commit -m "message" | log [--oneline] | diff [--staged] | restore <path> | -C <dir> <command>',
   clear: 'clear',
@@ -167,6 +167,14 @@ export const nowOf = (s: SimState): number => machineNow(s.clock, s.counters.com
 
 /** The machine's time in a format (strftime subset), syslog's "Nov 28 14:03:07" by default. */
 export const timeOf = (s: SimState, format?: string, epoch: number = nowOf(s)): string => formatTime(s.clock, epoch, format);
+
+/** When a path last changed: its mtime, or the machine's boot for base files and folders. */
+export function mtimeOf(s: SimState, p: string): number {
+  const n = s.fs[p];
+  return n?.type === 'file' && n.mtime !== undefined ? n.mtime : s.clock.now - BOOT_AGO;
+}
+/** The machine has been up 3 days, 12:53 when the terminal opens (base.ts UPTIME_MS). */
+const BOOT_AGO = ((3 * 24 + 12) * 60 + 53) * 60_000;
 
 /** A log line's timestamp now, as journald prints it. */
 export const clock = (s: SimState): string => timeOf(s);
