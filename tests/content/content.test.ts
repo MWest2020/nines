@@ -48,6 +48,12 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('packages.yaml', (s) => s.replace('mirror: "http://deb.nines.invalid/debian"', 'mirror: "http://deb.debian.org/debian"'))).toMatch(/mirror/);
     expect(errorsAfter('packages.yaml', (s) => s.replace('base: [nano, git', 'base: [nope, git'))).toMatch(/"nope" is not a package on debian/);
   });
+  it('times: a fixed date in a scenario is refused, a relative one or @{abs:...} is fine (Mark, 28 Nov 2026)', () => {
+    expect(errorsAfter('quests/service-down/scenario.yaml', (s) => s.replace('@{03:12:01} app-01 systemd[1]: Starting', 'Nov 26 03:12:01 app-01 systemd[1]: Starting'))).toMatch(/services\.nginx\.logs\[0\]: "Nov 26" is a fixed date; write it relative to now/);
+    expect(errorsAfter('quests/service-down/scenario.yaml', (s) => s.replace('Night shift handover (Bas):', 'Night shift handover (Bas), see CVE @{abs:2021-12-10}:'))).toBe('');
+    expect(errorsAfter('quests/service-down/scenario.yaml', (s) => s.replace('@{03:12:01} app-01 systemd[1]: Starting', '@{last night} app-01 systemd[1]: Starting'))).toMatch(/"last night" is not a time/);
+    expect(errorsAfter('quests/vending-prices/scenario.yaml', (s) => s.replace('login: "-2m"', 'login: "two minutes ago"'))).toMatch(/login must match pattern/);
+  });
   it('quick commands must start with a command of the terminal and parse', () => {
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - btop\n'))).toMatch(/quick\[0\]: "btop" must parse as one pipeline .*every stage/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df -h | btop"\n'))).toMatch(/quick\[0\]/);

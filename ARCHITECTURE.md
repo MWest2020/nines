@@ -28,7 +28,8 @@ src/
     expr.ts         lexer, parser, type checker, evaluator
     registries.ts   which facts content may ask about, with their types
   sim/            the terminal simulator (pure)
-    base.ts         the shared base machine: /etc, users, logins, the fake clock
+    base.ts         the shared base machine: /etc, users, logins, the uptime
+    time.ts         time relative to the player's now: SimClock, time tokens, strftime, the story's day
     state.ts        SimState and createState(scenario, carried flags)
     vfs.ts          filesystem queries and changes, globbing, disk usage
     path.ts, size.ts  path and size helpers
@@ -40,7 +41,7 @@ src/
     unknown.ts      the dev-only list of commands players typed that no machine has
     pkg.ts          the package manager's bookkeeping: distro, installed packages, which commands they bring
     shell/parse.ts  command line and flag parser: words, quotes, $VARS, | ; && ||, > >> < 2> 2>&1
-    shell/util.ts   what commands share: the signature, flags, usage lines, the fake clock
+    shell/util.ts   what commands share: the signature, flags, usage lines, the machine's clock
     shell/commands.ts  files, services, git, help and man; COMMANDS gathers every module
     shell/basic.ts  the base shell: whoami, id, hostname, uname, env, echo, date, uptime, head,
                     wc, sort, uniq, find, history, which
@@ -141,7 +142,7 @@ The terminal is not a shell. It is a small simulator of one machine per quest, d
 
 | Part | Shape | Notes |
 | ---- | ----- | ----- |
-| Filesystem | `fs: Record<absPath, {type:'dir'} \| {type:'file', size, content?}>` | A flat map. Children of a dir are the keys whose dirname is that dir. Scenarios hold at most a few hundred entries, so linear scans stay simple and obviously correct. A file has a `size` in bytes and optional visible `content`; a 2.4 GB log is `size: 2.4G` plus a few lines of content (its tail). Editing a file sets `size` to the content's byte length. |
+| Filesystem | `fs: Record<absPath, {type:'dir'} \| {type:'file', size, content?, mtime?}>` | A flat map. Children of a dir are the keys whose dirname is that dir. Scenarios hold at most a few hundred entries, so linear scans stay simple and obviously correct. A file has a `size` in bytes and optional visible `content`; a 2.4 GB log is `size: 2.4G` plus a few lines of content (its tail). Editing a file sets `size` to the content's byte length. |
 | Mounts | `mounts: {path, device, size, baseUsed}[]` | A path belongs to the longest mount path that contains it. Used = `baseUsed` (space the scenario does not list) + the sizes of the files on that mount. `df` and `disk_usage()` read this, so `rm` and `mv` free space naturally, including moving a file to another mount. |
 | Services | `services: Record<name, {description, state, enabled, logs[]}>` | `state` is `active`, `inactive` or `failed`. `logs` is the journal. A restart evaluates the scenario's `restart.succeeds_if` condition: true makes it `active` and appends success lines, false makes it `failed` and appends failure lines. |
 | Pods | `pods: {name, namespace, deployment, status, restarts, age, logs[]}[]` | Derived from `deployments` in the scenario. `kubectl rollout restart` replaces a deployment's pods with new, deterministically named ones whose status follows `restart.succeeds_if`. `kubectl describe pod` derives the phase, container state, last state, envFrom (`config_map`) and events from the status. A `NotReady` pod runs but fails its readiness probe: `get pods` shows `Running` with READY `0/1`, `describe` the probe's failure (`readiness_failure`), and `pods_running()` is false. Applying a changed Deployment that the scenario runs (same name and namespace) rolls it out like a restart, as a real cluster does. |
@@ -157,9 +158,21 @@ The terminal is not a shell. It is a small simulator of one machine per quest, d
 | Shell | `vars`, `exported`, `lastExit`, `rootShell`, `sudoOk` | Shell variables (`NAME=value`; `export` makes `env` show them), `$?`, a root shell from `sudo -i`/`sudo su` (`exit` goes back to the player's own), and whether sudo has had its password this session (`sudo -k` forgets). |
 | Bookkeeping | `history`, `unknown`, `cwd`, `oldpwd`, `counters {commands, fails}`, `ran[]`, `restarted[]`, `flags`, `firedEvents[]`, `shownHints[]`, `generation` | What the player did, for hints and conditions. `ran` holds command names and, for systemctl, kubectl and git, "name subcommand" (`git commit`). |
 
-No clocks and no randomness: log timestamps come from a fake clock that moves 7 seconds per
-command, and pod names come from a hash of the deployment and a counter. The same inputs give
-the same outputs, so quests are testable end to end.
+No clock reads and no randomness inside the simulator. Time is relative to the player's real now
+(Mark, 28 Nov 2026): the UI reads the device's clock once when a terminal opens
+(`src/game/terminal/clock.ts`: epoch ms, the UTC offset and the zone's abbreviation) and passes it
+to `createSession` as a `SimClock`; from then on the machine's clock moves 7 seconds per command.
+`src/sim/time.ts` resolves the scenario's time tokens (`@{-1d 03:12}`, `@{-2h|%H:%M}`,
+`@{+30d|%Y-%m-%d}`; CONTRIBUTING.md has the table) once, at session start, against the story's day
+(today once the latest bare wall time has passed, else yesterday, so no log line lies in the
+future), and formats every time the commands print (`date [-u|-R|+FMT]`, `uptime`, `who`, `w`,
+`last`, journal lines, `journalctl --since/--until`, `ls -l` mtimes, `git log`, `curl`'s Date,
+`wget`) in the machine's zone, without `Date` (a days-to-civil calendar). Win conditions read the
+same clock: `age(path)` is the seconds since a file changed. Tests pass a fixed clock (26 Nov 2026,
+09:00 CET), so the same inputs give the same outputs and quests stay testable end to end; pod
+names come from a hash of the deployment and a counter. The validator refuses a fixed date in a
+scenario (`@{abs:...}` for one that really is absolute) and checks every token, against the
+scenario resolved with the fixed clock; the bundle keeps the tokens for the game.
 
 ### Command parser
 
@@ -458,6 +471,8 @@ with the state they read:
 | `pipeline_status` | `none` \| `passed` \| `failed`, the last CI run |
 | `nginx_config_ok` | boolean: `nginx -t` passes (false without an nginx config) |
 | `session_active(id)` | boolean: the login with this id (scenario `sessions`, or `you`) is still logged in |
+| `age(path)` | number: seconds since the file last changed, at the machine's clock (-1 when it does not exist); `age("/var/log/app.log") < 3600` is "rotated within the last hour" |
+| `installed(name)` | boolean: the package (content/packages.yaml) is installed on this machine |
 | `git_clean`, `commits`, `fails`, `commands` | boolean, numbers |
 
 | Progress facts (`core/progress.ts`) | Type |

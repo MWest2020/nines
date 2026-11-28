@@ -567,7 +567,7 @@ const git: Command = (ctx, argsIn) => {
       return ok(shown.flatMap((c, i) => [
         `commit ${c.hash}${'0'.repeat(33)}${i === 0 ? ` (HEAD -> ${g.branch})` : ''}`,
         `Author: ${ctx.s.user} <${ctx.s.user}@${ctx.s.host}>`,
-        `Date:   ${timeOf(ctx.s, '%a %b %e %H:%M:%S %Y %z', c.at)}`,
+        `Date:   ${timeOf(ctx.s, '%a %b %e %H:%M:%S %Y %z', c.at).replace(/  +/, ' ')}`,
         '',
         `    ${c.msg}`,
         '',
