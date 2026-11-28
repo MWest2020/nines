@@ -29,8 +29,8 @@ target is not 36.
 | Category | Role Playing |
 | Tags (optional, up to 5) | Role playing, Pixel art, Simulation, Educational (pick what Play offers) |
 | Contact email | mark@westerweel.work |
-| Website | https://mwest2020.github.io/nines/ (https://worldofnines.com/ once that domain serves the game) |
-| Privacy policy URL | https://mwest2020.github.io/nines/privacy.html (https://worldofnines.com/privacy.html once the domain is live; the same file, `site/privacy.html`) |
+| Website | https://worldofnines.com/ once the domain is live (docs/how-to/site.md); until then https://mwest2020.github.io/nines/ |
+| Privacy policy URL | https://mwest2020.github.io/nines/privacy.html, later https://worldofnines.com/privacy/ (the same text, `site/privacy.html`; `/privacy.html` redirects there) |
 | Default language | English (United States), en-US; translation: Dutch, nl-NL |
 
 ## Listing
