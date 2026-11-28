@@ -698,7 +698,8 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   NPC slot and has a name plate (a sign titled `sign.<id>.label`) within three tiles. A sign is
   readable only where using its tile reads it (not a terminal in front of it); a rack whose
   machine has a terminal is named by that terminal's header instead. Every server rack tile lies
-  inside a rack sign.
+  inside a rack sign. The café's meme board is a sign tile read on its own screen: a `board` object
+  on it counts as its sign.
 - **racks and hosts** (DESIGN.md, Racks and hosts): a rack sign's `rack` is `<site>-<row><n>` and
   unique, its `hosts` are `<role>-<nn>` and each lives in one rack; a rack label tile (tile
   property `rack_label`) lies inside the sign of that rack; a terminal inside a rack is one of its

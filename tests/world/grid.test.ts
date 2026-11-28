@@ -267,7 +267,7 @@ describe('signs, doors and racks', () => {
     const nl = dutchTiles(v);
     const props = v.layers.find((l) => l.name === 'props')! as { data: number[] };
     const plates = props.data.filter((g) => nl.has(g));
-    expect(plates.length).toBe(5 + 3 + 5); // Server room, Office, Homelab Store
+    expect(plates.length).toBe(5 + 3 + 5 + 4); // Server room, Office, Homelab Store, Localhost (the café)
     expect(new Set(plates.map((g) => nl.get(g))).size).toBe(plates.length);
     expect(signGids(v).has(plates[0]!)).toBe(true);
   });

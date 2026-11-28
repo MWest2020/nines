@@ -924,7 +924,8 @@ Medior quest (€350 to €500). Swag is a money sink for players who have plent
 ### The meme café
 
 **Café Localhost** ("there's no place like 127.0.0.1"), a small building on Junior Village's east
-corner with its own room (15 x 10), open from the start. Lighthearted, and about tropes, never about
+corner with its own room (15 x 10), open from the start. Its name plate says "Localhost"; inside, a
+neon cup over a cursor hangs on the wall. Lighthearted, and about tropes, never about
 real people or companies.
 
 - **The regulars**, each with a few lines: Cora, the cert hunter (fourteen certificates, has never

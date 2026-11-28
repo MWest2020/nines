@@ -508,6 +508,12 @@ describe('the validator checks drip, shops, the café and taxis', () => {
   it('jukebox tracks are notes, not code', () => {
     expect(errorsAfter('cafe.yaml', (s) => s.replace('notes: "E4 G4 A4', 'notes: "E4 H4 A4'))).toMatch(/notes must match pattern|is not a note/);
   });
+  it('the meme board is a sign tile read on its own screen: without its board object it is an unread sign', () => {
+    expect(errorsAfterMap('cafe-localhost', (m) => {
+      const objects = (m.layers as Json[]).find((l) => l.name === 'objects')!.objects as Json[];
+      objects.splice(objects.findIndex((o) => o.name === 'meme-board'), 1);
+    })).toMatch(/the sign tile at \(3,1\)/);
+  });
   it('a taxi stands in its own town, so it follows that town\'s gate', () => {
     expect(errorsAfterMap('medior-city', (m) => (obj(m, 'taxi').properties[0].value = 'junior'))).toMatch(/town junior's map is junior-village, not medior-city/);
     expect(errorsAfterMap('medior-city', (m) => delete obj(m, 'taxi').properties)).toMatch(/needs the property town/);
