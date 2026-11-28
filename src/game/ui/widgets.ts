@@ -79,7 +79,8 @@ export function freshKeys(fn: (e: KeyboardEvent) => void): (e: KeyboardEvent) =>
 }
 
 /**
- * Keyboard for a screen: arrows or WASD move focus, Enter or Space presses, Escape backs out.
+ * Keyboard for a screen: arrows or WASD move focus, Enter or Space presses (A), Escape or
+ * Backspace backs out (B).
  * The on-screen D-pad, use and back buttons do the same (src/game/touch/pad.ts).
  * Returns a function that removes the listeners.
  */
@@ -108,6 +109,7 @@ export function keyboardNav(scene: Phaser.Scene, handlers: { move: (d: Dir) => v
     Enter: handlers.press,
     Space: handlers.press,
     Escape: handlers.back,
+    Backspace: handlers.back,
   };
   const onKey = freshKeys((e: KeyboardEvent) => {
     const f = Object.hasOwn(map, e.code) ? map[e.code] : undefined;

@@ -199,7 +199,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // ---- the menu: Career Trail, language, controls, work, credits, licences, privacy
+  // ---- the menu: Career Trail, language, controls, keys, work, credits, licences, privacy
 
   /** The menu button, in the bar or among the touch controls. */
   toggleMenu(): void {
@@ -216,6 +216,8 @@ export class HudScene extends Phaser.Scene {
       [t('ui.roadmap.title'), () => this.fromMenu(() => this.ui.openTrail())],
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
+      // the keys and the touch buttons: A = Enter or Space, B = Escape or Backspace
+      [t('ui.menu.keys'), () => this.fromMenu(() => this.ui.showDialogue([{ speaker: 'ui.keys.title', text: 'ui.keys.text' }]))],
       // DESIGN.md, Independent contractor: skip procedures, earn more, pay for damage
       [t('ui.menu.option', { label: t('ui.work'), value: t(store.game.contractor ? 'ui.work.contractor' : 'ui.work.employee') }), () => this.refreshMenu(() => this.ui.setContractor(!store.game.contractor))],
       [t('ui.credits.title'), () => this.fromMenu(() => this.ui.openCredits())],
@@ -224,11 +226,13 @@ export class HudScene extends Phaser.Scene {
       [t('ui.close'), () => this.closeMenu()],
     ];
     const note = store.slot.writable ? null : t('ui.save_off');
-    const h = 20 + items.length * 16 + (note ? 12 : 0);
+    // nine rows fit the 172 px canvas at 15 px a row, with the save note too
+    const row = 15;
+    const h = 20 + items.length * row + (note ? 12 : 0);
     const y = Math.round((CANVAS.height - h) / 2);
     const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, w, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
     const buttons = items.map(([label, fn], i) => {
-      const b = button(this, x + 8, y + 18 + i * 16, label, fn, { w: w - 16 });
+      const b = button(this, x + 8, y + 18 + i * row, label, fn, { w: w - 16 });
       objects.push(...b.objects);
       return b;
     });
