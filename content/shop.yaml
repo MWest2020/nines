@@ -27,7 +27,7 @@ items:
       tokens: 3
   # ---- the swag shop in Medior City and the stand in Junior Village. Prices: DESIGN.md, Swag
   # shop (a Junior quest pays 125 to 300, AI credits are 40: a tee is about one credit pack, the
-  # dearest piece about half a Medior quest).
+  # dearest piece about a third of a Medior quest).
   - {id: logo-socks, title: drip.logo_socks, description: drip.logo_socks.desc, price: 25, requires: [], at: [stand, swag], drip: true, effects: {}}
   - {id: bakery-mug, title: drip.bakery_mug, description: drip.bakery_mug.desc, price: 20, requires: [], at: [stand], drip: true, effects: {}}
   - {id: village-cap, title: drip.village_cap, description: drip.village_cap.desc, price: 30, requires: [], at: [stand], drip: true, effects: {}}

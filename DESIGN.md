@@ -859,12 +859,12 @@ the old player, pixel for pixel, so nobody changes clothes by updating.
 
 | Layer (drawing order) | Choices |
 | --------------------- | ------- |
-| body | six skin tones, named "Tone 1" to "Tone 6" (no value words) |
+| body | six skin tones, named "Tone 1" to "Tone 6" (no value words); the eyes are ink, light on the deepest tone so the face stays readable |
 | bottom | trousers, shorts, skirt, cargo trousers |
 | shoes | sneakers, boots, socks in sandals |
 | top | longsleeve, tee, tee with a heart, hoodie, hoodie with a logo, sweater with a stripe, blazer, dress |
 | hair | bald, buzz cut, short, curls, long, bun, ponytail, locs, headscarf; nine colours, from black to green |
-| face | clean-shaven, stubble, beard, moustache |
+| face | no facial hair, stubble, beard, moustache |
 | accessory (one) | glasses, cap, beanie, headphones, lanyard, rubber duck, mug, sticker laptop |
 
 **Inclusive by default.** Skin tones, hair styles, hair colours and facial hair are free from the
@@ -936,7 +936,7 @@ real people or companies.
   laid out as panels with pixel icons drawn in code (a rack, a fire, a pager, a duck...). Well-known
   shapes, our own words: expectation and reality, the order of blame (it was DNS), a starter pack, a
   tier list. No meme images.
-- **The jukebox**: six tracks with our own names ("Lo-fi Logs to Grep To" by DJ Daemon, "Friday
+- **The jukebox**: six tracks with our own names ("Tail -f at Midnight" by DJ Daemon, "Friday
   Deploy Polka" by The Cron Jobs, ...) and our own short tunes, written as note text and played as
   quiet square-wave bleeps generated in code. Nothing plays until the player picks a track; Stop or
   closing the jukebox stops it. No sound file ships.
@@ -966,7 +966,7 @@ town whose road is open.
 
 Not designed yet, kept in the roadmap so they are not lost: a meme café in Medior City too (the
 roadmap's "a place in each town"), tech-debt events in the cafés, and miniature games (small arcade
-cabinets: a log-grep race, packet Tetris, a YAML-indent rhythm game). Real merchandise only if Mark
+cabinets: a log-grep race, packet stacking, a YAML-indent rhythm game). Real merchandise only if Mark
 wants it. Tech, memes and fun lead (Mark, 27 Nov 2026).
 
 ### Battles: the war room

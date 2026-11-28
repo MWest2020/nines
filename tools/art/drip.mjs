@@ -15,6 +15,7 @@ const P = PALETTE;
 export const KEYS = {
   skin: '#e99959',
   skinShade: '#c96949',
+  eye: '#112129',
   hair: '#514139',
   hairShade: '#292119',
   main: '#b1b9b9',
@@ -38,10 +39,10 @@ export const SHAPES = {
 
 export const DRIP_FILES = Object.fromEntries(LAYER_ORDER.map((l) => [l, `assets/sprites/drip/${l}.png`]));
 
-// Letters in a layer frame: O outline (ink), E eye (ink), S/s skin, H/h hair, C main, c shade,
+// Letters in a layer frame: O outline (ink), E eye (a key: ink, or a light colour on the deepest tones), S/s skin, H/h hair, C main, c shade,
 // A accent (keys, swapped per outfit); G gold, R orange, W paper, K ink, L lilac, Y sky (fixed).
 const COLOURS = {
-  O: P.ink, E: P.ink, K: P.ink,
+  O: P.ink, E: KEYS.eye, K: P.ink,
   S: KEYS.skin, s: KEYS.skinShade, H: KEYS.hair, h: KEYS.hairShade,
   C: KEYS.main, c: KEYS.shade, A: KEYS.accent,
   G: P.gold, R: P.orange, W: P.paper, L: P.lilac, Y: P.sky, B: P.brick, X: P.grass,
@@ -320,7 +321,7 @@ const rgb = (hex) => {
 };
 
 /**
- * An outfit, as palette names: {skin: [base, shade], hair: [base, shade], shapes: {layer: shape},
+ * An outfit, as palette names: {skin: [base, shade, eye?], hair: [base, shade], shapes: {layer: shape},
  * colours: {layer: {main, shade, accent}}}.
  */
 export function composeOutfit(layers, outfit) {
@@ -332,7 +333,7 @@ export function composeOutfit(layers, outfit) {
     const src = layers[layer];
     const c = outfit.colours?.[layer] ?? {};
     const swap = new Map([
-      [KEYS.skin, P[outfit.skin[0]]], [KEYS.skinShade, P[outfit.skin[1]]],
+      [KEYS.skin, P[outfit.skin[0]]], [KEYS.skinShade, P[outfit.skin[1]]], [KEYS.eye, P[outfit.skin[2] ?? 'ink']],
       [KEYS.hair, P[outfit.hair[0]]], [KEYS.hairShade, P[outfit.hair[1]]],
       [KEYS.main, P[c.main ?? 'grey']], [KEYS.shade, P[c.shade ?? c.main ?? 'slate']], [KEYS.accent, P[c.accent ?? c.main ?? 'gold']],
     ].map(([k, v]) => [rgb(k).join(','), rgb(v)]));

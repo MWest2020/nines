@@ -18,7 +18,7 @@ import { type Conversation, conversation, type TalkChoice } from '../core/talk';
 import * as drip from '../core/drip';
 import * as taxi from '../core/taxi';
 import type { FiredEvent } from '../sim/session';
-import { readMap } from '../world/grid';
+import { facingOf, readMap } from '../world/grid';
 
 export type Change =
   | { kind: 'reward'; reward: rules.Reward }
@@ -218,11 +218,16 @@ export class GameStore {
     return taxi.taxiStands(this.content.maps.map((m) => readMap(m.id, m.map)));
   }
 
-  /** Ride from one stand's map to another's: the fare is paid and saved. Refused to a shut town. */
+  /** Ride from one stand's map to another's: the fare and the arrival at the other stand are saved
+   *  together, so an app closed during the fade never pays without arriving. Refused to a shut town. */
   rideTaxi(from: string, to: string): ReturnType<typeof taxi.rideTaxi> {
     const r = taxi.rideTaxi(this.state, this.content, this.taxiStands(), from, to);
-    if (r.ok) this.commit(r.game, { kind: 'taxi', to, fare: r.fare }, true);
-    return r;
+    if (!r.ok) return r;
+    const entry = this.content.maps.find((m) => m.id === to);
+    const stand = entry ? readMap(entry.id, entry.map).objects.find((o) => o.name === taxi.TAXI_ARRIVAL) : undefined;
+    const game = stand ? rules.setPlayer(r.game, { map: to, x: stand.x, y: stand.y, facing: facingOf(stand.props) }) : r.game;
+    this.commit(game, { kind: 'taxi', to, fare: r.fare }, true);
+    return { ...r, game };
   }
 
   // ---- world

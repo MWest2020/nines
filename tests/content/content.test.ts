@@ -498,6 +498,9 @@ describe('the validator checks drip, shops, the café and taxis', () => {
   it('everyone can dress from the start: a free basic per slot, and the default outfit is free', () => {
     expect(errorsAfter('wardrobe.yaml', (s) => s.replace(/free: true}\n(?=  - \{id: (headphones|glasses|cap-sky))/g, '}\n').replace('description: drip.cap_sky.desc, free: true}', 'description: drip.cap_sky.desc}'))).toMatch(/at least one free basic for accessory|default outfit wears "headphones-gold"/);
   });
+  it('nothing may test what the player wears: has_item refuses a wardrobe piece', () => {
+    expect(errorsAfter('npcs/cora/npc.yaml', (s) => s.replace(`quest("captive-portal") == "done"`, `has_item("yaml-tee")`))).toMatch(/has_item\("yaml-tee"\): a wardrobe piece is cosmetic/);
+  });
   it('a quest gives a piece of its own, and shop counters name a shop that exists', () => {
     expect(errorsAfter('quests/captive-portal/quest.yaml', (s) => s.replace('drip: wifi-tee', 'drip: yaml-tee'))).toMatch(/reward.drip "yaml-tee" is also sold/);
     expect(errorsAfterMap('junior-village', (m) => (obj(m, 'swag-stand').properties[0].value = 'mall'))).toMatch(/no shop "mall" in shop.yaml/);

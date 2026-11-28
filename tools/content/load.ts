@@ -1148,12 +1148,15 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
 
   // ---- progress conditions name real quests, items, branches and flags
-  const shopIds = [...(shop?.items.map((i) => i.id) ?? []), ...(wardrobe?.pieces.map((p) => p.id) ?? [])];
+  const shopIds = shop?.items.filter((i) => !i.drip).map((i) => i.id) ?? [];
+  const pieceIds = wardrobe?.pieces.map((p) => p.id) ?? [];
   const branchIds = roadmap?.branches.map((b) => b.id as string) ?? [];
   for (const { file, src } of progressExprs) {
     checkNames(file, src, PROGRESS_FACTS, (name, arg) => {
       if (name === 'quest' && !questIds.includes(arg)) return 'no such quest';
-      if (name === 'has_item' && !shopIds.includes(arg)) return 'no such shop item or wardrobe piece';
+      // drip is cosmetic (DESIGN.md, Drip): no quest or dialogue may depend on what you wear
+      if (name === 'has_item' && pieceIds.includes(arg)) return 'a wardrobe piece is cosmetic: nothing may test it';
+      if (name === 'has_item' && !shopIds.includes(arg)) return 'no such shop item';
       if (name === 'xp' && !branchIds.includes(arg)) return 'no such branch';
       if (name === 'career_path' && !(roadmap?.paths ?? []).some((p) => p.id === arg)) return 'no such career path';
       if (name === 'flag' && !progressFlags.has(arg)) return 'no event sets that flag';

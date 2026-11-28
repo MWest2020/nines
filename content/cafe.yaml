@@ -75,8 +75,8 @@ memes:
       - {icon: clock, text: meme.estimate.3}
 tracks:
   - {id: lofi-logs, title: track.lofi, artist: track.lofi.artist, tempo: 84, notes: "E4 G4 A4 G4 E4 - D4 E4 C4 - - - E4 G4 B4 A4 G4 - E4 D4 C4 - - -"}
-  - {id: segfault-serenade, title: track.segfault, artist: track.segfault.artist, tempo: 110, notes: "C5 B4 A4 G4 A4 B4 C5 - E5 D5 C5 B4 C5 - - - C5 B4 A4 G4 F4 E4 D4 - C4 - - -"}
+  - {id: segfault-serenade, title: track.segfault, artist: track.segfault.artist, tempo: 110, notes: "C5 B4 A4 G4 A4 B4 C5 - E5 D5 C5 B4 C5 - - - C5 A4 B4 G4 A4 F4 D4 - C4 - - -"}
   - {id: friday-polka, title: track.polka, artist: track.polka.artist, tempo: 160, notes: "C4 E4 G4 E4 C4 E4 G4 - D4 F4 A4 F4 D4 F4 A4 - G4 B4 D5 B4 G4 B4 D5 - C5 - G4 - C4 - - -"}
   - {id: indentation-blues, title: track.blues, artist: track.blues.artist, tempo: 92, notes: "C4 D#4 F4 F#4 G4 - A#4 G4 - F4 D#4 C4 - - - C4 D#4 F4 F#4 G4 - A#4 C5 - A#4 G4 - - -"}
   - {id: pager-waltz, title: track.waltz, artist: track.waltz.artist, tempo: 126, notes: "A4 - C5 E5 - - D5 - C5 B4 - - A4 - B4 C5 - D5 E5 - - - - -"}
-  - {id: loopback, title: track.loopback, artist: track.loopback.artist, tempo: 140, notes: "G4 G4 - G4 A4 - G4 - D5 - C5 - B4 - A4 - G4 G4 - G4 A4 - G4 - E5 - D5 - C5 - - -"}
+  - {id: loopback, title: track.loopback, artist: track.loopback.artist, tempo: 140, notes: "E5 - E5 C5 - A4 C5 - D5 - D5 B4 - G4 B4 - C5 E5 G5 - E5 C5 - A4 - B4 - C5 - - -"}

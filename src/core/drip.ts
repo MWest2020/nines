@@ -16,6 +16,7 @@ import type { GameState } from './save';
 export const KEYS = {
   skin: '#e99959',
   skinShade: '#c96949',
+  eye: '#112129',
   hair: '#514139',
   hairShade: '#292119',
   main: '#b1b9b9',
@@ -39,14 +40,15 @@ export const SHAPES: Readonly<Record<Layer, readonly string[]>> = {
   accessory: ['none', 'glasses', 'cap', 'beanie', 'headphones', 'lanyard', 'duck', 'mug', 'laptop'],
 };
 
-/** Skin tones, light to deep, as [base, shade] palette names. Free, all of them. */
-export const SKIN_TONES: Readonly<Record<string, readonly [PaletteName, PaletteName]>> = {
-  porcelain: ['porcelain', 'porcelainShade'],
-  peach: ['orange', 'clay'],
-  golden: ['sand', 'wood'],
-  tan: ['tan', 'tanShade'],
-  brown: ['wood', 'bark'],
-  deep: ['deep', 'deepShade'],
+/** Skin tones, light to deep, as [base, shade, eyes] palette names. Free, all of them. Ink eyes
+ *  vanish on the deepest tones, so those get light eyes (the review of PR 38). */
+export const SKIN_TONES: Readonly<Record<string, readonly [PaletteName, PaletteName, PaletteName]>> = {
+  porcelain: ['porcelain', 'porcelainShade', 'ink'],
+  peach: ['orange', 'clay', 'ink'],
+  golden: ['sand', 'wood', 'ink'],
+  tan: ['tan', 'tanShade', 'ink'],
+  brown: ['wood', 'bark', 'ink'],
+  deep: ['deep', 'deepShade', 'mist'],
 };
 
 /** Hair colours as [base, shade]; the fun ones are as free as the rest. */
@@ -212,7 +214,8 @@ export interface LayerImage {
 
 /** What to draw: per layer a shape, per layer its colours, plus skin and hair as palette names. */
 export interface OutfitSpec {
-  skin: readonly [PaletteName, PaletteName];
+  /** base, shade, eyes */
+  skin: readonly [PaletteName, PaletteName, PaletteName];
   hair: readonly [PaletteName, PaletteName];
   shapes: Record<Layer, string>;
   colours: Partial<Record<Layer, { main?: PaletteName; shade?: PaletteName; accent?: PaletteName }>>;
@@ -256,6 +259,7 @@ export function composeSheet(layers: Readonly<Record<Layer, LayerImage>>, spec: 
     const swap = new Map<number, [number, number, number]>([
       [keyOf(...rgb(KEYS.skin)), rgb(PALETTE[spec.skin[0]])],
       [keyOf(...rgb(KEYS.skinShade)), rgb(PALETTE[spec.skin[1]])],
+      [keyOf(...rgb(KEYS.eye)), rgb(PALETTE[spec.skin[2]])],
       [keyOf(...rgb(KEYS.hair)), rgb(PALETTE[spec.hair[0]])],
       [keyOf(...rgb(KEYS.hairShade)), rgb(PALETTE[spec.hair[1]])],
       [keyOf(...rgb(KEYS.main)), rgb(PALETTE[c.main ?? 'grey'])],

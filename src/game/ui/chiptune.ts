@@ -7,6 +7,7 @@ import { parseNotes, schedule } from '../../core/chiptune';
 
 let ctx: AudioContext | null = null;
 let voices: OscillatorNode[] = [];
+let master: GainNode | null = null;
 let current: string | null = null;
 let endTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -23,10 +24,15 @@ export function stopTune(): void {
     }
   }
   voices = [];
+  master?.disconnect();
+  master = null;
   current = null;
   if (endTimer) clearTimeout(endTimer);
   endTimer = null;
 }
+
+// the app going to the background (or the tab hidden) stops the tune
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => document.hidden && stopTune());
 
 /** Play a tune once; `onEnd` is called when it has finished by itself. False when there is no audio. */
 export function playTune(id: string, notes: string, tempo: number, onEnd?: () => void): boolean {
@@ -44,6 +50,7 @@ export function playTune(id: string, notes: string, tempo: number, onEnd?: () =>
   const gain = ctx.createGain();
   gain.gain.value = 0.035; // quiet: a café, not a club
   gain.connect(ctx.destination);
+  master = gain;
   for (const n of tune) {
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
@@ -60,9 +67,8 @@ export function playTune(id: string, notes: string, tempo: number, onEnd?: () =>
   }
   current = id;
   endTimer = setTimeout(() => {
-    voices = [];
-    current = null;
     endTimer = null;
+    stopTune();
     onEnd?.();
   }, (duration + 0.2) * 1000);
   return true;

@@ -193,6 +193,18 @@ describe('save format 6: the outfit', () => {
     expect(store.game.outfit.hair).toBe('headscarf');
     expect(store.wear('top', 'enterprise-blazer')).toBe(false);
   });
+  it('a taxi ride saves the fare and the arrival together', () => {
+    const g = { ...newGame('en'), money: 50, quests: { 'rate-limiter-interview': 'done' as const } };
+    const slot = { load: () => ({ kind: 'ok' as const, game: g }), save: () => true, writable: true, status: 'ok' as const };
+    const store = new GameStore(content(), g, slot as never);
+    expect(store.rideTaxi('junior-village', 'medior-city').ok).toBe(true);
+    expect(store.game.money).toBe(45);
+    expect(store.game.player).toEqual({ map: 'medior-city', x: 5, y: 13, facing: 'down' });
+  });
+  it('the deepest skin tone gets light eyes, so the face stays readable', () => {
+    expect(SKIN_TONES['deep']![2]).not.toBe('ink');
+    for (const [, , eye] of Object.values(SKIN_TONES)) expect(Object.keys(PALETTE)).toContain(eye);
+  });
   it('every wardrobe row is a field of the outfit', () => {
     expect([...CHOICES].sort()).toEqual(Object.keys(DEFAULT_OUTFIT).sort());
   });
