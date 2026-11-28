@@ -5,7 +5,7 @@
 // version writes one while this one is open.
 
 import type { LocaleId } from '../content/types';
-import { type GameState, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo } from './save';
+import { type GameState, IMPORT_BACKUP_PREFIX, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo } from './save';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -29,7 +29,17 @@ export interface SaveSlot {
   readonly writable: boolean;
   /** Write the game. Returns false when nothing was written (newer save, or storage refused). */
   save(game: GameState): boolean;
+  /**
+   * Replace the stored save with an imported game (src/core/transfer.ts): copy what is stored now
+   * to the next free nines.save.before-import.<n>, write the import, then write nothing more, so
+   * the running game cannot save its old state over the import before the page reloads.
+   * Refused, with nothing written, when the slot is not writable (a newer save, or an unreadable
+   * one whose backup failed), when a newer version wrote meanwhile, or when storage fails.
+   */
+  replace(game: GameState): ReplaceResult;
 }
+
+export type ReplaceResult = { ok: true; backup: string | null } | { ok: false; reason: 'newer' | 'storage' };
 
 /** The format version of what is stored now, or null when there is nothing readable. */
 function storedVersion(storage: KeyValueStorage): number | null {
@@ -87,6 +97,29 @@ export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, see
       } catch {
         return false;
       }
+    },
+    replace(g) {
+      if (!writable) return { ok: false, reason: status === 'newer' || (storedVersion(storage) ?? 0) > SAVE_VERSION ? 'newer' : 'storage' };
+      const v = storedVersion(storage);
+      if (v !== null && v > SAVE_VERSION) {
+        writable = false;
+        return { ok: false, reason: 'newer' };
+      }
+      let backup: string | null = null;
+      try {
+        const raw = storage.getItem(SAVE_KEY);
+        if (raw !== null && raw !== '') {
+          let n = 1;
+          while (storage.getItem(IMPORT_BACKUP_PREFIX + n) !== null) n++;
+          backup = IMPORT_BACKUP_PREFIX + n;
+          storage.setItem(backup, raw);
+        }
+        saveTo(storage, g);
+      } catch {
+        return { ok: false, reason: 'storage' };
+      }
+      writable = false;
+      return { ok: true, backup };
     },
   };
   return { game, slot };
