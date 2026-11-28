@@ -60,6 +60,15 @@ jobs:
       # out, a rack label, and a sign and the A and B buttons on a phone (tests/e2e/doors_smoke.py).
       - name: Read the signs and walk through every door
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/doors_smoke.py "$RUNNER_TEMP/doors-shots"'
+      # the doors smoke test's screenshots (streets with name plates, interiors, signs read), to look at
+      - name: Keep the signs and doors screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: doors-screenshots
+          path: ${{ runner.temp }}/doors-shots
+          if-no-files-found: ignore
+          retention-days: 14
       # worldofnines.com (web/, docs/how-to/site.md): the website around the game, the game under
       # /play/. Fails on a broken internal link or anything loaded from another origin.
       - name: Build the website
