@@ -235,6 +235,48 @@
           "config_map": {
             "$ref": "common.schema.json#/$defs/id",
             "description": "the ConfigMap the container takes its environment from (envFrom), shown by kubectl describe pod"
+          },
+          "last_state": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reason",
+              "exit_code"
+            ],
+            "description": "why a crash-looping container last stopped (kubectl describe pod's Last State); default Error, exit code 1. OOMKilled with 137 is a container over its memory limit",
+            "properties": {
+              "reason": {
+                "enum": [
+                  "Error",
+                  "OOMKilled",
+                  "Completed"
+                ]
+              },
+              "exit_code": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          },
+          "usage": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "cpu",
+              "memory"
+            ],
+            "description": "what kubectl top pods shows for the pods while they are in the scenario's status",
+            "properties": {
+              "cpu": {
+                "type": "string",
+                "pattern": "^[0-9]{1,5}m$"
+              },
+              "memory": {
+                "type": "string",
+                "pattern": "^[0-9]{1,6}Mi$"
+              }
+            }
           }
         }
       }
@@ -274,6 +316,12 @@
           }
         }
       }
+    },
+    "cloud": {
+      "$ref": "#/$defs/cloud"
+    },
+    "terra": {
+      "$ref": "#/$defs/terra"
     },
     "objectives": {
       "type": "array",
@@ -761,6 +809,174 @@
         },
         "status_on_failure": {
           "$ref": "#/$defs/podStatus"
+        }
+      }
+    },
+    "iamPattern": {
+      "type": "string",
+      "pattern": "^(\\*|[a-z]+(\\.[a-z*-]+)?|[a-z]+/[a-z0-9*-]+)$",
+      "maxLength": 80
+    },
+    "cloudAttrs": {
+      "type": "object",
+      "maxProperties": 20,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z_]{0,30}$"
+      },
+      "properties": {
+        "statements": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "on"
+            ],
+            "properties": {
+              "allow": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/iamPattern"
+                }
+              },
+              "deny": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/iamPattern"
+                }
+              },
+              "on": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/iamPattern"
+                }
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "maxLength": 200
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ]
+      }
+    },
+    "cloudId": {
+      "type": "string",
+      "pattern": "^(bucket|vm|db|vpc|subnet|sg|role|policy)/[a-z0-9][a-z0-9-]{0,40}$"
+    },
+    "cloud": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project",
+        "projects"
+      ],
+      "description": "a simulated cloud account (src/sim/cloud.ts): the cloud command works on this machine",
+      "properties": {
+        "project": {
+          "$ref": "common.schema.json#/$defs/id"
+        },
+        "projects": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 6,
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "region"
+            ],
+            "properties": {
+              "region": {
+                "enum": [
+                  "nl-ams",
+                  "de-fra",
+                  "ie-dub",
+                  "us-east",
+                  "sg-sin"
+                ]
+              }
+            }
+          }
+        },
+        "resources": {
+          "type": "object",
+          "maxProperties": 60,
+          "propertyNames": {
+            "$ref": "#/$defs/cloudId"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/cloudAttrs"
+          }
+        },
+        "audit": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "budget": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "terra": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dir",
+        "state"
+      ],
+      "description": "the terra IaC tool: where its configuration lives and what its state holds (null: as the cloud has it; attributes: what it was at the last apply)",
+      "properties": {
+        "dir": {
+          "$ref": "common.schema.json#/$defs/absPath"
+        },
+        "state": {
+          "type": "object",
+          "maxProperties": 40,
+          "propertyNames": {
+            "$ref": "#/$defs/cloudId"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/$defs/cloudAttrs"
+              }
+            ]
+          }
         }
       }
     }

@@ -1,0 +1,108 @@
+# Stakeholder: Margriet, the CFO, wants "active-active in three regions, zero downtime" and 30% off
+# the cloud bill in the same breath. Facts checked: RTO is how long a system may be down, RPO how
+# much data (in time) may be lost; disaster recovery strategies from cheap and slow to expensive
+# and fast are backup and restore (hours), pilot light (data replicated, servers off: tens of
+# minutes), warm standby (a scaled-down copy running: minutes) and multi-site active-active (near
+# zero); replication copies mistakes and deletions too, so point-in-time backups stay necessary;
+# 99.95% of a 730-hour month allows 21.9 minutes of downtime; commitment discounts (reserved
+# capacity, savings plans, committed use) fit the steady baseline, interruptible (spot) capacity
+# fits work that may be stopped (up to 90% off), on-demand fits peaks and failover headroom, and a
+# commitment discount reserves no capacity (a capacity reservation does); in a regional outage many
+# customers fail over at once, so capacity elsewhere is not guaranteed unless reserved; a recovery
+# that was never tested is a hope. Commitment length is debatable, and the explanation says so.
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: ask
+    type: clarify
+    prompt: [ask.prompt.1]
+    stakes: 15
+    pick: 2
+    options:
+      - {id: rto, grade: best, text: ask.rto.text, why: ask.rto.why}
+      - {id: cost, grade: best, text: ask.cost.text, why: ask.cost.why}
+      - {id: residency, grade: fair, text: ask.residency.text, why: ask.residency.why}
+      - {id: cheapest, grade: weak, text: ask.cheapest.text, why: ask.cheapest.why}
+      - {id: promise, grade: weak, text: ask.promise.text, why: ask.promise.why}
+  - id: checkout
+    type: tradeoff
+    prompt: [checkout.prompt.1, checkout.prompt.2]
+    stakes: 15
+    options:
+      - {id: warm, grade: best, text: checkout.warm.text, why: checkout.warm.why}
+      - {id: pilot, grade: fair, text: checkout.pilot.text, why: checkout.pilot.why}
+      - {id: backup, grade: weak, text: checkout.backup.text, why: checkout.backup.why}
+      - {id: active, grade: weak, text: checkout.active.text, why: checkout.active.why}
+  - id: wiki
+    type: tradeoff
+    prompt: [wiki.prompt.1]
+    stakes: 15
+    options:
+      - {id: restore, grade: best, text: wiki.restore.text, why: wiki.restore.why}
+      - {id: same, grade: fair, text: wiki.same.text, why: wiki.same.why}
+      - {id: standby, grade: weak, text: wiki.standby.text, why: wiki.standby.why}
+      - {id: nothing, grade: weak, text: wiki.nothing.text, why: wiki.nothing.why}
+  - id: replica
+    type: flaw
+    prompt: [replica.prompt.1]
+    stakes: 15
+    proposal: [replica.proposal.1, replica.proposal.2]
+    options:
+      - {id: mistakes, grade: best, text: replica.mistakes.text, why: replica.mistakes.why}
+      - {id: lag, grade: fair, text: replica.lag.text, why: replica.lag.why}
+      - {id: illegal, grade: weak, text: replica.illegal.text, why: replica.illegal.why}
+      - {id: latency, grade: weak, text: replica.latency.text, why: replica.latency.why}
+  - id: sla
+    type: estimate
+    prompt: [sla.prompt.1]
+    stakes: 15
+    value: 21.9
+    working: sla.working
+    options:
+      - {id: four, grade: weak, min: 0, max: 10, text: sla.four.text, why: sla.four.why}
+      - {id: twenty, grade: best, min: 10, max: 30, text: sla.twenty.text, why: sla.twenty.why}
+      - {id: fortythree, grade: weak, min: 30, max: 60, text: sla.fortythree.text, why: sla.fortythree.why}
+      - {id: hours, grade: weak, min: 60, text: sla.hours.text, why: sla.hours.why}
+  - id: commit
+    type: tradeoff
+    prompt: [commit.prompt.1]
+    stakes: 15
+    options:
+      - {id: baseline, grade: best, text: commit.baseline.text, why: commit.baseline.why}
+      - {id: everything, grade: weak, text: commit.everything.text, why: commit.everything.why}
+      - {id: spot, grade: weak, text: commit.spot.text, why: commit.spot.why}
+      - {id: none, grade: fair, text: commit.none.text, why: commit.none.why}
+  - id: rebuild
+    type: flaw
+    prompt: [rebuild.prompt.1]
+    stakes: 15
+    proposal: [rebuild.proposal.1, rebuild.proposal.2]
+    options:
+      - {id: untested, grade: best, text: rebuild.untested.text, why: rebuild.untested.why}
+      - {id: code, grade: weak, text: rebuild.code.text, why: rebuild.code.why}
+      - {id: cost, grade: fair, text: rebuild.cost.text, why: rebuild.cost.why}
+      - {id: dns, grade: weak, text: rebuild.dns.text, why: rebuild.dns.why}
+  - id: gameday
+    type: order
+    prompt: [gameday.prompt.1]
+    stakes: 15
+    items:
+      - {id: agree, text: gameday.agree.text, why: gameday.agree.why, rank: 1}
+      - {id: failover, text: gameday.failover.text, why: gameday.failover.why, rank: 2}
+      - {id: check, text: gameday.check.text, why: gameday.check.why, rank: 3}
+      - {id: time, text: gameday.time.text, why: gameday.time.why, rank: 3}
+      - {id: back, text: gameday.back.text, why: gameday.back.why, rank: 4}
+      - {id: write, text: gameday.write.text, why: gameday.write.why, rank: 5}
+hints:
+  - {id: ask, round: ask, when: 'attempts >= 1', text: hint.ask}
+  - {id: checkout, round: checkout, when: 'attempts >= 1 || misses >= 2', text: hint.checkout}
+  - {id: replica, round: replica, when: 'attempts >= 1', text: hint.replica}
+  - {id: sla, round: sla, when: 'attempts >= 1', text: hint.sla}
+  - {id: commit, round: commit, when: 'attempts >= 1', text: hint.commit}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

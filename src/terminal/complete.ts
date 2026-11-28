@@ -27,9 +27,22 @@ const SUBCOMMANDS: Record<string, string[]> = {
   systemctl: ['restart', 'start', 'status'],
   git: ['add', 'commit', 'status'],
   kubectl: ['get', 'logs', 'rollout'],
+  cloud: ['audit', 'bill', 'buckets', 'budgets', 'config', 'dbs', 'iam', 'projects', 'regions', 'sgs', 'sizes', 'subnets', 'vms', 'vpcs'],
+  terra: ['apply', 'drift', 'import', 'plan', 'state'],
   apt: ['autoremove', 'install', 'list', 'purge', 'remove', 'search', 'show', 'update', 'upgrade'],
   'apt-get': ['autoremove', 'install', 'purge', 'remove', 'update', 'upgrade'],
   apk: ['add', 'del', 'info', 'search', 'update', 'upgrade'],
+};
+
+/** The verbs after a cloud noun, and which kind of resource names come after the verb. */
+const CLOUD_VERBS: Record<string, { verbs: string[]; kind?: string }> = {
+  buckets: { verbs: ['delete', 'describe', 'list', 'set-acl'], kind: 'bucket' },
+  vms: { verbs: ['delete', 'describe', 'list', 'resize', 'start', 'stop'], kind: 'vm' },
+  dbs: { verbs: ['delete', 'describe', 'list'], kind: 'db' },
+  sgs: { verbs: ['allow', 'describe', 'list', 'revoke'], kind: 'sg' },
+  iam: { verbs: ['attach', 'can', 'detach', 'policies', 'roles'] },
+  budgets: { verbs: ['set', 'show'] },
+  config: { verbs: ['get', 'set'] },
 };
 
 export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS).sort();
@@ -96,6 +109,17 @@ function candidates(s: SimState, before: readonly string[], word: string, catalo
   if (cmd === 'kubectl' && args[1] === 'rollout') {
     if (args.length === 2) return words(['restart', 'status'], word);
     if (args.length === 3) return words(deployments.map((d) => `deployment/${d}`), word);
+  }
+  if (cmd === 'cloud' && s.cloud && !word.startsWith('-')) {
+    const noun = own(CLOUD_VERBS, args[1] ?? '');
+    if (noun && args.length === 2) return words(noun.verbs, word);
+    if (noun?.kind && args.length === 3) return words(Object.values(s.cloud.resources).filter((r) => r.kind === noun.kind).map((r) => r.name).sort(), word);
+    if (args[1] === 'iam' && (args[2] === 'roles' || args[2] === 'policies') && args.length === 3) return words(['describe', 'list', ...(args[2] === 'policies' ? ['create'] : [])], word);
+    if (args[1] === 'iam' && args.length === 4 && args[3] === 'describe') return words(Object.values(s.cloud.resources).filter((r) => r.kind === (args[2] === 'roles' ? 'role' : 'policy')).map((r) => r.name).sort(), word);
+  }
+  if (cmd === 'terra' && s.terra && args[1] === 'state' && args.length === 2) return words(['list', 'show'], word);
+  if (cmd === 'terra' && s.terra && ((args[1] === 'state' && args[2] === 'show' && args.length === 3) || (args[1] === 'import' && args.length === 2))) {
+    return words((args[1] === 'import' ? Object.keys(s.cloud?.resources ?? {}) : Object.keys(s.terra.managed)).sort(), word);
   }
   return pathCandidates(s, word);
 }

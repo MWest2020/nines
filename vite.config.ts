@@ -27,5 +27,8 @@ export default defineConfig({
     environment: 'node',
     pool: 'threads',
     maxWorkers: 2,
+    // the content validator tests load the whole content folder several times each; on a busy
+    // machine that passes 5 seconds
+    testTimeout: 20000,
   },
 });

@@ -1,0 +1,22 @@
+# More CKAD in Medior City (DESIGN.md, Kubernetes learning path): domain "Services and Networking"
+# (20%). A Deployment was renamed and its pods now carry app=storefront, but the Service still
+# selects app=shop-web, so it has no endpoints and the ingress answers 503. Kim, the platform
+# mentor, gives it; the platform team's desk in The Stack (stack-desk-platform) is the terminal.
+schema: 1
+id: service-selector
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: kubernetes
+paths: [platform, sre, devops]
+roadmap_node: ckad-networking
+requires: [rate-limiter-interview]
+available_when: 'path_chosen'
+giver: kim
+start: {map: the-stack, object: stack-desk-platform}
+reward: {money: 450, xp: 50}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1, done.2]

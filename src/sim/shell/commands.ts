@@ -18,9 +18,11 @@ import { formatHuman, kblocks } from '../size';
 import { gitHash, signature, type SimState, writeFile } from '../state';
 import { isDir, listDir, mountFor, mountUsed, move, remove, sizeOf, subtree } from '../vfs';
 import { BASIC_COMMANDS, makeWhich } from './basic';
+import { cloud } from './cloud';
 import { kubectl } from './kubectl';
 import { nginx, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
+import { terra } from './terra';
 import { EXTRA_COMMANDS } from './extras';
 import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
@@ -700,7 +702,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'git', 'apt', 'apk', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'apt', 'apk', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -711,6 +713,15 @@ export const HELP_MORE = [
 
 /** nginx is a command only where nginx is installed. */
 export const hasNginx = (s: SimState): boolean => s.fs['/etc/nginx/nginx.conf'] !== undefined || has(s.services, 'nginx');
+
+/** Commands only some machines have: nginx where it is installed, cloud and terra where the
+ *  scenario has a cloud account (and terra a configuration). */
+export function installed(s: SimState, name: string): boolean {
+  if (name === 'nginx') return hasNginx(s);
+  if (name === 'cloud') return s.cloud !== null;
+  if (name === 'terra') return s.terra !== null && s.cloud !== null;
+  return true;
+}
 
 const help: Command = (ctx, args) => {
   const topic = args[0];
@@ -759,6 +770,8 @@ export const COMMANDS: Record<string, Command> = {
   systemctl,
   journalctl,
   kubectl,
+  cloud,
+  terra,
   nginx,
   git,
   man,
@@ -771,15 +784,16 @@ export const COMMANDS: Record<string, Command> = {
   ...EXTRA_COMMANDS,
 };
 
-/** A command this machine has: nginx only where nginx is installed, and a command a package
- *  provides only where that package is installed (src/sim/pkg.ts). */
+/** A command this machine has: nginx, cloud and terra where the scenario sets them up, and a
+ *  command a package provides only where that package is installed (src/sim/pkg.ts). */
 export function commandAvailable(catalog: PackageCatalog, s: SimState, name: string): boolean {
   if (!has(COMMANDS, name)) return false;
-  if (name === 'nginx' && !hasNginx(s)) return false;
+  // nginx where it is configured, cloud and terra where the scenario has a cloud
+  if (!installed(s, name)) return false;
   return commandInstalled(catalog, s, name);
 }
 
 COMMANDS['which'] = makeWhich((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git']);
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra']);

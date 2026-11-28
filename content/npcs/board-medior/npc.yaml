@@ -1,0 +1,10 @@
+# The learning-branches board where the road from Junior Village enters Medior City (npc-8, DESIGN.md
+# Cloud branch: discoverability): where the Kubernetes and Cloud branches go on in town.
+schema: 1
+id: board-medior
+author: {name: "Nines team"}
+name: npc.name
+sprite: {file: board.png, frame: 16, source: "own work, Nines team: tools/art/draw-art.mjs", license: CC0-1.0}
+spawn: {map: medior-city, slot: npc-8, facing: down}
+dialogue:
+  - lines: [lines.1, lines.2, lines.3, lines.4]

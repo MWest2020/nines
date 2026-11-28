@@ -544,13 +544,25 @@ def done_stones(page: Page) -> list[list[float]]:
 
 
 def junior_trail() -> tuple[list[str], dict[str, list[str]]]:
-    """From content/roadmap.yaml: the branches with Junior stones in row order, and each row's stones."""
+    """From content/roadmap.yaml: the Junior rows in order, and each row's stones. A branch with
+    `row: <other>` shares that branch's row, its stones after the host's own (core/game.ts trailRows)."""
     text = (ROOT / "content" / "roadmap.yaml").read_text()
-    branches = re.findall(r"^\s*- \{id: ([\w-]+), title: branch\.", text, re.M)
-    rows: dict[str, list[str]] = {}
+    branches = re.findall(r"^\s*- \{id: ([\w-]+), title: branch\.[\w.]+(?:, row: ([\w-]+))?\}", text, re.M)
+    stones: dict[str, list[str]] = {}
     for node, branch in re.findall(r"^\s*- \{id: ([\w-]+), branch: ([\w-]+), stage: junior\b", text, re.M):
-        rows.setdefault(branch, []).append(node)
-    return [b for b in branches if b in rows], rows
+        stones.setdefault(branch, []).append(node)
+    order: list[str] = []
+    members: dict[str, list[str]] = {}
+    for branch, host in branches:
+        if branch not in stones:
+            continue
+        h = host or branch
+        if h not in members:
+            order.append(h)
+            members[h] = []
+        members[h].append(branch)
+    rows = {h: [n for b in sorted(m, key=lambda b: b != h) for n in stones[b]] for h, m in members.items()}
+    return order, rows
 
 
 def quest_node(quest: str) -> str:

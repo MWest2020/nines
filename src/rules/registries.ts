@@ -21,6 +21,14 @@ export const SCENARIO_FACTS: Registry = {
     commands: { args: [], returns: 'number' },
     /** nginx -t passes on this machine (false where nginx has no config) */
     nginx_config_ok: { args: [], returns: 'boolean' },
+    /** the simulated cloud's monthly estimate in euros, rounded down (cloud bill) */
+    cloud_bill: { args: [], returns: 'number' },
+    /** the monthly budget in euros, 0 when none is set */
+    cloud_budget: { args: [], returns: 'number' },
+    /** changes `terra plan` would make for the scenario's configuration now; -1 when it does not load */
+    terra_pending: { args: [], returns: 'number' },
+    /** managed resources changed outside terra since the last apply (terra drift) */
+    terra_drift: { args: [], returns: 'number' },
   },
   funcs: {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },
@@ -47,6 +55,23 @@ export const SCENARIO_FACTS: Registry = {
     /** a reading command (cat, less, tail, head, grep, sort, uniq, edit, mv) opened this file or one inside this
      *  folder, or grep -r read through a folder above it; ls and du only touch */
     opened: { args: ['string'], returns: 'boolean', pathArgs: [0] },
+    /** a number from the cluster's copy of an object, at a dotted key ("limits.memory"): Kubernetes
+     *  quantities in bytes (256Mi) or cores (500m = 0.5); 0 when absent */
+    applied_quantity: { args: ['string', 'string'], returns: 'number' },
+    /** ready pods behind a Service ("service/shop/storefront"): what kubectl get endpoints lists */
+    endpoints: { args: ['string'], returns: 'number' },
+    /** a cloud resource ("bucket/customer-exports") exists */
+    cloud_exists: { args: ['string'], returns: 'boolean' },
+    /** a cloud resource was deleted or replaced at some point, even if something of that name exists again */
+    cloud_destroyed: { args: ['string'], returns: 'boolean' },
+    /** an attribute of a cloud resource ("acl", "size", "state", "region"), or "" */
+    cloud_value: { args: ['string', 'string'], returns: 'string' },
+    /** the role ("role/export-job") has this policy attached */
+    cloud_attached: { args: ['string', 'string'], returns: 'boolean' },
+    /** IAM: the role may do the action on the resource (default deny, an explicit deny wins) */
+    cloud_can: { args: ['string', 'string', 'string'], returns: 'boolean' },
+    /** the security group lets TCP traffic to the port in from exactly this source (a CIDR or sg/name) */
+    cloud_open: { args: ['string', 'number', 'string'], returns: 'boolean' },
   },
 };
 

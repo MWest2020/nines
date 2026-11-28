@@ -4,6 +4,7 @@
 import type { PackageCatalog, PodStatus, ScenarioSpec } from '../content/types';
 import { setOwn } from '../rules/own';
 import { BASE_DIRS, baseFiles, baseLogins, type Login } from './base';
+import { type CloudState, createCloud, createTerra, type TerraState } from './cloud';
 import { manifestId, objectKey } from './manifest';
 import { EMPTY_CATALOG, initialPackages, type PkgState } from './pkg';
 import { dirname, isUnder, normalize } from './path';
@@ -87,6 +88,10 @@ export interface SimState {
   kubeEdit: { path: string; key: string; kind: string; name: string } | null;
   /** logins (who, w, last); logout, kill and pkill end them */
   logins: Login[];
+  /** the simulated cloud account (the `cloud` command), or null on a machine without one */
+  cloud: CloudState | null;
+  /** what the IaC tool manages (the `terra` command), or null */
+  terra: TerraState | null;
   /** processes the player killed (by pid), so ps stops listing them */
   killed: number[];
   /** the lines the player typed, for history */
@@ -220,6 +225,8 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     if (id) setOwn(cluster, objectKey(id, 'default'), n!.type === 'file' ? n!.content! : '');
   }
 
+  const cloud = spec.cloud ? createCloud(spec.cloud) : null;
+
   let git: GitState | null = null;
   if (spec.git) {
     const root = normalize(spec.git.root);
@@ -271,6 +278,8 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     rollouts: Object.fromEntries(Object.entries(spec.deployments ?? {}).map(([name, d]) => [name, { replicas: d.replicas ?? 1, revisions: [{ rs: podSuffix(`${name}#0`, 9), cause: '<none>' }] }])),
     kubeEdit: null,
     logins: baseLogins(spec, flags),
+    cloud,
+    terra: spec.terra ? createTerra({ ...spec.terra, dir: normalize(spec.terra.dir) }, cloud) : null,
     killed: [],
     history: [],
     unknown: [],

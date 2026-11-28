@@ -453,6 +453,42 @@ export interface TrailView {
   xp: Record<string, number>;
 }
 
+/** One row of the Career Trail for a town: a branch, plus the branches drawn on its row (`row` in
+ *  roadmap.yaml) that have stones in that town. The screen holds six rows per town. */
+export interface TrailRow {
+  /** the row's own branch */
+  id: BranchId;
+  /** the branches whose stones share it, in roadmap order (the row's own branch first when it has any) */
+  branches: BranchId[];
+  /** locale keys of those branches' titles */
+  titles: string[];
+}
+
+export function trailRows(roadmap: Rules['roadmap'], stage: Stage): TrailRow[] {
+  const present = new Set(roadmap.nodes.filter((n) => n.stage === stage).map((n) => n.branch));
+  const rows: TrailRow[] = [];
+  for (const b of roadmap.branches) {
+    if (!present.has(b.id)) continue;
+    const host = (b.row ?? b.id) as BranchId;
+    let row = rows.find((r) => r.id === host);
+    if (!row) {
+      row = { id: host, branches: [], titles: [] };
+      rows.push(row);
+    }
+    row.branches.push(b.id);
+    row.titles.push(b.title);
+  }
+  // the host's own stones first
+  for (const r of rows) {
+    const i = r.branches.indexOf(r.id);
+    if (i > 0) {
+      r.branches.unshift(...r.branches.splice(i, 1));
+      r.titles.unshift(...r.titles.splice(i, 1));
+    }
+  }
+  return rows;
+}
+
 /** Everything the Career Trail screen draws, derived from the save and the roadmap. */
 export function trail(game: GameState, rules: Rules): TrailView {
   const nodes = rules.roadmap.nodes.map((n) => ({

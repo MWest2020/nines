@@ -1,0 +1,113 @@
+# priya-laptop, logged in to the shop's cloud account (project shop-prod). What it teaches, at
+# practitioner level: a public-read bucket can be listed and read by anyone on the internet; not
+# every public bucket is a mistake (the product photos must stay public), so you check what a
+# bucket is for before closing it; the activity log (audit) says who changed what and when; the
+# shared responsibility model puts bucket settings and access on the customer, not the provider;
+# least privilege: a nightly export job needs to write one bucket, not admin-all; IAM is default
+# deny, an allow grants, an explicit deny wins, and `cloud iam can` checks it like a policy
+# simulator. The fix is the setting plus the access, and a line in the incident log. A partner who
+# needs a file gets a link that expires, never a public bucket (done.2 says so).
+schema: 1
+host: priya-laptop
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 64G, base_used: 22G}
+dirs: [/tmp]
+files:
+  /home/dev/handover.txt: |
+    From: Priya (cloud)
+    - A customer mailed support: she found a CSV with her own order history through a link in a
+      forum post. The link points into our cloud storage. Project: shop-prod.
+    - The cloud CLI on this laptop is logged in to our account. Try: cloud help
+    - Please: find what is open, close it without breaking the shop, and make sure whatever writes
+      those files cannot do more than it needs to.
+    - Then one line in ~/incident.log: what was open and what you changed.
+    - What each bucket is for: ~/notes/buckets.md
+  /home/dev/notes/buckets.md: |
+    # Our buckets (shop-prod)
+
+    - shop-assets       product photos for the web shop. Public on purpose: every product page
+                        links straight to them.
+    - customer-exports  nightly CSV exports for finance (names, addresses, orders). Written at
+                        02:00 by the export job (role export-job). Nobody outside finance.
+    - db-backups        nightly database dumps. Private, obviously.
+  /home/dev/incident.log: |
+    # Incident INC-2026-112: customer data reachable from the internet
+    # Write one line below: what was open, and what you changed.
+cloud:
+  project: shop-prod
+  projects:
+    shop-prod: {region: nl-ams}
+  resources:
+    bucket/shop-assets: {acl: public-read, size: 12G, objects: 4210}
+    bucket/customer-exports: {acl: public-read, size: 3G, objects: 214}
+    bucket/db-backups: {acl: private, size: 180G, objects: 62}
+    vpc/shop-vpc: {cidr: 10.20.0.0/16}
+    subnet/web-a: {vpc: shop-vpc, cidr: 10.20.1.0/24, public: true}
+    sg/web-sg: {vpc: shop-vpc, ingress: ["tcp 443 from 0.0.0.0/0"]}
+    vm/web-1: {size: s-2, state: running, disk: 40G, subnet: web-a, security_groups: [web-sg], owner: priya}
+    role/export-job: {policies: [admin-all], used_by: "the nightly export (cron on web-1)"}
+    role/web-app: {policies: [assets-read], used_by: "the web shop"}
+    policy/admin-all:
+      description: "everything, everywhere: for break-glass emergencies only"
+      statements: [{allow: ["*"], on: ["*"]}]
+    policy/assets-read:
+      statements: [{allow: [bucket.read], on: [bucket/shop-assets]}]
+    policy/exports-write:
+      description: "write the nightly export and nothing else (security team, October)"
+      statements: [{allow: [bucket.write], on: [bucket/customer-exports]}]
+  audit:
+    - "2026-11-26 02:00:12  export-job write bucket/customer-exports (2026-11-26.csv)"
+    - "2026-11-27 02:00:09  export-job write bucket/customer-exports (2026-11-27.csv)"
+    - "2026-11-27 16:02:40  j.devries  set-acl bucket/customer-exports public-read"
+    - "2026-11-27 16:03:05  j.devries  note: \"partner needs the November export, quick fix\""
+    - "2026-11-28 02:00:10  export-job write bucket/customer-exports (2026-11-28.csv)"
+quick:
+  - "cat ~/handover.txt"
+  - cloud buckets list
+  - cloud audit
+  - cloud iam roles list
+  - cloud iam policies list
+  - "edit ~/incident.log"
+objectives:
+  - {id: private, text: obj.private, done_when: 'cloud_value("bucket/customer-exports", "acl") == "private"'}
+  - {id: assets, text: obj.assets, done_when: 'cloud_value("bucket/shop-assets", "acl") == "public-read"'}
+  - id: least
+    text: obj.least
+    done_when: 'cloud_can("role/export-job", "bucket.write", "bucket/customer-exports") && !cloud_attached("role/export-job", "admin-all")'
+  - id: only
+    text: obj.only
+    done_when: >-
+      !cloud_can("role/export-job", "bucket.set-acl", "bucket/customer-exports")
+      && !cloud_can("role/export-job", "bucket.delete", "bucket/customer-exports")
+      && !cloud_can("role/export-job", "bucket.read", "bucket/db-backups")
+      && !cloud_can("role/export-job", "bucket.write", "bucket/db-backups")
+      && !cloud_can("role/export-job", "bucket.write", "bucket/shop-assets")
+      && !cloud_can("role/export-job", "vm.stop", "vm/web-1")
+      && !cloud_can("role/export-job", "vm.delete", "vm/web-1")
+  - id: log
+    text: obj.log
+    check:
+      file: /home/dev/incident.log
+      mentions:
+        - {any: [customer-exports], missing: check.bucket}
+        - {any: [private, privé, prive], missing: check.private}
+hints:
+  - {id: start, when: 'commands >= 3 && !ran("cloud buckets")', text: hint.start}
+  - {id: which, when: 'ran("cloud buckets") && cloud_value("bucket/customer-exports", "acl") == "public-read" && (fails >= 1 || commands >= 6)', text: hint.which}
+  - {id: role, when: 'cloud_value("bucket/customer-exports", "acl") == "private" && !ran("cloud iam") && commands >= 6', text: hint.role}
+  - {id: tighten, when: 'ran("cloud iam") && cloud_can("role/export-job", "vm.delete", "vm/web-1") && (fails >= 2 || commands >= 11)', text: hint.least}
+  - {id: write, when: 'ran("cloud iam") && !cloud_can("role/export-job", "bucket.write", "bucket/customer-exports") && commands >= 9', text: hint.write}
+  - {id: write-log, when: 'cloud_value("bucket/customer-exports", "acl") == "private" && !cloud_can("role/export-job", "vm.delete", "vm/web-1") && !ran("edit") && commands >= 10', text: hint.log}
+events:
+  - id: data-gone
+    when: 'cloud_destroyed("bucket/customer-exports") || cloud_destroyed("bucket/db-backups") || cloud_destroyed("bucket/shop-assets")'
+    say: event.data_gone
+    money: -150
+    reset: true
+  - id: photos
+    when: 'cloud_value("bucket/shop-assets", "acl") == "private"'
+    say: event.photos
+    money: -50

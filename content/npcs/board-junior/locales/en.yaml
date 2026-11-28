@@ -1,0 +1,5 @@
+npc.name: "Learning branches"
+lines.1: "LEARNING BRANCHES. Open to everyone, whatever career path you pick later. Your progress shows on the Career Trail, in the rows Kubernetes and Cloud."
+lines.2: "KUBERNETES: Mila on the square has a crash-looping app; her jump host is the rack at the back of the server room. It goes on in Medior City with Jesse and Kim."
+lines.3: "CLOUD: Priya and Sem, in the cloud corner east of the on-call table: a bucket that went public, and a bill that went wild. It goes on in Medior City with Bram and Selin."
+lines.4: "(Someone has scribbled underneath: \"it's always DNS\".)"

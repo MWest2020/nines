@@ -1,0 +1,73 @@
+# sem-laptop, logged in to Pixelpakket's cloud account. What it teaches, at practitioner level:
+# pay-as-you-go means a running VM bills every hour it runs (a month is 730 hours in pricing
+# calculators), so a GPU VM at €5.50 an hour is about €4,000 a month; the bill (cost explorer)
+# sees every project and region, while a console list shows only the project you are in; stopping
+# a VM stops compute billing but its disk is still billed; tags or owners and the activity log tell
+# you whose a resource is; a budget with an alert catches the next leak in days instead of at the
+# end of the month. The app's own VMs and database must stay up.
+schema: 1
+host: sem-laptop
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 64G, base_used: 18G}
+dirs: [/tmp]
+files:
+  /home/dev/mail.txt: |
+    From: billing@cloud.example.test
+    Subject: Your estimated charges for November
+
+    Month to date: €3,712.40. Projected for the whole month: €4,133.
+
+    (Sem's note: we are two people and a web app. Our bill has been about €100 a month since
+    we started. WHAT IS THIS. Find it, stop it, and do NOT touch the app: customers use it.
+    And make sure we hear about it the next time, before the month is over.)
+cloud:
+  project: app-prod
+  projects:
+    app-prod: {region: nl-ams}
+    staging: {region: nl-ams}
+    ml-sandbox: {region: de-fra}
+  resources:
+    vm/app-1: {size: s-2, state: running, disk: 40G, owner: sem}
+    vm/app-2: {size: s-2, state: running, disk: 40G, owner: sem}
+    db/app-db: {size: db-s, state: running, storage: 50G}
+    bucket/app-uploads: {acl: private, size: 120G, objects: 90311}
+    vm/staging-1: {project: staging, size: s-1, state: running, disk: 20G, owner: sem}
+    vm/gpu-train-7: {project: ml-sandbox, size: gpu-1, state: running, disk: 200G, owner: kevin}
+    bucket/ml-datasets: {project: ml-sandbox, acl: private, size: 300G, objects: 12}
+  audit:
+    - "2026-11-01 10:12:03  kevin      create vm/gpu-train-7 (gpu-1) note: \"quick test, will delete after\""
+    - "2026-11-01 10:40:51  kevin      write bucket/ml-datasets (cats-vs-dogs.tar)"
+    - "2026-11-07 17:00:00  sem        disable user kevin (internship ended)"
+    - "2026-11-27 09:14:22  sem        deploy app 1.8.2 to vm/app-1, vm/app-2"
+quick:
+  - "cat ~/mail.txt"
+  - cloud bill
+  - cloud projects list
+  - cloud vms list --all-projects
+  - cloud audit
+objectives:
+  - {id: leak, text: obj.leak, done_when: 'cloud_bill < 200'}
+  - id: app
+    text: obj.app
+    done_when: 'cloud_value("vm/app-1", "state") == "running" && cloud_value("vm/app-2", "state") == "running" && cloud_value("db/app-db", "state") == "running"'
+  - {id: budget, text: obj.budget, done_when: 'cloud_budget > 0 && cloud_budget <= 300'}
+hints:
+  - {id: start, when: 'commands >= 3 && !ran("cloud bill")', text: hint.start}
+  - {id: project, when: 'ran("cloud bill") && cloud_value("vm/gpu-train-7", "state") == "running" && commands >= 5', text: hint.project}
+  - {id: stop, when: 'ran("cloud vms") && cloud_value("vm/gpu-train-7", "state") == "running" && (fails >= 1 || commands >= 9)', text: hint.stop}
+  - {id: alert, when: 'cloud_bill < 200 && cloud_budget == 0 && commands >= 8', text: hint.alert}
+events:
+  - id: app-down
+    when: 'cloud_value("vm/app-1", "state") != "running" || cloud_value("vm/app-2", "state") != "running" || cloud_value("db/app-db", "state") != "running"'
+    say: event.app_down
+    money: -100
+    reset: true
+  - id: datasets
+    when: 'cloud_destroyed("bucket/ml-datasets")'
+    say: event.datasets
+  - id: big-budget
+    when: 'cloud_budget > 300'
+    say: event.big_budget

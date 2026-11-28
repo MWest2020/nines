@@ -12,7 +12,7 @@
 import type { DeploymentSpec } from '../../content/types';
 import { test } from '../../rules/expr';
 import { own, setOwn } from '../../rules/own';
-import { manifestId, manifestValue, objectKey, resourceName, significant } from '../manifest';
+import { manifestId, manifestValue, objectKey, parseQuantity, resourceName, significant } from '../manifest';
 import { join } from '../path';
 import { makePods, podSuffix, type Pod, type SimState } from '../state';
 import { listDir } from '../vfs';
@@ -21,12 +21,13 @@ import { pidOf } from '../base';
 import { abs, type CmdResult, type Command, type Ctx, type EditorMode, fail, flags, isResult, ok, USAGE } from './util';
 import { commandInstalled } from '../pkg';
 
-type Kind = 'pods' | 'deployments' | 'services' | 'namespaces' | 'events' | 'configmaps' | 'replicasets' | 'nodes' | 'all';
+type Kind = 'pods' | 'deployments' | 'services' | 'endpoints' | 'namespaces' | 'events' | 'configmaps' | 'replicasets' | 'nodes' | 'all';
 
 const KINDS: Record<string, Kind> = {
   po: 'pods', pod: 'pods', pods: 'pods',
   deploy: 'deployments', deployment: 'deployments', deployments: 'deployments', 'deployment.apps': 'deployments',
   svc: 'services', service: 'services', services: 'services',
+  ep: 'endpoints', endpoint: 'endpoints', endpoints: 'endpoints',
   ns: 'namespaces', namespace: 'namespaces', namespaces: 'namespaces',
   ev: 'events', event: 'events', events: 'events',
   cm: 'configmaps', configmap: 'configmaps', configmaps: 'configmaps',
@@ -35,10 +36,20 @@ const KINDS: Record<string, Kind> = {
   all: 'all',
 };
 
+/** The app label a Service selects: from its `selector:` block, or the flow style
+ *  `selector: {app: x}`; a Service without a selector selects no pods. */
+function selectorApp(text: string): string {
+  const block = manifestValue(text, 'selector.app');
+  if (block !== '') return block;
+  const flow = /^[ ]*selector:[ ]*\{([^}]*)\}/m.exec(text);
+  const m = flow ? /(?:^|,)[ ]*app:[ ]*["']?([A-Za-z0-9._-]+)["']?[ ]*(?:,|$)/.exec(flow[1]!) : null;
+  return m ? m[1]! : '';
+}
+
 /** The cluster key's kind for an object kind ("configmap/shop/x"). */
 const CLUSTER_KIND: Partial<Record<Kind, string>> = { configmaps: 'configmap', services: 'service', deployments: 'deployment' };
 const API_NAME: Record<Kind, string> = {
-  pods: 'pod', deployments: 'deployment.apps', services: 'service', namespaces: 'namespace', events: 'event',
+  pods: 'pod', deployments: 'deployment.apps', services: 'service', endpoints: 'endpoints', namespaces: 'namespace', events: 'event',
   configmaps: 'configmap', replicasets: 'replicaset.apps', nodes: 'node', all: 'all',
 };
 
@@ -116,14 +127,43 @@ function dataOf(text: string): [string, string][] {
   return out;
 }
 
-function services(ctx: Ctx, ns: string | null): { ns: string; name: string; type: string; ip: string; ports: string; selector: string }[] {
+function services(ctx: Ctx, ns: string | null): { ns: string; name: string; type: string; ip: string; ports: string; target: string; selector: string }[] {
   const list = objects(ctx, 'service', ns).map(([n, name, text]) => {
     const port = manifestValue(text, 'port');
     const type = manifestValue(text, 'type') || 'ClusterIP';
-    return { ns: n, name, type, ip: clusterIp(`${n}/${name}`), ports: port ? `${port}/TCP` : '<none>', selector: manifestValue(text, 'app') ? `app=${manifestValue(text, 'app')}` : '<none>' };
+    const app = selectorApp(text);
+    const target = manifestValue(text, 'targetPort') || port;
+    return { ns: n, name, type, ip: clusterIp(`${n}/${name}`), ports: port ? `${port}/TCP` : '<none>', target, selector: app ? `app=${app}` : '<none>' };
   });
-  if (ns === null || ns === 'default') list.unshift({ ns: 'default', name: 'kubernetes', type: 'ClusterIP', ip: '10.96.0.1', ports: '443/TCP', selector: '<none>' });
+  if (ns === null || ns === 'default') list.unshift({ ns: 'default', name: 'kubernetes', type: 'ClusterIP', ip: '10.96.0.1', ports: '443/TCP', target: '6443', selector: '<none>' });
   return list;
+}
+
+/** The ready pods a Service selects, as kubectl lists its endpoints ("10.244.1.7:8080"). */
+function backends(ctx: Pick<Ctx, 's'>, svc: { ns: string; selector: string; target: string }): string[] {
+  return ctx.s.pods.filter((p) => p.namespace === svc.ns && svc.selector === `app=${p.deployment}` && ready(p)).map((p) => `${podIp(p)}:${svc.target}`);
+}
+
+/** endpoints("service/ns/name"): how many ready pods the Service sends traffic to. */
+export function endpointCount(s: SimState, key: string): number {
+  const [kind, ns, name] = key.split('/');
+  if (kind !== 'service' || !ns || !name) return 0;
+  const text = own(s.cluster, key);
+  if (text === undefined) return 0;
+  const app = selectorApp(text);
+  return s.pods.filter((p) => p.namespace === ns && app !== '' && app === p.deployment && ready(p)).length;
+}
+
+function getEndpoints(ctx: Ctx, ns: string | null): string[] {
+  const list = services(ctx, ns);
+  if (list.length === 0) return [];
+  return table([
+    [...(ns === null ? ['NAMESPACE'] : []), 'NAME', 'ENDPOINTS', 'AGE'],
+    ...list.map((s) => {
+      const b = s.name === 'kubernetes' ? ['10.0.10.11:6443'] : backends(ctx, s);
+      return [...(ns === null ? [s.ns] : []), s.name, b.length === 0 ? '<none>' : b.length > 3 ? `${b.slice(0, 3).join(',')} + ${b.length - 3} more...` : b.join(','), s.name === 'kubernetes' ? '30d' : '42m'];
+    }),
+  ]);
 }
 
 /** The ReplicaSet a pod belongs to: its name without the last part. */
@@ -131,14 +171,15 @@ const rsOf = (p: Pod): string => p.name.slice(0, p.name.lastIndexOf('-'));
 
 // ------------------------------------------------------------------ get
 
-function getPods(ctx: Ctx, ns: string | null, wide: boolean, label: string | null): string[] {
+function getPods(ctx: Ctx, ns: string | null, wide: boolean, label: string | null, labels = false): string[] {
   const pods = ctx.s.pods.filter((p) => (ns === null || p.namespace === ns) && (label === null || label === `app=${p.deployment}`));
   if (pods.length === 0) return [];
   return table([
-    [...(ns === null ? ['NAMESPACE'] : []), 'NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE', ...(wide ? ['IP', 'NODE'] : [])],
+    [...(ns === null ? ['NAMESPACE'] : []), 'NAME', 'READY', 'STATUS', 'RESTARTS', 'AGE', ...(wide ? ['IP', 'NODE'] : []), ...(labels ? ['LABELS'] : [])],
     ...pods.map((p) => [
       ...(ns === null ? [p.namespace] : []), p.name, ready(p) ? '1/1' : '0/1', shownStatus(p), String(p.restarts), p.age,
       ...(wide ? [podIp(p), p.status === 'Pending' ? '<none>' : nodeOf(p).name] : []),
+      ...(labels ? [`app=${p.deployment},pod-template-hash=${rsOf(p).slice(p.deployment.length + 1)}`] : []),
     ]),
   ]);
 }
@@ -261,7 +302,23 @@ function yamlOf(ctx: Ctx, kind: Kind, ns: string, name: string): string | null {
   return null;
 }
 
-function get(ctx: Ctx, rest: string[], ns: string | null, output: string | undefined, label: string | null): CmdResult {
+function get(ctx: Ctx, rest: string[], ns: string | null, output: string | undefined, label: string | null, labels = false): CmdResult {
+  // several kinds at once (get svc,endpoints): each kind's table, a blank line between them
+  if (rest[1]?.includes(',') && !rest[1].includes('/') && rest[2] === undefined) {
+    const out: string[] = [];
+    for (const k of rest[1].split(',').filter((x) => x !== '')) {
+      const r = get(ctx, ['get', k], ns, output, label, labels);
+      if (r.exit !== 0) return r;
+      if (out.length > 0) out.push('');
+      // like kubectl, each name carries its kind when several kinds share the output
+      const kind = own(KINDS, k.toLowerCase());
+      const prefix = kind ? API_NAME[kind] : k;
+      const [head, ...body] = r.out;
+      if (output !== undefined || body.length === 0) out.push(...r.out);
+      else out.push(head!, ...body.map((row) => (ns === null ? row.replace(/^(\S+\s+)/, `$1${prefix}/`) : `${prefix}/${row}`)));
+    }
+    return ok(out);
+  }
   const tgt = target(rest, 1);
   if (!rest[1]) return fail(['You must specify the type of resource to get. Use "kubectl api-resources" for a complete list of supported resources.']);
   if (!tgt.kind) return fail([`error: the server doesn't have a resource type "${tgt.raw}"`]);
@@ -279,7 +336,7 @@ function get(ctx: Ctx, rest: string[], ns: string | null, output: string | undef
       const y = yamlOf(ctx, kind, where, tgt.name);
       return y === null ? fail([ctx.t('sh.kubectl_output', { output })]) : ok(y.split('\n'));
     }
-    const all = getOf(ctx, kind, where, wide, label);
+    const all = getOf(ctx, kind, where, wide, label, labels);
     return ok([all[0]!, ...all.slice(1).filter((l) => l.split(/\s+/)[0] === tgt.name)]);
   }
   if (kind === 'all') {
@@ -290,13 +347,13 @@ function get(ctx: Ctx, rest: string[], ns: string | null, output: string | undef
       const [head, ...body] = rows;
       out.push(head!.replace(/^(NAMESPACE\s+)?NAME/, (_m, n: string | undefined) => `${n ?? ''}NAME`), ...body.map((r) => (ns === null ? r.replace(/^(\S+\s+)/, `$1${prefix}/`) : `${prefix}/${r}`)));
     };
-    add(getPods(ctx, ns, wide, label), 'pod');
+    add(getPods(ctx, ns, wide, label, labels), 'pod');
     add(getServices(ctx, ns, wide), 'service');
     add(getDeployments(ctx, ns, wide), 'deployment.apps');
     add(getReplicaSets(ctx, ns), 'replicaset.apps');
     return out.length > 0 ? ok(out) : ok([ctx.t('sh.no_pods', { ns: nsShown })]);
   }
-  const rows = getOf(ctx, kind, ns, wide, label);
+  const rows = getOf(ctx, kind, ns, wide, label, labels);
   if (rows.length <= 1) return ok([ns === null || kind === 'nodes' || kind === 'namespaces' ? 'No resources found' : ctx.t('sh.no_pods', { ns: nsShown })]);
   if (output === 'name') return ok(rows.slice(1).map((r) => `${API_NAME[kind]}/${r.split(/\s+/)[ns === null ? 1 : 0]}`));
   if (output === 'yaml') {
@@ -309,9 +366,10 @@ function get(ctx: Ctx, rest: string[], ns: string | null, output: string | undef
   return ok(rows);
 }
 
-function getOf(ctx: Ctx, kind: Kind, ns: string | null, wide: boolean, label: string | null): string[] {
+function getOf(ctx: Ctx, kind: Kind, ns: string | null, wide: boolean, label: string | null, labels = false): string[] {
   switch (kind) {
-    case 'pods': return getPods(ctx, ns, wide, label);
+    case 'pods': return getPods(ctx, ns, wide, label, labels);
+    case 'endpoints': return getEndpoints(ctx, ns);
     case 'deployments': return getDeployments(ctx, ns, wide);
     case 'services': return getServices(ctx, ns, wide);
     case 'namespaces': return getNamespaces(ctx);
@@ -327,7 +385,8 @@ function existsNamed(ctx: Ctx, kind: Kind, ns: string, name: string): boolean {
   switch (kind) {
     case 'pods': return ctx.s.pods.some((p) => p.namespace === ns && p.name === name);
     case 'deployments': return deployNames(ctx, ns).includes(name);
-    case 'services': return services(ctx, ns).some((s) => s.name === name);
+    case 'services':
+    case 'endpoints': return services(ctx, ns).some((s) => s.name === name);
     case 'configmaps': return name === 'kube-root-ca.crt' || objects(ctx, 'configmap', ns).some(([, n]) => n === name);
     case 'namespaces': return namespaces(ctx).includes(name);
     case 'nodes': return NODES.some((n) => n.name === name);
@@ -350,7 +409,7 @@ function describe(ctx: Ctx, rest: string[], ns: string, all: boolean): CmdResult
       const exact = here.filter((p) => p.name === name);
       const pods = name === undefined ? here : exact.length > 0 ? exact : here.filter((p) => p.name.startsWith(name));
       if (pods.length === 0) return name === undefined ? ok([ctx.t('sh.no_pods', { ns })]) : fail([ctx.t('sh.pod_not_found', { pod: name })]);
-      return ok(pods.flatMap((p, i) => [...(i > 0 ? [''] : []), ...describePod(p, own(ctx.spec.deployments, p.deployment))]), { pager: true });
+      return ok(pods.flatMap((p, i) => [...(i > 0 ? [''] : []), ...describePod(p, own(ctx.spec.deployments, p.deployment), resourcesOf(ctx, p))]), { pager: true });
     }
     case 'deployments': {
       const names = deployNames(ctx, all ? null : ns).filter((n) => name === undefined || n === name || n.startsWith(name));
@@ -361,11 +420,11 @@ function describe(ctx: Ctx, rest: string[], ns: string, all: boolean): CmdResult
       const list = services(ctx, all ? null : ns).filter((s) => name === undefined || s.name === name);
       if (list.length === 0) return fail([`Error from server (NotFound): services "${name ?? ''}" not found`]);
       return ok(list.flatMap((s, i) => {
-        const backends = ctx.s.pods.filter((p) => p.namespace === s.ns && s.selector === `app=${p.deployment}` && ready(p)).map((p) => `${podIp(p)}:${s.ports.split('/')[0]}`);
+        const eps = backends(ctx, s);
         return [
           ...(i > 0 ? [''] : []),
           `Name:              ${s.name}`, `Namespace:         ${s.ns}`, `Selector:          ${s.selector}`, `Type:              ${s.type}`,
-          `IP:                ${s.ip}`, `Port:              <unset>  ${s.ports}`, `Endpoints:         ${backends.length > 0 ? backends.join(',') : '<none>'}`, 'Events:            <none>',
+          `IP:                ${s.ip}`, `Port:              <unset>  ${s.ports}`, `TargetPort:        ${s.target}/TCP`, `Endpoints:         ${eps.length > 0 ? eps.join(',') : '<none>'}`, 'Events:            <none>',
         ];
       }), { pager: true });
     }
@@ -435,8 +494,24 @@ function describeDeployment(ctx: Ctx, name: string): string[] {
   ];
 }
 
+/** The container's resources, from the Deployment's manifest in the cluster: describe's Limits and Requests. */
+function resourcesOf(ctx: Ctx, p: Pod): string[] {
+  const text = own(ctx.s.cluster, `deployment/${p.namespace}/${p.deployment}`);
+  if (text === undefined) return [];
+  const out: string[] = [];
+  for (const part of ['limits', 'requests'] as const) {
+    // a request left out defaults to the limit, as the API server fills it in
+    const read = (res: string) => manifestValue(text, `${part}.${res}`) || (part === 'requests' ? manifestValue(text, `limits.${res}`) : '');
+    const cpu = read('cpu');
+    const mem = read('memory');
+    if (cpu === '' && mem === '') continue;
+    out.push(`    ${part === 'limits' ? 'Limits' : 'Requests'}:`, ...(cpu ? [`      cpu:     ${cpu}`] : []), ...(mem ? [`      memory:  ${mem}`] : []));
+  }
+  return out;
+}
+
 /** Phase, container state and events of a pod, as kubectl describe pod prints them (abridged). */
-function describePod(p: Pod, spec: DeploymentSpec | undefined): string[] {
+function describePod(p: Pod, spec: DeploymentSpec | undefined, resources: string[] = []): string[] {
   const rs = rsOf(p);
   const phase = p.status === 'Pending' || p.status === 'ImagePullBackOff' ? 'Pending' : 'Running';
   const isReady = p.status === 'Running';
@@ -449,7 +524,7 @@ function describePod(p: Pod, spec: DeploymentSpec | undefined): string[] {
         : p.status === 'Pending'
           ? [] // not scheduled yet: no node, so no container state
           : ['    State:          Waiting', `      Reason:       ${p.status}`];
-  if (p.status === 'CrashLoopBackOff') state.push('    Last State:     Terminated', '      Reason:       Error', '      Exit Code:    1');
+  if (p.status === 'CrashLoopBackOff') state.push('    Last State:     Terminated', `      Reason:       ${spec?.last_state?.reason ?? 'Error'}`, `      Exit Code:    ${spec?.last_state?.exit_code ?? 1}`);
   const seen = (n: number) => (n > 1 ? `20s (x${n} over ${p.age})` : p.age);
   const events: string[] =
     p.status === 'NotReady'
@@ -484,6 +559,7 @@ function describePod(p: Pod, spec: DeploymentSpec | undefined): string[] {
     ...state,
     `    Ready:          ${isReady ? 'True' : 'False'}`,
     `    Restart Count:  ${p.restarts}`,
+    ...resources,
     ...(spec?.config_map ? ['    Environment Variables from:', `      ${spec.config_map}  ConfigMap  Optional: false`] : []),
     'Events:',
     '  Type     Reason     Age                From     Message',
@@ -658,6 +734,9 @@ function top(ctx: Ctx, rest: string[], ns: string | null): CmdResult {
   return ok(table([[...(ns === null ? ['NAMESPACE'] : []), 'NAME', 'CPU(cores)', 'MEMORY(bytes)'], ...pods.map((p) => {
     // a container that keeps crashing barely gets going
     const up = p.status === 'Running' || p.status === 'NotReady';
+    const usage = own(ctx.spec.deployments, p.deployment)?.usage;
+    // a pod's own numbers from the scenario while it is in the state the scenario describes
+    if (usage && p.status === own(ctx.spec.deployments, p.deployment)?.status) return [...(ns === null ? [p.namespace] : []), p.name, usage.cpu, usage.memory];
     return [...(ns === null ? [p.namespace] : []), p.name, `${up ? pidOf(p.name, 3, 40) : 1}m`, `${up ? pidOf(`${p.name}#m`, 48, 160) : 9}Mi`];
   })]));
 }
@@ -694,7 +773,7 @@ export const kubectl: Command = (ctx, args) => {
   const watchNote = f['w'] === true || f['watch'] === true ? [ctx.t('sh.follow_note')] : [];
   switch (rest[0]) {
     case 'get': {
-      const res = get(ctx, rest, all ? null : ns, output, label);
+      const res = get(ctx, rest, all ? null : ns, output, label, f['show-labels'] === true);
       return watchNote.length > 0 && res.exit === 0 ? { ...res, out: [...res.out, ...watchNote] } : res;
     }
     case 'describe':
@@ -778,8 +857,35 @@ export function applyManifest(ctx: Ctx, path: string, shown: string, ns: string,
   const id = manifestId(text);
   if (!id) return { bad: true, line: ctx.t('sh.kubectl_invalid', { path: shown }) };
   const key = objectKey(id, ns);
+  // the API server refuses a quantity it cannot parse ("512MB", "1 Gi")
+  for (const part of ['limits', 'requests']) for (const res of ['memory', 'cpu']) {
+    const v = manifestValue(text, `${part}.${res}`);
+    if (v !== '' && Number.isNaN(parseQuantity(v))) {
+      return { bad: true, line: `The ${id.kind} "${id.name}" is invalid: spec.template.spec.containers[0].resources.${part}[${res}]: Invalid value: "${v}": quantities must match the regular expression '^([+-]?[0-9.]+)([eEinumkKMGTP]*[-+]?[0-9]*)$'` };
+    }
+  }
+  // the API server refuses a container that asks for more than its own limit
+  for (const res of ['memory', 'cpu'] as const) {
+    const lim = manifestValue(text, `limits.${res}`);
+    const req = manifestValue(text, `requests.${res}`);
+    if (lim !== '' && req !== '' && parseQuantity(req) > parseQuantity(lim)) {
+      return { bad: true, line: `The ${id.kind} "${id.name}" is invalid: spec.template.spec.containers[0].resources.requests: Invalid value: "${req}": must be less than or equal to ${res} limit of ${lim}` };
+    }
+  }
   if (expect !== undefined && key !== expect) return { bad: true, line: 'error: At least one of apiVersion, kind and name was changed' };
   const before = own(ctx.s.cluster, key);
+  // a Deployment's pod template must carry the labels its selector asks for
+  if (id.kind === 'Deployment') {
+    const sel = manifestValue(text, 'matchLabels.app');
+    const tpl = manifestValue(text, 'template.labels.app');
+    if (sel !== '' && tpl !== '' && sel !== tpl) return { bad: true, line: `The Deployment "${id.name}" is invalid: spec.template.metadata.labels: Invalid value: {"app":"${tpl}"}: \`selector\` does not match template \`labels\`` };
+  }
+  // a Deployment's selector cannot change once it exists (the API server refuses it)
+  if (id.kind === 'Deployment' && before !== undefined) {
+    const was = manifestValue(before, 'matchLabels.app');
+    const now = manifestValue(text, 'matchLabels.app');
+    if (was !== '' && now !== was) return { bad: true, line: `The Deployment "${id.name}" is invalid: spec.selector: Invalid value: {"matchLabels":{"app":"${now}"}}: field is immutable` };
+  }
   setOwn(ctx.s.cluster, key, text);
   const how = before === undefined ? 'created' : significant(before) === significant(text) ? 'unchanged' : 'configured';
   // a configured Deployment that the scenario runs rolls out new pods (its namespace must match)

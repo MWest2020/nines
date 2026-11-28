@@ -17,7 +17,9 @@ export type BranchId =
   | 'observability'
   | 'incident'
   | 'design'
-  | 'kubernetes';
+  | 'kubernetes'
+  | 'security'
+  | 'cloud';
 
 /** A size: bytes as a number, or a string such as "4.2G", "120M", "512K". */
 export type Size = number | string;
@@ -85,6 +87,39 @@ export interface DeploymentSpec {
   config_map?: string;
   /** what kubectl describe pod says about a failing readiness probe (a NotReady pod) */
   readiness_failure?: string;
+  /** why the container last stopped, for a crash-looping pod (default: Error, exit code 1);
+   *  OOMKilled with exit code 137 is a container killed for going over its memory limit */
+  last_state?: { reason: string; exit_code: number };
+  /** what kubectl top pods shows for a running (or crash-looping) pod, e.g. {cpu: 120m, memory: 250Mi} */
+  usage?: { cpu: string; memory: string };
+}
+
+/** A policy statement in the simulated cloud: actions allowed or denied on resources. */
+export interface PolicyStatementSpec {
+  allow?: string[];
+  deny?: string[];
+  on: string[];
+}
+
+/** The simulated cloud account (src/sim/cloud.ts, DESIGN.md Cloud branch). */
+export interface CloudSpec {
+  /** the project commands use by default */
+  project: string;
+  projects: Record<string, { region: string }>;
+  /** `kind/name` (bucket, vm, db, vpc, subnet, sg, role, policy) -> its attributes */
+  resources?: Record<string, Record<string, string | number | boolean | string[] | PolicyStatementSpec[]>>;
+  /** the account's activity log at the start, oldest first */
+  audit?: string[];
+  /** a monthly budget in euros already set */
+  budget?: number;
+}
+
+/** The IaC tool's side (src/sim/shell/terra.ts): where the code lives and what the state holds. */
+export interface TerraSpec {
+  /** the folder with the configuration (*.yaml with resources:) */
+  dir: string;
+  /** managed ids -> null (as the cloud has it) or the attributes it had at the last apply */
+  state: Record<string, Record<string, string | number | boolean | string[] | PolicyStatementSpec[]> | null>;
 }
 
 /** A login on the simulated machine (src/sim/base.ts Login). */
@@ -156,6 +191,10 @@ export interface ScenarioSpec {
   /** manifests (files above) the cluster already runs at the start; kubectl apply -f adds more */
   cluster?: string[];
   git?: { root: string; branch?: string; pipeline?: { file: string; validator: 'nines-ci' } };
+  /** a simulated cloud account: the `cloud` command works on this machine */
+  cloud?: CloudSpec;
+  /** the `terra` IaC tool works on this machine, against the cloud */
+  terra?: TerraSpec;
   /** `procedure`: a change ticket or review that an independent contractor may skip; `check`: a
    *  free-text file graded fairly, with a note in the objectives panel on what is still wrong
    *  (src/sim/check.ts). An objective has `done_when`, `check` or both (both must hold). */
@@ -205,7 +244,8 @@ export interface RoadmapSpec {
   schema: 1;
   /** `map`: the town's map; a map named here that content/maps does not have yet is planned */
   towns: { id: string; stage: Stage; title: string; map?: string }[];
-  branches: { id: BranchId; title: string }[];
+  /** `row`: drawn on another branch's row on the Career Trail (the screen holds six rows per town) */
+  branches: { id: BranchId; title: string; row?: BranchId }[];
   /** the six career paths chosen at Medior City: title and a one-line pitch (locale keys) */
   paths: { id: PathId; title: string; pitch: string }[];
   nodes: { id: string; branch: BranchId; stage: Stage; title: string; requires: string[] }[];

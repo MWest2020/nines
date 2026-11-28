@@ -1,0 +1,97 @@
+# jump-03: the storefront in the namespace shop answers 503 since this morning's rename. What it
+# teaches, at CKAD level: a Service finds its pods by label selector, not by name; a selector that
+# matches nothing gives a Service without endpoints (kubectl get endpoints shows <none>, describe
+# svc shows the Selector), while the pods themselves are Running and Ready; kubectl get pods
+# --show-labels shows what the pods carry; the fix is the Service's selector (a Deployment's own
+# selector is immutable, and must match its template's labels, which the API server checks); the
+# manifests in git are the truth, so a kubectl edit alone leaves the file wrong. Deleting the
+# Service makes it worse: the ingress then has nothing to send to at all.
+schema: 1
+host: jump-03
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+dirs: [/tmp]
+files:
+  /home/dev/handover.txt: |
+    From: Kim (platform)
+    - The shop team renamed their web app this morning: Deployment shop-web is now storefront,
+      namespace shop. New manifests, rolled out at 09:40. The pods are Running, all three Ready.
+    - Since 09:40 the shop answers 503. The ingress controller's log says:
+        W1128 09:41:02 controller.go:1214] Service "shop/storefront" does not have any active Endpoint.
+    - Manifests: ~/storefront-k8s. kubectl here talks to the cluster.
+    - Fix it in the files, then apply. The files go back into git after this.
+  /home/dev/storefront-k8s/deployment.yaml: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: storefront
+      namespace: shop
+    spec:
+      replicas: 3
+      selector:
+        matchLabels:
+          app: storefront
+      template:
+        metadata:
+          labels:
+            app: storefront
+        spec:
+          containers:
+            - name: storefront
+              image: registry.example.test/storefront:5.2.0
+              ports:
+                - containerPort: 8080
+              readinessProbe:
+                httpGet:
+                  path: /readyz
+                  port: 8080
+  /home/dev/storefront-k8s/service.yaml: |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: storefront
+      namespace: shop
+    spec:
+      type: ClusterIP
+      selector:
+        app: shop-web
+      ports:
+        - port: 80
+          targetPort: 8080
+cluster: [/home/dev/storefront-k8s/deployment.yaml, /home/dev/storefront-k8s/service.yaml]
+deployments:
+  storefront:
+    namespace: shop
+    replicas: 3
+    status: Running
+    image: registry.example.test/storefront:5.2.0
+    logs:
+      - "2026-11-28T09:40:12Z INFO  storefront 5.2.0 listening on :8080"
+      - "2026-11-28T09:40:17Z INFO  GET /readyz 200 (kube-probe/1.37)"
+      - "2026-11-28T09:40:22Z INFO  GET /readyz 200 (kube-probe/1.37)"
+quick:
+  - "cat ~/handover.txt"
+  - kubectl get pods -n shop --show-labels
+  - kubectl get svc,endpoints -n shop
+  - kubectl describe svc storefront -n shop
+  - "cat ~/storefront-k8s/service.yaml"
+objectives:
+  - {id: endpoints, text: obj.endpoints, done_when: 'endpoints("service/shop/storefront") == 3'}
+  - {id: file, text: obj.file, done_when: 'file_contains("/home/dev/storefront-k8s/service.yaml", "selector:\n    app: storefront")'}
+hints:
+  - {id: start, when: 'commands >= 3 && !ran("kubectl")', text: hint.start}
+  - {id: no-endpoints, when: 'ran("kubectl get") && !ran("kubectl describe") && (fails >= 1 || commands >= 6)', text: hint.endpoints}
+  - {id: labels, when: 'ran("kubectl describe") && endpoints("service/shop/storefront") == 0 && (fails >= 2 || commands >= 9)', text: hint.labels}
+  - {id: apply, when: 'file_contains("/home/dev/storefront-k8s/service.yaml", "selector:\n    app: storefront") && endpoints("service/shop/storefront") == 0 && commands >= 8', text: hint.apply}
+  - {id: sync, when: 'endpoints("service/shop/storefront") == 3 && !file_contains("/home/dev/storefront-k8s/service.yaml", "selector:\n    app: storefront")', text: hint.sync}
+events:
+  - id: svc-deleted
+    when: '!applied_contains("service/shop/storefront", "Service")'
+    say: event.svc_deleted
+  - id: manifests-gone
+    when: 'removed("/home/dev/storefront-k8s/service.yaml") || removed("/home/dev/storefront-k8s/deployment.yaml")'
+    say: event.manifests_gone
+    reset: true

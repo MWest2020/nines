@@ -1,0 +1,24 @@
+# The Cloud branch in Medior City (DESIGN.md, Cloud branch): infrastructure as code and drift.
+# Associate level: AWS SAA-C03 "Design Resilient Architectures" and HashiCorp Terraform Associate
+# (004) objectives "Core Terraform workflow", "Terraform state management" and "Maintain
+# infrastructure with Terraform", in our own tool and our own words. The code says one thing, the
+# console was clicked another, and a colleague's "rename" would destroy the production database.
+# Bram stands in The Stack (npc-5); his desk (stack-desk-cloud) is the terminal.
+schema: 1
+id: terra-drift
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: cloud
+paths: [devops, platform, sre]
+roadmap_node: cloud-iac
+requires: [rate-limiter-interview, public-bucket]
+available_when: 'path_chosen'
+giver: bram
+start: {map: the-stack, object: stack-desk-cloud}
+reward: {money: 450, xp: 50}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1, done.2]
