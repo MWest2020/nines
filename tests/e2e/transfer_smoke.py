@@ -273,7 +273,8 @@ def main() -> None:
             a.click(".nx-qr ~ .nx-back")
             a.click(".nx-copy")
             code = a.input_value(".nx-code")
-            assert code == body, "the copied code is the file's code"
+            # the same format as the file (not byte-equal: A's game may have moved on meanwhile)
+            assert code.startswith("NINES:") and "\n" not in code, code[:40]
             before = b.evaluate("() => localStorage.getItem('nines.save')")
             open_transfer(b)
             b.click(".nx-paste")
@@ -281,6 +282,7 @@ def main() -> None:
             b.click(".nx-use")
             b.wait_for_selector(".nx-confirm:visible", timeout=5000)
             assert b.locator(".nx-warn").count() == 1, "B has progress now: the warning shows"
+            assert b.locator(".nx-incoming").inner_text().startswith("Quests done: 2, money: €420"), b.locator(".nx-incoming").inner_text()
             b.click(".nx-cancel")
             b.wait_for_selector(".nx-view-home:not([hidden])", timeout=5000)
             assert b.evaluate("() => localStorage.getItem('nines.save')") == before
