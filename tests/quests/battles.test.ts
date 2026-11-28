@@ -60,6 +60,7 @@ describe('the battles in content', () => {
     expect(bs.map((b) => [b.id, b.spec.kind, b.spec.trigger.kind, b.quest.stage])).toEqual([
       ['code-review', 'stakeholder', 'npc', 'medior'],
       ['collab-editor-interview', 'design', 'npc', 'senior'],
+      ['dr-budget', 'stakeholder', 'npc', 'senior'],
       ['error-budget', 'incident', 'npc', 'medior'],
       ['friday-scope', 'stakeholder', 'npc', 'junior'],
       ['golden-path', 'design', 'npc', 'medior'],
@@ -68,6 +69,7 @@ describe('the battles in content', () => {
       ['rate-limiter-interview', 'design', 'gate', 'junior'],
       ['ticket-booking-interview', 'design', 'npc', 'senior'],
       ['url-shortener', 'design', 'npc', 'medior'],
+      ['vpc-review', 'design', 'npc', 'medior'],
     ]);
   });
   it('can each be reached: a giver who stands somewhere, and a start where that giver stands or at an object', () => {

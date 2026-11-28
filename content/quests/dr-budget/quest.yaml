@@ -1,0 +1,21 @@
+# A Senior battle on the Cloud branch (DESIGN.md, Cloud branch): the CFO wants zero downtime and a
+# smaller bill. Associate-plus level: AWS SAA-C03 "Design Resilient Architectures" and "Design
+# Cost-Optimized Architectures", AZ-900 "cost management", in our own questions. It waits for the
+# Senior Summit map (ARCHITECTURE.md, Content ahead of its map): Margriet's slot npc-3 there.
+schema: 1
+id: dr-budget
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: cloud
+paths: [sre, platform, devops]
+roadmap_node: cloud-resilience
+requires: [terra-drift]
+giver: margriet
+start: {map: senior-summit, object: npc-3}
+reward: {money: 650, xp: 80}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

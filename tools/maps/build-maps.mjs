@@ -225,6 +225,11 @@ function juniorVillage() {
   m.put('detail', 26, 25, IN(7), true);
   m.put('props', 26, 25, N(5));
   m.put('detail', 27, 25, IN(83), true);
+  // the cloud corner, east of the on-call corner: Priya's laptop (a public bucket) and Sem's (a bill)
+  m.put('detail', 35, 18, IN(7), true);
+  m.put('props', 35, 18, N(5));
+  m.put('detail', 37, 22, IN(7), true);
+  m.put('props', 37, 22, N(5));
 
   // spawn points and objects
   m.object('player-start', 'spawn', 19, 15, { facing: 'down' });
@@ -238,6 +243,11 @@ function juniorVillage() {
   m.object('npc-5', 'spawn', 24, 17); // Mila, on the square
   m.object('npc-6', 'spawn', 18, 4); // Vince, behind the office
   m.object('npc-7', 'spawn', 15, 14); // Sanne, the pentester, in front of the office
+  m.object('npc-9', 'spawn', 36, 19); // Priya, cloud engineer, in the cloud corner
+  m.object('npc-10', 'spawn', 36, 22); // Sem, the startup founder with the bill
+  m.object('npc-11', 'spawn', 21, 16); // the learning-branches board on the main street
+  m.object('cloud-laptop-bucket', 'terminal', 35, 18);
+  m.object('cloud-laptop-bill', 'terminal', 37, 22);
   m.object('npc-8', 'spawn', 24, 25); // Henk, at the Repair Café stall
   m.object('server-room-exit', 'spawn', 7, 13, { facing: 'down' });
   m.object('medior-road-exit', 'spawn', 38, 15, { facing: 'left' }); // back from Medior City
@@ -469,6 +479,8 @@ function mediorCity() {
   m.object('npc-7', 'spawn', 30, 2); // Mo, in the back alley
   m.object('cameo-1', 'spawn', 38, 12);
   m.object('cameo-2', 'spawn', 31, 29);
+  m.object('npc-8', 'spawn', 4, 12); // the learning-branches board, where the road from the village comes in
+  m.object('npc-9', 'spawn', 36, 17); // Selin, network engineer, on the boulevard
   m.object('garage-pay-station', 'terminal', 33, 23);
   return m;
 }
@@ -505,7 +517,9 @@ function theStack() {
   desk(7, 3);
   desk(3, 7);
   desk(7, 7);
-  desk(10, 4, false);
+  desk(10, 4); // the cloud desk (Bram's drift)
+  desk(10, 8); // the billing team's second jump host (an OOMKilled worker)
+  desk(5, 9); // the platform desk (a Service without endpoints)
   m.put('detail', 4, 3, IN(83), true);
   m.put('detail', 8, 3, IN(83), true);
   m.put('detail', 4, 7, IN(83), true);
@@ -534,6 +548,10 @@ function theStack() {
   m.object('stack-rack-storage', 'terminal', 15, 4); // the file server with the RAID
   m.object('stack-rack-portal', 'terminal', 17, 8); // Grachtgarant's portal, colocated
   m.object('cameo-desk-1', 'terminal', 3, 3); // a spare desk for a terminal cameo
+  m.object('npc-5', 'spawn', 11, 5); // Bram, cloud platform engineer
+  m.object('stack-desk-cloud', 'terminal', 10, 4); // Bram's console and the terra code
+  m.object('stack-jump-billing', 'terminal', 10, 8); // billing's report worker
+  m.object('stack-desk-platform', 'terminal', 5, 9); // the platform team's desk
   return m;
 }
 

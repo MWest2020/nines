@@ -82,6 +82,18 @@ describe('the validator rejects broken content', () => {
   it('paths in conditions must be normalised', () => {
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('disk_usage("/var")', 'disk_usage("/var/")'))).toMatch(/normalised/);
   });
+  it('the cloud and terra: catalogue sizes, rules, references, and facts only where there is a cloud', () => {
+    const sc = 'quests/terra-drift/scenario.yaml';
+    expect(errorsAfter(sc, (s) => s.replace('vm/web-2: {size: s-2,', 'vm/web-2: {size: xl,'))).toMatch(/cloud vm\/web-2: size must be a vm size of the catalogue/);
+    expect(errorsAfter(sc, (s) => s.replace('"tcp 5432 from sg/web-sg"]}', '"tcp 5432 from anywhere please"]}'))).toMatch(/is not a rule/);
+    expect(errorsAfter(sc, (s) => s.replace('security_groups: [db-sg]}', 'security_groups: [nope-sg]}'))).toMatch(/cloud db\/orders-db: no sg\/nope-sg/);
+    expect(errorsAfter(sc, (s) => s.replace('    vm/web-2: null\n', '    vm/web-9: null\n'))).toMatch(/terra\.state vm\/web-9 is not in the cloud/);
+    expect(errorsAfter(sc, (s) => s.replace("cloud_exists(\"db/orders-db\")", "cloud_exists(\"orders-db\")"))).toMatch(/name a cloud resource as kind\/name/);
+    expect(errorsAfter('quests/public-bucket/scenario.yaml', (s) => s.replace('cloud_can("role/export-job", "bucket.write"', 'cloud_can("role/nobody", "bucket.write"'))).toMatch(/no such role in this scenario's cloud/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace(/^objectives:\n/m, 'objectives:\n  - {id: c, text: obj.var, done_when: \'cloud_exists("vm/x")\'}\n'))).toMatch(/this scenario has no cloud/);
+    expect(errorsAfter('roadmap.yaml', (s) => s.replace('row: cicd}', 'row: rockets}'))).toMatch(/row/);
+    expect(errorsAfter('roadmap.yaml', (s) => s.replace('row: cicd}', 'row: security}'))).toMatch(/must be a branch with its own row/);
+  });
   it('names in conditions must exist and be quoted', () => {
     expect(errorsAfter('quests/disk-full/npc.yaml', (s) => s.replace('quest("disk-full")', 'quest("dsk-full")'))).toMatch(/no such quest/);
     expect(errorsAfter('quests/disk-full/npc.yaml', (s) => s.replace('quest("disk-full") == "done"', 'has_item("lambo")'))).toMatch(/no such shop item/);
@@ -303,9 +315,9 @@ describe('the validator checks maps', () => {
   });
   it('npc spawn slots and quest starts exist in the map, with the right type', () => {
     copy();
-    writeFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), readFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), 'utf8').replace('slot: npc-1', 'slot: npc-9'));
-    expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n')).toMatch(/spawn: map junior-village has no object "npc-9"/);
-    writeFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), readFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), 'utf8').replace('slot: npc-9', 'slot: player-start'));
+    writeFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), readFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), 'utf8').replace('slot: npc-1', 'slot: npc-99'));
+    expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n')).toMatch(/spawn: map junior-village has no object "npc-99"/);
+    writeFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), readFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), 'utf8').replace('slot: npc-99', 'slot: player-start'));
     expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n')).toMatch(/spawn.slot "player-start" must be npc-<n>, cameo-<n> or gate-<town>/);
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').type = 'battle'))).toMatch(/start: "rack-web-01" in server-room is a battle, expected terminal/);
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').name = 'rack-db-01'))).toMatch(/map server-room has no object "rack-web-01"/);

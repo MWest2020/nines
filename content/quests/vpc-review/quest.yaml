@@ -1,0 +1,22 @@
+# A battle quest on the Cloud branch in Medior City (DESIGN.md, Cloud branch): a network design
+# review with Selin. Associate level: AWS SAA-C03 "Design Secure Architectures" (network security:
+# subnets, security groups, network ACLs, NAT) and AZ-900 "virtual networking", in our own
+# questions. Talking to Selin starts it, where she stands on the boulevard (npc-9).
+schema: 1
+id: vpc-review
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: cloud
+paths: [systems, platform, devops, ethical]
+roadmap_node: cloud-network
+requires: [rate-limiter-interview]
+available_when: 'path_chosen'
+giver: selin
+start: {map: medior-city, object: npc-9}
+reward: {money: 450, xp: 50}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

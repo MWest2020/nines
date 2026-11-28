@@ -1,0 +1,23 @@
+# The Cloud branch's second Junior stone, a meme quest (DESIGN.md, Cloud branch): "the €4,000
+# forgotten GPU VM". Practitioner level: AWS CLF-C02 "Billing, Pricing, and Support", AZ-900 "cost
+# management", Cloud Digital Leader "Scaling with Google Cloud operations" (cost control). A GPU VM
+# an intern started for "a quick test" in August still runs in another project. The player finds it
+# from the bill, stops the meter without touching the app, and sets a budget alert. Sem waits in
+# the cloud corner next to his laptop.
+schema: 1
+id: gpu-cost-leak
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: cloud
+paths: [devops, platform, sre]
+roadmap_node: cloud-billing
+requires: [public-bucket]
+giver: sem
+start: {map: junior-village, object: cloud-laptop-bill}
+reward: {money: 175, xp: 20}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1, done.2]

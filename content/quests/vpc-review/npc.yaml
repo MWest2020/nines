@@ -1,0 +1,13 @@
+# Selin, network engineer, on Medior City's boulevard (npc-9). A tinted placeholder.
+schema: 1
+id: selin
+author: {name: "Nines team"}
+name: npc.name
+tint: "#683878"
+spawn: {map: medior-city, slot: npc-9, facing: down}
+dialogue:
+  - when: 'quest("vpc-review") == "done"'
+    lines: [npc.after]
+  - when: '!path_chosen'
+    lines: [npc.coach]
+  - lines: [npc.idle]

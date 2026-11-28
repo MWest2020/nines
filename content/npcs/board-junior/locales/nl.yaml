@@ -1,0 +1,5 @@
+npc.name: "Leertakken"
+lines.1: "LEERTAKKEN. Open voor iedereen, welk carrièrepad je later ook kiest. Je voortgang staat op het Career Trail, in de rijen Kubernetes en Cloud."
+lines.2: "KUBERNETES: Mila op het plein heeft een app die blijft crashen; haar jumphost is het rack achter in de serverruimte. Het gaat verder in Medior City bij Jesse en Kim."
+lines.3: "CLOUD: Priya en Sem, in de cloudhoek ten oosten van de on-call-tafel: een bucket die openbaar werd, en een rekening die ontspoorde. Het gaat verder in Medior City bij Bram en Selin."
+lines.4: "(Iemand heeft eronder gekrabbeld: \"it's always DNS\".)"

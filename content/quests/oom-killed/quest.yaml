@@ -1,0 +1,23 @@
+# More CKAD in Medior City (DESIGN.md, Kubernetes learning path): domain "Application Environment,
+# Configuration and Security" (25%), resource requests and limits. The billing team's month-end
+# report worker is killed for going over its memory limit (OOMKilled, exit code 137) and crash-
+# loops. Jesse gives it after Not ready; the billing team's second jump host in The Stack
+# (stack-jump-billing) is the terminal.
+schema: 1
+id: oom-killed
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: kubernetes
+paths: [platform, sre, devops]
+roadmap_node: ckad-config-security
+requires: [readiness-probe]
+available_when: 'path_chosen'
+giver: jesse
+start: {map: the-stack, object: stack-jump-billing}
+reward: {money: 450, xp: 50}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1, done.2]
