@@ -74,6 +74,11 @@ jobs:
           path: ${{ runner.temp }}/doors-shots
           if-no-files-found: ignore
           retention-days: 14
+      # Transfer progress: a .nines file exported and imported, a tampered one refused, the QR
+      # codes through Chromium's fake camera in reverse order, pictures, and a pasted code
+      # (tests/e2e/transfer_smoke.py).
+      - name: Move progress between two devices by file, QR codes and text
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/transfer_smoke.py "$RUNNER_TEMP/transfer-shots"'
       # worldofnines.com (web/, docs/how-to/site.md): the website around the game, the game under
       # /play/. Fails on a broken internal link or anything loaded from another origin.
       - name: Build the website
