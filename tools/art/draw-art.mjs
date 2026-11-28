@@ -463,7 +463,7 @@ export function drawIcons() {
       [`${res}/mipmap-${name}/ic_launcher_foreground.png`, iconImage(108 * d, 4 * d, 'none')],
     ]),
     // the store listing's 512 x 512 icon (PLAY_STORE.md): full square, Play rounds the corners
-    ['assets/store/icon-512.png', iconImage(512, 24, 'square')],
+    ['store/icon-512.png', iconImage(512, 24, 'square')],
   ];
 }
 

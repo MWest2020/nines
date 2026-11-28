@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
+import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
 
 // base './' keeps every URL relative, so the same dist/ works from a sub-path (GitHub Pages)
@@ -8,7 +9,7 @@ import { serviceWorker } from './tools/vite-plugin-sw';
 // is fetched from outside the origin at runtime.
 export default defineConfig({
   base: './',
-  plugins: [ninesContent(), thirdPartyLicenses(import.meta.dirname), serviceWorker(import.meta.dirname)],
+  plugins: [ninesContent(), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

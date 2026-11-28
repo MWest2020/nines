@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- A static page: no scripts, no fonts, no images, nothing loaded from anywhere. The build
+         copies it to dist/privacy.html (tools/vite-plugin-site.ts); the game shows it from the
+         menu, and Google Play links to it. Keep it true to what the app does (PLAY_STORE.md,
+         Data safety; ARCHITECTURE.md, Android and Saves). -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Nines: privacy</title>
+    <style>
+      :root { color-scheme: light; }
+      body { margin: 0; background: #f8f0d8; color: #101820; font: 16px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif; }
+      main { max-width: 680px; margin: 0 auto; padding: 16px 16px 40px; }
+      h1 { font-size: 26px; margin: 8px 0 4px; }
+      h2 { font-size: 20px; margin: 28px 0 8px; padding-top: 12px; border-top: 2px solid #b0b8b8; }
+      h3 { font-size: 16px; margin: 18px 0 4px; }
+      p, li { margin: 6px 0; }
+      ul { padding-left: 22px; }
+      nav { font-size: 15px; }
+      a { color: #183048; }
+      .updated { color: #485860; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Nines: privacy</h1>
+      <p class="updated">Last updated 28 November 2026 · Bijgewerkt 28 november 2026</p>
+      <nav><a href="#en">English</a> · <a href="#nl">Nederlands</a></nav>
+
+      <section id="en" lang="en">
+        <h2>Privacy (English)</h2>
+        <p>Nines is a game you play in your browser or as an Android app. This page says what it does with your data. In short: nothing leaves your device.</p>
+
+        <h3>What the game collects</h3>
+        <p>Nothing. Nines has no account and no login. It does not collect, send or share any personal data, and there is no server of ours that receives anything.</p>
+
+        <h3>What stays on your device</h3>
+        <ul>
+          <li>Your save: progress, money, items, karma, your language and your controls setting. It is stored in the game's local storage (in the Android app: inside the app's private storage) and never leaves your device.</li>
+          <li>Android: the app turns backup off, so the save is not copied to a Google cloud backup or to a new phone. Uninstalling the app, or clearing its storage in Android's settings, deletes it.</li>
+          <li>Browser: clearing the site data for the game's address deletes it.</li>
+        </ul>
+
+        <h3>Network, analytics and ads</h3>
+        <ul>
+          <li>The Android app asks for no Android permissions (the only entry in its manifest is an internal one that the AndroidX library declares for its own use). It does not have Android's internet permission, so it cannot connect to the internet; the game runs from files inside the app.</li>
+          <li>The web version loads its own files from the site it is served from and nothing else. It keeps a copy of them in your browser so it can run offline.</li>
+          <li>There are no analytics, no ads, no tracking and no third-party code that collects data in the game at the moment. (The Android app is built on open-source libraries, listed under Open source licences in the menu; none of them sends anything.) If an online feature is ever added, it will be off until you turn it on, and this page will be updated before it ships.</li>
+        </ul>
+
+        <h3>Others who handle data</h3>
+        <ul>
+          <li>The web version is hosted on GitHub Pages. Like any web host, GitHub receives the usual request data (such as your IP address) when your browser loads the page; see GitHub's own privacy statement.</li>
+          <li>If you install the app from Google Play, Google handles your Play account and the download under Google's privacy policy. The developer only sees Google's aggregate statistics in Play Console, such as install counts, and crash reports that Google collects from people who chose to share them with app developers.</li>
+        </ul>
+
+        <h3>Children</h3>
+        <p>Nines is made for players aged 13 and over and is not directed at children.</p>
+
+        <h3>Contact</h3>
+        <p>Questions about this page: open an issue at <a href="https://github.com/MWest2020/nines/issues">github.com/MWest2020/nines/issues</a>, or e-mail <a href="mailto:mark@westerweel.work">mark@westerweel.work</a>.</p>
+      </section>
+
+      <section id="nl" lang="nl">
+        <h2>Privacy (Nederlands)</h2>
+        <p>Nines is een spel dat je in je browser speelt of als Android-app. Deze pagina zegt wat het met je gegevens doet. Kort gezegd: er gaat niets van je toestel af.</p>
+
+        <h3>Wat het spel verzamelt</h3>
+        <p>Niets. Nines heeft geen account en geen login. Het verzamelt, verstuurt en deelt geen persoonsgegevens, en er is geen server van ons die iets ontvangt.</p>
+
+        <h3>Wat op je toestel blijft</h3>
+        <ul>
+          <li>Je opgeslagen spel: voortgang, geld, spullen, karma, je taal en je bedieningsinstelling. Het staat in de lokale opslag van het spel (in de Android-app: in de eigen, afgeschermde opslag van de app) en gaat nooit van je toestel af.</li>
+          <li>Android: de app zet back-ups uit, dus je spel wordt niet naar een Google-cloudback-up of een nieuwe telefoon gekopieerd. De app verwijderen, of de opslag van de app wissen in de Android-instellingen, wist het.</li>
+          <li>Browser: de sitegegevens van het adres van het spel wissen, wist het.</li>
+        </ul>
+
+        <h3>Netwerk, analytics en advertenties</h3>
+        <ul>
+          <li>De Android-app vraagt geen Android-machtigingen (het enige item in zijn manifest is een interne machtiging die de AndroidX-bibliotheek voor eigen gebruik vastlegt). Hij heeft de internetmachtiging van Android niet, dus hij kan geen verbinding met internet maken; het spel draait vanaf bestanden in de app.</li>
+          <li>De webversie laadt alleen zijn eigen bestanden van de site waar hij staat, verder niets. Hij bewaart een kopie daarvan in je browser, zodat hij ook offline werkt.</li>
+          <li>Er zitten op dit moment geen analytics, geen advertenties, geen tracking en geen code van derden die gegevens verzamelt in het spel. (De Android-app is gebouwd op opensourcebibliotheken, te zien onder Opensourcelicenties in het menu; geen daarvan verstuurt iets.) Komt er ooit een onlinefunctie bij, dan staat die uit tot jij hem aanzet, en wordt deze pagina bijgewerkt voordat hij uitkomt.</li>
+        </ul>
+
+        <h3>Anderen die gegevens verwerken</h3>
+        <ul>
+          <li>De webversie staat op GitHub Pages. Zoals elke webhost ontvangt GitHub de gebruikelijke verzoekgegevens (zoals je IP-adres) als je browser de pagina laadt; zie de privacyverklaring van GitHub zelf.</li>
+          <li>Installeer je de app via Google Play, dan verwerkt Google je Play-account en de download onder het privacybeleid van Google. De ontwikkelaar ziet alleen de totaalcijfers van Google in Play Console, zoals het aantal installaties, en crashrapporten die Google verzamelt van mensen die ervoor kozen die met ontwikkelaars te delen.</li>
+        </ul>
+
+        <h3>Kinderen</h3>
+        <p>Nines is gemaakt voor spelers van 13 jaar en ouder en is niet op kinderen gericht.</p>
+
+        <h3>Contact</h3>
+        <p>Vragen over deze pagina: open een issue op <a href="https://github.com/MWest2020/nines/issues">github.com/MWest2020/nines/issues</a>, of mail naar <a href="mailto:mark@westerweel.work">mark@westerweel.work</a>.</p>
+      </section>
+    </main>
+  </body>
+</html>

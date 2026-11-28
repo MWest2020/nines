@@ -85,6 +85,8 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+// :app:ninesLicenses, the Android dependencies' licence notices (ARCHITECTURE.md, Android)
+apply from: 'licenses.gradle'
 
 // Say it out loud when a release build is unsigned: fine for CI and a look inside, not for Play.
 gradle.taskGraph.whenReady { graph ->
