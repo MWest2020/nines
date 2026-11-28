@@ -4,7 +4,10 @@ import type { ScenarioSpec } from '../content/types';
 import type { Env } from '../rules/expr';
 import { has, own, setOwn } from '../rules/own';
 import { validateNinesCi } from './ci';
-import { manifestValue } from './manifest';
+import { billTotal, can, isOpen, valueOf, drift } from './cloud';
+import { manifestQuantity, manifestValue } from './manifest';
+import { endpointCount } from './shell/kubectl';
+import { planFor } from './shell/terra';
 import { nginxTest } from './shell/nginx';
 import { isUnder, join } from './path';
 import { signature, type SimState } from './state';
@@ -61,6 +64,16 @@ export function scenarioEnv(src: FactSource): Env {
       fails: () => s().counters.fails + src.hintBoost,
       commands: () => s().counters.commands,
       nginx_config_ok: () => nginxTest(s())?.ok ?? false,
+      cloud_bill: () => {
+        const c = s().cloud;
+        return c ? Math.floor(billTotal(c)) : 0;
+      },
+      cloud_budget: () => s().cloud?.budget?.monthly ?? 0,
+      terra_pending: () => planFor(s())?.length ?? -1,
+      terra_drift: () => {
+        const st = s();
+        return st.cloud && st.terra ? drift(st.cloud, st.terra).length : 0;
+      },
     },
     funcs: {
       disk_usage: (p) => diskUsage(s(), String(p)),
@@ -76,6 +89,19 @@ export function scenarioEnv(src: FactSource): Env {
         return applied !== undefined && applied.includes(String(needle));
       },
       applied_value: (obj, key) => manifestValue(own(s().cluster, String(obj)) ?? '', String(key)),
+      applied_quantity: (obj, key) => manifestQuantity(own(s().cluster, String(obj)) ?? '', String(key)),
+      endpoints: (svc) => endpointCount(s(), String(svc)),
+      cloud_exists: (id) => own(s().cloud?.resources, String(id)) !== undefined,
+      cloud_destroyed: (id) => s().cloud?.destroyed.includes(String(id)) ?? false,
+      cloud_value: (id, key) => valueOf(own(s().cloud?.resources, String(id)), String(key)),
+      cloud_can: (role, action, res) => {
+        const c = s().cloud;
+        return c ? can(c, String(role), String(action), String(res)).allowed : false;
+      },
+      cloud_open: (sg, port, source) => {
+        const c = s().cloud;
+        return c ? isOpen(c, String(sg), Number(port), String(source)) : false;
+      },
       service: (name) => own(s().services, String(name))?.state ?? 'inactive',
       restarted: (name) => s().restarted.includes(String(name)),
       pods_running: (dep) => {

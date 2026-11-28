@@ -11,7 +11,7 @@ import { type CheckNote, grade } from './check';
 import { scenarioEnv } from './facts';
 import { applyManifest, rollout } from './shell/kubectl';
 import { normalize, resolve } from './path';
-import { COMMANDS, type Ctx, hasNginx, SUBCOMMANDS, type Ui } from './shell/commands';
+import { COMMANDS, type Ctx, installed, SUBCOMMANDS, type Ui } from './shell/commands';
 import { parseLine } from './shell/parse';
 import { createState, type SimState, writeFile } from './state';
 import { expandGlob } from './vfs';
@@ -150,7 +150,7 @@ function resetMachine(session: Session, work: SimState): SimState {
 }
 
 /** Flags that take a value before the subcommand, e.g. kubectl -n default get pods. */
-const LEADING_VALUE_FLAGS: Record<string, string[]> = { kubectl: ['-n', '--namespace', '-o', '--output', '-f', '--filename'] };
+const LEADING_VALUE_FLAGS: Record<string, string[]> = { kubectl: ['-n', '--namespace', '-o', '--output', '-f', '--filename'], cloud: ['--project'] };
 
 function subcommandOf(name: string, args: string[]): string | undefined {
   if (!SUBCOMMANDS.has(name)) return undefined;
@@ -442,7 +442,7 @@ export function cancelEdit(session: Session, path: string): string[] {
   return ['Edit cancelled, no changes made.'];
 }
 
-/** A command this machine has: nginx only where nginx is installed. */
+/** A command this machine has: nginx only where nginx is installed, cloud and terra with a cloud. */
 function available(s: SimState, name: string): boolean {
-  return name !== 'nginx' || hasNginx(s);
+  return installed(s, name);
 }

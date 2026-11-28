@@ -57,16 +57,53 @@ export function resourceName(kind: string): string {
   return Object.hasOwn(groups, k) ? `${k}.${groups[k]}` : k;
 }
 
-/** The value of the first `key: value` line (quotes and a trailing comment removed), or ''. */
+/** The value of the first `key: value` line (quotes and a trailing comment removed), or ''. A
+ *  dotted key ("limits.memory", "selector.app") looks for each part inside the block of the one
+ *  before it: the first `memory:` under the first `limits:`. */
 export function manifestValue(text: string, key: string): string {
-  for (const l of text.split('\n')) {
-    const m = /^[ ]*([A-Za-z0-9_.-]+):[ ]*(.*)$/.exec(l);
-    if (!m || m[1] !== key) continue;
-    const raw = m[2]!.trim();
-    const q = /^(["'])(.*?)\1/.exec(raw);
-    return q ? q[2]! : raw.replace(/[ ]+#.*$/, '').trim();
+  const parts = key.split('.');
+  const lines = text.split('\n');
+  let from = 0;
+  let to = lines.length;
+  for (let p = 0; p < parts.length; p++) {
+    let found = -1;
+    for (let i = from; i < to; i++) {
+      const l = lines[i]!;
+      if (l.trimStart().startsWith('#')) continue;
+      const m = /^([ ]*)(?:- )?([A-Za-z0-9_.-]+):[ ]*(.*)$/.exec(l);
+      if (!m || m[2] !== parts[p]) continue;
+      found = i;
+      if (p === parts.length - 1) {
+        const raw = m[3]!.trim();
+        const q = /^(["'])(.*?)\1/.exec(raw);
+        return q ? q[2]! : raw.replace(/[ ]+#.*$/, '').trim();
+      }
+      // the block under it: the lines indented deeper, up to the next line at its own depth or less
+      const depth = m[1]!.length;
+      let end = i + 1;
+      while (end < to && (lines[end]!.trim() === '' || lines[end]!.trimStart().startsWith('#') || /^[ ]*/.exec(lines[end]!)![0].length > depth)) end++;
+      from = i + 1;
+      to = end;
+      break;
+    }
+    if (found < 0) return '';
   }
   return '';
+}
+
+/** A Kubernetes quantity as a number: bytes for 256Mi, 1Gi, 500M; cores for 500m; NaN when it is none. */
+export function parseQuantity(v: string): number {
+  const m = /^(\d+(?:\.\d+)?)(Ki|Mi|Gi|Ti|k|K|M|G|T|m)?$/.exec(v.trim());
+  if (!m) return Number.NaN;
+  const n = Number(m[1]);
+  const unit: Record<string, number> = { Ki: 1024, Mi: 1024 ** 2, Gi: 1024 ** 3, Ti: 1024 ** 4, k: 1e3, K: 1e3, M: 1e6, G: 1e9, T: 1e12, m: 0.001 };
+  return m[2] ? n * unit[m[2]]! : n;
+}
+
+/** manifestValue read as a quantity; 0 when the key is absent or not a quantity. */
+export function manifestQuantity(text: string, key: string): number {
+  const q = parseQuantity(manifestValue(text, key));
+  return Number.isFinite(q) ? q : 0;
 }
 
 /** What apply compares: the text without comment lines, blank lines and trailing spaces. */

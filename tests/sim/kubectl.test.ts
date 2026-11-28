@@ -144,3 +144,63 @@ describe('kubectl rollout, scale, edit, delete and top', () => {
     expect(sh(s, 'kubectl edit deploy api')).toMatch(/^$/);
   });
 });
+
+// More CKAD (DESIGN.md, Kubernetes learning path): Services and their endpoints, labels, several
+// kinds at once, OOMKilled containers with their resources, and what the API server refuses.
+describe('kubectl for the CKAD quests', () => {
+  const quest = (id: string): Session => createSession(content().quests.find((q) => q.id === id)!.scenario!, { t });
+  it('endpoints: a Service whose selector matches nothing has none; fixed, it lists the ready pods', () => {
+    const s = quest('service-selector');
+    expect(sh(s, 'kubectl get endpoints -n shop')).toBe('NAME         ENDPOINTS   AGE\nstorefront   <none>      42m');
+    expect(sh(s, 'kubectl get svc,ep -n shop')).toMatch(/^NAME +TYPE .*\nstorefront +ClusterIP .*\n\nNAME +ENDPOINTS +AGE\nstorefront +<none>/s);
+    expect(sh(s, 'kubectl describe svc storefront -n shop')).toMatch(/Selector: +app=shop-web\n[\s\S]*TargetPort: +8080\/TCP\nEndpoints: +<none>/);
+    expect(sh(s, 'kubectl get pods -n shop --show-labels')).toMatch(/LABELS\nstorefront-\S+ .* app=storefront,pod-template-hash=\w+/);
+    const file = '/home/dev/storefront-k8s/service.yaml';
+    const text = (s.state.fs[file] as { content: string }).content.replace('app: shop-web', 'app: storefront');
+    saveFile(s, file, text);
+    expect(sh(s, 'kubectl apply -f ~/storefront-k8s/service.yaml')).toBe('service/storefront configured');
+    expect(sh(s, 'kubectl get ep storefront -n shop')).toMatch(/storefront +10\.244\.\d\.\d+:8080,10\.244\.\d\.\d+:8080,10\.244\.\d\.\d+:8080 +42m/);
+  });
+  it('a Deployment\'s selector is immutable and must match its template\'s labels', () => {
+    const s = quest('service-selector');
+    const file = '/home/dev/storefront-k8s/deployment.yaml';
+    const text = (s.state.fs[file] as { content: string }).content;
+    saveFile(s, file, text.replace('      app: storefront\n  template', '      app: shop-web\n  template'));
+    expect(sh(s, 'kubectl apply -f ~/storefront-k8s/deployment.yaml')).toMatch(/selector` does not match template `labels`/);
+    saveFile(s, file, text.replaceAll('app: storefront', 'app: shop-web'));
+    expect(sh(s, 'kubectl apply -f ~/storefront-k8s/deployment.yaml')).toMatch(/The Deployment "storefront" is invalid: spec\.selector: .*field is immutable/);
+  });
+  it('OOMKilled: describe shows the last state, exit code 137, limits and requests; top shows memory at the limit', () => {
+    const s = quest('oom-killed');
+    const d = sh(s, 'kubectl describe pods -n billing');
+    expect(d).toMatch(/Last State: +Terminated\n +Reason: +OOMKilled\n +Exit Code: +137/);
+    expect(d).toMatch(/Limits:\n +cpu: +500m\n +memory: +256Mi\n +Requests:\n +cpu: +100m\n +memory: +128Mi/);
+    expect(sh(s, 'kubectl top pods -n billing')).toMatch(/report-worker-\S+ +210m +251Mi/);
+  });
+  it('the API server refuses a request above its limit', () => {
+    const s = quest('oom-killed');
+    const file = '/home/dev/billing-k8s/report-worker.yaml';
+    const text = (s.state.fs[file] as { content: string }).content.replace('memory: 128Mi', 'memory: 512Mi');
+    saveFile(s, file, text);
+    expect(sh(s, 'kubectl apply -f ~/billing-k8s/report-worker.yaml')).toMatch(/requests: Invalid value: "512Mi": must be less than or equal to memory limit of 256Mi/);
+  });
+});
+
+describe('reading a manifest (src/sim/manifest.ts)', () => {
+  const DEP = 'kind: Deployment\nmetadata:\n  name: w\n  labels:\n    app: other\nspec:\n  selector:\n    matchLabels:\n      app: w\n  template:\n    spec:\n      containers:\n        - name: w\n          resources:\n            requests:\n              memory: 384Mi\n            limits:\n              cpu: "1"\n              memory: 1Gi\n';
+  it('a dotted key looks inside the block of the key before it', async () => {
+    const { manifestValue, manifestQuantity, parseQuantity } = await import('../../src/sim/manifest');
+    expect(manifestValue(DEP, 'app')).toBe('other');
+    expect(manifestValue(DEP, 'selector.app')).toBe('w');
+    expect(manifestValue(DEP, 'limits.memory')).toBe('1Gi');
+    expect(manifestValue(DEP, 'requests.cpu')).toBe('');
+    expect(manifestValue(DEP, 'limits.cpu')).toBe('1');
+    expect(manifestValue(DEP, 'name')).toBe('w');
+    expect(manifestQuantity(DEP, 'limits.memory')).toBe(1024 ** 3);
+    expect(manifestQuantity(DEP, 'requests.memory')).toBe(384 * 1024 ** 2);
+    expect(manifestQuantity(DEP, 'nope.memory')).toBe(0);
+    expect(parseQuantity('500m')).toBe(0.5);
+    expect(parseQuantity('128M')).toBe(128e6);
+    expect(Number.isNaN(parseQuantity('lots'))).toBe(true);
+  });
+});
