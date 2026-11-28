@@ -15,6 +15,13 @@ import type { Plugin } from 'vite';
 
 export const ANDROID_LICENSES = join('android', 'licenses', 'THIRD-PARTY-LICENSES-ANDROID.txt');
 
+/** Packages whose npm tarball has no licence file (the licence is only named in the source's
+ *  header comment, which the minifier drops): the full text, kept in tools/licenses/. */
+export const LICENSE_FILES: Record<string, string> = {
+  // MIT, Kazuhiko Arase: the header of dist/qrcode.mjs with the MIT text it links to
+  'qrcode-generator': join('tools', 'licenses', 'qrcode-generator.txt'),
+};
+
 export function npmLicenses(root: string): string {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> };
   const parts = Object.keys(pkg.dependencies ?? {})
@@ -23,8 +30,9 @@ export function npmLicenses(root: string): string {
       const dir = join(root, 'node_modules', name);
       const meta = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string; license?: string };
       const file = readdirSync(dir).find((f) => /^licen[cs]e(\.md|\.txt)?$/i.test(f));
-      if (!file) throw new Error(`${name} ships no licence file`);
-      const text = readFileSync(join(dir, file), 'utf8').trim();
+      const own = LICENSE_FILES[name];
+      if (!file && !own) throw new Error(`${name} ships no licence file`);
+      const text = readFileSync(file ? join(dir, file) : join(root, own!), 'utf8').trim();
       return `${name} ${meta.version} (${meta.license ?? 'see below'})\n${'-'.repeat(60)}\n${text}\n`;
     });
   return 'Nines bundles the following third-party code. Their licences follow.\n\n' + parts.join('\n');

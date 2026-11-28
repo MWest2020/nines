@@ -33,6 +33,15 @@ describe('the privacy page', () => {
     expect(html).toContain('turns backup off');
   });
 
+  it('describes Transfer progress: the player moves the save, the app has no camera', () => {
+    expect(html).toContain('Transfer progress');
+    expect(html).toContain('the camera is used only while the scan screen is open');
+    expect(html).toContain('Android app: the app does not use the camera.');
+    // and the app indeed hides the scan button (no CAMERA permission, above)
+    const overlay = read('src', 'game', 'ui', 'TransferOverlay.ts');
+    expect(overlay).toContain("if (!app) receiveRow!.append(btn('nx-scan'");
+  });
+
   it('matches the web game: the CSP keeps every request on the origin', () => {
     expect(read('index.html')).toMatch(/default-src 'self'/);
     expect(html).toContain('loads its own files from the site it is served from and nothing else');
