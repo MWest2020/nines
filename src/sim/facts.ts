@@ -89,11 +89,21 @@ export function scenarioEnv(src: FactSource): Env {
         return applied !== undefined && applied.includes(String(needle));
       },
       applied_value: (obj, key) => manifestValue(own(s().cluster, String(obj)) ?? '', String(key)),
-      applied_quantity: (obj, key) => manifestQuantity(own(s().cluster, String(obj)) ?? '', String(key)),
+      applied_quantity: (obj, key) => {
+        const text = own(s().cluster, String(obj)) ?? '';
+        const k = String(key);
+        // a request left out defaults to the limit (the API server fills it in)
+        const v = manifestQuantity(text, k);
+        return v === 0 && k.startsWith('requests.') ? manifestQuantity(text, `limits.${k.slice('requests.'.length)}`) : v;
+      },
       endpoints: (svc) => endpointCount(s(), String(svc)),
       cloud_exists: (id) => own(s().cloud?.resources, String(id)) !== undefined,
       cloud_destroyed: (id) => s().cloud?.destroyed.includes(String(id)) ?? false,
       cloud_value: (id, key) => valueOf(own(s().cloud?.resources, String(id)), String(key)),
+      cloud_attached: (role, policy) => {
+        const r = own(s().cloud?.resources, String(role).startsWith('role/') ? String(role) : `role/${String(role)}`);
+        return r?.lists['policies']?.includes(String(policy)) ?? false;
+      },
       cloud_can: (role, action, res) => {
         const c = s().cloud;
         return c ? can(c, String(role), String(action), String(res)).allowed : false;

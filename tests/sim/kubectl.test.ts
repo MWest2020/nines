@@ -152,7 +152,7 @@ describe('kubectl for the CKAD quests', () => {
   it('endpoints: a Service whose selector matches nothing has none; fixed, it lists the ready pods', () => {
     const s = quest('service-selector');
     expect(sh(s, 'kubectl get endpoints -n shop')).toBe('NAME         ENDPOINTS   AGE\nstorefront   <none>      42m');
-    expect(sh(s, 'kubectl get svc,ep -n shop')).toMatch(/^NAME +TYPE .*\nstorefront +ClusterIP .*\n\nNAME +ENDPOINTS +AGE\nstorefront +<none>/s);
+    expect(sh(s, 'kubectl get svc,ep -n shop')).toMatch(/^NAME +TYPE .*\nservice\/storefront +ClusterIP .*\n\nNAME +ENDPOINTS +AGE\nendpoints\/storefront +<none>/s);
     expect(sh(s, 'kubectl describe svc storefront -n shop')).toMatch(/Selector: +app=shop-web\n[\s\S]*TargetPort: +8080\/TCP\nEndpoints: +<none>/);
     expect(sh(s, 'kubectl get pods -n shop --show-labels')).toMatch(/LABELS\nstorefront-\S+ .* app=storefront,pod-template-hash=\w+/);
     const file = '/home/dev/storefront-k8s/service.yaml';

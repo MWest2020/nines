@@ -76,11 +76,16 @@ objectives:
   - {id: assets, text: obj.assets, done_when: 'cloud_value("bucket/shop-assets", "acl") == "public-read"'}
   - id: least
     text: obj.least
+    done_when: 'cloud_can("role/export-job", "bucket.write", "bucket/customer-exports") && !cloud_attached("role/export-job", "admin-all")'
+  - id: only
+    text: obj.only
     done_when: >-
-      cloud_can("role/export-job", "bucket.write", "bucket/customer-exports")
-      && !cloud_can("role/export-job", "bucket.set-acl", "bucket/customer-exports")
+      !cloud_can("role/export-job", "bucket.set-acl", "bucket/customer-exports")
       && !cloud_can("role/export-job", "bucket.delete", "bucket/customer-exports")
       && !cloud_can("role/export-job", "bucket.read", "bucket/db-backups")
+      && !cloud_can("role/export-job", "bucket.write", "bucket/db-backups")
+      && !cloud_can("role/export-job", "bucket.write", "bucket/shop-assets")
+      && !cloud_can("role/export-job", "vm.stop", "vm/web-1")
       && !cloud_can("role/export-job", "vm.delete", "vm/web-1")
   - id: log
     text: obj.log

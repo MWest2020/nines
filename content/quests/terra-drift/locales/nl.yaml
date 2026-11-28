@@ -4,7 +4,7 @@ offer.1: "Bram, cloudplatform. Productie leeft hier in code: terra, in ~/infra. 
 offer.2: "Dus nu zijn code, state en cloud het allemaal oneens. Maak ze het weer eens: houd wat moet blijven, draai terug wat niet mag. Mijn bureau staat hier. Lees het plan voordat je iets toepast."
 active.1: "terra plan vertelt wat het gaat doen. Lees eerst de laatste regel."
 done.1: "Geen wijzigingen, geen drift, orders-db onaangeroerd, web-1 nog steeds m-4, en SSH dicht. En het staat in git, dus de volgende ziet waarom."
-done.2: "Toms hernoeming had een lege orders-database gemaakt en de echte gewist, omdat de naam in de code de naam in de cloud is. En Lottes debug-VM? terra weet niet eens dat hij bestaat. Ik vraag haar hem weg te gooien, of we importeren hem."
+done.2: "Toms hernoeming had een lege orders-database gemaakt en de echte gewist, omdat in terra de naam in de code de naam in de cloud is. Echte IaC-tools kunnen een resource in de state naar een nieuw adres verhuizen zonder hem aan te raken; terra kan dat niet, dus de naam blijft. En Lottes debug-VM? terra weet niet eens dat hij bestaat. Ik vraag haar hem weg te gooien, of we zetten hem in de code en importeren hem."
 npc.name: "Bram"
 npc.coach: "Net aangekomen? Kies eerst een pad bij Petra bij het Career Office. Kom dan terug: productie repareert zichzelf niet, wat de salesslides ook zeggen."
 npc.junior: "Voordat ik je productie geef: Priya in Junior Village heeft een open bucket om dicht te zetten. Begin daar, het is hetzelfde accountmodel, alleen kleiner."

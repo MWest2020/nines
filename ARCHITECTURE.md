@@ -48,7 +48,7 @@ src/
     shell/kubectl.ts  kubectl against the stored cluster model
     shell/cloud.ts  `cloud`, our own provider-agnostic cloud CLI, on SimState.cloud
     shell/terra.ts  `terra`, our own IaC tool: reads *.yaml in the working directory, plan, apply,
-                    drift, state, import
+                    drift, state, import (only what the code describes)
     session.ts      run a line, save a file, evaluate events, hints, objectives
   battle/         battles: someone questions the player (pure)
     engine.ts       BattleState, rounds, meters, retry, hints
@@ -387,11 +387,12 @@ with the state they read:
 | `flag(name)` | boolean, set by events |
 | `touched(path)` | boolean: a command named `path` or something inside it as an operand (cd, cat, ls, less, edit, any pipe stage; not flag values or grep's pattern), or a recursive command (grep -r, du, find, rm -r; the working directory without an operand) walked a folder above it |
 | `opened(path)` | boolean: a reading command (cat, less, tail, head, grep, sort, uniq, edit, mv) opened that file or one inside that folder, or grep -r read through a folder above it; `ls`, `du` and `wc` only touch |
-| `applied_quantity(object, key)` | number: a Kubernetes quantity at a dotted key in the cluster's copy (`limits.memory`: 256Mi in bytes; 500m = 0.5), 0 when absent |
+| `applied_quantity(object, key)` | number: a Kubernetes quantity at a dotted key in the cluster's copy (`limits.memory`: 256Mi in bytes; 500m = 0.5), 0 when absent; a missing `requests.*` reads the limit, as the API server defaults it |
 | `endpoints(service)` | number: ready pods the Service (`service/ns/name`) selects |
 | `cloud_exists(id)`, `cloud_destroyed(id)` | booleans: the cloud resource (`kind/name`) exists; it was deleted or replaced at some point |
 | `cloud_value(id, key)` | string: an attribute (acl, size, state, region, a list joined with ", "), or `""` |
 | `cloud_can(role, action, resource)` | boolean: IAM allows it (default deny, an explicit deny wins) |
+| `cloud_attached(role, policy)` | boolean: the role has that policy attached |
 | `cloud_open(sg, port, source)` | boolean: the security group lets TCP to that port in from exactly that CIDR or `sg/name` |
 | `cloud_bill`, `cloud_budget` | numbers: the monthly run rate in euros (rounded down), the budget (0 = none) |
 | `terra_pending`, `terra_drift` | numbers: actions `terra plan` would take for the scenario's configuration (-1 when it does not load); managed resources drifted from the state |

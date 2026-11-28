@@ -361,7 +361,8 @@ its pay station; a small park. The road east to Senior Summit is closed with bar
 no gate for it yet.
 
 **The Stack** (20 x 12): desks on wooden boards on the left (Ruben's pipeline, Esra's assessment
-laptop, Jesse's Kubernetes jump host, a spare desk for a terminal cameo), a colocation room on
+laptop, Jesse's Kubernetes jump host, a spare desk for a terminal cameo; since the Cloud branch
+also Bram's cloud desk, the billing team's second jump host and the platform team's desk), a colocation room on
 raised floor behind a glass wall on the right (Wim's file server, Grachtgarant's portal).
 
 **The gate.** Junior Village's road east ends in two barriers on the road itself. They are doors
@@ -470,7 +471,8 @@ labels. *Killed at month end* (`content/quests/oom-killed`, Jesse after *Not rea
 worker crash-loops with `Last State: Terminated, Reason: OOMKilled, Exit Code: 137`; the release
 notes say the month-end run peaks at about 400Mi against a 256Mi limit. Raising CPU does not help
 (a CPU limit throttles, a memory limit kills); a limit of 448Mi to 2Gi with a request of at least
-384Mi does; the API server refuses a request above its limit; dropping the limit runs, and the game
+384Mi does (a request left out defaults to the limit, as on a real cluster); the API server
+refuses a request above its limit and a quantity it cannot parse (`512MB`); dropping the limit runs, and the game
 says why that is not the fix.
 
 **Medior, the first CKAD piece: Not ready** (`content/quests/readiness-probe`, lights
@@ -531,7 +533,7 @@ job's role the security team's write-only policy instead of `admin-all` (`cloud 
 detach`, checked with `cloud iam can`), and write one line in the incident log (graded fairly:
 the bucket and the change). Deleting a bucket loses the data and resets. *The €4,000 GPU*: the bill
 went from €100 to €4,133 a month. `cloud bill` sees every project; the console list starts in
-another project, so the GPU VM an intern started in August for "a quick test" only shows with
+another project, so the GPU VM an intern started on the 1st for "a quick test" only shows with
 `--project ml-sandbox`. Stop it (its disk is still billed) or delete it, never the app, and set a
 budget alert (at most €300, or it never fires). *Drift*: last night's on-call resized `web-1` to
 m-4 in the console (keep it: write it into the code) and opened SSH to the world (revert it: apply
@@ -566,7 +568,8 @@ shows `+` create, `~` change in place, `-/+` replace (a VM's subnet, a database'
 engine) and `-` destroy (in the state, not in the code), with a count line; `terra apply` first
 refreshes the state from the real cloud, then shows the plan and, with `--yes` (a real tool would
 ask you to type yes; this terminal cannot ask), applies it, refusing to create what already exists
-unmanaged (`terra import` first); `terra drift` compares the state with the real cloud, like a
+unmanaged (`terra import` first, which like real tools needs the resource in the code); an
+apply that is not confirmed saves nothing, not even the refreshed state; `terra drift` compares the state with the real cloud, like a
 refresh-only plan; `terra state list|show`. YAML rather than an HCL look-alike: the parser is
 already in the bundle for the pipeline quest, and players meet YAML everywhere else.
 

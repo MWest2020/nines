@@ -4,7 +4,7 @@ offer.1: "Bram, cloud platform. Production lives in code here: terra, in ~/infra
 offer.2: "So now code, state and cloud all disagree. Make them agree again: keep what should stay, undo what shouldn't. My desk is right here. Read the plan before you apply anything."
 active.1: "terra plan tells you what it is about to do. Read the last line first."
 done.1: "No changes, no drift, orders-db untouched, web-1 still m-4, and SSH closed. And it's in git, so the next person sees why."
-done.2: "Tom's rename would have created an empty orders-database and destroyed the real one, because the name in the code is the name in the cloud. And Lotte's debug VM? terra doesn't know it exists. I'll ask her to delete it, or we import it."
+done.2: "Tom's rename would have created an empty orders-database and destroyed the real one, because in terra the name in the code is the name in the cloud. Real IaC tools can move a resource to a new address in the state without touching it; terra can't, so the name stays. And Lotte's debug VM? terra doesn't know it exists. I'll ask her to delete it, or we write it in the code and import it."
 npc.name: "Bram"
 npc.coach: "Just arrived? Pick a path with Petra at the Career Office first. Then come back: production doesn't fix itself, whatever the sales slides say."
 npc.junior: "Before I hand you production: Priya in Junior Village has an open bucket to close. Start there, it's the same account model, just smaller."

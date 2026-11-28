@@ -35,6 +35,16 @@ const KINDS: Record<string, Kind> = {
   all: 'all',
 };
 
+/** The app label a Service selects: from its `selector:` block, or the flow style
+ *  `selector: {app: x}`; a Service without a selector selects no pods. */
+function selectorApp(text: string): string {
+  const block = manifestValue(text, 'selector.app');
+  if (block !== '') return block;
+  const flow = /^[ ]*selector:[ ]*\{([^}]*)\}/m.exec(text);
+  const m = flow ? /(?:^|,)[ ]*app:[ ]*["']?([A-Za-z0-9._-]+)["']?[ ]*(?:,|$)/.exec(flow[1]!) : null;
+  return m ? m[1]! : '';
+}
+
 /** The cluster key's kind for an object kind ("configmap/shop/x"). */
 const CLUSTER_KIND: Partial<Record<Kind, string>> = { configmaps: 'configmap', services: 'service', deployments: 'deployment' };
 const API_NAME: Record<Kind, string> = {
@@ -120,8 +130,7 @@ function services(ctx: Ctx, ns: string | null): { ns: string; name: string; type
   const list = objects(ctx, 'service', ns).map(([n, name, text]) => {
     const port = manifestValue(text, 'port');
     const type = manifestValue(text, 'type') || 'ClusterIP';
-    // the selector block's app label; older manifests in content name it on its own
-    const app = manifestValue(text, 'selector.app') || manifestValue(text, 'app');
+    const app = selectorApp(text);
     const target = manifestValue(text, 'targetPort') || port;
     return { ns: n, name, type, ip: clusterIp(`${n}/${name}`), ports: port ? `${port}/TCP` : '<none>', target, selector: app ? `app=${app}` : '<none>' };
   });
@@ -140,7 +149,7 @@ export function endpointCount(s: SimState, key: string): number {
   if (kind !== 'service' || !ns || !name) return 0;
   const text = own(s.cluster, key);
   if (text === undefined) return 0;
-  const app = manifestValue(text, 'selector.app') || manifestValue(text, 'app');
+  const app = selectorApp(text);
   return s.pods.filter((p) => p.namespace === ns && app !== '' && app === p.deployment && ready(p)).length;
 }
 
@@ -300,7 +309,12 @@ function get(ctx: Ctx, rest: string[], ns: string | null, output: string | undef
       const r = get(ctx, ['get', k], ns, output, label, labels);
       if (r.exit !== 0) return r;
       if (out.length > 0) out.push('');
-      out.push(...r.out);
+      // like kubectl, each name carries its kind when several kinds share the output
+      const kind = own(KINDS, k.toLowerCase());
+      const prefix = kind ? API_NAME[kind] : k;
+      const [head, ...body] = r.out;
+      if (output !== undefined || body.length === 0) out.push(...r.out);
+      else out.push(head!, ...body.map((row) => (ns === null ? row.replace(/^(\S+\s+)/, `$1${prefix}/`) : `${prefix}/${row}`)));
     }
     return ok(out);
   }
@@ -485,8 +499,10 @@ function resourcesOf(ctx: Ctx, p: Pod): string[] {
   if (text === undefined) return [];
   const out: string[] = [];
   for (const part of ['limits', 'requests'] as const) {
-    const cpu = manifestValue(text, `${part}.cpu`);
-    const mem = manifestValue(text, `${part}.memory`);
+    // a request left out defaults to the limit, as the API server fills it in
+    const read = (res: string) => manifestValue(text, `${part}.${res}`) || (part === 'requests' ? manifestValue(text, `limits.${res}`) : '');
+    const cpu = read('cpu');
+    const mem = read('memory');
     if (cpu === '' && mem === '') continue;
     out.push(`    ${part === 'limits' ? 'Limits' : 'Requests'}:`, ...(cpu ? [`      cpu:     ${cpu}`] : []), ...(mem ? [`      memory:  ${mem}`] : []));
   }
@@ -832,6 +848,13 @@ export function applyManifest(ctx: Ctx, path: string, shown: string, ns: string,
   const id = manifestId(text);
   if (!id) return { bad: true, line: ctx.t('sh.kubectl_invalid', { path: shown }) };
   const key = objectKey(id, ns);
+  // the API server refuses a quantity it cannot parse ("512MB", "1 Gi")
+  for (const part of ['limits', 'requests']) for (const res of ['memory', 'cpu']) {
+    const v = manifestValue(text, `${part}.${res}`);
+    if (v !== '' && Number.isNaN(parseQuantity(v))) {
+      return { bad: true, line: `The ${id.kind} "${id.name}" is invalid: spec.template.spec.containers[0].resources.${part}[${res}]: Invalid value: "${v}": quantities must match the regular expression '^([+-]?[0-9.]+)([eEinumkKMGTP]*[-+]?[0-9]*)$'` };
+    }
+  }
   // the API server refuses a container that asks for more than its own limit
   for (const res of ['memory', 'cpu'] as const) {
     const lim = manifestValue(text, `limits.${res}`);

@@ -92,6 +92,7 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/public-bucket/scenario.yaml', (s) => s.replace('cloud_can("role/export-job", "bucket.write"', 'cloud_can("role/nobody", "bucket.write"'))).toMatch(/no such role in this scenario's cloud/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace(/^objectives:\n/m, 'objectives:\n  - {id: c, text: obj.var, done_when: \'cloud_exists("vm/x")\'}\n'))).toMatch(/this scenario has no cloud/);
     expect(errorsAfter('roadmap.yaml', (s) => s.replace('row: cicd}', 'row: rockets}'))).toMatch(/row/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace(/^objectives:\n/m, 'objectives:\n  - {id: c, text: obj.var, done_when: \'cloud_bill < 200\'}\n'))).toMatch(/cloud_bill < 200: this scenario has no cloud/);
     expect(errorsAfter('roadmap.yaml', (s) => s.replace('row: cicd}', 'row: security}'))).toMatch(/must be a branch with its own row/);
   });
   it('names in conditions must exist and be quoted', () => {

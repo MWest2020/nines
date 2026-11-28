@@ -69,7 +69,7 @@ describe('public-bucket: the bucket that went public (Junior)', () => {
     expect(done(run(s, 'cloud buckets set-acl customer-exports private'))).toEqual(['private', 'assets']);
     expect(sh(s, 'cloud iam roles describe export-job')).toMatch(/admin-all\n +allow \* on \*/);
     run(s, 'cloud iam attach exports-write --role export-job');
-    expect(done(run(s, 'cloud iam detach admin-all --role export-job'))).toContain('least');
+    expect(done(run(s, 'cloud iam detach admin-all --role export-job'))).toEqual(expect.arrayContaining(['least', 'only']));
     expect(sh(s, 'cloud iam can export-job bucket.read bucket/db-backups')).toMatch(/^DENIED/);
     const r = saveFile(s, LOG, `${file(s, LOG)}customer-exports was public-read since yesterday 16:02; set it to private, export-job now only has exports-write.\n`);
     expect(r.won).toBe(true);
@@ -79,10 +79,10 @@ describe('public-bucket: the bucket that went public (Junior)', () => {
     const s = open('public-bucket');
     run(s, 'cloud iam policies create exports-all --allow bucket.* --on bucket/customer-exports');
     run(s, 'cloud iam attach exports-all --role export-job');
-    expect(done(run(s, 'cloud iam detach admin-all --role export-job'))).not.toContain('least');
+    expect(done(run(s, 'cloud iam detach admin-all --role export-job'))).not.toContain('only');
     run(s, 'cloud iam detach exports-all --role export-job');
     run(s, 'cloud iam policies create exports-only --allow bucket.write --on bucket/customer-exports');
-    expect(done(run(s, 'cloud iam attach exports-only --role export-job'))).toContain('least');
+    expect(done(run(s, 'cloud iam attach exports-only --role export-job'))).toEqual(expect.arrayContaining(['least', 'only']));
   });
   it('the log line is graded fairly: it must name the bucket and the change', () => {
     const s = open('public-bucket');
@@ -259,5 +259,40 @@ describe('where players find the branches', () => {
     expect(cloud.every((n) => n.litBy.length === 1)).toBe(true);
     expect(view.nodes.find((n) => n.id === 'cloud-security')?.state).toBe('open');
     expect(view.nodes.find((n) => n.id === 'ckad-networking')?.litBy).toEqual([{ quest: 'service-selector', state: 'locked' }]);
+  });
+});
+
+describe('what the independent review found (PR 37)', () => {
+  it('public-bucket: deny patches on top of admin-all do not count as least privilege', () => {
+    const s = open('public-bucket');
+    run(s, 'cloud iam policies create patch --deny bucket.set-acl,bucket.delete,bucket.read,vm.delete --on bucket/customer-exports,bucket/db-backups,vm/web-1');
+    const r = run(s, 'cloud iam attach patch --role export-job');
+    expect(done(r)).not.toContain('least');
+  });
+  it('oom-killed: a request left out defaults to the limit, and a quantity the API cannot parse is refused', () => {
+    const f = '/home/dev/billing-k8s/report-worker.yaml';
+    let s = open('oom-killed');
+    const base = file(s, f);
+    saveFile(s, f, base.replace(/\n {12}requests:\n {14}cpu: 100m\n {14}memory: 128Mi/, '').replace('memory: 256Mi', 'memory: 512Mi'));
+    expect(run(s, 'kubectl apply -f ~/billing-k8s/report-worker.yaml').won).toBe(true);
+    expect(sh(s, 'kubectl describe pods -n billing')).toMatch(/Requests:\n +cpu: +500m\n +memory: +512Mi/);
+    s = open('oom-killed');
+    saveFile(s, f, base.replace('memory: 256Mi', 'memory: 512MB'));
+    const r = run(s, 'kubectl apply -f ~/billing-k8s/report-worker.yaml');
+    expect(r.out.join('\n')).toMatch(/limits\[memory\]: Invalid value: "512MB": quantities must match/);
+    expect(ids(r)).toEqual([]);
+  });
+  it('service-selector: a Service with no selector gets no endpoints, whatever its labels say', () => {
+    const s = open('service-selector');
+    const f = '/home/dev/storefront-k8s/service.yaml';
+    saveFile(s, f, file(s, f).replace('  selector:\n    app: shop-web\n', '').replace('  namespace: shop\n', '  namespace: shop\n  labels:\n    app: storefront\n'));
+    expect(done(run(s, 'kubectl apply -f ~/storefront-k8s/service.yaml'))).toEqual([]);
+  });
+  it('terra: import needs the code to describe the resource; an unapproved apply saves no refreshed state', () => {
+    const s = open('terra-drift');
+    run(s, 'cd ~/infra');
+    expect(sh(s, 'terra import vm/debug-lotte')).toMatch(/not in the configuration\. Write vm\/debug-lotte in the code first/);
+    run(s, 'terra apply');
+    expect(sh(s, 'terra drift')).toMatch(/2 resources drifted/);
   });
 });

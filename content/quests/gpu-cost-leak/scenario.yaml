@@ -18,7 +18,7 @@ files:
     From: billing@cloud.example.test
     Subject: Your estimated charges for November
 
-    Month to date: €3,862.40. Projected for the whole month: €4,133.
+    Month to date: €3,712.40. Projected for the whole month: €4,133.
 
     (Sem's note: we are two people and a web app. Our bill has been about €100 a month since
     we started. WHAT IS THIS. Find it, stop it, and do NOT touch the app: customers use it.
@@ -38,9 +38,9 @@ cloud:
     vm/gpu-train-7: {project: ml-sandbox, size: gpu-1, state: running, disk: 200G, owner: kevin}
     bucket/ml-datasets: {project: ml-sandbox, acl: private, size: 300G, objects: 12}
   audit:
-    - "2026-08-14 10:12:03  kevin      create vm/gpu-train-7 (gpu-1) note: \"quick test, will delete after\""
-    - "2026-08-14 10:40:51  kevin      write bucket/ml-datasets (cats-vs-dogs.tar)"
-    - "2026-09-30 17:00:00  sem        disable user kevin (internship ended)"
+    - "2026-11-01 10:12:03  kevin      create vm/gpu-train-7 (gpu-1) note: \"quick test, will delete after\""
+    - "2026-11-01 10:40:51  kevin      write bucket/ml-datasets (cats-vs-dogs.tar)"
+    - "2026-11-07 17:00:00  sem        disable user kevin (internship ended)"
     - "2026-11-27 09:14:22  sem        deploy app 1.8.2 to vm/app-1, vm/app-2"
 quick:
   - "cat ~/mail.txt"

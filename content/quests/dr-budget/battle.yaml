@@ -6,7 +6,8 @@
 # zero); replication copies mistakes and deletions too, so point-in-time backups stay necessary;
 # 99.95% of a 730-hour month allows 21.9 minutes of downtime; commitment discounts (reserved
 # capacity, savings plans, committed use) fit the steady baseline, interruptible (spot) capacity
-# fits work that may be stopped, on-demand fits peaks and standby; in a regional outage many
+# fits work that may be stopped (up to 90% off), on-demand fits peaks and failover headroom, and a
+# commitment discount reserves no capacity (a capacity reservation does); in a regional outage many
 # customers fail over at once, so capacity elsewhere is not guaranteed unless reserved; a recovery
 # that was never tested is a hope. Commitment length is debatable, and the explanation says so.
 schema: 1

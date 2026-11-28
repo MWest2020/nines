@@ -80,13 +80,13 @@ quick:
   - "cat ~/storefront-k8s/service.yaml"
 objectives:
   - {id: endpoints, text: obj.endpoints, done_when: 'endpoints("service/shop/storefront") == 3'}
-  - {id: file, text: obj.file, done_when: 'file_contains("/home/dev/storefront-k8s/service.yaml", "app: storefront")'}
+  - {id: file, text: obj.file, done_when: 'file_contains("/home/dev/storefront-k8s/service.yaml", "selector:\n    app: storefront")'}
 hints:
   - {id: start, when: 'commands >= 3 && !ran("kubectl")', text: hint.start}
   - {id: no-endpoints, when: 'ran("kubectl get") && !ran("kubectl describe") && (fails >= 1 || commands >= 6)', text: hint.endpoints}
   - {id: labels, when: 'ran("kubectl describe") && endpoints("service/shop/storefront") == 0 && (fails >= 2 || commands >= 9)', text: hint.labels}
-  - {id: apply, when: 'file_contains("/home/dev/storefront-k8s/service.yaml", "app: storefront") && endpoints("service/shop/storefront") == 0 && commands >= 8', text: hint.apply}
-  - {id: sync, when: 'endpoints("service/shop/storefront") == 3 && !file_contains("/home/dev/storefront-k8s/service.yaml", "app: storefront")', text: hint.sync}
+  - {id: apply, when: 'file_contains("/home/dev/storefront-k8s/service.yaml", "selector:\n    app: storefront") && endpoints("service/shop/storefront") == 0 && commands >= 8', text: hint.apply}
+  - {id: sync, when: 'endpoints("service/shop/storefront") == 3 && !file_contains("/home/dev/storefront-k8s/service.yaml", "selector:\n    app: storefront")', text: hint.sync}
 events:
   - id: svc-deleted
     when: '!applied_contains("service/shop/storefront", "Service")'

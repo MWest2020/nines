@@ -1,4 +1,4 @@
-# jump-04: billing's report-worker crash-loops on the first working day of the month. What it
+# jump-04: billing's report-worker crash-loops on its month-end run. What it
 # teaches, at CKAD level: kubectl describe pod shows Last State: Terminated, Reason: OOMKilled,
 # Exit Code: 137 (128 + 9, SIGKILL): the kernel killed the container for using more memory than
 # its limit, so the log just stops, with no error of the app's own; the limit is enforced, the
@@ -19,8 +19,7 @@ files:
   /home/dev/handover.txt: |
     From: Jesse (billing team)
     - report-worker builds the monthly invoice report in the namespace billing. Since this
-      morning (the 1st working day of the month) its pods keep restarting. Finance needs the
-      report by 17:00.
+      morning's month-end run its pods keep restarting. Finance needs the report by 17:00.
     - It ran fine all month. The month-end run is the big one.
     - Manifests: ~/billing-k8s. Release notes: ~/billing-k8s/RELEASE-NOTES.md.
     - Fix it in the manifest, then kubectl apply. No hand edits in the cluster, please.

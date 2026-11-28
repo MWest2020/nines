@@ -108,7 +108,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open']);
+const NAME_ARGS = new Set(['service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -828,10 +828,16 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           }
           // a resource the scenario starts with, or one the player may create (a policy) or terra may (in the configuration)
           if ((name === 'cloud_value' || name === 'cloud_open') && !cloudIds.includes(arg) && !/^[a-z]+\/[a-z0-9-]+$/.test(arg)) return `name a resource as kind/name`;
+          if (name === 'cloud_attached' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
           if (name === 'cloud_can' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
           if ((name === 'cloud_exists' || name === 'cloud_destroyed' || name === 'cloud_value' || name === 'cloud_open') && !/^(bucket|vm|db|vpc|subnet|sg|role|policy)\/[a-z0-9][a-z0-9-]*$/.test(arg)) return `name a cloud resource as kind/name, e.g. bucket/customer-exports`;
           return null;
         });
+      }
+      // the cloud's variables (no argument to check above) need a cloud too
+      for (const src of allExprs) {
+        if (!scenario.cloud && /\b(cloud_bill|cloud_budget|terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no cloud`);
+        else if (!scenario.terra && /\b(terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no terra`);
       }
       // the machine must make sense: nothing below a file, home and cwd are directories
       const filePaths = new Set(Object.keys(scenario.files ?? {}));

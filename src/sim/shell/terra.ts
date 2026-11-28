@@ -141,7 +141,9 @@ export const terra: Command = (ctx, args) => {
     case 'apply': {
       const n = needConfig(ctx);
       if (isResult(n)) return n;
-      // like a real apply: first bring the state up to date with the real cloud (refresh)
+      // like a real apply: first bring the state up to date with the real cloud (refresh); the
+      // refreshed state is only saved when the apply goes ahead (or there is nothing to apply)
+      const unrefreshed = structuredClone(n.t.managed);
       for (const id of Object.keys(n.t.managed)) {
         const now = own(n.c.resources, id);
         if (now) Object.defineProperty(n.t.managed, id, { value: structuredClone(now), enumerable: true, writable: true, configurable: true });
@@ -150,9 +152,11 @@ export const terra: Command = (ctx, args) => {
       const actions = plan(n.c, n.t, n.config);
       if (actions.length === 0) return ok(['No changes. The cloud matches the code; the state is refreshed.']);
       if (f['yes'] !== true && f['y'] !== true && f['auto-approve'] !== true) {
+        n.t.managed = unrefreshed;
         return { out: [...planLines(actions), '', ctx.t('sh.terra_confirm')], exit: 1, fail: false };
       }
       const clash = actions.find((a) => a.op === 'create' && a.exists);
+      if (clash) n.t.managed = unrefreshed;
       if (clash) return fail([`Error: ${clash.id} already exists in the cloud and terra does not manage it. Nothing was changed.`, `Bring it under terra first: terra import ${clash.id}`]);
       const out: string[] = [];
       for (const a of actions) {
@@ -191,8 +195,12 @@ export const terra: Command = (ctx, args) => {
       const now = own(c.resources, id);
       if (!now) return fail([`Error: ${id} does not exist in the cloud.`]);
       if (has(t.managed, id)) return fail([`Error: ${id} is already managed by terra.`]);
+      // like real IaC tools: the code must describe it first, or there is nothing to import it into
+      const n = needConfig(ctx);
+      if (isResult(n)) return n;
+      if (!has(n.config.resources, id)) return fail([`Error: ${id} is not in the configuration. Write ${id} in the code first, then import it.`]);
       Object.defineProperty(t.managed, id, { value: structuredClone(now), enumerable: true, writable: true, configurable: true });
-      return ok([`Imported ${id}: terra manages it from now on. Make sure the code describes it, or the next plan destroys it.`]);
+      return ok([`Imported ${id}: terra manages it from now on. terra plan shows where the code and the cloud still differ.`]);
     }
     case 'version':
       return ok(['terra 0.9.0 (Nines)']);

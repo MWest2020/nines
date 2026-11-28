@@ -64,6 +64,8 @@ export const SCENARIO_FACTS: Registry = {
     cloud_destroyed: { args: ['string'], returns: 'boolean' },
     /** an attribute of a cloud resource ("acl", "size", "state", "region"), or "" */
     cloud_value: { args: ['string', 'string'], returns: 'string' },
+    /** the role ("role/export-job") has this policy attached */
+    cloud_attached: { args: ['string', 'string'], returns: 'boolean' },
     /** IAM: the role may do the action on the resource (default deny, an explicit deny wins) */
     cloud_can: { args: ['string', 'string', 'string'], returns: 'boolean' },
     /** the security group lets TCP traffic to the port in from exactly this source (a CIDR or sg/name) */

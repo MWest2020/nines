@@ -1,7 +1,7 @@
 # The Cloud branch's second Junior stone, a meme quest (DESIGN.md, Cloud branch): "the €4,000
 # forgotten GPU VM". Practitioner level: AWS CLF-C02 "Billing, Pricing, and Support", AZ-900 "cost
 # management", Cloud Digital Leader "Scaling with Google Cloud operations" (cost control). A GPU VM
-# an intern started for "a quick test" in August still runs in another project. The player finds it
+# an intern started for "a quick test" on the 1st still runs in another project. The player finds it
 # from the bill, stops the meter without touching the app, and sets a budget alert. Sem waits in
 # the cloud corner next to his laptop.
 schema: 1
