@@ -340,7 +340,7 @@ describe('the validator checks maps', () => {
     expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n')).toMatch(/spawn: map junior-village has no object "npc-99"/);
     writeFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), readFileSync(join(dir, 'quests', 'disk-full', 'npc.yaml'), 'utf8').replace('slot: npc-99', 'slot: player-start'));
     expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n')).toMatch(/spawn.slot "player-start" must be npc-<n>, cameo-<n> or gate-<town>/);
-    expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').type = 'battle'))).toMatch(/start: "rack-web-01" in server-room is a battle, expected terminal/);
+    expect(errorsAfterMap('server-room', (m) => Object.assign(obj(m, 'rack-web-01'), { type: 'battle', properties: undefined }))).toMatch(/start: "rack-web-01" in server-room is a battle, expected terminal/);
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').name = 'rack-db-01'))).toMatch(/map server-room has no object "rack-web-01"/);
   });
   it('a town\'s map that does not exist yet is planned: content may name it, any other unknown map is refused', () => {
@@ -362,7 +362,7 @@ describe('the validator checks maps', () => {
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'exit').properties[0].value = 'senior-summit'))).toMatch(/leads to unknown map "senior-summit"/);
   });
   it('every terminal starts a quest, and a gate battle has its gate', () => {
-    expect(errorsAfterMap('server-room', (m) => (layer(m, 'objects').objects as Json[]).push({ name: 'rack-db-01', type: 'terminal', x: 88, y: 88 }))).toMatch(/terminal "rack-db-01" starts no quest/);
+    expect(errorsAfterMap('server-room', (m) => (layer(m, 'objects').objects as Json[]).push({ name: 'rack-db-01', type: 'terminal', x: 88, y: 88, properties: [{ name: 'host', type: 'string', value: 'db-01' }] }))).toMatch(/terminal "rack-db-01" starts no quest/);
     expect(errorsAfterMap('junior-village', (m) => (obj(m, 'gate-medior').name = 'gate-medior-city'))).toMatch(/no map has the object "gate-medior"/);
   });
   it('a spare cameo-* terminal may wait for its guest; any other terminal starts exactly one quest', () => {
@@ -384,6 +384,57 @@ describe('the validator checks maps', () => {
     });
     expect(err).toMatch(/terminal "rack-web-01" at \(4,3\) cannot be reached on foot/);
     expect(errorsAfterMap('junior-village', (m) => (obj(m, 'server-room-door').properties[0].value = 'junior-village'))).toMatch(/door "server-room-door" leads to "entrance", which is no spawn point|the player can never get here/);
+  });
+  // DESIGN.md, Signs and doors: every sign is readable, every building can be entered
+  const tilesetGid = (m: Json, name: string) => (m.tilesets as Json[]).find((t) => t.name === name)!.firstgid as number;
+  it('every sign tile lies under a sign object with a text in both languages', () => {
+    // the rack plan's whiteboard without its sign object
+    const drop = (name: string) => (m: Json) => {
+      const l = layer(m, 'objects');
+      l.objects = (l.objects as Json[]).filter((o) => o.name !== name);
+    };
+    expect(errorsAfterMap('server-room', drop('rack-plan'))).toMatch(/the sign tile at \(7,0\) on layer "detail" has no sign object: every sign must be readable/);
+    // a new signpost on the street, without a sign
+    expect(errorsAfterMap('junior-village', (m) => (layer(m, 'detail').data[15 * 40 + 25] = tilesetGid(m, 'kenney-tiny-town') + 83))).toMatch(/the sign tile at \(25,15\)/);
+    // a name plate's text must exist in the locales
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'sign-bakery').properties[1].value = 'sign.bakery.txt'))).toMatch(/unknown locale key "sign.bakery.txt"/);
+    // a sign needs something to say, sits on whole tiles, covers sign art and can be read on foot
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'bus-stop').properties = []))).toMatch(/sign "bus-stop" needs a text/);
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'bus-stop').x += 4))).toMatch(/sign "bus-stop" must be a rectangle on whole tiles/);
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'bus-stop').y += 16))).toMatch(/sign "bus-stop" covers no sign tile/);
+    expect(
+      errorsAfterMap('server-room', (m) => {
+        for (const x of [6, 7, 8]) layer(m, 'collision').data[2 * 15 + x] = tilesetGid(m, 'nines-tiles');
+      }),
+    ).toMatch(/sign "rack-plan" at \(7,0\) cannot be read/);
+  });
+  it('every door tile has a door into a building, and that building\'s way out lands in front of it', () => {
+    // the office's door without its door object: a decorative door is refused
+    const drop = (name: string) => (m: Json) => {
+      const l = layer(m, 'objects');
+      l.objects = (l.objects as Json[]).filter((o) => o.name !== name);
+    };
+    expect(errorsAfterMap('junior-village', drop('office-door-2'))).toMatch(/the door tile at \(18,12\) on layer "detail" has no door object: every door leads into a building/);
+    // the bakery's way out lands somewhere else in town
+    expect(errorsAfterMap('byte-bakery', (m) => (obj(m, 'exit').properties[1].value = 'career-exit'))).toMatch(/door "bakery-door" leads into byte-bakery, but no door there leads back out in front of it/);
+    // an exit mat inside is a door tile too
+    expect(errorsAfterMap('village-office', drop('exit'))).toMatch(/the door tile at \(7,9\) on layer "ground" has no door object/);
+  });
+  it('racks and hosts: <site>-<row><n> racks, <role>-<nn> hosts, and the label agrees with the machine', () => {
+    const prop = (o: Json, name: string) => (o.properties as Json[]).find((p) => p.name === name)!;
+    expect(errorsAfterMap('server-room', (m) => (prop(obj(m, 'rack-jv-a1'), 'rack').value = 'A1'))).toMatch(/rack "A1" must be <site>-<row><n>/);
+    expect(errorsAfterMap('server-room', (m) => (prop(obj(m, 'rack-jv-a1'), 'hosts').value = 'db-01, database'))).toMatch(/host "database" must be <role>-<nn>/);
+    expect(errorsAfterMap('server-room', (m) => (prop(obj(m, 'rack-jv-a1'), 'rack').value = 'JV-A2'))).toMatch(/rack JV-A2 is also in server-room|the rack label A1 at \(2,2\) is not inside a rack sign for rack <site>-A1/);
+    expect(errorsAfterMap('server-room', (m) => (prop(obj(m, 'rack-jv-a1'), 'hosts').value = 'web-01'))).toMatch(/host web-01 is in rack JV-A\d and in rack JV-A\d/);
+    // the terminal's label and the machine it opens must agree: rack, terminal and scenario
+    expect(errorsAfterMap('server-room', (m) => (prop(obj(m, 'rack-web-01'), 'host').value = 'web-09'))).toMatch(
+      /terminal "rack-web-01" is host web-09, but rack JV-A3 lists web-01[\s\S]*terminal "rack-web-01" is labelled host web-09, but quest disk-full opens the machine web-01/,
+    );
+    expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').properties = []))).toMatch(/terminal "rack-web-01" needs the property host/);
+    copy();
+    const sc = join(dir, 'quests', 'disk-full', 'scenario.yaml');
+    writeFileSync(sc, readFileSync(sc, 'utf8').replace('host: web-01', 'host: web-07'));
+    expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n')).toMatch(/terminal "rack-web-01" is labelled host web-01, but quest disk-full opens the machine web-07/);
   });
   it('exactly one map has the player-start', () => {
     expect(errorsAfterMap('junior-village', (m) => (obj(m, 'player-start').name = 'player-begin'))).toMatch(/exactly one map needs a spawn point "player-start"/);

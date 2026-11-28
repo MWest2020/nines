@@ -229,9 +229,10 @@
             "terminal",
             "battle",
             "door",
-            "shop"
+            "shop",
+            "sign"
           ],
-          "description": "spawn: a named point (player-start, npc-n, cameo-n, gate-<town>, where a door arrives); terminal: opens a terminal quest's machine; battle: starts a battle quest; door: walks to another map; shop: the Homelab Store"
+          "description": "spawn: a named point (player-start, npc-n, cameo-n, gate-<town>, where a door arrives); terminal: opens a terminal quest's machine; battle: starts a battle quest; door: walks to another map; shop: the Homelab Store; sign: a rectangle over sign art that the player reads (text and title, or rack and hosts for a server rack)"
         },
         "x": {
           "type": "number",
@@ -275,9 +276,14 @@
                   "facing",
                   "to_map",
                   "to_point",
-                  "town"
+                  "town",
+                  "host",
+                  "text",
+                  "title",
+                  "rack",
+                  "hosts"
                 ],
-                "description": "town (doors only): the door is a gate, closed until the road to that town is open (its gate battle won)"
+                "description": "town (doors only): the door is a gate, closed until the road to that town is open (its gate battle won). host (terminals): the machine's host name, the scenario's host. text, title (signs): locale keys of what it says and its name. rack, hosts (signs over a server rack): the rack id <site>-<row><n> and the hosts in it, comma-separated (DESIGN.md, Racks and hosts)"
               },
               "type": {
                 "const": "string"
@@ -377,13 +383,34 @@
                   ],
                   "properties": {
                     "name": {
-                      "const": "collides"
+                      "enum": [
+                        "collides",
+                        "nl",
+                        "rack_label"
+                      ],
+                      "description": "collides (bool): the collision layer may hold it; nl (int): the tile id of this name plate's Dutch twin; rack_label (string): the rack a label tile names (row and number, e.g. A3)"
                     },
                     "type": {
-                      "const": "bool"
+                      "enum": [
+                        "bool",
+                        "int",
+                        "string"
+                      ]
                     },
                     "value": {
-                      "type": "boolean"
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      ]
                     }
                   }
                 }
