@@ -20,7 +20,7 @@ const SKIP_PATHS = [
 
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
-    if (['node_modules', 'dist', '.git', 'coverage'].includes(name)) return [];
+    if (['node_modules', 'dist', 'dist-site', 'test-results', '.git', 'coverage'].includes(name)) return [];
     const p = join(dir, name);
     if (SKIP_PATHS.includes(p)) return [];
     return statSync(p).isDirectory() ? walk(p) : [p];

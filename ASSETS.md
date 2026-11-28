@@ -36,6 +36,16 @@ Kenney packs: record the pack name, its URL and the version you downloaded, and 
 | `store/screenshots/nl/04-career-trail.png` | own work: a screenshot of the game taken by `tools/store/screenshots.py` | Nines team | CC0 1.0 | Google Play phone screenshot (Dutch), 1080 x 1920: the Career Trail; shows the Kenney CC0 tiles above and our own art; not shipped |
 | `store/screenshots/nl/05-career-coach.png` | own work: a screenshot of the game taken by `tools/store/screenshots.py` | Nines team | CC0 1.0 | Google Play phone screenshot (Dutch), 1080 x 1920: Medior City: the career coach screen; shows the Kenney CC0 tiles above and our own art; not shipped |
 | `store/screenshots/nl/06-medior-city.png` | own work: a screenshot of the game taken by `tools/store/screenshots.py` | Nines team | CC0 1.0 | Google Play phone screenshot (Dutch), 1080 x 1920: Medior City's boulevard; shows the Kenney CC0 tiles above and our own art; not shipped |
+| `web/img/battle-en.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (English), 1536 x 1024 WebP: the rate-limiter interview in the war room, one round in; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/battle-nl.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (Dutch), 1536 x 1024 WebP: the rate-limiter interview in the war room, one round in; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/karma-en.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (English), 1536 x 1024 WebP: the vending machine job in the terminal, with its heat; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/karma-nl.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (Dutch), 1536 x 1024 WebP: the vending machine job in the terminal, with its heat; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/paths-en.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (English), 1536 x 1024 WebP: the Career Trail in Junior Village; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/paths-nl.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (Dutch), 1536 x 1024 WebP: the Career Trail in Junior Village; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/terminal-en.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (English), 1536 x 1024 WebP: the terminal in the disk-full quest after df and du; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/terminal-nl.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (Dutch), 1536 x 1024 WebP: the terminal in the disk-full quest after df and du; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/tokens-en.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (English), 1536 x 1024 WebP: the AI hint card in the Kubernetes quest; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
+| `web/img/tokens-nl.webp` | own work: a screenshot of the game taken by `tools/site/shots.py` | Nines team | CC0 1.0 | worldofnines.com feature image (Dutch), 1536 x 1024 WebP: the AI hint card in the Kubernetes quest; shows the Kenney CC0 tiles above and our own art; on the website, not in the game |
 | `android/app/src/main/res/mipmap-mdpi/ic_launcher.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | Android launcher icon, 48 x 48: the player on night blue |
 | `android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | round launcher icon, 48 x 48 |
 | `android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | adaptive icon foreground, 108 x 108, the player inside the safe zone; the ground is a colour resource |
@@ -70,6 +80,13 @@ Drawn in code rather than shipped as files, all own work for Nines: the pixel fo
 glyph data itself is released CC0 1.0; the code around it falls under `LICENSE` like all code. The real
 dialogue box (`src/game/ui/DialogueBox.ts`) replaces the world's placeholder once the game API
 answers the world's events.
+
+The website (worldofnines.com, `web/build.mjs`) draws its own images at build time, so they are not
+in the repository: the pixel font as a WOFF file (`tools/site/pixel-font.mjs`, from the glyphs
+above, CC0 1.0), the Junior Village strip under the hero and the Open Graph cards (`card-en.png`,
+`card-nl.png`; the map rendered with the Kenney CC0 tiles and our characters), and the favicon and
+touch icon (`tools/art/draw-art.mjs`, `iconImage`). No font, image or script on the site comes from
+anywhere else.
 
 ## Code that ships
 

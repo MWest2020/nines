@@ -29,8 +29,8 @@ target is not 36.
 | Category | Role Playing |
 | Tags (optional, up to 5) | Role playing, Pixel art, Simulation, Educational (pick what Play offers) |
 | Contact email | mark@westerweel.work |
-| Website | https://mwest2020.github.io/nines/ (https://worldofnines.com/ once that domain serves the game) |
-| Privacy policy URL | https://mwest2020.github.io/nines/privacy.html (https://worldofnines.com/privacy.html once the domain is live; the same file, `site/privacy.html`) |
+| Website | https://worldofnines.com/ once the domain is live (docs/how-to/site.md); until then https://mwest2020.github.io/nines/ |
+| Privacy policy URL | https://mwest2020.github.io/nines/privacy.html, later https://worldofnines.com/privacy/ (the same text, `site/privacy.html`; `/privacy.html` redirects there) |
 | Default language | English (United States), en-US; translation: Dutch, nl-NL |
 
 ## Listing
@@ -41,64 +41,68 @@ safety, not in the pitch (Mark, 28 Nov 2026).
 
 ### English (en-US)
 
-**Title** (23 of 30): Nines: Junior to Senior
+**Title** (29 of 30): Nines: a terminal-powered RPG
 
-**Short description** (79 of 80): A retro pixel RPG: fix broken servers in a terminal and grow to Senior engineer
+**Short description** (78 of 80): A pixel RPG for people who like terminals and want to keep their skills sharp.
 
-**Full description** (1662 of 4000):
+**Full description** (1830 of 4000):
 
 ```text
-Start as a Junior engineer in a small pixel-art town and work your way up to Senior.
+For people who like terminals, and want (or need) to keep their skills sharp.
 
-Nines is a retro top-down RPG about the real work of keeping systems running. Talk to your colleagues, walk into the server room and sit down at a terminal. The machines are simulated, the problems are real-ish:
+Nines is a retro top-down RPG about the actual job. You start as a Junior in a small pixel-art town. Your colleagues have problems, and the server room has a terminal. The machines are simulated; the problems are real-ish:
 
 • A disk that is full, and something that keeps filling it
-• A CI pipeline that broke for a reason nobody wrote down
-• A service that will not start after last night's change
-• A pod stuck in CrashLoopBackOff
-• And of course: it's always DNS
+• An nginx config that fails its own test
+• A pipeline that broke for a reason nobody wrote down
+• A pod in CrashLoopBackOff, and a Service with no endpoints
+• A storage bucket that went public, and a GPU somebody forgot to turn off
+• And yes, once, DNS
 
-You type real commands (ls, df, du, grep, systemctl, journalctl, git, kubectl and friends) into an in-game terminal with a built-in editor. Get it wrong and the game tells you what happened, sometimes painfully: yes, you can delete the database. Stuck? Ask the AI for a hint. It costs tokens, and it takes a cut of your reward.
+You type real commands (ls, df, du, grep, systemctl, journalctl, nginx -t, git, kubectl and friends) into an in-game terminal with a built-in editor. It is a simulator, so nothing you break is real, but the game will tell you exactly what you broke. Yes, you can delete the database. Stuck? Ask the AI for a hint. It costs tokens, and it takes a cut of your reward. Reading the logs is free.
 
-Between incidents you face engineering conversations: a system-design interview on a whiteboard, a pager that goes off at 3 AM, a Friday afternoon full of scope creep. Pick your answers, order the steps, and keep your nerve.
+Between incidents come the conversations: a system-design interview at the whiteboard, a pager at 3 AM, a Friday afternoon of scope creep. Pick your answers, put the steps in order, keep your nerve.
 
-• A career trail from Junior Village through Medior City towards Senior Summit
+• Junior Village, then Medior City, with Senior Summit on the horizon
 • Six career paths: software engineer, SRE, DevOps, platform engineer, systems engineer or ethical hacker
-• The first steps of a Kubernetes learning path, along the real certification topics
-• Earn money from fixed incidents and spend it on homelab gear, starting with a Raspberry Pi
-• Karma: a fixer behind the office pays well for shady jobs, and the consequences are yours
+• Kubernetes and Cloud learning branches that follow the topics of real certifications
+• Money from fixed incidents, spent on homelab gear; the Raspberry Pi is a start
+• Karma: a fixer behind the office pays well for shady jobs. The consequences are yours
+• Or go independent: skip the procedures, get paid more, get billed for the damage
 • Play in English or Dutch
-• Touch controls made for phones, portrait and landscape, and full keyboard support
+• Touch controls for phones, portrait and landscape, and full keyboard support
 ```
 
 ### Nederlands (nl-NL)
 
-**Titel** (29 van 30): Nines: van Junior naar Senior
+**Titel** (29 van 30): Nines: a terminal-powered RPG (the brand line stays English, as in the feature graphic)
 
-**Korte beschrijving** (73 van 80): Retro pixel-RPG: repareer servers in een terminal en word Senior engineer
+**Korte beschrijving** (76 van 80): Pixel-RPG voor wie graag in de terminal zit en z'n skills scherp wil houden.
 
-**Volledige beschrijving** (1745 van 4000):
+**Volledige beschrijving** (1922 van 4000):
 
 ```text
-Begin als Junior engineer in een klein pixeldorp en werk je op naar Senior.
+Voor wie graag in de terminal zit en z'n skills scherp wil (of moet) houden.
 
-Nines is een retro RPG van bovenaf over het echte werk: systemen draaiend houden. Praat met je collega's, loop de serverruimte in en ga achter een terminal zitten. De machines zijn gesimuleerd, de problemen zijn bijna echt:
+Nines is een retro top-down RPG over het echte werk. Je begint als Junior in een klein pixeldorp. Je collega's hebben problemen, en in de serverruimte staat een terminal. De machines zijn gesimuleerd, de problemen bijna echt:
 
-• Een schijf die vol is, en iets dat hem steeds weer vult
-• Een CI-pipeline die stuk is om een reden die niemand opschreef
-• Een service die niet meer start na de wijziging van gisteravond
-• Een pod die vastzit in CrashLoopBackOff
-• En natuurlijk: het is altijd DNS
+• Een volle schijf, en iets wat hem steeds weer vult
+• Een nginx-config die zijn eigen test niet haalt
+• Een pipeline die stuk is om een reden die niemand opschreef
+• Een pod in CrashLoopBackOff, en een Service zonder endpoints
+• Een bucket die ineens openbaar staat, en een GPU die iemand vergat uit te zetten
+• En ja, één keer: DNS
 
-Je typt echte commando's (ls, df, du, grep, systemctl, journalctl, git, kubectl en meer) in een terminal in het spel, met een ingebouwde editor. Doe je iets fout, dan laat het spel zien wat er gebeurde, soms pijnlijk: ja, je kunt de database weggooien. Vast? Vraag de AI om een hint. Dat kost tokens, en hij houdt een deel van je beloning.
+Je typt echte commando's (ls, df, du, grep, systemctl, journalctl, nginx -t, git, kubectl en meer) in een terminal in het spel, met een ingebouwde editor. Het is een simulator: wat je sloopt is niet echt, maar het spel vertelt je precies wát je sloopte. Ja, je kunt de database weggooien. Vast? Vraag de AI om een hint. Dat kost tokens, en hij strijkt een deel van je beloning op. Logs lezen is gratis.
 
-Tussen de storingen door voer je engineeringgesprekken: een system-design-interview aan het whiteboard, een pager die om 3 uur 's nachts afgaat, een vrijdagmiddag vol scope creep. Kies je antwoorden, zet de stappen op volgorde en houd het hoofd koel.
+Tussen de storingen door komen de gesprekken: een system-design-interview aan het whiteboard, een pager om 3 uur 's nachts, een vrijdagmiddag vol scope creep. Kies je antwoorden, zet de stappen op volgorde en houd het hoofd koel.
 
-• Een carrièrepad van Juniordorp via Mediorstad naar Seniortop
+• Juniordorp, dan Mediorstad, met Seniortop aan de horizon
 • Zes loopbanen: software engineer, SRE, DevOps, platform engineer, systems engineer of ethical hacker
-• De eerste stappen van een Kubernetes-leerpad, langs de echte certificeringsonderwerpen
-• Verdien geld met opgeloste storingen en koop homelab-spullen, te beginnen met een Raspberry Pi
-• Karma: een fixer achter het kantoor betaalt goed voor schimmige klusjes, en de gevolgen zijn voor jou
+• Leerpaden voor Kubernetes en Cloud, langs de onderwerpen van echte certificeringen
+• Verdien geld met opgeloste storingen en koop homelab-spullen; een Raspberry Pi is het begin
+• Karma: een fixer achter het kantoor betaalt goed voor schimmige klusjes. De gevolgen zijn voor jou
+• Of word zzp'er: sla de procedures over, verdien meer, betaal zelf de schade
 • Speel in het Nederlands of het Engels
 • Aanraakbediening voor telefoons, staand en liggend, en volledige toetsenbordbediening
 ```
@@ -210,7 +214,7 @@ Copy it to the computer you use for Play Console first (for example with scp). N
 **A. Create the app**
 
 1. Open Play Console and choose **Create app**.
-2. App name: `Nines: Junior to Senior`. Default language: **English (United States) - en-US**.
+2. App name: `Nines: a terminal-powered RPG`. Default language: **English (United States) - en-US**.
 3. App or game: **Game**. Free or paid: **Free**.
 4. Tick both declarations (Developer Program Policies, US export laws) and choose **Create app**.
 

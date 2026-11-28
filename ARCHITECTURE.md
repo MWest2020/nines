@@ -1160,6 +1160,18 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   and push to `main`, checks the APK's badging (no permissions, target 36, no backup) and
   uploads both as workflow artifacts. No secrets.
 
+## The website (worldofnines.com)
+
+A static site around the game, built by `web/build.mjs` (plain Node, no dependencies) into
+`dist-site/` after the game's own build, with `dist/` copied to `dist-site/play/` unchanged (the
+game's relative URLs and its service worker's scope make it run from that folder). Pages in English
+and Dutch (`web/copy.mjs`), the game's pixel font turned into a WOFF file at build time
+(`tools/site/pixel-font.mjs`), images drawn from the game's art or screenshotted from the game
+(`tools/site/shots.py`). Every page has a CSP of `default-src 'none'` with `'self'` for scripts,
+styles, images and fonts, so nothing loads from another origin; the build fails on a broken
+internal link or a remote resource. Deployed to Cloudflare Pages by the `cloudflare` CI job. The
+how-to, the deploy secrets and the domain steps: docs/how-to/site.md.
+
 ## Dependencies
 
 Pinned exactly, each version published at least two weeks before it was added (checked with
@@ -1178,6 +1190,8 @@ Pinned exactly, each version published at least two weeks before it was added (c
 | @capacitor/android | 8.6.0 | Android app only (in `dependencies` so its MIT notice ships in THIRD-PARTY-LICENSES.txt) | the native WebView shell that serves `dist/` inside the app; published 28 Oct 2026, the version Bazibo runs on the same toolchain |
 | @capacitor/cli, @capacitor/core | 8.6.0 | dev | `npx cap sync android`; core is what the CLI requires, the web code never imports it (Capacitor injects its bridge) |
 | playwright (Python) | 1.65.1 | e2e only (CI and by hand), never shipped or in package.json | the browser smoke tests in `tests/e2e/`, hash-pinned in `tests/e2e/requirements.txt` |
+| Pillow (Python) | 11.0.0 | by hand only (`uv run --with`), never shipped, not in package.json | encodes the website's screenshots as WebP in `tools/site/shots.py` |
+| wrangler | 4.162.0 | CI only (`cloudflare` job, through `cloudflare/wrangler-action` and `npx`) | deploys `dist-site/` to Cloudflare Pages |
 
 ## Testing and CI
 

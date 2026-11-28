@@ -20,7 +20,7 @@ const T = 16;
 
 // ---- images
 
-function image(width, height) {
+export function image(width, height) {
   return { width, height, data: new Uint8Array(width * height * 4) };
 }
 
@@ -30,7 +30,7 @@ function rgba(hex) {
 }
 
 /** Paint a pixel, blending by alpha (0..255) over what is there. */
-function put(img, x, y, [r, g, b], a = 255) {
+export function put(img, x, y, [r, g, b], a = 255) {
   if (x < 0 || y < 0 || x >= img.width || y >= img.height || a === 0) return;
   const i = (y * img.width + x) * 4;
   const d = img.data;
@@ -48,13 +48,13 @@ function put(img, x, y, [r, g, b], a = 255) {
   d[i + 3] = 255;
 }
 
-function rect(img, x, y, w, h, hex, a = 255) {
+export function rect(img, x, y, w, h, hex, a = 255) {
   const c = rgba(hex);
   for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) put(img, i, j, c, a);
 }
 
 /** Copy src (or a part of it) onto dst at (dx, dy), each source pixel a scale x scale block. */
-function blit(dst, src, dx, dy, scale = 1, sx = 0, sy = 0, sw = src.width, sh = src.height) {
+export function blit(dst, src, dx, dy, scale = 1, sx = 0, sy = 0, sw = src.width, sh = src.height) {
   for (let y = 0; y < sh; y++) {
     for (let x = 0; x < sw; x++) {
       const i = ((sy + y) * src.width + sx + x) * 4;
@@ -112,7 +112,7 @@ export function renderMap(mapId, layers = ['ground', 'detail', 'props', 'above']
 }
 
 /** One 16 x 16 frame of a character sheet: column 1 (standing), row by facing. */
-function standing(spec, facing = 'down') {
+export function standing(spec, facing = 'down') {
   const s = drawCharacter(spec);
   const row = { down: 0, left: 1, right: 2, up: 3 }[facing];
   const f = image(T, T);
@@ -122,7 +122,7 @@ function standing(spec, facing = 'down') {
 
 // ---- our pixel font, read from src/game/ui/font.ts (the same glyphs the game draws)
 
-const GLYPHS = (() => {
+export const GLYPHS = (() => {
   const src = readFileSync(join(ROOT, 'src', 'game', 'ui', 'font.ts'), 'utf8');
   const map = new Map();
   // keys are bare (A, $, _), 'quoted' (with \\ escapes) or "quoted"; values are rows of . and #
@@ -146,7 +146,7 @@ export function textWidth(text, scale = 1) {
 }
 
 /** Draw text with its top-left at (x, y); `shadow` adds a 1-pixel drop shadow (in font pixels). */
-function text(img, x, y, str, hex, scale = 1, shadow = null) {
+export function text(img, x, y, str, hex, scale = 1, shadow = null) {
   if (shadow) text(img, x + scale, y + scale, str, shadow, scale);
   let cx = x;
   for (const ch of str) {
@@ -160,17 +160,18 @@ function text(img, x, y, str, hex, scale = 1, shadow = null) {
 // ---- the feature graphic
 
 export const FEATURE = { width: 1024, height: 500 };
-const TAGLINE = {
-  en: ['From junior to senior,', 'one terminal at a time'],
-  nl: ['Van junior naar senior,', 'één terminal tegelijk'],
+// line 1 is the brand line, the same in both languages (Mark, 28 Nov 2026); line 2 the angle
+export const TAGLINE = {
+  en: ['A terminal-powered RPG', 'Keep your skills sharp.'],
+  nl: ['A terminal-powered RPG', 'Houd je skills scherp.'],
 };
 // the part of Junior Village behind the art (in map pixels), drawn at 3x: the office, the
 // Homelab Store and the road between the band's edge and the right side
 const CROP = { x: 64, y: 84, scale: 3 };
-const BAND = 472; // the night-blue band on the left that carries the words and the terminal
+const BAND = 496; // the night-blue band on the left that carries the words and the terminal
 
 /** A terminal window in the game's colours, with a few lines of a disk-full session. */
-function terminal(img, x, y, s) {
+export function terminal(img, x, y, s) {
   const lines = [
     ['$ df -h /', P.phosphor],
     ['/dev/sda1  100%  /', P.orange],
@@ -219,7 +220,7 @@ export function featureGraphic(locale) {
   const ts = 4;
   const ty = 32 + 7 * s + 26;
   text(img, 40, ty, l1, P.paper, ts, P.ink);
-  text(img, 40, ty + 10 * ts + 2, l2, P.paper, ts, P.ink);
+  text(img, 40, ty + 10 * ts + 2, l2, P.gold, ts, P.ink);
   terminal(img, 40, 260, 3);
   return img;
 }

@@ -1,0 +1,126 @@
+{
+  "_comment": "The website's hero terminal: three real quests, typed out. Every command's output here is what the game's simulator prints for that quest; tests/site.test.ts replays them and fails when the game changes. The note and done lines are in the game's voice.",
+  "scenes": [
+    {
+      "quest": "disk-full",
+      "host": "web-01",
+      "brief": {
+        "en": "Femke: checkouts fail with 'no space left on device'. Don't touch the database.",
+        "nl": "Femke: betalingen mislukken met 'no space left on device'. Blijf van de database af."
+      },
+      "steps": [
+        {
+          "cmd": "df -h /var",
+          "out": [
+            "Filesystem       Size  Used Avail Use% Mounted on",
+            "/dev/sdb1         10G  9.5G  525M  95% /var"
+          ]
+        },
+        {
+          "cmd": "du -sh /var/log/*",
+          "out": [
+            "300M\t/var/log/journal",
+            "4.6G\t/var/log/nginx",
+            "2.5G\t/var/log/shop"
+          ]
+        },
+        {
+          "cmd": "ls -lh /var/log/shop",
+          "out": [
+            "-rw-r--r-- 1 root root   50M Nov 26 09:00 app.log",
+            "-rw-r--r-- 1 root root  2.4G Nov 22 20:07 debug.log"
+          ]
+        },
+        {
+          "cmd": "rm /var/log/shop/debug.log",
+          "out": []
+        },
+        {
+          "cmd": "df -h /var",
+          "out": [
+            "Filesystem       Size  Used Avail Use% Mounted on",
+            "/dev/sdb1         10G  7.1G  3.0G  71% /var"
+          ]
+        }
+      ],
+      "done": {
+        "en": "Disk full: fixed. +€150, +20 XP. Database: still there.",
+        "nl": "Schijf vol: opgelost. +€150, +20 XP. Database: leeft nog."
+      }
+    },
+    {
+      "quest": "service-down",
+      "host": "app-01",
+      "brief": {
+        "en": "Pager, 03:07: the shop's web server will not start after last night's change.",
+        "nl": "Pager, 03:07: de webserver van de webshop start niet meer na de wijziging van gisteravond."
+      },
+      "steps": [
+        {
+          "cmd": "nginx -t",
+          "out": [
+            "nginx: [emerg] unknown directive \"listn\" in /etc/nginx/conf.d/shop.conf:2",
+            "nginx: configuration file /etc/nginx/nginx.conf test failed"
+          ]
+        },
+        {
+          "cmd": "edit /etc/nginx/conf.d/shop.conf",
+          "out": [],
+          "save": {
+            "path": "/etc/nginx/conf.d/shop.conf",
+            "content": "server {\n  listen 80;\n  server_name shop.example.test;\n  root /var/www/shop;\n}\n"
+          },
+          "note": {
+            "en": "  listn 80;  ->  listen 80;",
+            "nl": "  listn 80;  ->  listen 80;"
+          }
+        },
+        {
+          "cmd": "nginx -t",
+          "out": [
+            "nginx: the configuration file /etc/nginx/nginx.conf syntax is ok",
+            "nginx: configuration file /etc/nginx/nginx.conf test is successful"
+          ]
+        },
+        {
+          "cmd": "systemctl restart nginx",
+          "out": []
+        }
+      ],
+      "done": {
+        "en": "Service down: fixed. +€175, +25 XP. Back to bed.",
+        "nl": "Service down: opgelost. +€175, +25 XP. Terug naar bed."
+      }
+    },
+    {
+      "quest": "crashloop-config",
+      "host": "jump-01",
+      "brief": {
+        "en": "shop-api keeps crashing on Kubernetes since a config change.",
+        "nl": "shop-api crasht op Kubernetes sinds een configwijziging."
+      },
+      "steps": [
+        {
+          "cmd": "kubectl get pods -n shop",
+          "out": [
+            "NAME                       READY   STATUS             RESTARTS   AGE",
+            "shop-api-g5wphq5r7-b9vp6   0/1     CrashLoopBackOff   7          42m",
+            "shop-api-g5wphq5r7-lvzdn   0/1     CrashLoopBackOff   7          42m"
+          ]
+        },
+        {
+          "cmd": "kubectl logs -n shop shop-api-g5wphq5r7-b9vp6",
+          "out": [
+            "2026-11-26T07:41:09Z INFO  starting shop-api 1.8.0",
+            "2026-11-26T07:41:09Z INFO  reading configuration from the environment",
+            "2026-11-26T07:41:09Z FATAL invalid LOG_LEVEL \"verbose\": must be one of debug, info, warn, error"
+          ]
+        }
+      ],
+      "done": {
+        "en": "You know what to do. The rest is in the game.",
+        "nl": "Je weet wat je moet doen. De rest zit in het spel."
+      }
+    }
+  ]
+}

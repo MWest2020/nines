@@ -2,7 +2,7 @@
   "name": "nines",
   "version": "0.1.0",
   "private": true,
-  "description": "A retro top-down RPG about growing from Junior to Senior engineer.",
+  "description": "Nines: a terminal-powered RPG, for people who like terminals and want to keep their skills sharp.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "engines": {
@@ -13,7 +13,8 @@
     "build": "npm run typecheck && vite build",
     "test": "vitest run",
     "validate:content": "vitest run tests/content",
-    "check:dist": "node tools/check-dist.mjs"
+    "check:dist": "node tools/check-dist.mjs",
+    "build:site": "node web/build.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.0",

@@ -433,7 +433,7 @@ function playerFrame() {
   return frame;
 }
 
-function iconImage(size, scale, ground) {
+export function iconImage(size, scale, ground) {
   const img = image(size, size);
   const r = size / 2;
   for (let y = 0; y < size; y++) {

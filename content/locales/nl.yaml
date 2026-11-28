@@ -4,7 +4,7 @@
 # and help.* are translated.
 
 ui.title: "Nines"
-ui.subtitle: "Van Junior naar Senior, één incident tegelijk."
+ui.subtitle: "A terminal-powered RPG. Houd je skills scherp."
 ui.skeleton: "Skelet van fase 1: {quests} quests geladen."
 ui.language: "Taal"
 ui.money: "€{amount}"

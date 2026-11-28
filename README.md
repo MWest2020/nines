@@ -1,19 +1,23 @@
 # Nines
 
-A retro top-down RPG about growing from Junior to Senior engineer. Walk a career trail in a
-pixel-art town, fix simulated servers in an in-game terminal, earn money for homelab gear, and
-pick a path (software, SRE, DevOps, platform, systems engineer or ethical hacker) on the way to
-Senior. Hints come from an AI that costs tokens and takes a cut of your reward; a fixer behind the
-office pays well for shady jobs, and karma keeps score.
+**A terminal-powered RPG**, for people who like terminals and want (or need) to keep their skills
+sharp. Walk a pixel-art town, fix simulated servers in an in-game terminal, sit system-design
+interviews, earn money for homelab gear, and pick a path (software, SRE, DevOps, platform, systems
+engineer or ethical hacker) from Junior through Medior towards Senior. Hints come from an AI that
+costs tokens and takes a cut of your reward; a fixer behind the office pays well for shady jobs,
+and karma keeps score.
 
-It runs from static files, in the browser and as an Android app. What the app does with your data:
-[privacy.html](https://mwest2020.github.io/nines/privacy.html) (source: `site/privacy.html`).
-Play it in the browser: https://mwest2020.github.io/nines/ (every green push to main deploys; the MVP is still being built).
+It runs from static files, in the browser and as an Android app. The website is
+[worldofnines.com](https://worldofnines.com/) (source in `web/`, deployed to Cloudflare Pages;
+[docs/how-to/site.md](docs/how-to/site.md)); until the domain is live, play at
+https://mwest2020.github.io/nines/ (every green push to main deploys). What the app does with your
+data: [privacy](https://mwest2020.github.io/nines/privacy.html) (source: `site/privacy.html`).
 
 ```sh
 npm ci
 npm test          # unit tests, quests played end to end, content validation
-npm run build     # static site in dist/
+npm run build     # the game, static, in dist/
+npm run build:site  # the website around it, in dist-site/ (the game under /play/)
 # the browser smoke test (Python Playwright; see AGENTS.md for the memory cap)
 uv run --with-requirements tests/e2e/requirements.txt python tests/e2e/smoke.py
 ```
