@@ -1,0 +1,65 @@
+/* The document overlay (src/game/ui/DocOverlay.ts): the privacy page or the licences in a frame
+   over the dimmed world. Palette from DESIGN.md; fonts are the device's own. */
+
+.nd-doc {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  background: rgba(16, 24, 32, 0.72);
+  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+.nd-window {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  height: min(900px, 100%);
+  background: #101820;
+  border: 2px solid #485860;
+  box-sizing: border-box;
+}
+
+.nd-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 2px solid #283840;
+}
+
+.nd-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f8f0d8;
+}
+
+.nd-close {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid #788890;
+  background: #283840;
+  color: #f8f0d8;
+  font: inherit;
+  cursor: pointer;
+}
+
+.nd-close:focus-visible {
+  outline: 2px solid #f8d070;
+  outline-offset: 2px;
+}
+
+.nd-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: #f8f0d8;
+}

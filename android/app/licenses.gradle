@@ -1,0 +1,164 @@
+// The licence notices of the Android app's own dependencies (AndroidX, Kotlin, Cordova, ...), which
+// ship inside the APK/AAB next to the web game. Apache 2.0 section 4 asks for a copy of the licence
+// and any NOTICE text with every copy; AGP's default packaging drops META-INF/LICENSE and NOTICE
+// files, so the app carries them itself, without a runtime SDK (no Google OSS licenses library).
+//
+//   ./gradlew :app:ninesLicenses                        write ../licenses/THIRD-PARTY-LICENSES-ANDROID.txt
+//   ./gradlew :app:ninesLicenses -PninesLicensesCheck   fail when that file differs (CI does this)
+//
+// The file is committed, so a reviewer reads exactly what ships; the Vite build copies it into
+// dist/ (tools/vite-plugin-licenses.ts) and the game's "Open source licences" screen shows it.
+// It lists every external module on the release runtime classpath with the licence its Maven POM
+// declares (parent POMs followed), quotes every NOTICE file found in those modules, and appends
+// each licence's full text from ../licenses/. The Maven artifacts carry no NOTICE files today, so
+// upstream NOTICE texts are kept by hand in ../licenses/notices/<group>_<module>.txt (taken from the
+// source repository at the released tag) and added whenever that module is on the classpath. A licence not in KNOWN stops the task: a new kind of
+// licence is reviewed by a person before it ships.
+
+import groovy.xml.XmlSlurper
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.attributes.Attribute
+
+// SPDX id -> how POMs spell it (name or URL, matched case-insensitively) and the text file
+def KNOWN = [
+    'Apache-2.0': [
+        match: ['apache license, version 2.0', 'the apache software license, version 2.0', 'the apache license, version 2.0',
+                'apache 2.0', 'apache-2.0', 'apache license 2.0', 'www.apache.org/licenses/license-2.0'],
+        file: 'Apache-2.0.txt',
+    ],
+]
+
+def licensesDir = rootProject.file('licenses')
+def outFile = new File(licensesDir, 'THIRD-PARTY-LICENSES-ANDROID.txt')
+
+tasks.register('ninesLicenses') {
+    group = 'nines'
+    description = 'Writes (or with -PninesLicensesCheck, checks) the Android dependencies\' licence notices'
+    doLast {
+        def config = configurations.getByName('releaseRuntimeClasspath')
+        def result = config.incoming.resolutionResult
+        def modules = [] as SortedSet
+        def projects = [] as SortedSet
+        result.allComponents.each { c ->
+            def id = c.id
+            if (id instanceof ModuleComponentIdentifier) modules << "${id.group}:${id.module}:${id.version}"
+            else if (id instanceof ProjectComponentIdentifier && id.projectPath != project.path) projects << id.projectPath
+        }
+
+        // A POM, fetched through a detached configuration (the same repositories as the build).
+        def pomCache = [:]
+        def pomOf
+        pomOf = { String gav ->
+            if (pomCache.containsKey(gav)) return pomCache[gav]
+            def dep = project.dependencies.create("${gav}@pom")
+            def files = project.configurations.detachedConfiguration(dep).resolve()
+            def xml = new XmlSlurper(false, false).parse(files.iterator().next())
+            pomCache[gav] = xml
+            return xml
+        }
+        // The licences a POM declares, else its parent's (AndroidX and Guava declare them in parents).
+        def licencesOf
+        licencesOf = { String gav, int depth ->
+            def pom = pomOf(gav)
+            def found = pom.licenses.license.collect { [name: it.name.text().trim(), url: it.url.text().trim()] }
+            if (!found.isEmpty() || depth > 5) return found
+            def p = pom.parent
+            if (p.size() == 0 || p.groupId.text() == '') return found
+            return licencesOf("${p.groupId.text()}:${p.artifactId.text()}:${p.version.text()}", depth + 1)
+        }
+        def spdxOf = { Map l ->
+            def hay = "${l.name} ${l.url}".toLowerCase().replace('https://', '').replace('http://', '')
+            KNOWN.find { id, k -> k.match.any { hay.contains(it) } }?.key
+        }
+
+        def byLicence = new TreeMap<String, List<String>>()
+        def unknown = []
+        modules.each { gav ->
+            def ls = licencesOf(gav, 0)
+            def ids = ls.collect { spdxOf(it) }.findAll { it } as SortedSet
+            if (ids.isEmpty()) unknown << "${gav}: ${ls ?: 'no licence in its POM'}"
+            ids.each { byLicence.computeIfAbsent(it) { [] } << gav }
+        }
+        if (!unknown.isEmpty()) {
+            throw new GradleException("Licences not known to android/app/licenses.gradle; review them, add the text to android/licenses/ and to KNOWN:\n  ${unknown.join('\n  ')}")
+        }
+
+        // NOTICE files inside the modules' classes (jar or aar), deduplicated by text.
+        def notices = new TreeMap<String, SortedSet<String>>() // text -> modules
+        def isNotice = { String name -> name ==~ /(?i)(.*\/)?META-INF\/NOTICE(\.txt|\.md)?/ || name ==~ /(?i)NOTICE(\.txt|\.md)?/ }
+        def addNotice = { String text, String who ->
+            def t = text.replace('\r\n', '\n').replaceFirst(/^\s*\n/, '').stripTrailing()
+            if (t) notices.computeIfAbsent(t) { [] as SortedSet } << who
+        }
+        def view = config.incoming.artifactView { v ->
+            v.attributes { it.attribute(Attribute.of('artifactType', String), 'android-classes-jar') }
+            v.componentFilter { it instanceof ModuleComponentIdentifier }
+        }
+        view.artifacts.each { a ->
+            def id = a.id.componentIdentifier
+            def who = "${id.group}:${id.module}:${id.version}"
+            new ZipFile(a.file).withCloseable { zip ->
+                zip.entries().findAll { !it.directory && isNotice(it.name) }.each { e -> addNotice(zip.getInputStream(e).getText('UTF-8'), who) }
+            }
+        }
+        // the AARs themselves may carry a NOTICE beside classes.jar
+        def aarView = config.incoming.artifactView { v ->
+            v.attributes { it.attribute(Attribute.of('artifactType', String), 'aar') }
+            v.componentFilter { it instanceof ModuleComponentIdentifier }
+            v.lenient = true
+        }
+        aarView.artifacts.each { a ->
+            def id = a.id.componentIdentifier
+            def who = "${id.group}:${id.module}:${id.version}"
+            new ZipInputStream(new FileInputStream(a.file)).withCloseable { zin ->
+                def e
+                while ((e = zin.nextEntry) != null) if (!e.directory && isNotice(e.name)) addNotice(zin.getText('UTF-8'), who)
+            }
+        }
+
+        // upstream NOTICE texts kept in ../licenses/notices/ (see the top of this file)
+        modules.each { gav ->
+            def (g, m) = gav.split(':')
+            def f = new File(licensesDir, "notices/${g}_${m}.txt")
+            if (f.isFile()) addNotice(f.getText('UTF-8'), "${gav} (upstream NOTICE)")
+        }
+
+        def rule = '-' * 72
+        def sb = new StringBuilder()
+        sb << 'Nines for Android also contains the following libraries (from the Gradle release runtime\n'
+        sb << 'classpath, written by android/app/licenses.gradle; do not edit by hand). The web game\'s own\n'
+        sb << 'libraries, Capacitor\'s Android code (MIT) included, are in THIRD-PARTY-LICENSES.txt.\n\n'
+        byLicence.each { spdx, gavs ->
+            sb << "Licensed under ${spdx} (full text below):\n"
+            gavs.each { sb << "  ${it}\n" }
+            sb << '\n'
+        }
+        if (!projects.isEmpty()) {
+            sb << 'Built from source in this project (Capacitor\'s Android code and its Cordova plugin shell,\n'
+            sb << 'from @capacitor/android, MIT, listed in THIRD-PARTY-LICENSES.txt):\n'
+            projects.each { sb << "  ${it}\n" }
+            sb << '\n'
+        }
+        notices.each { text, who ->
+            sb << "${rule}\nNOTICE from ${who.join(', ')}\n${rule}\n${text}\n\n"
+        }
+        byLicence.keySet().each { spdx ->
+            sb << "${rule}\n${spdx}\n${rule}\n${new File(licensesDir, KNOWN[spdx].file).getText('UTF-8').replace('\r\n', '\n').replaceFirst(/^\s*\n/, '').stripTrailing()}\n"
+        }
+        def text = sb.toString()
+
+        if (project.hasProperty('ninesLicensesCheck')) {
+            def old = outFile.isFile() ? outFile.getText('UTF-8') : ''
+            if (old != text) {
+                throw new GradleException("${outFile} is out of date with the Gradle dependencies: run ./gradlew :app:ninesLicenses and commit it")
+            }
+            logger.lifecycle("NINES: ${outFile.name} matches the ${modules.size()} external modules")
+        } else {
+            outFile.setText(text, 'UTF-8')
+            logger.lifecycle("NINES: wrote ${outFile} (${modules.size()} external modules)")
+        }
+    }
+}

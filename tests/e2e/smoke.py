@@ -693,6 +693,33 @@ def toggle_contractor(page: Page) -> None:
     print("  menu: working as a contractor now")
 
 
+def menu_documents(page: Page, shots: Path | None) -> None:
+    """The menu's Open source licences and Privacy entries open the bundled pages in a frame (offline)."""
+    box = page.locator("canvas").bounding_box()
+    scale = box["width"] / 240
+    for steps, doc, expect in [(5, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (6, "privacy", ["mark@westerweel.work", "Nothing."])]:
+        page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
+        page.wait_for_timeout(400)
+        for _ in range(steps):  # Career Trail, Language, Controls, Work as, Credits, Licences, Privacy
+            page.keyboard.press("ArrowDown")
+            page.wait_for_timeout(120)
+        page.keyboard.press("Enter")
+        page.wait_for_selector(f".nd-doc[data-doc={doc}] iframe", timeout=5000)
+        body = page.frame_locator(".nd-frame").locator("body")
+        for text in expect:
+            body.get_by_text(text, exact=False).first.wait_for(timeout=5000)
+        assert page.evaluate("() => document.querySelector('.nd-frame').getAttribute('sandbox')") == "", "the frame must be sandboxed"
+        if shots:
+            page.screenshot(path=str(shots / f"menu-{doc}.png"))
+        if doc == "licenses":
+            page.keyboard.press("Escape")
+        else:
+            page.locator(".nd-close").click()
+        page.wait_for_selector(".nd-doc", state="detached", timeout=5000)
+        page.wait_for_timeout(300)
+        print(f"  menu: {doc} page shown from the app's own files")
+
+
 def bakery_hotfix_contractor(page: Page, shots: Path | None) -> None:
     """The contractor's quest variant: the procedures are skipped, the job pays 150%."""
     assert page.locator(".nt-head .nt-tag:not(.nt-practice)").inner_text() == "contractor"
@@ -902,6 +929,9 @@ def play(page: Page, village: Grid, room: Grid, shots: Path | None) -> None:
         assert after["quests"].get("vending-prices") == "active", after["quests"]
     if shots:
         page.screenshot(path=str(shots / "world-after.png"))
+
+    # 12. the menu's documents: the open-source licences and the privacy page, offline
+    menu_documents(page, shots)
 
 
 # ---------------------------------------------------------------- touch: phones and a tablet

@@ -83,11 +83,13 @@ jobs:
         run: |
           npm run build
           npx cap sync android
-      - name: Build the debug APK and the unsigned release AAB
+      # ninesLicenses -PninesLicensesCheck: android/licenses/THIRD-PARTY-LICENSES-ANDROID.txt (which
+      # ships in the app) still matches the release dependencies (android/app/licenses.gradle).
+      - name: Build the debug APK and the unsigned release AAB, and check the licence notices
         working-directory: android
         env:
           RUN_NUMBER: ${{ github.run_number }}
-        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon --console=plain -PninesVersionCode="$RUN_NUMBER" assembleDebug bundleRelease
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon --console=plain -PninesVersionCode="$RUN_NUMBER" -PninesLicensesCheck :app:ninesLicenses assembleDebug bundleRelease
       # The manifest promise, checked on what was built: no INTERNET (or any other Android)
       # permission, no backup, the target SDK Play requires. The APK's badging, and the release
       # build's merged manifest (the AAB's manifest is a protobuf that aapt2 cannot read).

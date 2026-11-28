@@ -17,6 +17,9 @@ import type { Conversation } from '../core/talk';
 import type { FiredEvent } from '../sim/session';
 import type { GameStore } from './store';
 
+/** The static pages the menu opens (src/game/ui/DocOverlay.ts). */
+export type DocId = 'privacy' | 'licenses';
+
 /** One line of dialogue: locale keys, never raw text. */
 export interface DialogueLine {
   /** locale key of the speaker's name; omitted for narration */
@@ -44,6 +47,8 @@ export interface GameApi {
   openShop(): Promise<void>;
   openTrail(): Promise<void>;
   openCredits(): Promise<void>;
+  /** The privacy page or the open-source licences, in a frame over the world (DocOverlay.ts). */
+  openDoc(doc: DocId): Promise<void>;
   /** The career coach's screen: choose a path, or change it for a fee. */
   openCareer(): Promise<void>;
   /** A short line over the world, such as "+€150". */

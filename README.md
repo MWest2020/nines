@@ -40,5 +40,6 @@ app (`android/`, Capacitor) builds in CI, and a test on a real phone is next.
 - **Content contributions in `/content`** (text and sprites): CC0-1.0 (CONTRIBUTING.md).
 - **Assets and third-party code:** see [ASSETS.md](ASSETS.md). The Kenney packs and our own art
   are CC0. The bundled libraries keep their own licences: MIT for xterm, Phaser and Capacitor,
-  ISC for yaml, Apache 2.0 for the AndroidX libraries in the Android app. The npm libraries'
-  licence texts ship in `dist/THIRD-PARTY-LICENSES.txt`.
+  ISC for yaml, Apache 2.0 for the AndroidX libraries in the Android app. Their licence texts
+  ship with the game (`THIRD-PARTY-LICENSES.txt`, `THIRD-PARTY-LICENSES-ANDROID.txt`) and show
+  under Open source licences in the menu.

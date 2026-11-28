@@ -1011,6 +1011,22 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   strip stay above the keyboard. Target SDK 36 draws edge to edge; Capacitor's built-in
   SystemBars (insets as CSS) and the `env(safe-area-inset-*)` padding in `touch.css` keep the
   controls clear of the status and gesture bars.
+- Licence notices: the app bundles AndroidX, Kotlin and Apache Cordova's Android framework
+  (Apache 2.0) through Capacitor. AGP's packaging drops the libraries' own LICENSE and NOTICE
+  files, so `android/app/licenses.gradle` (task `:app:ninesLicenses`) writes
+  `android/licenses/THIRD-PARTY-LICENSES-ANDROID.txt` from the release runtime classpath: every
+  external module with the licence its POM declares (parents followed), the upstream NOTICE texts
+  kept in `android/licenses/notices/` (Cordova's and Kotlin's, from their tagged sources; the
+  Maven artifacts carry none), and the full Apache 2.0 text. A licence it does not know stops the
+  task, so a new kind is reviewed first. The file is committed; CI's `android` job runs the task
+  with `-PninesLicensesCheck` and fails when it is stale (after a dependency bump: run the task
+  and commit). No runtime SDK (no Google OSS licenses plugin). The Vite build copies it into
+  `dist/` with the npm notices (`THIRD-PARTY-LICENSES.txt`) and a `licenses.html` that shows both;
+  the menu's "Open source licences" opens that page in a sandboxed frame (`src/game/ui/DocOverlay.ts`),
+  as "Privacy" opens `privacy.html` (from `site/`, also at the root of the Pages site and Play's
+  privacy policy URL). Both pages have no scripts and a CSP of `default-src 'none'`;
+  `tools/check-dist.mjs` checks that instead of their (quoted, never fetched) URLs, and
+  `tests/store-docs.test.ts` checks the privacy page against the manifest.
 - Launcher icon and splash: own art (`tools/art/draw-art.mjs`, the player on night blue), no
   Capacitor template images; the launch screen is the game's background colour.
 - Target SDK: 36, the level Google Play requires for new apps and updates since 31 Aug 2026

@@ -11,11 +11,12 @@ import type { GameState } from '../../core/save';
 import type { HintOffer } from '../../core/tokens';
 import { type Conversation, findNpc, type TalkChoice } from '../../core/talk';
 import type { FiredEvent } from '../../sim/session';
-import { type DialogueLine, type GameApi, setGameApi } from '../api';
+import { type DialogueLine, type DocId, type GameApi, setGameApi } from '../api';
 import type { GameStore } from '../store';
 import { CareerScene } from './CareerScene';
 import { CreditsScene } from './CreditsScene';
 import { pagesOf } from './DialogueBox';
+import { openDoc } from './DocOverlay';
 import { HudScene } from './HudScene';
 import { ShopScene } from './ShopScene';
 import { TrailScene } from './TrailScene';
@@ -137,6 +138,15 @@ export class GameUi implements GameApi {
 
   openCredits(): Promise<void> {
     return this.openScreen('credits');
+  }
+
+  async openDoc(doc: DocId): Promise<void> {
+    const release = this.hold();
+    try {
+      await openDoc(doc, this.store.game.locale, this.t);
+    } finally {
+      release();
+    }
   }
 
   openCareer(): Promise<void> {
