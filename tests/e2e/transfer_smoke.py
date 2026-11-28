@@ -272,6 +272,8 @@ def main() -> None:
             # 6. Copy code on A, Paste code on B, then Cancel
             a.click(".nx-qr ~ .nx-back")
             a.click(".nx-copy")
+            # the code is made asynchronously (compression): wait until the box holds it
+            a.wait_for_function("() => document.querySelector('.nx-code')?.value.length > 0", timeout=5000)
             code = a.input_value(".nx-code")
             # the same format as the file (not byte-equal: A's game may have moved on meanwhile)
             assert code.startswith("NINES:") and "\n" not in code, code[:40]
