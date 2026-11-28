@@ -5,7 +5,8 @@
 // same file the web visitor and Google Play's privacy link see, read from the app itself, so it
 // works offline and nothing is fetched. The frame runs no scripts and cannot navigate the game
 // away (sandbox without allow-scripts or allow-top-navigation, and the CSP keeps frames on
-// the origin).
+// the origin). It keeps its origin (allow-same-origin), so on the web the service worker serves
+// the page offline as well; without scripts, that gives the page no power over the game.
 
 import type { Translate } from '../../core/i18n';
 import type { DocId } from '../api';
@@ -46,7 +47,7 @@ export function openDoc(doc: DocId, locale: string, t: Translate): Promise<void>
     const frame = document.createElement('iframe');
     frame.className = 'nd-frame';
     frame.title = t(TITLE[doc]);
-    frame.setAttribute('sandbox', '');
+    frame.setAttribute('sandbox', 'allow-same-origin');
     frame.setAttribute('referrerpolicy', 'no-referrer');
     frame.src = docSrc(doc, locale);
     win.append(head, frame);

@@ -708,7 +708,7 @@ def menu_documents(page: Page, shots: Path | None) -> None:
         body = page.frame_locator(".nd-frame").locator("body")
         for text in expect:
             body.get_by_text(text, exact=False).first.wait_for(timeout=5000)
-        assert page.evaluate("() => document.querySelector('.nd-frame').getAttribute('sandbox')") == "", "the frame must be sandboxed"
+        assert page.evaluate("() => document.querySelector('.nd-frame').getAttribute('sandbox')") == "allow-same-origin", "the frame must be sandboxed, scripts off"
         if shots:
             page.screenshot(path=str(shots / f"menu-{doc}.png"))
         if doc == "licenses":
