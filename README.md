@@ -32,9 +32,13 @@ app (`android/`, Capacitor) builds in CI, and a test on a real phone is next.
 
 ## Licence
 
-- **Code:** [PolyForm Noncommercial 1.0.0](LICENSE). Read it, learn from it, contribute; no
-  commercial use or republishing (app stores included) without permission.
+- **Code:** [PolyForm Noncommercial 1.0.0](LICENSE). Read it, learn from it, contribute. No
+  commercial use without permission; any copy you pass on, changed or not, must be
+  noncommercial and carry `LICENSE` with its `Required Notice:` line. This covers everything in
+  the repository, the game's own quests and texts included, unless ASSETS.md or CONTRIBUTING.md
+  says otherwise.
 - **Content contributions in `/content`** (text and sprites): CC0-1.0 (CONTRIBUTING.md).
 - **Assets and third-party code:** see [ASSETS.md](ASSETS.md). The Kenney packs and our own art
-  are CC0; the bundled libraries keep their own licences (MIT for xterm and Phaser, ISC for
-  yaml), and their texts ship in `dist/THIRD-PARTY-LICENSES.txt`.
+  are CC0. The bundled libraries keep their own licences: MIT for xterm, Phaser and Capacitor,
+  ISC for yaml, Apache 2.0 for the AndroidX libraries in the Android app. The npm libraries'
+  licence texts ship in `dist/THIRD-PARTY-LICENSES.txt`.

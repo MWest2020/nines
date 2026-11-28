@@ -33,8 +33,9 @@ The rules, short:
 
 - everything you add under `/content` (text and sprites) is released under CC0-1.0, so anyone,
   the project included, can use it for anything;
-- any code you contribute is licensed to the project under the same terms as the rest of the
-  code (PolyForm Noncommercial 1.0.0, see `LICENSE`), and the project may relicense it under other terms later.
+- any code you contribute is published under the same licence as the rest of the code
+  (PolyForm Noncommercial 1.0.0, see `LICENSE`), and you give Mark Westerweel a permanent, free
+  licence to use, change, sublicense and relicense it under any terms, commercial ones included.
 
 The rest of this file walks through a real cameo, file by file.
 
