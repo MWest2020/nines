@@ -326,7 +326,7 @@
 .nt-editor {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   background: var(--ink);
@@ -494,7 +494,9 @@
 .nt-modal {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  /* above xterm's own layers (its scrollbar is z-index 11) */
+  z-index: 20;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   background: var(--screen);

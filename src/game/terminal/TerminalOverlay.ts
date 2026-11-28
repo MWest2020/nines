@@ -747,7 +747,8 @@ export class TerminalOverlay {
     parts.push(row);
     this.dialog.replaceChildren(...parts);
     this.dialog.hidden = false;
-    b.focus();
+    // under vim or nano the dialogue waits; focus moves to it when the editor closes
+    if (!this.modal.isOpen) b.focus();
   }
 
   private setQuickEnabled(on: boolean): void {

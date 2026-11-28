@@ -238,6 +238,14 @@ a new line while the stale one stays). `"\n10.0.4."` matches only at the start o
 comment does not count and `10.0.4.300` is not `10.0.4.30`. Do not demand one exact spelling
 of a fix when several are correct.
 
+**Packages.** Every machine is Debian-like unless the scenario says `distro: alpine`. It has the
+base packages from `content/packages.yaml` (nano, git, less and a few more on Debian; busybox's vi
+on Alpine) and can install the rest with `sudo apt install` (or `apk add`). Add to or take from
+the base with `packages: {installed: [curl], missing: [nano]}`; a condition can ask
+`installed("vim")`. Give sudo a password with `sudo: {password: ...}` only when the quest is about
+it; without one sudo asks nothing. A new package is a few lines of data in
+`content/packages.yaml` (its commands must be ones the simulator has).
+
 **Dates in logs.** The terminal has a fake clock: it starts at Nov 26 09:00:00 and moves 7
 seconds per command, and systemd's own lines on a restart use it. Date what happened before the
 player arrived earlier than that (the sample's incident is Nov 25 18:12), so the journal never
@@ -260,7 +268,7 @@ hints:                                  # the first newly true one unlocks (at m
 events:                                 # consequences, not blocks (at most 12)
   - {id: hosts-gone, when: 'removed("/etc/hosts")', say: event.hosts_gone, reset: true}
   - {id: pinned-again, when: 'service("invoice-api") == "active" && file_contains("/etc/hosts", "\n10.0.4.30 ")', say: event.pinned_again}
-quick:                                  # the tap-to-fill command strip (at most 10)
+quick:                                  # the tap-to-fill command strip (at most 10; one pipeline each)
   - systemctl status invoice-api
   - journalctl -u invoice-api
   - "cat ~/migration.txt"

@@ -136,6 +136,8 @@ export function nanoKey(st: NanoState, key: string): NanoEffect {
   if (st.prompt) return promptKey(st, key);
   const wasCut = key === 'C-k';
   if (!wasCut) st.cutRow = null;
+  // like nano, a message goes away once you carry on (a key that has its own message sets it again)
+  st.message = '';
   const l = line(st);
   switch (key) {
     case 'C-o':
