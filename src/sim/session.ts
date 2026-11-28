@@ -14,7 +14,7 @@ import { normalize, resolve } from './path';
 import { COMMANDS, commandAvailable, type Ctx, SUBCOMMANDS, type Ui } from './shell/commands';
 import { environment } from './shell/basic';
 import { asText, setVar, writable, writeText } from './shell/files';
-import { expandWord, parseLine, type Pipeline, type Step, type Word } from './shell/parse';
+import { expandWord, literal, parseLine, type Pipeline, type Step, type Word } from './shell/parse';
 import { alpineHint, EMPTY_CATALOG, notFoundLines } from './pkg';
 import { createState, type SimState, writeFile } from './state';
 import { expandGlob } from './vfs';
@@ -338,8 +338,19 @@ export interface Question {
   secret: boolean;
 }
 
-/** Bounded output: a runaway pipeline prints at most this many lines. */
+/** Bounded output: a runaway pipeline prints, and passes down a pipe, at most this many lines. */
 export const MAX_OUT = 5000;
+
+/** Append lines without spreading them as arguments (a huge array would overflow the stack), up to MAX_OUT. */
+function append(to: string[], lines: readonly string[]): void {
+  for (const l of lines) {
+    if (to.length >= MAX_OUT) return;
+    to.push(l);
+  }
+}
+
+/** At most MAX_OUT lines, for what goes down a pipe. */
+const capped = (lines: readonly string[]): string[] => (lines.length > MAX_OUT ? lines.slice(0, MAX_OUT) : [...lines]);
 
 function makeCtx(session: Session, work: SimState): Ctx {
   const env = scenarioEnv({ state: () => work, initial: session.initial, spec: session.spec, hintBoost: 0 });
@@ -430,7 +441,7 @@ export function answer(session: Session, rawText: string): RunResult {
   if (p.kind === 'sudo') {
     if (text === (session.spec.sudo?.password ?? '')) {
       work.sudoOk = true;
-      return finish(session, work, out, execute(session, work, p.steps, p.step, { again: true }), false);
+      return finish(session, work, out, execute(session, work, p.steps, p.step, { again: true, authed: true }), false);
     }
     if (p.tries + 1 < 3) {
       session.pending = { ...p, tries: p.tries + 1 };
@@ -484,7 +495,23 @@ function finish(session: Session, work: SimState, before: string[], r: Exec, cou
 }
 
 /** Run a command list from step `from`; `resume` applies to that first step only. */
-function execute(session: Session, work: SimState, steps: Step[], from: number, resume: { confirmed?: boolean; again?: true }): Exec {
+function execute(session: Session, work: SimState, steps: Step[], from: number, resume: Resume): Exec {
+  try {
+    return executeSteps(session, work, steps, from, resume);
+  } catch (e) {
+    // a bug must never take the terminal down: say so, like a shell that hit a limit
+    return { out: [`bash: ${e instanceof RangeError ? 'out of memory' : 'internal error'}: ${(e as Error).message.slice(0, 120)}`], exit: 1, failed: true, outage: false };
+  }
+}
+
+/** How a step runs again after its question: confirmed (apt's [Y/n]), and already past sudo's password. */
+interface Resume {
+  confirmed?: boolean;
+  again?: true;
+  authed?: true;
+}
+
+function executeSteps(session: Session, work: SimState, steps: Step[], from: number, resume: Resume): Exec {
   const res: Exec = { out: [], exit: work.lastExit, failed: false, outage: false };
   for (let k = from; k < steps.length; k++) {
     const st = steps[k]!;
@@ -494,7 +521,7 @@ function execute(session: Session, work: SimState, steps: Step[], from: number, 
       if (st.join === '||' && work.lastExit === 0) continue;
     }
     const r = runPipeline(session, work, st.pipeline, k === from ? resume : {});
-    res.out.push(...r.out);
+    append(res.out, r.out);
     res.failed ||= r.failed;
     if (r.ui) res.ui = { ...res.ui, ...r.ui };
     if (r.outage) {
@@ -588,7 +615,7 @@ function enterRootShell(work: SimState, login: boolean): void {
   }
 }
 
-function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resume: { confirmed?: boolean }): PipeResult {
+function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resume: Resume): PipeResult {
   const t = session.t;
   const out: string[] = [];
   let ui: Ui | undefined;
@@ -596,6 +623,20 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
   let exit = 0;
   let failed = false;
   const interactive = pipeline.length === 1 && pipeline[0]!.redirects.length === 0;
+  // sudo asks for its password before anything in the pipeline runs, so nothing runs twice
+  const password = session.spec.sudo?.password;
+  if (password !== undefined && !resume.authed && work.user !== 'root') {
+    for (const sc of pipeline) {
+      const w = sc.words.map((x) => literal(x));
+      if (w[0] !== 'sudo') continue;
+      const opts = w.slice(1).filter((x) => x !== null && x.startsWith('-'));
+      const onlyForget = (opts.includes('-k') || opts.includes('-K')) && w.length === 1 + opts.length;
+      if (opts.includes('-n') || onlyForget || opts.includes('-h') || opts.includes('-V')) continue;
+      if (work.sudoOk && !opts.includes('-k')) continue;
+      if (opts.includes('-k')) work.sudoOk = false;
+      return { out, exit, failed, outage: false, ask: { kind: 'sudo', prompt: `[sudo] password for ${work.user}: ` } };
+    }
+  }
   for (let idx = 0; idx < pipeline.length; idx++) {
     const sc = pipeline[idx]!;
     const last = idx === pipeline.length - 1;
@@ -670,13 +711,14 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
         continue;
       }
       if (sp.opts.includes('-k') || sp.opts.includes('-K')) {
-        work.sudoOk = false;
+        // forget the password; with a command, sudo asked for it again above (resume.authed)
+        if (!resume.authed) work.sudoOk = false;
         if (sp.rest.length === 0) {
           exit = 0;
           continue;
         }
       }
-      const user = sp.opts.includes('-u') ? sp.opts[sp.opts.indexOf('-u') + 1]! : 'root';
+      const user = sp.opts.includes('-u') ? sp.opts[sp.opts.indexOf('-u') + 1]!.replace(/^#0$/, 'root') : 'root';
       if (user !== 'root' && user !== work.user) {
         out.push(`sudo: unknown user ${user}`, 'sudo: error initializing audit plugin sudoers_audit');
         exit = 1;
@@ -690,18 +732,15 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
         failed = true;
         continue;
       }
-      const password = session.spec.sudo?.password;
-      if (password !== undefined && !work.sudoOk && work.user !== 'root') {
-        if (sp.opts.includes('-n')) {
-          out.push('sudo: a password is required');
-          exit = 1;
-          failed = true;
-          continue;
-        }
-        return { out, exit, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'sudo', prompt: `[sudo] password for ${work.user}: ` } };
+      if (password !== undefined && !work.sudoOk && !resume.authed && work.user !== 'root' && sp.opts.includes('-n')) {
+        out.push('sudo: a password is required');
+        exit = 1;
+        failed = true;
+        continue;
       }
+      if (resume.authed) work.sudoOk = true;
       if (sp.opts.includes('-l')) {
-        out.push(`Matching Defaults entries for ${work.user} on ${work.host}:`, '    env_reset, mail_badpass, secure_path=/usr/local/sbin\:/usr/local/bin\:/usr/sbin\:/usr/bin\:/sbin\:/bin', '', `User ${work.user} may run the following commands on ${work.host}:`, '    (ALL : ALL) ALL');
+        out.push(`Matching Defaults entries for ${work.user} on ${work.host}:`, '    env_reset, mail_badpass, secure_path=/usr/local/sbin\\:/usr/local/bin\\:/usr/sbin\\:/usr/bin\\:/sbin\\:/bin', '', `User ${work.user} may run the following commands on ${work.host}:`, '    (ALL : ALL) ALL');
         exit = 0;
         continue;
       }
@@ -709,7 +748,8 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
         exit = 0;
         continue;
       }
-      root = true;
+      // sudo -u <yourself> runs as you
+      root = user === 'root';
       args = sp.rest;
       if (args.length === 0 || (args.length === 1 && ROOT_SHELLS.has(args[0]!))) {
         enterRootShell(work, sp.opts.includes('-i'));
@@ -750,7 +790,7 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
     if (!cmd || !commandAvailable(session.catalog, work, name)) {
       const lines = cmd || session.catalog.packages[name] === undefined ? notFoundLines(session.catalog, work, name, root) : null;
       if (lines) {
-        out.push(...lines);
+        append(out, lines);
         const hint = alpineHint(session.catalog, work, name);
         if (hint) out.push(t('sh.alpine_hint', { cmd: hint }));
       } else out.push(t('sh.not_found', { cmd: name }));
@@ -781,49 +821,57 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
       if (!wasExported) work.exported = work.exported.filter((x) => x !== k);
     }
     if (r.outage) {
-      out.push(...r.out);
+      append(out, r.out);
       return { out, exit: r.exit, failed: true, outage: true };
     }
     if (r.ui) ui = { ...ui, ...r.ui };
     if (r.ask) {
-      out.push(...r.out);
+      append(out, r.out);
       return { out, exit: 0, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'confirm', prompt: r.ask } };
     }
     exit = r.exit;
     const isErr = r.fail ?? r.exit !== 0;
     failed ||= isErr;
 
-    // A failed command's lines are its stderr: they reach the terminal (or 2>), not the pipe or >.
-    let stdout = isErr ? [] : r.out;
-    let stderr = isErr ? r.out : [];
-    if (targets.some((x) => x.op === '2>&1')) {
-      stdout = [...stdout, ...stderr];
-      stderr = [];
-    }
-    if (targets.some((x) => x.op === '>&2')) {
-      stderr = [...stderr, ...stdout];
-      stdout = [];
-    }
-    let stdoutTaken = false;
-    for (const x of targets) {
-      if (x.op === '2>&1' || x.op === '>&2') continue;
-      const lines = x.op === '2>' || x.op === '2>>' ? stderr : x.op === '&>' ? [...stdout, ...stderr] : stdout;
-      const e = writeText(work, x.path, x.shown, asText(lines), x.op === '>>' || x.op === '2>>');
+    // A failed command's lines are its stderr. Each stream goes where its redirections, read left
+    // to right as bash does, point it: the screen, the pipe, or a file ("2>&1 > f" leaves the
+    // errors on the screen; "> f 2>&1" puts both in f).
+    type Dest = 'screen' | 'pipe' | number;
+    let fd1: Dest = last ? 'screen' : 'pipe';
+    let fd2: Dest = 'screen';
+    targets.forEach((x, i) => {
+      if (x.op === '2>&1') fd2 = fd1;
+      else if (x.op === '>&2') fd1 = fd2;
+      else if (x.op === '>' || x.op === '>>') fd1 = i;
+      else if (x.op === '2>' || x.op === '2>>') fd2 = i;
+      else if (x.op === '&>') fd1 = fd2 = i;
+    });
+    const stdout = isErr ? [] : r.out;
+    const stderr = isErr ? r.out : [];
+    const piped: string[] = [];
+    const files = new Map<number, string[]>();
+    const route = (lines: readonly string[], d: Dest) => {
+      if (d === 'screen') append(out, lines);
+      else if (d === 'pipe') append(piped, lines);
+      else {
+        const f = files.get(d) ?? [];
+        append(f, lines);
+        files.set(d, f);
+      }
+    };
+    route(stdout, fd1);
+    route(stderr, fd2);
+    for (const [i, lines] of files) {
+      const x = targets[i]!;
+      // every target was opened (and truncated for > and 2>) before the command ran: append now
+      const e = writeText(work, x.path, x.shown, asText(lines), true);
       if (e) {
         out.push(e);
         exit = 1;
         failed = true;
       }
-      if (x.op === '2>' || x.op === '2>>') stderr = [];
-      else if (x.op === '&>') {
-        stderr = [];
-        stdoutTaken = true;
-      } else stdoutTaken = true;
     }
-    out.push(...stderr);
-    if (stdoutTaken) stdout = [];
-    if (last) out.push(...stdout);
-    else stdin = stdout;
+    if (!last) stdin = capped(piped);
   }
   return { out, exit, failed, ...(ui ? { ui } : {}), outage: false };
 }

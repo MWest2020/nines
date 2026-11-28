@@ -533,7 +533,8 @@
   min-height: 0;
   margin: 0;
   padding: 4px 6px;
-  overflow: auto;
+  overflow: hidden;
+  overflow-x: auto;
   font: 14px/1.35 var(--mono);
   white-space: pre;
   cursor: text;

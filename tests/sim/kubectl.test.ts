@@ -5,7 +5,7 @@
 // stored cluster model as apply (#22).
 
 import { describe, expect, it } from 'vitest';
-import { createSession, run, saveFile, type Session } from '../../src/sim/session';
+import { cancelEdit, createSession, run, saveFile, type Session } from '../../src/sim/session';
 import { content, FIXTURE, session, sh, t } from '../helpers';
 
 const crashloop = (): Session => createSession(content().quests.find((q) => q.id === 'crashloop-config')!.scenario!, { t });
@@ -142,5 +142,19 @@ describe('kubectl rollout, scale, edit, delete and top', () => {
     expect(sh(s, 'kubectl get deploy')).toMatch(/^NAME +READY .*\napi +0\/1 /);
     expect(sh(s, 'kubectl get cm')).toBe('NAME               DATA   AGE\nkube-root-ca.crt   1      30d');
     expect(sh(s, 'kubectl edit deploy api')).toMatch(/^$/);
+  });
+});
+
+describe('kubectl edit and $EDITOR', () => {
+  it('opens $KUBE_EDITOR or $EDITOR when it is vim or nano and installed, else the friendly editor', () => {
+    const s = createSession(content().quests.find((q) => q.id === 'crashloop-config')!.scenario!, { t, packages: content().packages });
+    const first = run(s, 'kubectl edit cm/shop-api-config -n shop').ui!.editor!;
+    expect(first.mode).toBe('edit');
+    cancelEdit(s, first.path);
+    const nano = run(s, 'EDITOR=nano kubectl edit cm/shop-api-config -n shop').ui!.editor!;
+    expect(nano.mode).toBe('nano');
+    cancelEdit(s, nano.path);
+    run(s, 'export KUBE_EDITOR=vim');
+    expect(run(s, 'kubectl edit cm/shop-api-config -n shop').ui?.editor?.mode).toBe('edit'); // vim is not installed
   });
 });

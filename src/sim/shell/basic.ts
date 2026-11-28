@@ -191,7 +191,8 @@ const uniq: Command = (ctx, args, stdin) => {
 
 function globRe(pattern: string, ci: boolean): RegExp {
   let re = '';
-  for (const ch of pattern) re += ch === '*' ? '.*' : ch === '?' ? '.' : ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  // runs of * are one * (a long run would backtrack for ages)
+  for (const ch of pattern.replace(/\*+/g, '*').slice(0, 256)) re += ch === '*' ? '.*' : ch === '?' ? '.' : ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`^${re}$`, ci ? 'i' : '');
 }
 

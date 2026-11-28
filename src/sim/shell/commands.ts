@@ -8,6 +8,7 @@
 // Command names, flags, column headers, git/systemctl status labels and log lines are the
 // interface being taught, so they stay as the real tools print them.
 
+import { safeRegExp } from '../regex';
 import { test } from '../../rules/expr';
 import { has, own, setOwn } from '../../rules/own';
 import { validateNinesCi } from '../ci';
@@ -141,13 +142,9 @@ const grep: Command = (ctx, args, stdin) => {
   const { f, rest } = r;
   const pattern = rest[0];
   if (pattern === undefined) return fail([ctx.t('sh.usage', { usage: USAGE['grep']! })], 2);
-  let re: RegExp;
-  try {
-    const src = f['F'] ? pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : pattern;
-    re = new RegExp(src, f['i'] || f['ignore-case'] ? 'i' : '');
-  } catch {
-    return fail([ctx.t('sh.grep_bad_pattern', { pattern })], 2);
-  }
+  const src = f['F'] ? pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : pattern;
+  const re = safeRegExp(src, f['i'] || f['ignore-case'] ? 'i' : '');
+  if (!re) return fail([ctx.t('sh.grep_bad_pattern', { pattern })], 2);
   const recursive = f['r'] || f['R'];
   const operands = rest.slice(1);
   const sources: { label: string; lines: string[] }[] = [];

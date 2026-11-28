@@ -3,6 +3,7 @@
 // Installing needs root (sudo), takes a beat (the overlay paces the lines: `ui.paced`) and, with
 // dependencies, asks "Do you want to continue? [Y/n]" like apt does.
 
+import { safeRegExp } from '../regex';
 import { own } from '../../rules/own';
 import {
   applyInstall,
@@ -192,13 +193,7 @@ function aptAutoremove(ctx: Ctx): CmdResult {
 function aptSearch(ctx: Ctx, terms: string[], full: boolean): CmdResult {
   const c = ctx.catalog;
   if (terms.length === 0) return err(['E: You must give at least one search pattern'], 100);
-  const res = terms.map((t) => {
-    try {
-      return new RegExp(t, 'i');
-    } catch {
-      return new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    }
-  });
+  const res = terms.map((t) => safeRegExp(t, 'i') ?? new RegExp(t.slice(0, 256).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   const out: string[] = full ? ['Sorting... Done', 'Full Text Search... Done'] : [];
   for (const [key, p] of Object.entries(c.packages).sort(([a], [b]) => a.localeCompare(b))) {
     const b = p.debian;
@@ -319,7 +314,7 @@ const dpkg: Command = (ctx, args) => {
   const op = args[0];
   const rest = args.slice(1);
   if (op === '-l' || op === '--list') {
-    const pats = rest.map((p) => new RegExp(`^${p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`));
+    const pats = rest.map((p) => new RegExp(`^${p.replace(/\*+/g, '*').slice(0, 256).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`));
     const rows: [string, string, string][] = [];
     for (const [key, p] of Object.entries(c.packages)) {
       if (p.debian && isInstalled(s, key)) rows.push([key, p.debian.version, p.summary]);

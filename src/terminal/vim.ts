@@ -12,6 +12,8 @@
 // :q on a changed file, typing :wq while still in insert mode) gets a hint after a few tries; the
 // overlay shows it and awards "Escaped vim" on the way out.
 
+import { safeRegExp } from '../sim/regex';
+
 export type VimMode = 'normal' | 'insert' | 'command' | 'search';
 
 interface Snapshot {
@@ -43,6 +45,8 @@ export interface VimState {
   expandtab: boolean;
   /** changed since the last write */
   modified: boolean;
+  /** the text as last written (or opened): undo back to it is not a change */
+  saved: string;
   /** the file did not exist before */
   isNew: boolean;
   /** the status line's message, and whether it is an error (shown in red) */
@@ -89,6 +93,7 @@ export function newVim(path: string, content: string, isNew = false): VimState {
     number: false,
     expandtab: false,
     modified: false,
+    saved: lines.join('\n'),
     isNew,
     message: isNew ? `"${path}" [New]` : `"${path}" ${lines.length}L, ${byteLength(content)}B`,
     error: false,
@@ -150,11 +155,46 @@ function wordForward(st: VimState, row: number, col: number): [number, number] {
     const cur = st.lines[r] ?? '';
     while (c < cur.length && kind(cur[c]) === 0) c++;
     if (c < cur.length) return [r, c];
-    if (r >= st.lines.length - 1) return [r, Math.max(0, cur.length - 1)];
+    // no next word: past the end of the last line (dw deletes to the end; w is clamped back)
+    if (r >= st.lines.length - 1) return [r, cur.length];
     r++;
     c = 0;
     if ((st.lines[r] ?? '') === '') return [r, 0];
   }
+}
+
+/**
+ * vim's "magic" pattern syntax as a JavaScript RegExp source: ( ) | + ? { } are literal and their
+ * backslashed forms are operators; \< and \> are word boundaries; . * [ ] ^ $ mean what they do in
+ * JavaScript. Null for a pattern that is too long or could backtrack for ages (src/sim/regex.ts).
+ */
+export function vimRegExp(pattern: string, flags = ''): RegExp | null {
+  let out = '';
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i]!;
+    if (c === '\\' && i + 1 < pattern.length) {
+      const n = pattern[++i]!;
+      if ('()|+?{}'.includes(n)) out += n;
+      else if (n === '<' || n === '>') out += '\\b';
+      else out += `\\${n}`;
+    } else if ('()|+?{}'.includes(c)) out += `\\${c}`;
+    else out += c;
+  }
+  return safeRegExp(out, flags);
+}
+
+/** Split :s's body on its separator, honouring a backslashed separator (\/ in a path). */
+function splitSub(body: string, sep: string): string[] {
+  const parts: string[] = [''];
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i]!;
+    if (c === '\\' && body[i + 1] === sep) {
+      parts[parts.length - 1] += sep;
+      i++;
+    } else if (c === sep) parts.push('');
+    else parts[parts.length - 1] += c;
+  }
+  return parts;
 }
 
 /** The previous word start (vim's b). */
@@ -209,38 +249,35 @@ function enterInsert(st: VimState): void {
 }
 
 function search(st: VimState, pattern: string, back: boolean): void {
-  let re: RegExp;
-  try {
-    re = new RegExp(pattern);
-  } catch {
+  const re = vimRegExp(pattern, 'g');
+  if (!re) {
     say(st, `E486: Pattern not found: ${pattern}`, true);
     return;
   }
+  /** Match starts on a line, tested against the whole line so ^ and \< mean what they say. */
+  const starts = (l: string): number[] => {
+    const found: number[] = [];
+    re.lastIndex = 0;
+    for (let m = re.exec(l); m && found.length < 1000; m = re.exec(l)) {
+      found.push(m.index);
+      if (m[0] === '') re.lastIndex++;
+    }
+    return found;
+  };
   const n = st.lines.length;
   for (let i = 0; i <= n; i++) {
     const r = back ? (st.row - i + n * 2) % n : (st.row + i) % n;
-    const l = st.lines[r] ?? '';
-    let at = -1;
-    if (back) {
-      const limit = i === 0 ? st.col : l.length + 1;
-      for (let c = Math.min(limit - 1, l.length); c >= 0; c--) {
-        if (re.test(l.slice(c)) && l.slice(c).search(re) === 0) {
-          at = c;
-          break;
-        }
-      }
-    } else {
-      const from = i === 0 ? st.col + 1 : 0;
-      const idx = l.slice(from).search(re);
-      if (idx >= 0) at = from + idx;
-    }
-    if (at >= 0) {
-      const wrapped = back ? r > st.row || (r === st.row && at >= st.col) : r < st.row || (r === st.row && at <= st.col);
-      st.row = r;
-      st.col = at;
-      say(st, wrapped ? (back ? 'search hit TOP, continuing at BOTTOM' : 'search hit BOTTOM, continuing at TOP') : `${back ? '?' : '/'}${pattern}`, wrapped);
-      return;
-    }
+    const all = starts(st.lines[r] ?? '');
+    let at: number | undefined;
+    if (back) at = [...all].reverse().find((c) => i !== 0 || c < st.col) ?? (i === n ? all.at(-1) : undefined);
+    else at = all.find((c) => i !== 0 || c > st.col) ?? (i === n ? all[0] : undefined);
+    if (i === n && at === undefined) break;
+    if (at === undefined) continue;
+    const wrapped = back ? r > st.row || (r === st.row && at >= st.col) : r < st.row || (r === st.row && at <= st.col);
+    st.row = r;
+    st.col = at;
+    say(st, wrapped ? (back ? 'search hit TOP, continuing at BOTTOM' : 'search hit BOTTOM, continuing at TOP') : `${back ? '?' : '/'}${pattern}`, wrapped);
+    return;
   }
   say(st, `E486: Pattern not found: ${pattern}`, true);
 }
@@ -271,16 +308,14 @@ function substitute(st: VimState, all: boolean, body: string): void {
     say(st, 'E492: Not an editor command: s' + body, true);
     return;
   }
-  const parts = body.slice(1).split(sep);
+  const parts = splitSub(body.slice(1), sep);
   const [from, to = '', flags = ''] = parts;
   if (!from) {
     say(st, 'E35: No previous regular expression', true);
     return;
   }
-  let re: RegExp;
-  try {
-    re = new RegExp(from, flags.includes('g') ? 'g' : '');
-  } catch {
+  const re = vimRegExp(from, flags.includes('g') ? 'g' : '');
+  if (!re) {
     say(st, `E486: Pattern not found: ${from}`, true);
     return;
   }
@@ -292,7 +327,7 @@ function substitute(st: VimState, all: boolean, body: string): void {
     const l = st.lines[r] ?? '';
     const next = l.replace(re, () => {
       count++;
-      return to.replace(/\\\//g, '/');
+      return to.replace(/\\(.)/g, '$1');
     });
     if (next !== l) {
       st.lines[r] = next;
@@ -338,6 +373,7 @@ function runCommand(st: VimState, raw: string): VimEffect {
     say(st, `"${shown}" ${st.isNew && !arg ? '[New] ' : ''}${st.lines.length}L, ${byteLength(text)}B written`);
     if (!arg) {
       st.modified = false;
+      st.saved = st.lines.join('\n');
       st.isNew = false;
     }
     return { save: arg ? { text, as: arg } : { text } };
@@ -377,15 +413,13 @@ function runCommand(st: VimState, raw: string): VimEffect {
       if (!st.modified && !arg) return { quit: true };
       return { ...write(), quit: true };
     case 'e!':
-      if (st.undo.length > 0) {
-        const first = st.undo[0]!;
-        st.lines = [...first.lines];
-        st.row = 0;
-        st.col = 0;
-        st.undo = [];
-        st.redo = [];
-        st.modified = false;
-      }
+      // back to the file as last written
+      st.lines = st.saved.split('\n');
+      st.row = Math.min(st.row, st.lines.length - 1);
+      st.col = 0;
+      st.undo = [];
+      st.redo = [];
+      st.modified = false;
       say(st, `"${st.path}" ${st.lines.length}L`);
       return {};
     case 'set':
@@ -404,7 +438,9 @@ function runCommand(st: VimState, raw: string): VimEffect {
         noet: () => (st.expandtab = false),
       };
       const harmless = ['paste', 'nopaste', 'ai', 'autoindent', 'noai', 'hlsearch', 'hls', 'nohlsearch', 'nohls', 'ignorecase', 'ic', 'list', 'nolist', 'ruler', 'syntax'];
-      if (Object.hasOwn(on, opt)) on[opt]!();
+      const query = /^(number|nu|expandtab|et)\?$/.exec(opt);
+      if (query) say(st, `  ${(query[1] === 'number' || query[1] === 'nu' ? st.number : st.expandtab) ? '' : 'no'}${query[1] === 'nu' ? 'number' : query[1] === 'et' ? 'expandtab' : query[1]}`);
+      else if (Object.hasOwn(on, opt)) on[opt]!();
       else if (!harmless.includes(opt.replace(/[=:].*$/, '')) && !/^(ts|tabstop|sw|shiftwidth|sts|softtabstop)=\d+$/.test(opt)) say(st, `E518: Unknown option: ${opt}`, true);
       return {};
     }
@@ -488,10 +524,11 @@ function normalKey(st: VimState, key: string): VimEffect {
     }
     let to: [number, number] | null = null;
     if (key === 'w') {
-      // cw changes to the end of the word, as vim does
+      // cw on a word changes to the end of the word, as vim does; on blanks it changes the blanks
+      const onWord = kind(line(st)[st.col]) !== 0;
       let p: [number, number] = [st.row, st.col];
-      for (let i = 0; i < n; i++) p = op === 'c' ? wordEnd(st, p[0], p[1]) : wordForward(st, p[0], p[1]);
-      to = op === 'c' ? [p[0], p[1] + 1] : p[0] !== st.row ? [st.row, line(st).length] : p;
+      for (let i = 0; i < n; i++) p = op === 'c' && onWord ? wordEnd(st, p[0], p[1]) : wordForward(st, p[0], p[1]);
+      to = op === 'c' && onWord ? [p[0], p[1] + 1] : p[0] !== st.row ? [st.row, line(st).length] : p;
     } else if (key === 'e') {
       let p: [number, number] = [st.row, st.col];
       for (let i = 0; i < n; i++) p = wordEnd(st, p[0], p[1]);
@@ -632,7 +669,7 @@ function normalKey(st: VimState, key: string): VimEffect {
       st.lines = prev.lines;
       st.row = prev.row;
       st.col = prev.col;
-      st.modified = true;
+      st.modified = st.lines.join('\n') !== st.saved;
       say(st, '1 change; before #' + (st.undo.length + 1));
       break;
     }
@@ -646,7 +683,7 @@ function normalKey(st: VimState, key: string): VimEffect {
       st.lines = next.lines;
       st.row = next.row;
       st.col = next.col;
-      st.modified = true;
+      st.modified = st.lines.join('\n') !== st.saved;
       break;
     }
     case 'i':

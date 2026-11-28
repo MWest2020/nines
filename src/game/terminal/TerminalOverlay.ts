@@ -537,6 +537,8 @@ export class TerminalOverlay {
     this.input.type = q?.secret ? 'password' : 'text';
     this.promptEl.textContent = q ? q.text : prompt(this.session.state);
     this.promptEl.classList.toggle('nt-asking', q !== null);
+    // a tap on a quick command would answer the question with its text: not while one is open
+    for (const b of this.quickBar.querySelectorAll<HTMLButtonElement>('.nt-cmd')) b.disabled = q !== null || !this.dialog.hidden;
   }
 
   /** Lines a slow tool prints one by one (apt install takes a beat); the input waits meanwhile. */

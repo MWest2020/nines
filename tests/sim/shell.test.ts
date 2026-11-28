@@ -241,3 +241,60 @@ describe('bounded and safe', () => {
     expect(({} as Record<string, unknown>)['x']).toBeUndefined();
   });
 });
+
+describe('review findings (PR #36)', () => {
+  it('a huge pipe is bounded and never throws out of run()', () => {
+    const s = fresh();
+    run(s, `echo ${'a'.repeat(1000)} > /tmp/g`);
+    for (let i = 0; i < 9; i++) run(s, 'cat /tmp/g /tmp/g > /tmp/h && cp /tmp/h /tmp/g');
+    expect(() => run(s, 'cat /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g /tmp/g | wc -l')).not.toThrow();
+    expect(Number(sh(s, 'cat /tmp/g /tmp/g | wc -l'))).toBeLessThanOrEqual(5000);
+  });
+  it('jq refuses nesting deeper than 256, as jq does', () => {
+    const s = fresh({ ...FIXTURE, packages: { installed: ['jq'] }, files: { ...FIXTURE.files, '/tmp/deep.json': '['.repeat(60_000) + ']'.repeat(60_000) } });
+    expect(() => run(s, 'jq . /tmp/deep.json')).not.toThrow();
+    expect(sh(s, 'jq . /tmp/deep.json')).toMatch(/Exceeds depth limit for parsing/);
+  });
+  it('redirections are read left to right, like bash', () => {
+    const s = fresh();
+    expect(run(s, 'ls nope 2>&1 > out.txt').out).toEqual(["ls: cannot access 'nope': No such file or directory"]);
+    expect(cat(s, '/home/dev/out.txt')).toBe('');
+    expect(sh(s, 'grep x nope 2>&1 >/dev/null | wc -l')).toBe('1');
+    expect(run(s, 'ls nope > both.txt 2>&1').out).toEqual([]);
+    expect(cat(s, '/home/dev/both.txt')).toMatch(/cannot access 'nope'/);
+  });
+  it('a pattern that would backtrack for ages is refused at once', () => {
+    const s = fresh();
+    run(s, `echo ${'a'.repeat(40)}! > /tmp/re`);
+    const t0 = performance.now();
+    expect(run(s, "grep -E '(a+)+$' /tmp/re").exit).toBe(2);
+    expect(run(s, `dpkg -l '${'*'.repeat(40)}x'`).exit).toBe(1);
+    expect(run(s, `find / -name '${'*'.repeat(40)}x'`).exit).toBe(0);
+    expect(performance.now() - t0).toBeLessThan(2000);
+  });
+  it('${VAR:-default} is refused kindly, not as a syntax error', () => {
+    expect(sh(fresh(), 'echo ${A:-x}')).toMatch(/has no '\$\{VAR:-…\}'/);
+  });
+});
+
+describe('sudo, after review', () => {
+  const pw: ScenarioSpec = { ...FIXTURE, sudo: { password: 'hunter2' } };
+  it('sudo -k <cmd> asks once, then runs', () => {
+    const s = fresh(pw);
+    expect(run(s, 'sudo -k whoami').question?.secret).toBe(true);
+    const r = run(s, 'hunter2');
+    expect(r.out).toEqual(['root']);
+    expect(r.question).toBeUndefined();
+  });
+  it('the password is asked before anything in the pipeline runs, so nothing runs twice', () => {
+    const s = fresh(pw);
+    run(s, 'echo zz >> /tmp/log | sudo true');
+    run(s, 'hunter2');
+    expect(cat(s, '/tmp/log')).toBe('zz\n');
+  });
+  it('sudo -u yourself runs as you; sudo -l shows secure_path as sudo does', () => {
+    const s = fresh();
+    expect(sh(s, 'sudo -u dev whoami')).toBe('dev');
+    expect(sh(s, 'sudo -l')).toMatch(/secure_path=\/usr\/local\/sbin\\:\/usr\/local\/bin\\:/);
+  });
+});

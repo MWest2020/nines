@@ -69,6 +69,12 @@ export class ModalEditor {
   private ctrl = false;
   private hintShown = false;
   private composing = false;
+  /** the first buffer line on screen: only the visible window is drawn */
+  private top = 0;
+  private readonly guard = (e: BeforeUnloadEvent): void => {
+    e.preventDefault();
+    e.returnValue = '';
+  };
 
   constructor(
     parent: HTMLElement,
@@ -114,6 +120,8 @@ export class ModalEditor {
       b.setAttribute('aria-label', aria);
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => {
+        // a soft keyboard may still be composing a word: it comes first
+        this.flush();
         action();
         this.focus();
       });
@@ -148,6 +156,9 @@ export class ModalEditor {
     this.setCtrl(false);
     this.box.dataset['mode'] = mode;
     this.box.hidden = false;
+    this.top = 0;
+    // Ctrl-W (nano's Where Is) closes a desktop browser tab and a page cannot stop it: ask first
+    window.addEventListener('beforeunload', this.guard);
     this.resetCatcher();
     this.render();
     this.focus();
@@ -170,9 +181,17 @@ export class ModalEditor {
     if (this.isOpen) this.catcher.focus({ preventScroll: true });
   }
 
-  /** The Android back button: Esc in vim, ^X in nano. */
+  /** The Android back button: Esc in vim; in nano ^C at a prompt (cancel) and ^X otherwise. */
   back(): void {
-    this.feed(this.mode === 'vim' ? 'Escape' : 'C-x');
+    this.flush();
+    this.feed(this.mode === 'vim' ? 'Escape' : this.nano?.prompt ? 'C-c' : 'C-x');
+  }
+
+  /** Text a soft keyboard is still composing, typed now (before a strip key acts on it). */
+  private flush(): void {
+    if (this.catcher.value === SENTINEL) return;
+    this.composing = false;
+    this.onInput();
   }
 
   /** Close without a command (the overlay closing): nothing is saved. */
@@ -195,13 +214,17 @@ export class ModalEditor {
     if (e.isComposing || e.key === 'Unidentified' || e.key === 'Process' || e.keyCode === 229) return;
     if (e.metaKey || e.altKey) return;
     let key: string | null = null;
-    if (e.ctrlKey && e.key.length === 1) key = `C-${e.key.toLowerCase()}`;
+    // nano's function keys: F2 exit, F3 write out, F6 where is (Ctrl-W closes a desktop tab)
+    const fkeys: Record<string, string> = { F2: 'C-x', F3: 'C-o', F6: 'C-w' };
+    if (this.mode === 'nano' && Object.hasOwn(fkeys, e.key)) key = fkeys[e.key]!;
+    else if (e.ctrlKey && e.key.length === 1) key = `C-${e.key.toLowerCase()}`;
     else if (NAMED.has(e.key)) key = e.key;
     else if (e.key.length === 1 && !e.ctrlKey) key = this.ctrl ? `C-${e.key.toLowerCase()}` : e.key;
     if (key === null) return;
     e.preventDefault();
     e.stopPropagation();
-    if (this.ctrl && key.length === 1) this.setCtrl(false);
+    // the strip's Ctrl holds for one key, whichever keyboard typed it
+    if (this.ctrl) this.setCtrl(false);
     this.feed(key);
   }
 
@@ -263,6 +286,7 @@ export class ModalEditor {
 
   private finish(viaCommand: boolean): void {
     this.box.hidden = true;
+    window.removeEventListener('beforeunload', this.guard);
     const mode = this.mode;
     this.vim = null;
     this.nano = null;
@@ -282,7 +306,13 @@ export class ModalEditor {
     const st = this.vim ?? this.nano!;
     const number = this.vim?.number === true;
     const width = String(st.lines.length).length;
-    st.lines.forEach((l, i) => {
+    // only the lines that fit are drawn (a 20,000-line file must not cost 20,000 nodes a key)
+    if (st.row < this.top) this.top = st.row;
+    if (st.row >= this.top + rows) this.top = st.row - rows + 1;
+    this.top = Math.max(0, Math.min(this.top, Math.max(0, st.lines.length - 1)));
+    const end = Math.min(st.lines.length, this.top + rows);
+    for (let i = this.top; i < end; i++) {
+      const l = st.lines[i]!;
       const div = el('div', 'nt-mline');
       if (number) div.append(el('span', 'nt-mnum', `${String(i + 1).padStart(Math.max(3, width))} `));
       if (i === st.row) {
@@ -291,12 +321,11 @@ export class ModalEditor {
         const insert = this.vim?.mode === 'insert';
         cursor = el('span', insert ? 'nt-mcur nt-bar' : 'nt-mcur', text[at] ?? ' ');
         div.append(cursor, document.createTextNode(text.slice(at + 1)));
-      } else div.textContent = (div.textContent ?? '') + expand(l, -1).text;
-      if (div.childNodes.length === 0 || div.textContent === '') div.append(document.createTextNode('​'));
+      } else div.append(document.createTextNode(expand(l, -1).text || '\u200b'));
       frag.append(div);
-    });
+    }
     // vim marks the lines past the end of the file with ~
-    if (this.vim) for (let i = st.lines.length; i < rows; i++) frag.append(el('div', 'nt-mline nt-tilde', '~'));
+    if (this.vim) for (let i = end - this.top; i < rows; i++) frag.append(el('div', 'nt-mline nt-tilde', '~'));
     this.screen.replaceChildren(frag);
     (cursor as HTMLSpanElement | null)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 
@@ -327,6 +356,7 @@ export class ModalEditor {
             b.append(el('b', '', k), document.createTextNode(` ${label}`));
             b.addEventListener('mousedown', (e) => e.preventDefault());
             b.addEventListener('click', () => {
+              this.flush();
               this.feed(this.shortcutKey(k));
               this.focus();
             });

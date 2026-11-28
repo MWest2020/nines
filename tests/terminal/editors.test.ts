@@ -368,3 +368,45 @@ describe('nano', () => {
     expect(nanoShortcuts(st)[1]!.map(([k, l]) => `${k} ${l}`)).toContain('^X Exit');
   });
 });
+
+describe('vim after review', () => {
+  it('dw on the last word deletes all of it; cw on blanks changes only the blanks', () => {
+    const st = vim('foo bar\n');
+    vimType(st, 'wdw');
+    expect(st.lines[0]).toBe('foo ');
+    const c = vim('hello   world\n');
+    vimType(c, '5lcw-\x1b');
+    expect(c.lines[0]).toBe('hello-world');
+  });
+  it('patterns are vim\'s: ( + ? are literal, \\/ in :s is a slash, ^ anchors to the line start', () => {
+    const st = vim('call foo(1)\na+b\nroot /var/www;\nxfoo\nfoo\n');
+    vimType(st, '/foo(\n');
+    expect([st.row, st.col]).toEqual([0, 5]);
+    vimType(st, '/a+b\n');
+    expect(st.row).toBe(1);
+    vimType(st, ':%s/\\/var/\\/srv/\n');
+    expect(st.lines[2]).toBe('root /srv/www;');
+    vimType(st, 'gg/^foo\n');
+    expect([st.row, st.col]).toEqual([4, 0]);
+    vimType(st, '/\\(a\\|b\\)+\n');
+    expect(st.message).not.toMatch(/E486/);
+    expect(st.row).toBe(1);
+  });
+  it('undo back to the written text is not a change: :q quits', () => {
+    const st = vim('a\n');
+    vimType(st, 'ihello\x1bu');
+    expect(st.modified).toBe(false);
+    expect(vimType(st, ':q\n')).toEqual({ quit: true });
+    const w = vim('a\nb\n');
+    vimType(w, 'dd:w\nddu');
+    expect(w.modified).toBe(false);
+    expect(st.flails).toBe(0);
+  });
+  it(':e! goes back to the last write; :set number? answers', () => {
+    const st = vim('a\n');
+    vimType(st, 'ib\x1b:w\nic\x1b:e!\n');
+    expect(st.lines).toEqual(['ba']);
+    vimType(st, ':set number?\n');
+    expect(st.message).toBe('  nonumber');
+  });
+});

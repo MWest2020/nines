@@ -6,6 +6,7 @@
 //
 // No network, ever: a URL that is not this machine answers like a host that does not resolve.
 
+import { safeRegExp } from '../regex';
 import { has, own } from '../../rules/own';
 import { KERNEL, pidOf } from '../base';
 import { basename, join } from '../path';
@@ -130,6 +131,19 @@ const jq: Command = (ctx, args, stdin) => {
   } else if (stdin) text = stdin.join('\n');
   else return fail(['Usage:\tjq [OPTIONS] FILTER [FILES...]', "Use jq --help for help with command-line options,", 'or see the jq manpage (man jq).'], 2);
   if (text.length > 200_000) return fail(['jq: error: input too large for this terminal'], 2);
+  // jq's own limit: nesting deeper than 256 is refused (and keeps JSON.stringify's recursion bounded)
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (ch === '\\') i++;
+      else if (ch === '"') inString = false;
+    } else if (ch === '"') inString = true;
+    else if (ch === '[' || ch === '{') {
+      if (++depth > 256) return fail(['jq: error (at <stdin>:0): Exceeds depth limit for parsing'], 2);
+    } else if (ch === ']' || ch === '}') depth--;
+  }
   let input: Json;
   try {
     input = JSON.parse(text) as Json;
@@ -342,13 +356,9 @@ const rg: Command = (ctx, args, stdin) => {
   const pattern = r.rest[0];
   if (pattern === undefined) return fail(['error: The following required arguments were not provided:', '    <PATTERN>'], 2);
   const lower = pattern === pattern.toLowerCase();
-  let re: RegExp;
-  try {
-    const src = r.f['F'] || r.f['fixed-strings'] ? pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : pattern;
-    re = new RegExp(src, r.f['i'] || r.f['ignore-case'] || (lower && !r.f['S']) ? 'i' : '');
-  } catch {
-    return fail([`rg: regex parse error:`, `    ${pattern}`], 2);
-  }
+  const src = r.f['F'] || r.f['fixed-strings'] ? pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : pattern;
+  const re = safeRegExp(src, r.f['i'] || r.f['ignore-case'] || (lower && !r.f['S']) ? 'i' : '');
+  if (!re) return fail([`rg: regex parse error:`, `    ${pattern}`], 2);
   if (r.rest.length === 1 && stdin) return stdin.some((l) => re.test(l)) ? ok(stdin.filter((l) => re.test(l))) : { out: [], exit: 1, fail: false };
   const roots = r.rest.length > 1 ? r.rest.slice(1) : ['.'];
   const out: string[] = [];

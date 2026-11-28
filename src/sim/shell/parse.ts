@@ -109,6 +109,8 @@ export function parseLine(line: string): ParseResult {
       const end = rest.indexOf('}');
       const name = end > 0 ? rest.slice(1, end) : '';
       if (!NAME.test(name) || NAME.exec(name)![0] !== name) {
+        // ${VAR:-default}, ${#VAR}, ${VAR%x}: parameter expansion is a real shell's, not this one's
+        if (/^#?[A-Za-z_][A-Za-z0-9_]*[:#%/^,@[]/.test(name) || /^#[A-Za-z_]/.test(name)) return { ok: false, error: 'unsupported', op: '${VAR:-…}' };
         if (name === '?' || name === '$') {
           parts.push({ kind: 'var', name, q });
           inWord = true;
