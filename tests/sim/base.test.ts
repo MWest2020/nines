@@ -51,7 +51,7 @@ describe('the everyday commands', () => {
     expect(sh(s, 'uname -r')).toBe('6.8.0-nines');
     expect(sh(s, 'env')).toMatch(/^SHELL=\/bin\/bash\nPWD=\/home\/dev\n.*USER=dev/s);
     expect(sh(s, 'printenv HOME')).toBe('/home/dev');
-    expect(sh(s, 'date')).toMatch(/^Thu Nov 26 09:0\d:\d\d UTC 2026$/);
+    expect(sh(s, 'date')).toMatch(/^Sat Nov 28 14:0\d:\d\d CET 2026$/); // the fixed test clock (src/sim/time.ts)
     expect(sh(s, 'uptime')).toMatch(/up 3 days, .* 1 user, +load average/);
   });
   it('text tools: echo, head, wc, sort, uniq, also in pipes', () => {
@@ -94,9 +94,9 @@ describe('the everyday commands', () => {
   });
   it('logins and processes: who, w, last, ps', () => {
     const s = session(FIXTURE);
-    expect(sh(s, 'who')).toBe('dev      pts/0        2026-11-26 08:57 (10.20.0.7)');
+    expect(sh(s, 'who')).toBe('dev      pts/0        2026-11-28 13:57 (10.20.0.7)');
     expect(sh(s, 'w')).toMatch(/1 user,.*\nUSER {5}TTY {6}FROM .*\ndev {6}pts\/0 {4}10\.20\.0\.7 .* w$/s);
-    expect(sh(s, 'last')).toMatch(/^dev +pts\/0 +10\.20\.0\.7 +Thu Nov 26 08:57 +still logged in\nreboot +system boot/);
+    expect(sh(s, 'last')).toMatch(/^dev +pts\/0 +10\.20\.0\.7 +Sat Nov 28 13:57 +still logged in\nreboot +system boot +6\.8\.0-nines +Wed Nov 25 01:07 +still running/);
     expect(sh(s, 'ps')).toMatch(/^ {4}PID TTY {10}TIME CMD\n +\d+ pts\/0 +00:00:00 bash\n +\d+ pts\/0 +00:00:00 ps$/);
     const aux = sh(s, 'ps aux');
     expect(aux).toMatch(/^USER +PID %CPU/);

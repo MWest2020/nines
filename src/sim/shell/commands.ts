@@ -26,7 +26,7 @@ import { terra } from './terra';
 import { EXTRA_COMMANDS } from './extras';
 import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
-import { abs, clock, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
+import { abs, clock, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import type { PackageCatalog } from '../../content/types';
 
@@ -416,7 +416,7 @@ const systemctl: Command = (ctx, args) => {
       if (rule === undefined || test(rule, ctx.env)) {
         svc.state = 'active';
         svc.logs.push(
-          ...(spec?.logs_on_success ?? [
+          ...(spec?.logs_on_success?.map((l) => stamp(ctx.s, l)) ?? [
             `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
             `${now} ${ctx.s.host} systemd[1]: Started ${unit}.service - ${svc.description}.`,
           ]),
@@ -426,7 +426,7 @@ const systemctl: Command = (ctx, args) => {
       svc.state = 'failed';
       svc.logs.push(
         `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
-        ...(spec?.logs_on_failure ?? []),
+        ...(spec?.logs_on_failure?.map((l) => stamp(ctx.s, l)) ?? []),
         `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`,
         `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
         `${now} ${ctx.s.host} systemd[1]: Failed to start ${unit}.service - ${svc.description}.`,
@@ -550,7 +550,7 @@ const git: Command = (ctx, argsIn) => {
       return ok(shown.flatMap((c, i) => [
         `commit ${c.hash}${'0'.repeat(33)}${i === 0 ? ` (HEAD -> ${g.branch})` : ''}`,
         `Author: ${ctx.s.user} <${ctx.s.user}@${ctx.s.host}>`,
-        `Date:   Thu Nov 26 ${i === shown.length - 1 && c.msg === 'Initial import' ? '06:00:00' : clock(ctx.s).slice(7)} 2026 +0100`,
+        `Date:   ${timeOf(ctx.s, '%a %b %e %H:%M:%S %Y %z', c.at)}`,
         '',
         `    ${c.msg}`,
         '',
@@ -673,7 +673,7 @@ const git: Command = (ctx, argsIn) => {
       g.head = { ...g.index };
       g.commits++;
       const hash = gitHash(`${msg}#${g.commits}`);
-      g.log.push({ hash, msg });
+      g.log.push({ hash, msg, at: nowOf(ctx.s) });
       const out = [`[${g.branch} ${hash}] ${msg}`, ctx.t('sh.git_files_changed', { n: c.staged.length })];
       const pf = pipelineFile(ctx.spec, ctx.s);
       if (pf) {

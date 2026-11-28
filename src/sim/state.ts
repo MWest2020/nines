@@ -7,6 +7,7 @@ import { BASE_DIRS, baseFiles, baseLogins, type Login } from './base';
 import { type CloudState, createCloud, createTerra, type TerraState } from './cloud';
 import { manifestId, objectKey } from './manifest';
 import { EMPTY_CATALOG, initialPackages, type PkgState } from './pkg';
+import { FIXED_CLOCK, resolveSpec, type SimClock } from './time';
 import { dirname, isUnder, normalize } from './path';
 import { parseSize, utf8Length } from './size';
 
@@ -45,7 +46,7 @@ export interface GitState {
   index: Record<string, string>;
   commits: number;
   /** what git log shows, oldest first: the import the scenario starts from, then each commit */
-  log: { hash: string; msg: string }[];
+  log: { hash: string; msg: string; at: number }[];
 }
 
 export interface SimState {
@@ -109,6 +110,9 @@ export interface SimState {
   rootShell: { user: string; home: string; cwd: string } | null;
   /** sudo asked for the password once and got it (sudo -k forgets) */
   sudoOk: boolean;
+  /** the player's real now when the terminal opened (src/sim/time.ts); the machine's clock is
+   *  this plus 7 seconds per command */
+  clock: SimClock;
 }
 
 export function ensureDir(fs: Record<string, FsNode>, p: string): void {
@@ -173,7 +177,7 @@ export function makePods(
 }
 
 /** The machine at the start. `flags`: progress flags the scenario carries in from the save. */
-export function createState(spec: ScenarioSpec, flags: Record<string, boolean> = {}, catalog: PackageCatalog = EMPTY_CATALOG): SimState {
+export function createState(spec: ScenarioSpec, flags: Record<string, boolean> = {}, catalog: PackageCatalog = EMPTY_CATALOG, clock: SimClock = FIXED_CLOCK): SimState {
   const fs: Record<string, FsNode> = { '/': { type: 'dir' } };
   // the shared base first; the scenario's own dirs and files go on top of it
   for (const d of BASE_DIRS) ensureDir(fs, d);
@@ -236,7 +240,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
       const sig = signature(node);
       if (sig !== undefined && isUnder(p, root) && p !== root) setOwn(head, p.slice(root === '/' ? 1 : root.length + 1), sig);
     }
-    git = { root, branch: spec.git.branch ?? 'main', head, index: { ...head }, commits: 0, log: [{ hash: gitHash(`${root}#import`), msg: 'Initial import' }] };
+    git = { root, branch: spec.git.branch ?? 'main', head, index: { ...head }, commits: 0, log: [{ hash: gitHash(`${root}#import`), msg: 'Initial import', at: resolveSpec(clock, '-1d 06:00') ?? clock.now }] };
   }
 
   return {
@@ -277,7 +281,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     cluster,
     rollouts: Object.fromEntries(Object.entries(spec.deployments ?? {}).map(([name, d]) => [name, { replicas: d.replicas ?? 1, revisions: [{ rs: podSuffix(`${name}#0`, 9), cause: '<none>' }] }])),
     kubeEdit: null,
-    logins: baseLogins(spec, flags),
+    logins: baseLogins(spec, flags, clock),
     cloud,
     terra: spec.terra ? createTerra({ ...spec.terra, dir: normalize(spec.terra.dir) }, cloud) : null,
     killed: [],
@@ -289,5 +293,6 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     lastExit: 0,
     rootShell: null,
     sudoOk: false,
+    clock,
   };
 }

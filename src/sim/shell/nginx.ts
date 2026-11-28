@@ -12,7 +12,7 @@
 import { normalize } from '../path';
 import type { SimState } from '../state';
 import { expandGlob, hasGlob } from '../vfs';
-import { clock, type Command, fail, ok } from './util';
+import { clock, type Command, fail, ok, timeOf } from './util';
 
 const ROOT = '/etc/nginx/nginx.conf';
 export const NGINX_VERSION = 'nginx/1.24.0';
@@ -164,7 +164,7 @@ export const nginx: Command = (ctx, args) => {
       svc.logs.push(`${clock(ctx.s)} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: signal process started`);
     }
     if (signal === 'stop' || signal === 'quit') svc.state = 'inactive';
-    return ok([`${clock(ctx.s).replace(/^Nov 26/, '2026/11/26')} [notice] ${1200 + ctx.s.counters.commands}#${1200 + ctx.s.counters.commands}: signal process started`]);
+    return ok([`${timeOf(ctx.s, '%Y/%m/%d %H:%M:%S')} [notice] ${1200 + ctx.s.counters.commands}#${1200 + ctx.s.counters.commands}: signal process started`]);
   }
   if (flag === undefined) return fail([ctx.t('sh.nginx_start')]);
   return fail([`nginx: invalid option: "${flag.replace(/^-/, '')}"`, ctx.t('sh.usage', { usage: 'nginx -t | -T | -v | -s reload|stop|quit|reopen' })]);

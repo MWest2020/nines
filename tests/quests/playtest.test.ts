@@ -46,9 +46,9 @@ describe('the bakery: the rules say commit, and now you can', () => {
 describe('the vending job: logging the guest out', () => {
   it('who, w and last show the kiosk login; logout signs the card out and the kiosk logs back in anonymously', () => {
     const s = open('vending-prices');
-    expect(sh(s, 'who')).toBe('guest    pts/0        2026-11-26 08:58 (library card 4417)');
+    expect(sh(s, 'who')).toBe('guest    pts/0        2026-11-28 13:58 (library card 4417)');
     expect(sh(s, 'w')).toMatch(/guest +pts\/0 +library card 441/);
-    expect(sh(s, 'last')).toMatch(/guest +pts\/0 +library card 441 +Thu Nov 26 08:58 +still logged in\nguest +pts\/0 +library card 229 +Thu Nov 26 07:40 +- 08:12/);
+    expect(sh(s, 'last')).toMatch(/guest +pts\/0 +library card 441 +Sat Nov 28 13:58 +still logged in\nguest +pts\/0 +library card 229 +Sat Nov 28 07:40 +- 08:12/);
     expect(run(s, 'pwd').risk!.factors.map((f) => f.id)).toEqual(['signed-in']);
     const r = run(s, 'logout');
     expect(r.out).toEqual(['Signed out: library card 4417. The kiosk logs you straight back in as kiosk (anonymous).']);

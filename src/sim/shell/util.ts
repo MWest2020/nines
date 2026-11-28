@@ -8,6 +8,7 @@ import type { Compiled, Env } from '../../rules/expr';
 import { own } from '../../rules/own';
 import { resolve } from '../path';
 import { formatHuman } from '../size';
+import { expandTimes, formatTime, machineNow } from '../time';
 import type { SimState } from '../state';
 import { type FlagSpec, type Flags, parseFlags } from './parse';
 
@@ -160,14 +161,18 @@ export function lines(content: string | undefined): string[] {
   return content.replace(/\n$/, '').split('\n');
 }
 
-/** A fake clock for log lines: it moves 7 seconds per command, so output is deterministic. */
-export function clock(s: SimState): string {
-  const secs = 9 * 3600 + s.counters.commands * 7;
-  const hh = String(Math.floor(secs / 3600) % 24).padStart(2, '0');
-  const mm = String(Math.floor(secs / 60) % 60).padStart(2, '0');
-  const ss = String(secs % 60).padStart(2, '0');
-  return `Nov 26 ${hh}:${mm}:${ss}`;
-}
+/** The machine's clock now, in epoch ms: the player's now when the terminal opened, plus 7
+ *  seconds per command, so output is deterministic for a given start (src/sim/time.ts). */
+export const nowOf = (s: SimState): number => machineNow(s.clock, s.counters.commands);
+
+/** The machine's time in a format (strftime subset), syslog's "Nov 28 14:03:07" by default. */
+export const timeOf = (s: SimState, format?: string, epoch: number = nowOf(s)): string => formatTime(s.clock, epoch, format);
+
+/** A log line's timestamp now, as journald prints it. */
+export const clock = (s: SimState): string => timeOf(s);
+
+/** A line content wrote for later (logs_on_success): its @{now} and other times, as of now. */
+export const stamp = (s: SimState, line: string): string => expandTimes(line, { ...s.clock, now: nowOf(s) });
 
 export function fileLines(ctx: Ctx, cmd: string, arg: string): { lines: string[] } | { error: string } {
   const p = abs(ctx, arg);

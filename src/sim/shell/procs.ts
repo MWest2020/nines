@@ -7,8 +7,8 @@
 // back in, anonymously, which is how a kiosk signs out).
 
 import { own } from '../../rules/own';
-import { clockTime, type Login, pidOf } from '../base';
-import { clock, type Command, type Ctx, fail, ok } from './util';
+import { type Login, pidOf, UPTIME_MS } from '../base';
+import { clock, type Command, type Ctx, fail, nowOf, ok, timeOf } from './util';
 
 interface Proc {
   pid: number;
@@ -22,7 +22,11 @@ interface Proc {
   of?: string;
 }
 
-const hhmm = (ctx: Ctx): string => clockTime(ctx.s.counters.commands).slice(0, 5);
+/** The uptime line w and uptime print. */
+export const uptimeLine = (ctx: Ctx, users: number): string => ` ${timeOf(ctx.s, '%H:%M:%S')} up 3 days, 12:53,  ${users} user${users === 1 ? '' : 's'},  load average: 0.08, 0.05, 0.01`;
+const bootAt = (ctx: Ctx): number => ctx.s.clock.now - UPTIME_MS;
+/** ps's START: today's ones as HH:MM, older ones as Nov23. */
+const started = (ctx: Ctx, at: number): string => (nowOf(ctx.s) - at < 86_400_000 ? timeOf(ctx.s, '%H:%M', at) : timeOf(ctx.s, '%b%d', at));
 
 export function processes(ctx: Ctx): Proc[] {
   const list: Proc[] = [
@@ -51,14 +55,14 @@ const self = (ctx: Ctx): Login | undefined => ctx.s.logins.find((l) => l.self &&
 // ------------------------------------------------------------------ who, w, last
 
 const who: Command = (ctx) =>
-  ok(ctx.s.logins.filter((l) => l.active).map((l) => `${l.user.padEnd(8)} ${l.tty.padEnd(12)} 2026-11-26 ${l.login} (${l.from})`));
+  ok(ctx.s.logins.filter((l) => l.active).map((l) => `${l.user.padEnd(8)} ${l.tty.padEnd(12)} ${timeOf(ctx.s, '%Y-%m-%d %H:%M', l.login)} (${l.from})`));
 
 const w: Command = (ctx) => {
   const active = ctx.s.logins.filter((l) => l.active);
   return ok([
-    ` ${clockTime(ctx.s.counters.commands)} up 3 days, 12:53,  ${active.length} user${active.length === 1 ? '' : 's'},  load average: 0.08, 0.05, 0.01`,
+    uptimeLine(ctx, active.length),
     'USER     TTY      FROM             LOGIN@   IDLE   JCPU   PCPU WHAT',
-    ...active.map((l) => `${l.user.padEnd(8)} ${l.tty.padEnd(8)} ${l.from.slice(0, 16).padEnd(16)} ${l.login.padEnd(8)} ${l.self ? ' 0.00s' : ' 4:12 '}  0.02s  0.00s ${l.self ? 'w' : '-bash'}`),
+    ...active.map((l) => `${l.user.padEnd(8)} ${l.tty.padEnd(8)} ${l.from.slice(0, 16).padEnd(16)} ${timeOf(ctx.s, '%H:%M', l.login).padEnd(8)} ${l.self ? ' 0.00s' : ' 4:12 '}  0.02s  0.00s ${l.self ? 'w' : '-bash'}`),
   ]);
 };
 
@@ -66,13 +70,13 @@ const last: Command = (ctx, args) => {
   const user = args.find((a) => !a.startsWith('-'));
   const rows = [...ctx.s.logins]
     .filter((l) => user === undefined || l.user === user)
-    .sort((a, b) => (b.login + b.pid).localeCompare(a.login + a.pid))
-    .map((l) => `${l.user.padEnd(8)} ${l.tty.padEnd(12)} ${l.from.slice(0, 16).padEnd(16)} Thu Nov 26 ${l.login}   ${l.active ? 'still logged in' : `- ${l.logout ?? hhmm(ctx)}`}`);
+    .sort((a, b) => b.login - a.login || b.pid - a.pid)
+    .map((l) => `${l.user.padEnd(8)} ${l.tty.padEnd(12)} ${l.from.slice(0, 16).padEnd(16)} ${timeOf(ctx.s, '%a %b %e %H:%M', l.login)}   ${l.active ? 'still logged in' : `- ${timeOf(ctx.s, '%H:%M', l.logout ?? nowOf(ctx.s))}`}`);
   return ok([
     ...rows,
-    ...(user === undefined || user === 'reboot' ? [`reboot   system boot  6.8.0-nines      Mon Nov 23 20:07   still running`] : []),
+    ...(user === undefined || user === 'reboot' ? [`reboot   system boot  6.8.0-nines      ${timeOf(ctx.s, '%a %b %e %H:%M', bootAt(ctx))}   still running`] : []),
     '',
-    'wtmp begins Mon Nov 23 20:07:11 2026',
+    `wtmp begins ${timeOf(ctx.s, '%a %b %e %H:%M:%S %Y', bootAt(ctx))}`,
   ]);
 };
 
@@ -81,9 +85,9 @@ const last: Command = (ctx, args) => {
 /** End a login; a kiosk's own shell logs straight back in as its anonymous guest. */
 function endLogin(ctx: Ctx, l: Login): string[] {
   l.active = false;
-  l.logout = hhmm(ctx);
+  l.logout = nowOf(ctx.s);
   if (l.self && l.relogin) {
-    ctx.s.logins.push({ id: `${l.id}-relogin`, user: l.user, tty: l.tty, from: l.relogin, login: hhmm(ctx), pid: 3100 + ctx.s.counters.commands, self: true, active: true });
+    ctx.s.logins.push({ id: `${l.id}-relogin`, user: l.user, tty: l.tty, from: l.relogin, login: nowOf(ctx.s), pid: 3100 + ctx.s.counters.commands, self: true, active: true });
     return [ctx.t('sh.logout_relogin', { from: l.from, to: l.relogin })];
   }
   return [];
@@ -209,13 +213,13 @@ const ps: Command = (ctx, args) => {
   if (bsd && /u/.test(joined)) {
     return ok([
       'USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND',
-      ...procs.map((p) => `${p.user.padEnd(10)} ${String(p.pid).padStart(5)}  ${p.kind === 'service' ? '0.3' : '0.0'}  ${p.kind === 'service' ? '1.2' : '0.1'} ${String(pidOf(p.cmd, 4000, 90000)).padStart(6)} ${String(pidOf(p.cmd, 900, 9000)).padStart(5)} ${tty(p)} ${p.kind === 'login' ? 'Ss ' : p.kind === 'ps' ? 'R+ ' : 'Ss '}  ${p.kind === 'login' ? '08:57' : 'Nov23'}   0:00 ${p.cmd}`),
+      ...procs.map((p) => `${p.user.padEnd(10)} ${String(p.pid).padStart(5)}  ${p.kind === 'service' ? '0.3' : '0.0'}  ${p.kind === 'service' ? '1.2' : '0.1'} ${String(pidOf(p.cmd, 4000, 90000)).padStart(6)} ${String(pidOf(p.cmd, 900, 9000)).padStart(5)} ${tty(p)} ${p.kind === 'login' ? 'Ss ' : p.kind === 'ps' ? 'R+ ' : 'Ss '}  ${started(ctx, p.kind === 'login' || p.kind === 'ps' ? (ctx.s.logins.find((l) => l.id === p.of)?.login ?? nowOf(ctx.s)) : bootAt(ctx)).padEnd(5)}   0:00 ${p.cmd}`),
     ]);
   }
   if (args.some((a) => /^-[a-zA-Z]*f/.test(a)) || joined.includes('-ef')) {
     return ok([
       'UID          PID    PPID  C STIME TTY          TIME CMD',
-      ...procs.map((p) => `${p.user.padEnd(8)} ${String(p.pid).padStart(7)} ${String(p.kind === 'init' ? 0 : p.kind === 'worker' ? p.pid - 1 : p.kind === 'ps' ? (me?.pid ?? 1) : 1).padStart(7)}  0 ${p.kind === 'login' || p.kind === 'ps' ? '08:57' : 'Nov23'} ${p.tty.padEnd(12)} 00:00:00 ${p.cmd}`),
+      ...procs.map((p) => `${p.user.padEnd(8)} ${String(p.pid).padStart(7)} ${String(p.kind === 'init' ? 0 : p.kind === 'worker' ? p.pid - 1 : p.kind === 'ps' ? (me?.pid ?? 1) : 1).padStart(7)}  0 ${started(ctx, p.kind === 'login' || p.kind === 'ps' ? (ctx.s.logins.find((l) => l.id === p.of)?.login ?? nowOf(ctx.s)) : bootAt(ctx)).padEnd(5)} ${p.tty.padEnd(12)} 00:00:00 ${p.cmd}`),
     ]);
   }
   return ok(['    PID TTY          TIME CMD', ...procs.map((p) => `${String(p.pid).padStart(7)} ${p.tty.padEnd(12)} 00:00:00 ${p.kind === 'login' ? 'bash' : p.cmd.split(' ')[0]!.replace(/^.*\//, '').replace(/:$/, '')}`)]);
