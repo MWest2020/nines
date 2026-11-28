@@ -24,6 +24,9 @@ const WEB = join(ROOT, 'web');
 export const ORIGIN = 'https://worldofnines.com';
 const T = 16;
 
+/** The brand line is English in both languages; on a Dutch page it says so for screen readers. */
+const brand = (locale, text) => (locale === 'en' ? esc(text) : `<span lang="en">${esc(text)}</span>`);
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ---- images drawn from the game's art
@@ -207,7 +210,7 @@ function header(locale, page) {
             <li><a href="${PLAY}" class="nav-play">${c.nav.play}</a></li>
             <li><a href="${r('contribute')}"${current('contribute')}>${c.nav.contribute}</a></li>
             <li><a href="${r('schools')}"${current('schools')}>${c.nav.schools}</a></li>
-            <li><a class="lang" href="${otherPath}" hreflang="${other}" lang="${other}" title="${c.nav.switchLabel}"><span aria-hidden="true">${COPY[other].langShort}</span><span class="sr-only">${c.nav.switchLabel}</span></a></li>
+            <li><a class="lang" href="${otherPath}" hreflang="${other}" lang="${other}" aria-label="${COPY[other].langShort}, ${c.nav.switchLabel}"><span class="lang-short">${COPY[other].langShort}</span><span class="lang-long">${c.nav.switchLabel}</span></a></li>
           </ul>
         </nav>
       </div>
@@ -219,7 +222,7 @@ function footer(locale) {
   return `
     <footer class="foot">
       <div class="foot-inner">
-        <p class="foot-brand"><span class="pixel">Nines</span> <span class="foot-tag">${esc(c.home.tagline)}</span></p>
+        <p class="foot-brand"><span class="pixel">Nines</span> <span class="foot-tag">${brand(locale, c.home.tagline)}</span></p>
         <p>${c.footer.line}</p>
         <ul class="foot-links">
           <li><a href="${REPO}">${c.footer.source}</a></li>
@@ -233,17 +236,19 @@ function footer(locale) {
 `;
 }
 
-function playButtons(locale, { big = false } = {}) {
+function playButtons(locale) {
   const c = COPY[locale];
-  return `<div class="cta${big ? ' cta-big' : ''}">
-          <a class="btn btn-play" href="${PLAY}"><span class="btn-caret" aria-hidden="true">&gt;</span> ${c.playCta}</a>
-          <span class="gplay" role="note"><span class="gplay-label">${c.googlePlay}</span><span class="gplay-note">${c.googlePlayNote}</span></span>
-        </div>
-        <p class="cta-note">${c.playNote}</p>`;
+  return `<div class="cta">
+          <div class="cta-play">
+            <a class="btn btn-play" href="${PLAY}"><span class="btn-caret" aria-hidden="true">&gt;</span> ${c.playCta}</a>
+            <p class="cta-note">${c.playNote}</p>
+          </div>
+          <p class="gplay"><span class="gplay-label">${c.googlePlay}</span><span class="gplay-note">${c.googlePlayNote}</span></p>
+        </div>`;
 }
 
-function picture(shot, alt, sizes) {
-  return `<img src="${shot.src}" width="${shot.width}" height="${shot.height}" alt="${esc(alt)}" loading="lazy" decoding="async"${sizes ? ` sizes="${sizes}"` : ''}>`;
+function picture(shot, alt) {
+  return `<img src="${shot.src}" width="${shot.width}" height="${shot.height}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 }
 
 // ---- pages
@@ -281,7 +286,7 @@ function homePage(locale, assets, hero) {
       const shot = assets.shots[`${f.id}-${locale}`];
       return `
         <article class="feature${i % 2 ? ' feature-flip' : ''}" id="f-${f.id}">
-          <div class="feature-shot"><div class="frame">${picture(shot, f.alt, '(min-width: 880px) 560px, calc(100vw - 32px)')}</div></div>
+          <div class="feature-shot"><div class="frame">${picture(shot, f.alt)}</div></div>
           <div class="feature-text">
             <p class="feature-num" aria-hidden="true">0${i + 1}</p>
             <h3>${f.title}</h3>
@@ -297,7 +302,7 @@ function homePage(locale, assets, hero) {
         <div class="stars" aria-hidden="true"></div>
         <div class="hero-inner">
           <div class="hero-copy">
-            <h1 id="hero-title" class="logo"><span class="logo-word">Nines</span><span class="logo-tag">${esc(h.tagline)}</span></h1>
+            <h1 id="hero-title" class="logo"><span class="logo-word">Nines</span><span class="sr-only">: </span><span class="logo-tag">${brand(locale, h.tagline)}</span></h1>
             <div class="chooser" data-chooser>
               <p class="chooser-name">${h.chooserName}</p>
               <p class="chooser-q">${h.chooserQ}</p>
@@ -340,14 +345,14 @@ function homePage(locale, assets, hero) {
         <div class="wrap band-inner">
           <h2 id="band-title" class="h-pixel">${h.bandTitle}</h2>
           <p>${h.bandText}</p>
-          ${playButtons(locale, { big: true })}
+          ${playButtons(locale)}
         </div>
       </section>
 
       <section class="faq" aria-labelledby="faq-title">
         <div class="wrap wrap-narrow">
           <h2 id="faq-title" class="h-pixel">${h.faqTitle}</h2>
-          ${h.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${locale === 'nl' ? a : a}</p></details>`).join('\n          ')}
+          ${h.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n          ')}
         </div>
       </section>
       <script type="application/json" id="hero-data">${data}</script>
@@ -432,7 +437,7 @@ function notFoundPage(assets) {
     <main id="main" class="doc">
       <div class="wrap wrap-narrow doc-body notfound">
         <h1 class="h-pixel">404</h1>
-        <pre class="term-mini"><span class="t-prompt">dev@nines:~$</span> cd ${esc('<this page>')}
+        <pre class="term-mini"><span class="t-prompt">dev@nines:~$</span> cd /this-page
 <span class="t-err">${esc(en.text)}</span></pre>
         <p><a class="btn" href="/">${en.home}</a></p>
         <p lang="nl">${esc(nl.text)} <a href="/nl/">${nl.home}</a></p>
@@ -547,9 +552,10 @@ export function build({ out = join(ROOT, 'dist-site'), game = true } = {}) {
       '  X-Content-Type-Options: nosniff',
       '  Referrer-Policy: strict-origin-when-cross-origin',
       '  X-Frame-Options: DENY',
-      '  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()',
       '/assets/*',
       '  Cache-Control: public, max-age=31536000, immutable',
+      // the website pages need no device features; the game under /play/ sets its own rules
+      ...['/', '/nl/*', '/contribute/*', '/for-schools/*', '/privacy/*', '/404.html'].flatMap((p) => [p, '  Permissions-Policy: camera=(), microphone=(), geolocation=()']),
       '/play/sw.js',
       '  Cache-Control: no-cache',
       '',

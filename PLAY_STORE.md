@@ -77,16 +77,16 @@ Between incidents come the conversations: a system-design interview at the white
 
 **Titel** (29 van 30): Nines: a terminal-powered RPG (the brand line stays English, as in the feature graphic)
 
-**Korte beschrijving** (71 van 80): Pixel-RPG voor wie van terminals houdt en z'n skills scherp wil houden.
+**Korte beschrijving** (76 van 80): Pixel-RPG voor wie graag in de terminal zit en z'n skills scherp wil houden.
 
-**Volledige beschrijving** (1920 van 4000):
+**Volledige beschrijving** (1922 van 4000):
 
 ```text
-Voor wie van terminals houdt en z'n skills scherp wil (of moet) houden.
+Voor wie graag in de terminal zit en z'n skills scherp wil (of moet) houden.
 
-Nines is een retro RPG van bovenaf over het echte werk. Je begint als Junior in een klein pixeldorp. Je collega's hebben problemen, en in de serverruimte staat een terminal. De machines zijn gesimuleerd, de problemen bijna echt:
+Nines is een retro top-down RPG over het echte werk. Je begint als Junior in een klein pixeldorp. Je collega's hebben problemen, en in de serverruimte staat een terminal. De machines zijn gesimuleerd, de problemen bijna echt:
 
-• Een volle schijf, en iets dat hem steeds weer vult
+• Een volle schijf, en iets wat hem steeds weer vult
 • Een nginx-config die zijn eigen test niet haalt
 • Een pipeline die stuk is om een reden die niemand opschreef
 • Een pod in CrashLoopBackOff, en een Service zonder endpoints

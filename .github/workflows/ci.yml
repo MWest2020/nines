@@ -164,6 +164,7 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions: {}
     steps:
       - name: Check for the Cloudflare secrets
         id: secrets
@@ -182,6 +183,10 @@ jobs:
         with:
           name: site
           path: dist-site
+      - if: steps.secrets.outputs.ok == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
       # the first deploy creates the project; later runs find it
       - name: Create the Pages project if it does not exist
         if: steps.secrets.outputs.ok == 'true'

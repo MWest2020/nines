@@ -30,12 +30,15 @@
     });
   }
 
+  // the hero's Pause button stops all of its motion: the terminal, the chooser and the carets
+  var motion = { paused: false };
+
   function chooser() {
     var items = document.querySelectorAll('[data-chooser] li');
     if (items.length < 2 || reduced) return;
     var i = 0;
     setInterval(function () {
-      if (document.hidden) return;
+      if (document.hidden || motion.paused) return;
       items[i].classList.remove('is-on');
       i = (i + 1) % items.length;
       items[i].classList.add('is-on');
@@ -52,6 +55,9 @@
     var scenes = data.scenes;
     var paused = false;
     var visible = true;
+    var tabVisible = !document.hidden;
+    var inView = true;
+    var armed = false; // the first quest stays on screen for a while before the next is typed
     var timer = null;
     var queue = [];
 
@@ -118,7 +124,7 @@
       }, pending[0]);
     }
     function kick() {
-      if (!timer && !paused && visible) step();
+      if (armed && !timer && !paused && visible) step();
     }
     function halt() {
       if (!timer) return;
@@ -132,26 +138,32 @@
       pause.hidden = false;
       pause.addEventListener('click', function () {
         paused = !paused;
+        motion.paused = paused;
         pause.textContent = paused ? data.labels.play : data.labels.pause;
-        pause.setAttribute('aria-pressed', String(paused));
+        document.documentElement.classList.toggle('is-paused', paused);
         if (paused) halt();
         else kick();
       });
     }
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
-        visible = entries[0].isIntersecting;
+        inView = entries[0].isIntersecting;
+        visible = inView && tabVisible;
         if (visible) kick();
         else halt();
       }).observe(screen);
     }
     document.addEventListener('visibilitychange', function () {
-      visible = !document.hidden;
+      tabVisible = !document.hidden;
+      visible = inView && tabVisible;
       if (visible) kick();
       else halt();
     });
     // let the first quest be read, then type the next one
-    setTimeout(kick, 5000);
+    setTimeout(function () {
+      armed = true;
+      kick();
+    }, 5000);
   }
 
   ready(function () {

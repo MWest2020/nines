@@ -73,7 +73,7 @@ describe('the words', () => {
     const all = JSON.stringify(COPY);
     expect(COPY.en.home.tagline).toBe('A terminal-powered RPG');
     expect(/junior (to|naar|tot) senior/i.test(all)).toBe(false);
-    expect(/tracking|trackers?\b|volgen van|privacyvriendelijk/i.test(all)).toBe(false);
+    expect(/tracking|trackers?\b|volgen van|privacyvriendelijk|internet ?permission|internetpermissie/i.test(all)).toBe(false);
   });
 });
 

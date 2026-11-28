@@ -103,12 +103,14 @@ Cloudflare becomes their DNS.
    `www` to `worldofnines.nl`, both **proxied** (orange cloud; the address is a placeholder, the
    redirect answers before it). Rules, Redirect Rules: when Hostname is in
    `worldofnines.nl www.worldofnines.nl`, Static redirect to `https://worldofnines.com/nl/`, 301.
-7. **Leave the extras off.** No Web Analytics, no Zaraz, no Bot Fight Mode: they add scripts or
-   cookies the site and the privacy page do not have.
+7. **Leave the extras off.** No Web Analytics, no Zaraz, no Bot Fight Mode, no Rocket Loader, and
+   Scrape Shield's Email Address Obfuscation off (it rewrites the `mailto:` links and injects
+   Cloudflare's own script): they add scripts or cookies the site and the privacy page do not have.
 8. **Afterwards:** set Play Console's website to `https://worldofnines.com/` and the privacy policy
    URL to `https://worldofnines.com/privacy/` (PLAY_STORE.md, Store settings).
 
 Checks once it is live: `curl -sI https://worldofnines.com/` (200, `server: cloudflare`),
 `curl -sI https://www.worldofnines.com/` and `curl -sI https://worldofnines.nl/` (301 to the
 apex and to `/nl/`), `curl -sI https://worldofnines.com/privacy.html` (301 to `/privacy/`), and the
-game at https://worldofnines.com/play/.
+game at https://worldofnines.com/play/. And `curl -s https://worldofnines.com/ | grep -c cdn-cgi` prints
+0 (nothing injected by Cloudflare).

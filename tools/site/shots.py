@@ -47,9 +47,9 @@ class Shooter:
         self.outside: list[str] = []
         self.errors: list[str] = []
 
-    def open(self, save_json: str) -> Page:
+    def open(self, save_json: str, view: dict | None = None, scale: float = SCALE) -> Page:
         ctx = self.browser.new_context(
-            viewport=VIEW, device_scale_factor=SCALE, locale="nl-NL" if self.locale == "nl" else "en-US",
+            viewport=view or VIEW, device_scale_factor=scale, locale="nl-NL" if self.locale == "nl" else "en-US",
         )
         ctx.add_init_script(f"localStorage.setItem('nines.save', {json.dumps(save_json)});")
         page = ctx.new_page()
@@ -94,7 +94,8 @@ def terminal(s: Shooter) -> None:
 
 
 def battle(s: Shooter) -> None:
-    page = s.open(save(s.locale, {"map": "junior-village", "x": 37, "y": 15, "facing": "up"}, JUNIOR_DONE))
+    # the war room needs more height than the terminal: the game at 4x, the same 1536 x 1024 pixels
+    page = s.open(save(s.locale, {"map": "junior-village", "x": 37, "y": 15, "facing": "up"}, JUNIOR_DONE), {"width": 960, "height": 640}, 1.6)
     press_until_overlay(page)
     page.wait_for_timeout(500)
     for card in answer_for(card_ids(page), INTERVIEW)[:1]:
