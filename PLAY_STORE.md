@@ -5,6 +5,10 @@ for a test build). **Free first, no paywall yet** (Mark, 28 Nov 2026: "oftewel k
 then "ja"): no price, no in-app purchases, no ads. Mark creates the app in Play Console and
 approves every upload and submission; agents prepare everything and never upload.
 
+**A contribution will come** (Mark, 28 Nov 2026: "dat blijft het niet. vragen bijdrage voor
+doorontwikkeling"): free now, later parts ask a contribution for further development. The site
+says "Free for now".
+
 If a paywall comes later it will be an in-app purchase at the Medior gate, and it lets every
 early player through for free (DESIGN.md, Medior City; ARCHITECTURE.md, Saves; the save marks
 everyone who played before it). Two consequences for this page: an app published as free can never

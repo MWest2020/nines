@@ -374,6 +374,8 @@ raised floor behind a glass wall on the right (Wim's file server, Grachtgarant's
 with `town: medior`: shut and drawn while the rate-limiter interview is not won, gone the moment
 it is. The road back is the city's west edge, which leads to the spot next to the gate.
 
+**Free now, not forever** (Mark, 28 Nov 2026: "dat blijft het niet. vragen bijdrage voor doorontwikkeling"): later parts ask a contribution for further development; the early-player promise below still holds.
+
 **Free first; early players stay free** (Mark, 28 Nov 2026: "oftewel kosteloos eerst"). Nines goes
 to Google Play free, with no paywall and no in-app purchases. If a paywall comes later, it sits at
 this gate: Junior Village stays free for everyone, the road to Medior City is what a new player
