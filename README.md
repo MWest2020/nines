@@ -6,8 +6,8 @@ pick a path (software, SRE, DevOps, platform, systems engineer or ethical hacker
 Senior. Hints come from an AI that costs tokens and takes a cut of your reward; a fixer behind the
 office pays well for shady jobs, and karma keeps score.
 
-No tracking, no ads, no third-party analytics. It runs from static files and offline on Android;
-any online feature will be opt-in (AGENTS.md, rule 3).
+It runs from static files, in the browser and as an Android app. What the app does with your data:
+[privacy.html](https://mwest2020.github.io/nines/privacy.html) (source: `site/privacy.html`).
 Play it in the browser: https://mwest2020.github.io/nines/ (every green push to main deploys; the MVP is still being built).
 
 ```sh
@@ -40,5 +40,6 @@ app (`android/`, Capacitor) builds in CI, and a test on a real phone is next.
 - **Content contributions in `/content`** (text and sprites): CC0-1.0 (CONTRIBUTING.md).
 - **Assets and third-party code:** see [ASSETS.md](ASSETS.md). The Kenney packs and our own art
   are CC0. The bundled libraries keep their own licences: MIT for xterm, Phaser and Capacitor,
-  ISC for yaml, Apache 2.0 for the AndroidX libraries in the Android app. The npm libraries'
-  licence texts ship in `dist/THIRD-PARTY-LICENSES.txt`.
+  ISC for yaml, Apache 2.0 for the AndroidX libraries in the Android app. Their licence texts
+  ship with the game (`THIRD-PARTY-LICENSES.txt`, `THIRD-PARTY-LICENSES-ANDROID.txt`) and show
+  under Open source licences in the menu.

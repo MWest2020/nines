@@ -199,7 +199,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // ---- the menu: Career Trail, language, credits
+  // ---- the menu: Career Trail, language, controls, work, credits, licences, privacy
 
   /** The menu button, in the bar or among the touch controls. */
   toggleMenu(): void {
@@ -219,6 +219,8 @@ export class HudScene extends Phaser.Scene {
       // DESIGN.md, Independent contractor: skip procedures, earn more, pay for damage
       [t('ui.menu.option', { label: t('ui.work'), value: t(store.game.contractor ? 'ui.work.contractor' : 'ui.work.employee') }), () => this.refreshMenu(() => this.ui.setContractor(!store.game.contractor))],
       [t('ui.credits.title'), () => this.fromMenu(() => this.ui.openCredits())],
+      [t('ui.licenses.title'), () => this.fromMenu(() => this.ui.openDoc('licenses'))],
+      [t('ui.privacy.title'), () => this.fromMenu(() => this.ui.openDoc('privacy'))],
       [t('ui.close'), () => this.closeMenu()],
     ];
     const note = store.slot.writable ? null : t('ui.save_off');

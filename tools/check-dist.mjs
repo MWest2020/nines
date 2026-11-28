@@ -26,6 +26,13 @@ const ALLOWED_PATTERNS = [/confirm\(`Do you want to navigate to \$\{\w+\}\?[^`]*
 // tests/guards.test.ts checks the source the same way.
 const SW = { file: 'sw.js', call: 'return await fetch(request);', guard: "new URL(request.url).origin !== self.location.origin) return;" };
 
+// Static documents beside the game: the privacy page (site/privacy.html) and the licences page
+// (tools/vite-plugin-licenses.ts). They quote URLs as text and links (licence texts, a contact
+// address), which are not requests: such a page loads nothing, because it has no scripts, no
+// subresources and a CSP of default-src 'none'. That is what is checked for them instead.
+const STATIC_DOCS = new Set(['privacy.html', 'licenses.html']);
+const DOC_REFUSES = [/<script/i, /\bsrc(set)?\s*=/i, /<link/i, /@import/i, /url\(/i, /<iframe/i, /<form/i, /<object/i, /<embed/i, /<meta[^>]+refresh/i];
+
 // tools/content/load.ts (DIST_REFUSES) checks locale strings against the same patterns.
 const BANNED = [/\bfetch\s*\(/, /\bWebSocket\b/, /\bEventSource\b/, /\bsendBeacon\b/, /\bRTCPeerConnection\b/, /window\.open\s*\(/, /\beval\s*\(/, /\bFunction\s*\(/];
 
@@ -49,6 +56,12 @@ for (const file of files) {
     if (calls !== 1 || guardAt < 0 || guardAt > text.indexOf(SW.call)) problems.push(`${name}: expected one same-origin fetch after the origin check, found ${calls}`);
     text = text.split(SW.call).join('');
   }
+  if (STATIC_DOCS.has(name)) {
+    if (!text.includes(`content="default-src 'none';`)) problems.push(`${name}: no CSP of default-src 'none'`);
+    for (const re of DOC_REFUSES) if (re.test(text)) problems.push(`${name}: ${re} (a static document loads nothing)`);
+    for (const re of BANNED) if (re.test(text)) problems.push(`${name}: ${re}`);
+    continue;
+  }
   for (const m of text.matchAll(/https?:\/\/[A-Za-z0-9.\-_~:/?#@!$&'()*+,;=%]*/g)) {
     const url = m[0].replace(/[)'",;]+$/, '');
     if (!ALLOWED_URLS.has(url)) problems.push(`${name}: URL ${url}`);
@@ -58,6 +71,8 @@ for (const file of files) {
 
 // exactly one copy of the allowed xterm handler: a second one (a new addon, say) is reviewed
 if (files.length > 0 && allowedHits !== 1) problems.push(`expected xterm's OSC 8 handler exactly once, found ${allowedHits}`);
+// the documents the menu opens must ship
+for (const doc of STATIC_DOCS) if (files.length > 0 && !files.some((f) => relative(DIST, f) === doc)) problems.push(`${doc} is missing from dist/`);
 // the offline promise needs the service worker
 if (files.length > 0 && !files.some((f) => relative(DIST, f) === SW.file)) problems.push(`${SW.file} is missing: the game would not run offline`);
 
