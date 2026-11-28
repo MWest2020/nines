@@ -1,0 +1,4 @@
+npc.name: "Lotte"
+idle.1: "Lotte: Goedemorgen! Het zuurdesem is nog warm. De webwinkel neemt de hele nacht bestellingen aan; die draait op bakery-01, rack JV-A4, in het dorp."
+idle.2: "Lotte: Als de winkel plat ligt, kan het de croissants niets schelen. De klanten wel."
+after.1: "Lotte: Sinds jouw fix komen de bestellingen weer door. Neem een koekje, van het huis. Eentje in bytegrootte."

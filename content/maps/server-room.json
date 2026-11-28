@@ -27,7 +27,7 @@
   },
   {
    "data": [
-0,0,0,1115,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,1115,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,1119,0,0,0,
 0,0,1106,1106,1106,1106,0,0,0,1106,1106,1106,1106,636,0,
 0,0,1108,1108,1108,1108,0,0,0,1108,1108,1108,1108,0,0,
@@ -51,10 +51,10 @@
    "data": [
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,1123,1124,1125,1126,0,0,0,1127,1128,1129,1130,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,1131,1132,1133,0,0,0,0,0,1134,1135,1136,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,1119,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -119,8 +119,348 @@
    "name": "objects",
    "objects": [
     {
-     "height": 0,
+     "height": 32,
      "id": 1,
+     "name": "rack-plan",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.server-room.whiteboard"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 112,
+     "y": 0
+    },
+    {
+     "height": 32,
+     "id": 2,
+     "name": "rack-jv-a1",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A1"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "db-01, db-02"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 32,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 3,
+     "name": "rack-jv-a2",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A2"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "web-02, web-03"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 48,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 4,
+     "name": "rack-jv-a3",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A3"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "web-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 64,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 5,
+     "name": "rack-jv-a4",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A4"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "bakery-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 80,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 6,
+     "name": "rack-jv-a5",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A5"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "pb-staging-02"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 144,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 7,
+     "name": "rack-jv-a6",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A6"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "app-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 160,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 8,
+     "name": "rack-jv-a7",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A7"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "k8s-01, k8s-02"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 176,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 9,
+     "name": "rack-jv-a8",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-A8"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "jump-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 192,
+     "y": 32
+    },
+    {
+     "height": 32,
+     "id": 10,
+     "name": "rack-jv-b1",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-B1"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "backup-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 32,
+     "y": 80
+    },
+    {
+     "height": 32,
+     "id": 11,
+     "name": "rack-jv-b2",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-B2"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "api-02"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 48,
+     "y": 80
+    },
+    {
+     "height": 32,
+     "id": 12,
+     "name": "rack-jv-b3",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-B3"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "mail-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 64,
+     "y": 80
+    },
+    {
+     "height": 32,
+     "id": 13,
+     "name": "rack-jv-b4",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-B4"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "log-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 160,
+     "y": 80
+    },
+    {
+     "height": 32,
+     "id": 14,
+     "name": "rack-jv-b5",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-B5"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "api-03"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 176,
+     "y": 80
+    },
+    {
+     "height": 32,
+     "id": 15,
+     "name": "rack-jv-b6",
+     "properties": [
+      {
+       "name": "rack",
+       "type": "string",
+       "value": "JV-B6"
+      },
+      {
+       "name": "hosts",
+       "type": "string",
+       "value": "mon-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 192,
+     "y": 80
+    },
+    {
+     "height": 0,
+     "id": 16,
      "name": "entrance",
      "point": true,
      "properties": [
@@ -139,7 +479,7 @@
     },
     {
      "height": 0,
-     "id": 2,
+     "id": 17,
      "name": "exit",
      "point": true,
      "properties": [
@@ -163,9 +503,16 @@
     },
     {
      "height": 0,
-     "id": 3,
+     "id": 18,
      "name": "rack-web-01",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "web-01"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -175,9 +522,16 @@
     },
     {
      "height": 0,
-     "id": 4,
+     "id": 19,
      "name": "rack-app-01",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "app-01"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -187,9 +541,16 @@
     },
     {
      "height": 0,
-     "id": 5,
+     "id": 20,
      "name": "cameo-rack-1",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "api-02"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -199,9 +560,16 @@
     },
     {
      "height": 0,
-     "id": 6,
+     "id": 21,
      "name": "cameo-rack-2",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "api-03"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -211,9 +579,16 @@
     },
     {
      "height": 0,
-     "id": 7,
+     "id": 22,
      "name": "rack-k8s-01",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "jump-01"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -223,9 +598,16 @@
     },
     {
      "height": 0,
-     "id": 8,
+     "id": 23,
      "name": "rack-bank-01",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "pb-staging-02"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -235,9 +617,16 @@
     },
     {
      "height": 0,
-     "id": 9,
+     "id": 24,
      "name": "rack-bakery-01",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "bakery-01"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -254,7 +643,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 10,
+ "nextobjectid": 25,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",
@@ -318,6 +707,501 @@
        "name": "collides",
        "type": "bool",
        "value": true
+      }
+     ]
+    }
+   ],
+   "tilewidth": 16
+  },
+  {
+   "columns": 8,
+   "firstgid": 1121,
+   "image": "../../assets/tiles/nines-signs.png",
+   "imageheight": 176,
+   "imagewidth": 128,
+   "margin": 0,
+   "name": "nines-signs",
+   "spacing": 0,
+   "tilecount": 88,
+   "tileheight": 16,
+   "tiles": [
+    {
+     "id": 2,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A1"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A2"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A3"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A4"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A5"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A6"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A7"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A8"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B1"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B2"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B3"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B4"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B5"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B6"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B7"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B8"
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 56
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 57
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 58
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 59
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 60
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 61
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 62
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 63
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 65
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 66
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 67
+      }
+     ]
+    },
+    {
+     "id": 36,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 69
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 70
+      }
+     ]
+    },
+    {
+     "id": 39,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 71
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 72
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 73
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 74
+      }
+     ]
+    },
+    {
+     "id": 43,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 75
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 76
+      }
+     ]
+    },
+    {
+     "id": 45,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 77
+      }
+     ]
+    },
+    {
+     "id": 46,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 78
+      }
+     ]
+    },
+    {
+     "id": 47,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 79
+      }
+     ]
+    },
+    {
+     "id": 48,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 80
+      }
+     ]
+    },
+    {
+     "id": 49,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 81
+      }
+     ]
+    },
+    {
+     "id": 50,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 82
+      }
+     ]
+    },
+    {
+     "id": 51,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 83
+      }
+     ]
+    },
+    {
+     "id": 52,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "id": 53,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 85
+      }
+     ]
+    },
+    {
+     "id": 54,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 86
+      }
+     ]
+    },
+    {
+     "id": 55,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 87
       }
      ]
     }

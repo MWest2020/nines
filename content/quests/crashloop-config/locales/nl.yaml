@@ -1,7 +1,7 @@
 title: "CrashLoopBackOff"
 summary: "shop-api crasht op Kubernetes sinds een configwijziging. Zoek met kubectl uit waarom, herstel het manifest, apply het en krijg de pods aan de praat."
 offer.1: "Hoi, ik ben Mila, van het platformteam. Vorige week hebben we shop-api naar ons Kubernetes-cluster verhuisd. Vanochtend begonnen de pods te herstarten, steeds weer."
-offer.2: "De jumphost is het rek achter rechts in de serverruimte. kubectl staat daar klaar, en in mijn overdrachtsnotitie staat de rest."
+offer.2: "De jumphost is jump-01, rack JV-A8, achter rechts in de serverruimte. kubectl staat daar klaar, en in mijn overdrachtsnotitie staat de rest."
 active.1: "CrashLoopBackOff is het symptoom, niet de oorzaak. De container gaat steeds dood; de logs zeggen waarom."
 done.1: "Twee pods, allebei Running. De kubelet bleef de gecrashte container herstarten, steeds wat later, maar geen herstart lost een foute config op. Dat deel was jij."
 done.2: "En bedankt dat je het bestand hebt hersteld en ge-applied. Had je het cluster met de hand gepatcht, dan bracht de volgende deploy 'verbose' gewoon terug."

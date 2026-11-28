@@ -58,7 +58,7 @@
 503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
 502,503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,502,
 503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
-503,0,0,0,0,444,0,0,0,444,0,0,0,0,363,0,363,0,1115,0,363,0,363,0,0,0,329,330,330,330,330,330,330,333,0,0,0,0,0,503,
+503,0,0,0,0,444,0,0,0,444,0,0,0,0,363,0,363,0,0,0,363,1115,363,0,0,0,329,330,330,330,330,330,330,333,0,0,0,0,0,503,
 502,0,0,0,0,0,0,286,0,0,0,0,0,0,363,306,0,285,285,0,0,0,363,0,0,0,0,387,388,286,388,389,1117,0,0,0,0,0,0,503,
 0,0,0,192,0,0,0,0,0,0,0,281,192,0,0,0,0,0,0,0,0,0,0,0,192,302,0,0,0,0,0,0,0,0,303,192,0,0,222,223,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -99,8 +99,8 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1153,1154,1155,1156,1157,0,0,0,0,0,0,0,0,
+0,0,0,0,0,1145,1146,1147,1148,1149,0,0,0,0,0,0,1150,1151,1152,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,223,
@@ -185,7 +185,7 @@
 1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,0,1105,1105,
 1105,0,0,0,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,0,0,1105,
 1105,0,0,0,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,0,0,1105,
-1105,0,0,0,1105,1105,1105,0,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,0,0,0,1105,
+1105,0,0,0,1105,1105,1105,0,1105,1105,1105,0,0,1105,1105,1105,1105,0,0,1105,1105,1105,1105,0,0,0,1105,1105,1105,0,1105,1105,1105,1105,0,0,0,0,0,1105,
 0,0,0,1105,0,0,0,0,0,0,0,1105,1105,0,0,0,0,0,0,0,0,0,0,0,1105,1105,0,0,0,0,0,0,0,0,1105,1105,0,0,1105,1105,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -219,8 +219,113 @@
    "name": "objects",
    "objects": [
     {
-     "height": 0,
+     "height": 32,
      "id": 1,
+     "name": "sign-server-room",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.server-room.label"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.server-room.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 80,
+     "x": 80,
+     "y": 176
+    },
+    {
+     "height": 32,
+     "id": 2,
+     "name": "sign-office",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.office.label"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.office.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 48,
+     "x": 256,
+     "y": 176
+    },
+    {
+     "height": 32,
+     "id": 3,
+     "name": "office-window",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.village.office-window"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 336,
+     "y": 176
+    },
+    {
+     "height": 48,
+     "id": 4,
+     "name": "sign-homelab-store",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.homelab-store.label"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.homelab-store.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 80,
+     "x": 432,
+     "y": 160
+    },
+    {
+     "height": 16,
+     "id": 5,
+     "name": "on-call-signpost",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.village.signpost"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 480,
+     "y": 320
+    },
+    {
+     "height": 0,
+     "id": 6,
      "name": "player-start",
      "point": true,
      "properties": [
@@ -239,7 +344,7 @@
     },
     {
      "height": 0,
-     "id": 2,
+     "id": 7,
      "name": "npc-1",
      "point": true,
      "rotation": 0,
@@ -251,7 +356,7 @@
     },
     {
      "height": 0,
-     "id": 3,
+     "id": 8,
      "name": "npc-2",
      "point": true,
      "rotation": 0,
@@ -263,7 +368,7 @@
     },
     {
      "height": 0,
-     "id": 4,
+     "id": 9,
      "name": "npc-3",
      "point": true,
      "rotation": 0,
@@ -275,7 +380,7 @@
     },
     {
      "height": 0,
-     "id": 5,
+     "id": 10,
      "name": "npc-4",
      "point": true,
      "rotation": 0,
@@ -287,7 +392,7 @@
     },
     {
      "height": 0,
-     "id": 6,
+     "id": 11,
      "name": "gate-medior",
      "point": true,
      "rotation": 0,
@@ -299,7 +404,7 @@
     },
     {
      "height": 0,
-     "id": 7,
+     "id": 12,
      "name": "cameo-1",
      "point": true,
      "rotation": 0,
@@ -311,7 +416,7 @@
     },
     {
      "height": 0,
-     "id": 8,
+     "id": 13,
      "name": "cameo-2",
      "point": true,
      "rotation": 0,
@@ -323,7 +428,7 @@
     },
     {
      "height": 0,
-     "id": 9,
+     "id": 14,
      "name": "npc-5",
      "point": true,
      "rotation": 0,
@@ -335,7 +440,7 @@
     },
     {
      "height": 0,
-     "id": 10,
+     "id": 15,
      "name": "npc-6",
      "point": true,
      "rotation": 0,
@@ -347,7 +452,7 @@
     },
     {
      "height": 0,
-     "id": 11,
+     "id": 16,
      "name": "npc-7",
      "point": true,
      "rotation": 0,
@@ -359,7 +464,7 @@
     },
     {
      "height": 0,
-     "id": 12,
+     "id": 17,
      "name": "npc-9",
      "point": true,
      "rotation": 0,
@@ -371,7 +476,7 @@
     },
     {
      "height": 0,
-     "id": 13,
+     "id": 18,
      "name": "npc-10",
      "point": true,
      "rotation": 0,
@@ -383,7 +488,7 @@
     },
     {
      "height": 0,
-     "id": 14,
+     "id": 19,
      "name": "npc-11",
      "point": true,
      "rotation": 0,
@@ -395,9 +500,16 @@
     },
     {
      "height": 0,
-     "id": 15,
+     "id": 20,
      "name": "cloud-laptop-bucket",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "priya-laptop"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -407,9 +519,16 @@
     },
     {
      "height": 0,
-     "id": 16,
+     "id": 21,
      "name": "cloud-laptop-bill",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "sem-laptop"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -419,7 +538,7 @@
     },
     {
      "height": 0,
-     "id": 17,
+     "id": 22,
      "name": "npc-8",
      "point": true,
      "rotation": 0,
@@ -431,7 +550,7 @@
     },
     {
      "height": 0,
-     "id": 18,
+     "id": 23,
      "name": "server-room-exit",
      "point": true,
      "properties": [
@@ -450,7 +569,7 @@
     },
     {
      "height": 0,
-     "id": 19,
+     "id": 24,
      "name": "medior-road-exit",
      "point": true,
      "properties": [
@@ -469,7 +588,7 @@
     },
     {
      "height": 0,
-     "id": 20,
+     "id": 25,
      "name": "road-to-medior-1",
      "point": true,
      "properties": [
@@ -498,7 +617,7 @@
     },
     {
      "height": 0,
-     "id": 21,
+     "id": 26,
      "name": "road-to-medior-2",
      "point": true,
      "properties": [
@@ -527,7 +646,7 @@
     },
     {
      "height": 0,
-     "id": 22,
+     "id": 27,
      "name": "server-room-door",
      "point": true,
      "properties": [
@@ -551,9 +670,126 @@
     },
     {
      "height": 0,
-     "id": 23,
+     "id": 28,
+     "name": "office-exit",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 216
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "office-door-1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "village-office"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "office-door-2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "village-office"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 296,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "store-exit",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 472,
+     "y": 216
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "store-door",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "homelab-store"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 472,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 33,
      "name": "ravi-laptop",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "build-01"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -563,9 +799,16 @@
     },
     {
      "height": 0,
-     "id": 24,
+     "id": 34,
      "name": "back-alley-laptop",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "kiosk-07"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -575,9 +818,16 @@
     },
     {
      "height": 0,
-     "id": 25,
+     "id": 35,
      "name": "repair-cafe-laptop",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "repaircafe-pc"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -587,7 +837,7 @@
     },
     {
      "height": 0,
-     "id": 26,
+     "id": 36,
      "name": "on-call-laptop",
      "point": true,
      "rotation": 0,
@@ -596,30 +846,6 @@
      "width": 0,
      "x": 456,
      "y": 344
-    },
-    {
-     "height": 0,
-     "id": 27,
-     "name": "meeting-room",
-     "point": true,
-     "rotation": 0,
-     "type": "battle",
-     "visible": true,
-     "width": 0,
-     "x": 280,
-     "y": 200
-    },
-    {
-     "height": 0,
-     "id": 28,
-     "name": "homelab-store",
-     "point": true,
-     "rotation": 0,
-     "type": "shop",
-     "visible": true,
-     "width": 0,
-     "x": 472,
-     "y": 200
     }
    ],
    "opacity": 1,
@@ -630,7 +856,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 29,
+ "nextobjectid": 37,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",
@@ -694,6 +920,501 @@
        "name": "collides",
        "type": "bool",
        "value": true
+      }
+     ]
+    }
+   ],
+   "tilewidth": 16
+  },
+  {
+   "columns": 8,
+   "firstgid": 1121,
+   "image": "../../assets/tiles/nines-signs.png",
+   "imageheight": 176,
+   "imagewidth": 128,
+   "margin": 0,
+   "name": "nines-signs",
+   "spacing": 0,
+   "tilecount": 88,
+   "tileheight": 16,
+   "tiles": [
+    {
+     "id": 2,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A1"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A2"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A3"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A4"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A5"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A6"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A7"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A8"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B1"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B2"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B3"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B4"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B5"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B6"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B7"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B8"
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 56
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 57
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 58
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 59
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 60
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 61
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 62
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 63
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 65
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 66
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 67
+      }
+     ]
+    },
+    {
+     "id": 36,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 69
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 70
+      }
+     ]
+    },
+    {
+     "id": 39,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 71
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 72
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 73
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 74
+      }
+     ]
+    },
+    {
+     "id": 43,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 75
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 76
+      }
+     ]
+    },
+    {
+     "id": 45,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 77
+      }
+     ]
+    },
+    {
+     "id": 46,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 78
+      }
+     ]
+    },
+    {
+     "id": 47,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 79
+      }
+     ]
+    },
+    {
+     "id": 48,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 80
+      }
+     ]
+    },
+    {
+     "id": 49,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 81
+      }
+     ]
+    },
+    {
+     "id": 50,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 82
+      }
+     ]
+    },
+    {
+     "id": 51,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 83
+      }
+     ]
+    },
+    {
+     "id": 52,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "id": 53,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 85
+      }
+     ]
+    },
+    {
+     "id": 54,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 86
+      }
+     ]
+    },
+    {
+     "id": 55,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 87
       }
      ]
     }

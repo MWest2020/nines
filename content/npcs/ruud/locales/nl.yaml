@@ -1,0 +1,4 @@
+npc.name: "Ruud"
+idle.1: "Ruud: Goedemiddag, Grachtgarant. Schades zitten op de derde; IT op de vijfde, maar Marieke staat buiten."
+idle.2: "Ruud: Bezoekers tekenen hier in. Ja, op papier. Het digitale inchecken heeft een certificaatprobleem."
+after.1: "Ruud: Het portaal doet het weer, en niemand belt me meer over het slotje in de browser. Dank je."

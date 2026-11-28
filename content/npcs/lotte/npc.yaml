@@ -1,0 +1,12 @@
+# Lotte bakes at the Byte Bakery in Medior City. Her web shop runs on bakery-01 in Junior Village's
+# server room (the contractor hotfix).
+schema: 1
+id: lotte
+author: {name: "Nines team"}
+name: npc.name
+tint: "#f8d070"
+spawn: {map: byte-bakery, slot: npc-1, facing: down}
+dialogue:
+  - when: 'quest("bakery-hotfix") == "done"'
+    lines: [after.1]
+  - lines: [idle.1, idle.2]

@@ -1,0 +1,4 @@
+npc.name: "Lotte"
+idle.1: "Lotte: Morning! Sourdough's still warm. The web shop takes orders all night; it lives on bakery-01, rack JV-A4, in the village."
+idle.2: "Lotte: When the shop goes down, the croissants don't care. The customers do."
+after.1: "Lotte: Since your fix, the orders come through again. Have a cookie, on the house. A byte-sized one."

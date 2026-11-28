@@ -1,7 +1,7 @@
 title: "Grachtgarant: the certificate expires tonight"
 summary: "An insurer's internal portal runs on a TLS certificate that expires at midnight. The renewal is delivered and the change approved: point nginx at the new pair, restart it, and do the paperwork. Or, as a contractor, skip the paperwork and pay triple for what you break."
 offer.1: "Marieke, IT manager at Grachtgarant, the insurer on the canal. Our portal's certificate expires tonight at midnight, and four hundred colleagues log in to it every morning."
-offer.2: "The PKI team delivered the renewed certificate and key, and the change is approved: CHG-2291. The portal's rack is in The Stack."
+offer.2: "The PKI team delivered the renewed certificate and key, and the change is approved: CHG-2291. The portal is portal-01, rack MC-B3 in The Stack."
 offer.3: "We're an insurer, so we do it by the book: the change record filled in, the certificate inventory updated. Compliance reads both."
 offer.4: "Working as a contractor? Then skip our paperwork and bill half as much again. But what you break, you pay for. Three times. Compliance insisted on that too."
 active.1: "The change record is on the box, in ~/changes. Renewed files in /etc/nginx/tls/2026. Don't touch the 2025 ones until the new certificate is live."

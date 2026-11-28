@@ -1,7 +1,7 @@
 title: "One disk left"
 summary: "fs-02's mirrored array lost a disk overnight. Find which one, check the backup, and write the request for the data centre's remote hands."
 offer.1: "Wim, systems. Monitoring woke me at three: fs-02, our file server, says its array is degraded. It still serves files, on one disk."
-offer.2: "Its console is the rack at the back. Find out which disk died, check that last night's backup is good, and fill in the request for remote hands. They pull exactly what we write down."
+offer.2: "Its console is fs-02, rack MC-A2, at the back. Find out which disk died, check that last night's backup is good, and fill in the request for remote hands. They pull exactly what we write down."
 active.1: "A mirror with one side gone is not broken yet. It is one bad sector away from broken, though."
 done.1: "Serial WD-WCC4E9X8Y7Z6, bay 1, and a backup with a restore test from last night. Remote hands will have the new disk in within the hour, and then the array rebuilds."
 done.2: "You wrote the serial, not 'sdb'. Device names are handed out at boot; after a reboot with a disk missing, sdb can be the healthy one. People have pulled the last good disk that way."

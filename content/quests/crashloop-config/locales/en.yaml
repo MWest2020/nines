@@ -1,7 +1,7 @@
 title: "CrashLoopBackOff"
 summary: "shop-api keeps crashing on Kubernetes since a config change. Find out why with kubectl, fix the manifest, apply it and get the pods running."
 offer.1: "Hi, I'm Mila, platform team. Last week we moved shop-api onto our Kubernetes cluster. This morning its pods started restarting, over and over."
-offer.2: "The jump host is the rack at the back right of the server room. kubectl is set up there, and my handover note has the rest."
+offer.2: "The jump host is jump-01, rack JV-A8, at the back right of the server room. kubectl is set up there, and my handover note has the rest."
 active.1: "CrashLoopBackOff is the symptom, not the cause. The container keeps dying; its logs say why."
 done.1: "Two pods, both Running. The kubelet kept restarting the crashed container, waiting longer each time, but no restart fixes a bad config. That part was you."
 done.2: "And thank you for fixing the file and applying it. Had you patched the cluster by hand, the next deploy would have brought 'verbose' right back."
