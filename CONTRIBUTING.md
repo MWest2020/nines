@@ -29,9 +29,12 @@ The rules, short:
 - **Pick a free cameo slot** for your character and, for a terminal quest, a free cameo rack for
   your machine; the validator tells you when one is taken.
 
-**Licence of your contribution.** Everything you add under `/content` (text and sprites) is
-contributed under CC0-1.0, so the project can use it whatever licence the code ends up with
-(open question: https://github.com/MWest2020/nines/issues/3).
+**Licence of your contribution.** By opening a pull request you agree that:
+
+- everything you add under `/content` (text and sprites) is released under CC0-1.0, so anyone,
+  the project included, can use it for anything;
+- any code you contribute is licensed to the project under the same terms as the rest of the
+  code (PolyForm Noncommercial 1.0.0, see `LICENSE`), and the project may relicense it under other terms later.
 
 The rest of this file walks through a real cameo, file by file.
 

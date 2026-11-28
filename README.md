@@ -29,3 +29,12 @@ uv run --with-requirements tests/e2e/requirements.txt python tests/e2e/smoke.py
 
 Status: Android phase. The game is playable in the browser and on touch screens; the Android
 app (`android/`, Capacitor) builds in CI, and a test on a real phone is next.
+
+## Licence
+
+- **Code:** [PolyForm Noncommercial 1.0.0](LICENSE). Read it, learn from it, contribute; no
+  commercial use or republishing (app stores included) without permission.
+- **Content contributions in `/content`** (text and sprites): CC0-1.0 (CONTRIBUTING.md).
+- **Assets and third-party code:** see [ASSETS.md](ASSETS.md). The Kenney packs and our own art
+  are CC0; the bundled libraries keep their own licences (MIT for xterm and Phaser, ISC for
+  yaml), and their texts ship in `dist/THIRD-PARTY-LICENSES.txt`.
