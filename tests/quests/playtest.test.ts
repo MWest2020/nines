@@ -12,7 +12,7 @@ import { createSession, run, saveFile, type Session } from '../../src/sim/sessio
 import { content, sh, t } from '../helpers';
 
 const scenario = (id: string) => content().quests.find((q) => q.id === id)!.scenario!;
-const open = (id: string, flags: Record<string, boolean> = {}): Session => createSession(scenario(id), { t, flags });
+const open = (id: string, flags: Record<string, boolean> = {}): Session => createSession(scenario(id), { t, flags, packages: content().packages });
 const rules = (): Rules => content();
 
 describe('the bakery: the rules say commit, and now you can', () => {

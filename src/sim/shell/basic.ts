@@ -11,12 +11,12 @@ import { subtree } from '../vfs';
 import { abs, type Command, fail, fileLines, flags, isResult, ok, USAGE } from './util';
 
 /** Built into the shell: `which` says so instead of naming a file. */
-export const BUILTINS = new Set(['cd', 'pwd', 'echo', 'history', 'exit', 'logout', 'help', 'kill']);
+export const BUILTINS = new Set(['cd', 'pwd', 'echo', 'history', 'exit', 'logout', 'help', 'kill', 'export', 'unset', 'true', 'false']);
 
-const whoami: Command = (ctx) => ok([ctx.s.user]);
+const whoami: Command = (ctx) => ok([ctx.root ? 'root' : ctx.s.user]);
 
 const id: Command = (ctx, args) => {
-  const user = args[0] ?? ctx.s.user;
+  const user = args[0] ?? (ctx.root ? 'root' : ctx.s.user);
   const uid = uidOf(ctx.spec, user);
   if (uid === undefined) return fail([`id: '${user}': no such user`]);
   const groups = uid === 0 ? '0(root)' : user === ctx.spec.user ? `${uid}(${user}),4(adm),27(sudo)` : `${uid}(${user})`;
@@ -44,9 +44,9 @@ const uname: Command = (ctx, args) => {
   return ok([parts.join(' ')]);
 };
 
-/** The environment a login shell would have. $VAR itself is not expanded (sh.unsupported). */
-export function environment(ctx: Parameters<Command>[0]): [string, string][] {
-  return [
+/** The environment a login shell would have, with what the player exported (export NAME=value). */
+export function environment(ctx: { s: Parameters<Command>[0]['s'] }): [string, string][] {
+  const base: [string, string][] = [
     ['SHELL', '/bin/bash'],
     ['PWD', ctx.s.cwd],
     ['LOGNAME', ctx.s.user],
@@ -57,6 +57,12 @@ export function environment(ctx: Parameters<Command>[0]): [string, string][] {
     ['HOSTNAME', ctx.s.host],
     ['PATH', '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'],
     ...(ctx.s.oldpwd !== ctx.s.cwd ? [['OLDPWD', ctx.s.oldpwd] as [string, string]] : []),
+  ];
+  const vars = ctx.s.vars;
+  const exported = ctx.s.exported.filter((k) => own(vars, k) !== undefined);
+  return [
+    ...base.map(([k, v]): [string, string] => [k, exported.includes(k) ? own(vars, k)! : v]),
+    ...exported.filter((k) => !base.some(([b]) => b === k)).map((k): [string, string] => [k, own(vars, k)!]),
   ];
 }
 
@@ -185,7 +191,8 @@ const uniq: Command = (ctx, args, stdin) => {
 
 function globRe(pattern: string, ci: boolean): RegExp {
   let re = '';
-  for (const ch of pattern) re += ch === '*' ? '.*' : ch === '?' ? '.' : ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  // runs of * are one * (a long run would backtrack for ages)
+  for (const ch of pattern.replace(/\*+/g, '*').slice(0, 256)) re += ch === '*' ? '.*' : ch === '?' ? '.' : ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`^${re}$`, ci ? 'i' : '');
 }
 
@@ -271,14 +278,14 @@ export const BASIC_COMMANDS: Record<string, Command> = {
 };
 
 /** `which` and `man` need the full command list, so commands.ts builds them with it. */
-export function makeWhich(has: (name: string) => boolean): Command {
-  return (_ctx, args) => {
+export function makeWhich(has: (ctx: Parameters<Command>[0], name: string) => boolean): Command {
+  return (ctx, args) => {
     if (args.length === 0) return { out: [], exit: 1, fail: false };
     const out: string[] = [];
     let missing = false;
     for (const a of args) {
       if (BUILTINS.has(a)) out.push(`${a}: shell built-in command`);
-      else if (has(a)) out.push(join(['systemctl', 'journalctl', 'nginx', 'kill', 'pkill'].includes(a) ? '/usr/sbin' : '/usr/bin', a));
+      else if (has(ctx, a)) out.push(join(['systemctl', 'journalctl', 'nginx', 'kill', 'pkill'].includes(a) ? '/usr/sbin' : '/usr/bin', a));
       else missing = true;
     }
     return { out, exit: missing ? 1 : 0, fail: false };

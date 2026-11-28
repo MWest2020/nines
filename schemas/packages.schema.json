@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/packages.schema.json",
+  "title": "content/packages.yaml",
+  "description": "The package catalogue the simulated apt and apk install from. Installing only makes a package's commands available (src/sim/pkg.ts).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "distros", "packages"],
+  "properties": {
+    "schema": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "distros": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["debian", "alpine"],
+      "properties": {
+        "debian": { "$ref": "#/$defs/distro" },
+        "alpine": { "$ref": "#/$defs/distro" }
+      }
+    },
+    "packages": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 200,
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary", "commands"],
+        "properties": {
+          "summary": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "essential": { "type": "boolean", "description": "always installed, and refused by remove" },
+          "commands": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$" }, "uniqueItems": true, "maxItems": 40 },
+          "debian": { "$ref": "#/$defs/build" },
+          "alpine": { "$ref": "#/$defs/build" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "distro": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pretty", "codename", "mirror", "base"],
+      "properties": {
+        "pretty": { "type": "string", "maxLength": 60 },
+        "codename": { "type": "string", "pattern": "^[a-z0-9.]{1,20}$" },
+        "mirror": { "type": "string", "pattern": "^https?://[a-z0-9.-]+\\.invalid(/[A-Za-z0-9./-]*)?$", "description": "shown in apt and apk output only; .invalid so it can never be a real host" },
+        "base": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "maxItems": 40 }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "size"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$", "description": "the package's name on this distro, when it differs" },
+        "version": { "type": "string", "pattern": "^[A-Za-z0-9.:+~-]{1,40}$" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 1000000, "description": "installed size in kB" },
+        "depends": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$" }, "maxItems": 10 }
+      }
+    }
+  }
+}

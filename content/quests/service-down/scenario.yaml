@@ -1,4 +1,6 @@
 # app-01: nginx will not start after last night's config change.
+# A fresh Debian-like box (the default distro): nano and the built-in edit are there, vim is not.
+# A vim user's natural first step is sudo apt install vim (content/packages.yaml); edit still works.
 schema: 1
 host: app-01
 user: dev
@@ -12,6 +14,7 @@ files:
     Night shift handover (Bas):
     - 02:55 changed the shop's listen port back to 80 in /etc/nginx/conf.d/shop.conf
     - 03:12 restarted nginx, went to bed. All fine I think!
+    PS: app-01 was reinstalled last week, so no vim yet (sudo apt install vim). nano works.
   /etc/nginx/nginx.conf: |
     user www-data;
     events {}
@@ -57,6 +60,7 @@ quick:
   - journalctl -u nginx
   - "cat ~/handover.txt"
   - nginx -t
+  - sudo apt install vim
   - systemctl restart nginx
   - help
 objectives:

@@ -176,6 +176,12 @@ export interface ScenarioSpec {
   user: string;
   home: string;
   cwd?: string;
+  /** the machine's flavour: apt and dpkg (debian, the default) or apk (alpine) */
+  distro?: Distro;
+  /** changes to the distro's base packages (content/packages.yaml) */
+  packages?: { installed?: string[]; missing?: string[] };
+  /** sudo asks this password once per session; without it sudo asks none */
+  sudo?: { password?: string };
   motd: string;
   mounts: { path: string; device: string; size: Size; base_used?: Size }[];
   dirs?: string[];
@@ -354,7 +360,44 @@ export interface Credit {
 }
 
 /** Everything the game needs, bundled as JSON at build time (virtual:nines-content). */
+export type Distro = 'debian' | 'alpine';
+
+/** One package as built for one distro (content/packages.yaml). */
+export interface PackageBuild {
+  /** the package's name on this distro, when it differs */
+  name?: string;
+  version: string;
+  /** installed size in kB */
+  size: number;
+  depends?: string[];
+}
+
+export interface PackageSpec {
+  summary: string;
+  essential?: boolean;
+  /** simulator commands this package provides */
+  commands: string[];
+  debian?: PackageBuild;
+  alpine?: PackageBuild;
+}
+
+export interface DistroSpec {
+  pretty: string;
+  codename: string;
+  mirror: string;
+  base: string[];
+}
+
+/** content/packages.yaml: what the simulated apt and apk install from (src/sim/pkg.ts). */
+export interface PackageCatalog {
+  schema: 1;
+  distros: Record<Distro, DistroSpec>;
+  packages: Record<string, PackageSpec>;
+}
+
 export interface ContentBundle {
+  /** content/packages.yaml */
+  packages: PackageCatalog;
   /** Merged strings: global keys as written, quest keys as quest.<id>.<key>, npc keys as npc.<id>.<key>. */
   locales: Record<LocaleId, LocaleMap>;
   quests: QuestEntry[];

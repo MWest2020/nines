@@ -27,8 +27,9 @@ export const t = (() => {
   };
 })();
 
+/** A session with the game's package catalogue (content/packages.yaml), as the game opens one. */
 export function session(spec: ScenarioSpec, hintBoost = 0): Session {
-  return createSession(spec, { t, hintBoost });
+  return createSession(spec, { t, hintBoost, packages: content().packages });
 }
 
 /** Run a line and return its output as one string, for readable assertions. */

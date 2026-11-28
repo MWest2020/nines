@@ -1,11 +1,12 @@
 // The state of one simulated machine. Plain JSON: no classes, Maps or Sets, so a session can
 // be cloned with structuredClone, reset from its initial snapshot, and saved if we ever want to.
 
-import type { PodStatus, ScenarioSpec } from '../content/types';
+import type { PackageCatalog, PodStatus, ScenarioSpec } from '../content/types';
 import { setOwn } from '../rules/own';
 import { BASE_DIRS, baseFiles, baseLogins, type Login } from './base';
 import { type CloudState, createCloud, createTerra, type TerraState } from './cloud';
 import { manifestId, objectKey } from './manifest';
+import { EMPTY_CATALOG, initialPackages, type PkgState } from './pkg';
 import { dirname, isUnder, normalize } from './path';
 import { parseSize, utf8Length } from './size';
 
@@ -97,6 +98,17 @@ export interface SimState {
   history: string[];
   /** command names this machine did not have, in order (each once): the gaps players hit */
   unknown: string[];
+  /** the distro and its installed packages (src/sim/pkg.ts) */
+  pkg: PkgState;
+  /** shell variables (NAME=value, export); `exported` are the ones env shows */
+  vars: Record<string, string>;
+  exported: string[];
+  /** the exit status of the last command, for $? */
+  lastExit: number;
+  /** sudo -i, sudo su: a root shell over the player's own; exit goes back to it */
+  rootShell: { user: string; home: string; cwd: string } | null;
+  /** sudo asked for the password once and got it (sudo -k forgets) */
+  sudoOk: boolean;
 }
 
 export function ensureDir(fs: Record<string, FsNode>, p: string): void {
@@ -161,7 +173,7 @@ export function makePods(
 }
 
 /** The machine at the start. `flags`: progress flags the scenario carries in from the save. */
-export function createState(spec: ScenarioSpec, flags: Record<string, boolean> = {}): SimState {
+export function createState(spec: ScenarioSpec, flags: Record<string, boolean> = {}, catalog: PackageCatalog = EMPTY_CATALOG): SimState {
   const fs: Record<string, FsNode> = { '/': { type: 'dir' } };
   // the shared base first; the scenario's own dirs and files go on top of it
   for (const d of BASE_DIRS) ensureDir(fs, d);
@@ -271,5 +283,11 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     killed: [],
     history: [],
     unknown: [],
+    pkg: initialPackages(spec, catalog),
+    vars: {},
+    exported: [],
+    lastExit: 0,
+    rootShell: null,
+    sudoOk: false,
   };
 }

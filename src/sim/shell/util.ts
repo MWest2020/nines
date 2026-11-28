@@ -3,7 +3,7 @@
 // for `help <cmd>` live here too, so every module adds its own commands' syntax in one place.
 
 import type { Translate } from '../../core/i18n';
-import type { ScenarioSpec } from '../../content/types';
+import type { PackageCatalog, ScenarioSpec } from '../../content/types';
 import type { Compiled, Env } from '../../rules/expr';
 import { own } from '../../rules/own';
 import { resolve } from '../path';
@@ -11,11 +11,16 @@ import { formatHuman } from '../size';
 import type { SimState } from '../state';
 import { type FlagSpec, type Flags, parseFlags } from './parse';
 
+/** Which editor a command opens: the friendly built-in one, or an emulation of the real tool. */
+export type EditorMode = 'edit' | 'vim' | 'nano';
+
 export interface Ui {
   pager?: true;
   clear?: true;
   close?: true;
-  editor?: { path: string; content: string };
+  editor?: { path: string; content: string; mode?: EditorMode; isNew?: true };
+  /** print the output line by line, as a slow tool does (apt install) */
+  paced?: true;
 }
 
 export interface CmdResult {
@@ -26,6 +31,9 @@ export interface CmdResult {
   ui?: Ui;
   /** a destructive command hit something vital: the session raises the outage event */
   outage?: true;
+  /** the command asks a question (apt's "Do you want to continue? [Y/n]"): the session pauses
+   *  and runs it again with `confirmed` once the player says yes */
+  ask?: string;
 }
 
 export interface Ctx {
@@ -35,6 +43,14 @@ export interface Ctx {
   t: Translate;
   serviceRules: Record<string, Compiled | undefined>;
   deploymentRules: Record<string, Compiled | undefined>;
+  /** the package catalogue (content/packages.yaml); empty: no package manager */
+  catalog: PackageCatalog;
+  /** this command runs as root: the user is root, or sudo, or a root shell */
+  root: boolean;
+  /** the command may ask a question: it is a pipeline of one, without redirection */
+  interactive: boolean;
+  /** the player already said yes to this command's question */
+  confirmed: boolean;
 }
 
 export type Command = (ctx: Ctx, args: string[], stdin: string[] | null) => CmdResult;
@@ -54,7 +70,7 @@ export const USAGE: Record<string, string> = {
   cat: 'cat <file...>',
   less: 'less <file>',
   tail: 'tail [-n N] <file...>',
-  grep: 'grep [-i] [-v] [-n] [-c] [-r] [-F] <pattern> [file...]',
+  grep: 'grep [-i] [-v] [-n] [-c] [-q] [-r] [-F] <pattern> [file...]',
   df: 'df [-h] [path...]',
   du: 'du [-s] [-h] [-c] [path...]',
   rm: 'rm [-r] [-f] <path...>',
@@ -93,6 +109,38 @@ export const USAGE: Record<string, string> = {
   nginx: 'nginx -t | -T | -v | -s reload|stop|quit|reopen',
   cloud: 'cloud help | buckets|vms|dbs|sgs|vpcs|subnets|projects list | buckets set-acl <b> private|public-read | vms stop <vm> | sgs revoke <sg> --port <p> --from <cidr> | iam roles describe <r> | iam attach|detach <policy> --role <r> | iam can <role> <action> <resource> | bill | budgets set --monthly <euros> | audit [--project <p>]',
   terra: 'terra plan | apply [--yes] | drift | state list | state show <kind/name> | import <kind/name>',
+  nano: 'nano <file>',
+  vim: 'vim <file>',
+  cp: 'cp [-r] [-v] <source...> <destination>',
+  touch: 'touch <file...>',
+  mkdir: 'mkdir [-p] <dir...>',
+  rmdir: 'rmdir <dir...>',
+  tee: 'tee [-a] <file...>',
+  cut: 'cut -d <char> -f <list> | -c <list> [file...]',
+  export: 'export [NAME=value...]',
+  unset: 'unset <NAME...>',
+  true: 'true',
+  false: 'false',
+  apt: 'apt update | install [-y] <pkg...> | remove <pkg...> | search <text> | show <pkg> | list [--installed]',
+  dpkg: 'dpkg -l [pattern] | -L <pkg> | -s <pkg>',
+  apk: 'apk update | add <pkg...> | del <pkg...> | search <text> | info [-L] [pkg]',
+  sudo: 'sudo [-k] [-l] [-i | -s] <command>',
+  su: 'su [-] [user]',
+  tree: 'tree [-a] [-d] [-L N] [dir...]',
+  jq: "jq [-r] [-c] '<filter>' [file]",
+  curl: 'curl [-I] [-i] [-s] [-f] [-o file] <url>',
+  wget: 'wget [-q] [-O file] <url>',
+  ip: 'ip addr | route | link',
+  ss: 'ss [-tlnp]',
+  netstat: 'netstat [-tlnp]',
+  ifconfig: 'ifconfig',
+  route: 'route [-n]',
+  htop: 'htop',
+  ncdu: 'ncdu [dir]',
+  rg: 'rg [-i] [-l] [-c] <pattern> [path...]',
+  neofetch: 'neofetch',
+  cowsay: 'cowsay <text>',
+  sl: 'sl',
 };
 
 export const ok = (out: string[] = [], ui?: Ui): CmdResult => (ui ? { out, exit: 0, ui } : { out, exit: 0 });

@@ -49,6 +49,15 @@ function open(api: GameApi, quest: QuestEntry, done: () => void): void {
       // a done quest's machine is a practice run: it says so, and pays nothing
       practice: state === 'done',
       hints: { offer: (key) => api.hintOffer(quest.id, key), ask: (key) => api.askHint(quest.id, key) },
+      packages: api.store.content.packages,
+      // achievements live in the save's flags ("achievement.escaped_vim"), so they need no new save version
+      achieved: (id) => api.store.game.flags[`achievement.${id}`] === true,
+      achieve: (id) => {
+        if (api.store.game.flags[`achievement.${id}`] === true) return false;
+        api.store.setFlag(`achievement.${id}`);
+        api.store.save();
+        return true;
+      },
       ...(giver ? { speaker: giver.key(giver.spec.name) } : {}),
       applyEvents: (events) => api.applyTerminalEvents(quest.id, events),
       complete: (risk) => {

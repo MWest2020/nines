@@ -84,6 +84,7 @@ phases:
       - {item: "Fair free-text grading (src/sim/check.ts) with a note in the objectives panel on what is still wrong; applied to both pentest findings, the change tickets, the logbook and the drop file", status: done, evidence: "https://github.com/MWest2020/nines/pull/31"}
       - {item: "Done is explicit: a done banner with Close and Practice again (a fresh machine, no reward); a battle's win offers Practice again", status: done, evidence: "https://github.com/MWest2020/nines/pull/31"}
       - {item: "The kiosk logout (who, logout, kill, pkill -u) and Ans's desk: a dialogue choice for a borrowed library card that lowers the job's risk, costs karma and raises the fine when caught; honest unknown-command replies and a dev-only list of them", status: done, evidence: "https://github.com/MWest2020/nines/pull/31"}
+      - {item: "A realistic shell (Mark, 28 Nov 2026): apt/dpkg and apk over a package catalogue in content/packages.yaml, sudo with an optional password, vim and nano emulations usable with the Android soft keyboard, pipes, ; && ||, redirection and variables; service-down needs apt install vim for a vim user", status: done, evidence: "https://github.com/MWest2020/nines/pull/36"}
       - {item: "Alpine shell in the browser: decided by Mark (default: keep extending the simulator)", status: open, evidence: "https://github.com/MWest2020/nines/issues/32"}
   - id: cloud
     name: "Cloud branch and more CKAD"

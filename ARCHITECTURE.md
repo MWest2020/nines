@@ -38,7 +38,8 @@ src/
     facts.ts        SCENARIO_FACTS implemented over SimState
     check.ts        fair grading of free text (an objective's `check`), with a note on what is wrong
     unknown.ts      the dev-only list of commands players typed that no machine has
-    shell/parse.ts  command line and flag parser
+    pkg.ts          the package manager's bookkeeping: distro, installed packages, which commands they bring
+    shell/parse.ts  command line and flag parser: words, quotes, $VARS, | ; && ||, > >> < 2> 2>&1
     shell/util.ts   what commands share: the signature, flags, usage lines, the fake clock
     shell/commands.ts  files, services, git, help and man; COMMANDS gathers every module
     shell/basic.ts  the base shell: whoami, id, hostname, uname, env, echo, date, uptime, head,
@@ -50,6 +51,12 @@ src/
     shell/terra.ts  `terra`, our own IaC tool: reads *.yaml in the working directory, plan, apply,
                     drift, state, import (only what the code describes)
     session.ts      run a line, save a file, evaluate events, hints, objectives
+    shell/pkgcmds.ts  apt, apt-get, apt-cache and dpkg (Debian-like), apk (Alpine-like)
+    shell/files.ts  writing files (redirection, tee, touch, mkdir, rmdir, cp), cut, export, unset, true, false
+    shell/extras.ts what packages bring: tree, jq, curl and wget (this machine only), htop, ncdu, rg,
+                    netstat, ifconfig, route, neofetch, cowsay, sl; ip and ss on every machine
+    session.ts      run a command list, answer a question (sudo's password, apt's [Y/n]), save a
+                    file, evaluate events, hints, objectives
   battle/         battles: someone questions the player (pure)
     engine.ts       BattleState, rounds, meters, retry, hints
     score.ts        scoring per question type, perfect and worst answers, explanations
@@ -72,8 +79,11 @@ src/
                     the validator uses it too
   terminal/       the terminal's input line without the DOM (pure)
     history.ts      up/down history with the line being typed kept as a draft
-    complete.ts     Tab completion: commands, subcommands, units, deployments, paths
-    editor.ts       the editor buffer: tab lines and the gutter, line/column, Tab = 2 spaces
+    complete.ts     Tab completion: the commands this machine has (installed packages), subcommands,
+                    units, deployments, package names, paths; after |, ;, && and ||
+    editor.ts       the friendly editor's buffer: tab lines and the gutter, line/column, Tab = 2 spaces
+    vim.ts          a modal vim subset as a pure key-driven engine (normal, insert, command line, search)
+    nano.ts         a nano emulation as a pure key-driven engine (^O ^X ^W ^K ^U, the shortcut bar)
   content/
     types.ts        TypeScript mirror of the schemas; the bundle's shape
   game/           Phaser and DOM (thin)
@@ -86,7 +96,8 @@ src/
     storage.ts      localStorage, or memory when the browser blocks it
     ui/             HudScene + DialogueBox, TrailScene, ShopScene, CreditsScene, CareerScene (the
                     career coach's screen), the pixel font
-    terminal/       TerminalOverlay.ts (DOM + xterm.js), terminal.css, wire.ts (to the GameApi)
+    terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
+                    strip with Esc and Ctrl for phones), terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
     touch/          layout.ts (pure: where the view and controls go), controls.ts (the D-pad and
                     buttons, DOM), pad.ts (their events), settings.ts, viewport.ts (soft keyboard)
@@ -142,6 +153,8 @@ The terminal is not a shell. It is a small simulator of one machine per quest, d
 | Rollouts | `rollouts: Record<deployment, {replicas, revisions: {rs, cause}[]}>`, `kubeEdit` | `kubectl scale` sets replicas (and adds or removes pods), each rollout adds a revision (`rollout history`, `undo`). `kubectl edit` writes the object to a temporary file in `/tmp`, opens the editor and remembers it in `kubeEdit`; saving applies that file to the object (kind and name may not change), cancelling removes it. |
 | Cloud | `cloud: {project, projects, resources, budget, audit, destroyed} \| null` | From the scenario's `cloud` (DESIGN.md, Cloud branch). A resource is `kind/name` (bucket, vm, db, vpc, subnet, sg, role, policy) with a project, a region, scalar `attrs` (acl, size, state, cidr...), string `lists` (an sg's `ingress` rules, a role's `policies`, a VM's `security_groups`) and a policy's `statements`. The bill comes from a fixed catalogue (sizes and €/hour, 730 hours a month, disks and buckets per GB); IAM is default deny, an explicit deny wins; `destroyed` remembers every id deleted or replaced, so a database recreated empty still counts as lost. Changes go into `audit` with the fake clock. |
 | Terra | `terra: {dir, managed} \| null` | From the scenario's `terra`: the configuration folder and the state, each managed resource as it was at the last apply (the scenario may give older attributes than the cloud has: that is drift). Plan compares only the attributes the code writes; apply refreshes the state, then creates, changes, replaces (destroy, then create, so `destroyed` records it) and destroys. |
+| Packages | `pkg: {distro, installed, auto, updated}` | `src/sim/pkg.ts`. The distro is the scenario's `distro` (`debian`, the default, or `alpine`). A fresh machine has the catalogue's essential packages, its distro's `base` and the scenario's `packages.installed`, minus `packages.missing`. A command that a package on this distro provides exists only while one such package is installed; every other command is part of every machine. Installing adds the package's size to the mount that holds `/usr` (and checks room on `/var/cache/apt/archives` first); `auto` holds the dependencies apt pulled in, for `autoremove`. `installed("vim")` reads it. Practice again and an outage give the machine back without what was installed. |
+| Shell | `vars`, `exported`, `lastExit`, `rootShell`, `sudoOk` | Shell variables (`NAME=value`; `export` makes `env` show them), `$?`, a root shell from `sudo -i`/`sudo su` (`exit` goes back to the player's own), and whether sudo has had its password this session (`sudo -k` forgets). |
 | Bookkeeping | `history`, `unknown`, `cwd`, `oldpwd`, `counters {commands, fails}`, `ran[]`, `restarted[]`, `flags`, `firedEvents[]`, `shownHints[]`, `generation` | What the player did, for hints and conditions. `ran` holds command names and, for systemctl, kubectl and git, "name subcommand" (`git commit`). |
 
 No clocks and no randomness: log timestamps come from a fake clock that moves 7 seconds per
@@ -150,20 +163,59 @@ the same outputs, so quests are testable end to end.
 
 ### Command parser
 
-`src/sim/shell/parse.ts`:
+`src/sim/shell/parse.ts` builds data; `session.ts` runs it. Mark (28 Nov 2026): "zoveel mogelijk
+de app nabootsen richting terminal", so the parser now covers what a sysadmin types every day.
 
-- **Words**: split on spaces and tabs; single quotes are literal; double quotes allow `\"` and
-  `\\`; a backslash escapes one character. `~` and `~/x` resolve to the home directory.
-- **Pipes**: `a | b` passes `a`'s output lines to `b` as stdin. `cat`, `less`, `tail` and
-  `grep` read stdin; the others ignore it.
+- **Words**: split on spaces and tabs; single quotes are literal; double quotes allow `\"`, `\\`,
+  `\$` and `` \` ``; a backslash escapes one character; `#` at the start of a word begins a comment.
+  `~` and `~/x` at the start of an unquoted word are the home directory.
+- **Variables**: `$NAME`, `${NAME}`, `$?` (the last exit status), `$$`, `$0`. They are kept as parts
+  of a word and expanded when that command runs, so `export A=1 && echo $A` prints 1. Unquoted
+  values split on whitespace, quoted ones do not, as in bash. `NAME=value` alone sets a shell
+  variable; before a command it holds for that command only. Values are looked up with `own()`.
+- **Pipes**: `a | b` passes `a`'s output lines to `b` as stdin. A failed command's lines count as
+  its stderr: they go to the screen (or `2>`), not down the pipe or into `>`, and the next command
+  reads nothing. A pipeline's status is its last command's.
+- **Lists**: `;`, `&&` and `||`, with bash's left-to-right rule and `$?`.
+- **Redirection**: `>`, `>>`, `<`, `2>`, `2>>`, `2>&1`, `&>`, `>&2`, into the virtual filesystem
+  (`src/sim/shell/files.ts`), read left to right over the two streams as bash does (`2>&1 > f`
+  leaves errors on the screen, `> f 2>&1` puts both in f). Targets are opened before the command runs, as in bash: a missing
+  folder or a folder as target stops the command with bash's error. `>` truncates at once. A write
+  that does not fit on its mount fails with "No space left on device"; `/dev/null` swallows.
+- **History**: `!!` is the last line (`sudo !!`); the expanded line is shown first, like bash.
 - **Globs**: an unquoted `*` or `?` expands against the filesystem (dotfiles only with an
   explicit dot), like bash; no match leaves the word as typed.
-- **Refused with a friendly message**: `>`, `>>`, `<`, `;`, `&`, `&&`, `||`, `$VAR`, `$( )` and
-  backticks. The player learns this terminal's limits instead of seeing nothing happen.
+- **Refused with a friendly message**: `$( )` and backticks, `&` (background), `<<` (here-documents),
+  `( )` subshells and `|&`. Syntax errors read like bash's ("syntax error near unexpected token `&&'").
+- **Bounded**: a line of at most 2000 characters, 32 commands in a list, 16 in a pipeline; a file the
+  shell writes is at most 1 MiB; a step prints, and passes down a pipe, at most 5000 lines; an
+  exception inside a command becomes a shell error line, never a broken terminal. Patterns typed for
+  grep, rg, apt search and vim (`src/sim/regex.ts`) are capped at 256 characters and refused when a
+  repeated group repeats (`(a+)+`), which could backtrack for ages. Nothing is evaluated as code.
 - **Flags**: a getopt-style helper per command: clusters (`-rf`), values (`-n 20`, `-n20`),
   long options (`--no-pager`, `--tail=5`), `--` to end options. An unknown flag prints the
   real tool's style of error plus the usage line.
-- `sudo` in front of a command is accepted and ignored: the player is root in every scenario.
+- **sudo** runs the command as root (`whoami` says root; apt and apk need it). Without a scenario
+  `sudo.password` it asks nothing; with one it asks once per session (three tries). `sudo -i`, `sudo
+  -s`, `sudo su` open a root shell (prompt `#`), `sudo -k` forgets the password, `sudo -l` lists the
+  rights. `su` asks root's password, which nobody here knows. Other commands do not check for root:
+  the player is trusted with systemctl as before (consequences, not blocks).
+- **Questions**: sudo's password and apt's "Do you want to continue? [Y/n]" stop the run; the
+  session keeps the rest of the list (`Session.pending`), the result carries `question`, and the next
+  line answers it (`answer()`), never going into history. Ctrl-C (`interrupt()`) gives up.
+
+### The package manager
+
+The catalogue is data: `content/packages.yaml` (schema `schemas/packages.schema.json`), bundled
+as `ContentBundle.packages` and handed to `createSession`. Each package lists a summary, the
+simulator commands it provides and, per distro it exists on, its version, installed size and
+the dependencies apt prints. Mirrors use the `.invalid` top-level domain, so they can never be a
+request (`tools/check-dist.mjs` allows exactly those as text). A Debian-like machine has `apt`,
+`apt-get`, `apt-cache` and `dpkg`; an Alpine-like one `apk` (and busybox's `vi`). Installing needs
+root, prints apt's or apk's lines (paced by the overlay: `ui.paced`), asks before pulling in
+dependencies and makes the package's commands available. A command whose package is missing
+answers like Ubuntu's command-not-found ("Command 'vim' not found, but can be installed with:
+sudo apt install vim"), or like Alpine's ash; it is not a gap in the simulator.
 
 ### Commands
 
@@ -189,7 +241,13 @@ may change the working copy of the state.
 | `cloud` | only where the scenario has a `cloud`: `projects\|regions\|sizes list`, `config get\|set project`, `buckets list\|describe\|set-acl\|delete`, `vms list\|describe\|start\|stop\|delete\|resize --size`, `dbs list\|describe\|delete`, `vpcs\|subnets list`, `sgs list\|describe\|allow\|revoke --port --from [--proto]`, `iam roles\|policies list\|describe`, `iam policies create --allow\|--deny --on`, `iam attach\|detach --role`, `iam can <role> <action> <resource>` (a DENIED answer is not a failed attempt), `bill`, `budgets show\|set --monthly [--alert]`, `audit [-n]`; `--project`, `--all-projects`; `cloud help` |
 | `terra` | only with a `cloud` and a `terra`: `plan`, `apply [--yes]` (without it: the plan and a note, not a failed attempt), `drift`, `state list\|show <id>`, `import <id>`, `version`; errors name the file and line |
 | `git` | `status`, `add <paths> \| . \| -A`, `commit -m msg [-a]`, `log [--oneline] [-n N]`, `diff [--staged] [--name-only]`, `restore [--staged]`, `branch`, `-C <dir>`; outside the repository it names where the repository is |
-| `edit` (`nano`, `vi`, `vim`) | opens the built-in editor (a UI action); saving calls `saveFile` |
+| `edit` | opens the friendly built-in editor (a UI action); saving calls `saveFile` |
+| `vim`, `vi`, `view` | where vim is installed (`vi` is busybox's on Alpine): the vim emulation (`src/terminal/vim.ts`): normal, insert and command-line modes; `i a I A o O`, Esc, `h j k l` and arrows, `w b e`, `0 ^ $`, `gg G` with counts, `x`, `dd yy cc`, `d`/`y`/`c` with `w b e $ 0`, `D C`, `p P`, `u` and Ctrl-R, `J`, `r`, `/` `?` `n N` (vim's magic patterns: `( ) | + ?` literal, `\(` `\|` `\+` operators, `\<` `\>`); `:w`, `:w name`, `:q`, `:q!`, `:wq`, `:x`, `ZZ`, `ZQ`, `:N`, `:set number`/`nonumber`/`expandtab`, `:s` and `:%s`; the mode in the status line. A first-timer who cannot get out (three tries: Esc three times in a row, Ctrl-C, `:q` on a changed buffer, `:wq` typed in insert mode) gets a hint; leaving vim with a command the first time earns "Escaped vim" (a save flag, `achievement.escaped_vim`) |
+| `nano` | the nano emulation (`src/terminal/nano.ts`): arrows, Home/End, ^O (with its file name prompt), ^S, ^X (Save modified buffer? Y/N/^C), ^W (repeats on an empty answer), ^K/^U, ^C, ^G, and F2/F3/F6 (a desktop browser closes the tab on Ctrl-W, so the page asks before leaving while an editor is open); the title bar and the two-line shortcut bar (buttons on a phone) |
+| `kubectl edit` | opens `$KUBE_EDITOR` or `$EDITOR` when that is vim or nano and installed, else the friendly editor |
+| `apt`, `apt-get`, `apt-cache`, `dpkg`, `apk` | see The package manager: `update`, `install [-y]`, `remove`, `purge`, `autoremove`, `search`, `show`, `list [--installed]`, `policy`; `dpkg -l [pattern] \| -L \| -s`; `apk update \| add \| del \| search [-v] \| info [-L] \| list` |
+| files and text | `touch`, `mkdir [-p]`, `rmdir`, `cp [-r]`, `tee [-a]`, `cut -d -f \| -c`, `export`, `unset`, `true`, `false`; `grep -q` |
+| from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
 | the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
 | `clear`, `exit` | UI actions |
 
@@ -478,6 +536,9 @@ host: web-01
 user: dev
 home: /home/dev
 cwd?: /home/dev
+distro?: debian                     # debian (apt, dpkg; the default) or alpine (apk)
+packages?: {installed: [vim], missing: [nano]}   # changes to the distro's base (content/packages.yaml)
+sudo?: {password: "hunter2"}        # sudo asks it once a session; without it sudo asks nothing
 motd: motd                          # shown when the terminal opens
 mounts: [{path: /, device: /dev/sda1, size: 20G, base_used: 6G}]
 dirs: [/tmp]
@@ -506,7 +567,7 @@ carry?: [{flag, caught_fine?, taken_flag?}]   # progress flags from the save the
 hints: [{id, when, text}]
 events: [{id, when, say, money?, karma?, reset?, set_flag?}]
 risk?: {base, factors: [{id, when, add, text}]}   # a hustle's chance of getting caught (only a hustle)
-quick?: ["df -h", "du -sh /var/*"]            # the quick-command strip; must parse, start with a command
+quick?: ["df -h", "du -sh /var/*"]            # the quick-command strip; one pipeline (no ; && || or >), each stage a command
 outage?: {say?, money?}                       # override the built-in outage
 
 # npc.yaml
@@ -847,10 +908,23 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   - **Consequences.** Every fired event (a scenario event or the built-in outage) is told in
     the overlay's own dialogue box, spoken by the quest's giver, with the money actually lost
     (`applyTerminalEvents`; money never goes below zero). Input waits until it is dismissed.
-  - **Editor.** `edit <file>` (and `nano`, `vi`, `vim`) opens it over the terminal. The gutter
+  - **Editor.** `edit <file>` opens the friendly editor over the terminal. The gutter
     marks lines that contain a tab with `⇥`, the status line names them, Tab inserts two
     spaces, Ctrl+S or Save calls `saveFile` and re-checks the objectives, Esc or Cancel
     discards.
+  - **vim and nano** (`ModalEditor.ts`) draw the pure engines' state: the text with a block cursor
+    (a bar in insert mode), vim's `~` lines and status line (mode, message, ruler), nano's title bar,
+    status line and shortcut bar (each entry a button). Focus sits in a hidden catcher textarea that
+    keeps the soft keyboard up: a hardware key is handled on keydown; an Android keyboard's text
+    arrives as input events around a sentinel character (an emptied field is Backspace), so no key
+    names are needed. A key strip under the text has Esc, a sticky Ctrl, Tab, `:`, `/` and the
+    arrows. Every `:w` or ^O calls `saveFile`; kubectl edit's refusal keeps the editor open on the
+    same text. The Android back button is Esc in vim and ^X in nano.
+  - **Questions and paced output.** When a result carries `question` (sudo's password, apt's
+    [Y/n]) the prompt shows it, the input becomes a password field for a password, and the next
+    line goes to the session as the answer (never into history; Ctrl-C gives up). Output with
+    `ui.paced` (apt and apk) prints a line at a time, slower on Get/Unpacking/Setting up lines,
+    while the input waits.
   - **The win.** On `justWon` the overlay calls `completeQuest` (pays once, saves) and shows the
     done banner ("Assignment complete", "Quest complete!" and the reward) with two buttons: Close
     (focused) and Practice again. Practice again starts the same machine fresh in the same overlay

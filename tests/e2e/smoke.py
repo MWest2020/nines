@@ -185,6 +185,31 @@ def run(page: Page, line: str, expect: str | None = None) -> None:
         page.wait_for_timeout(150)
 
 
+def wait_term(page: Page, text: str, timeout: int = 8000) -> None:
+    page.wait_for_function("s => document.querySelector('.nt-screen .xterm-rows').innerText.includes(s)", arg=text, timeout=timeout)
+
+
+def input_ready(page: Page) -> None:
+    """Paced output (apt install) keeps the input line disabled until the last line is printed."""
+    page.wait_for_function("() => !document.querySelector('.nt-input').disabled", timeout=15000)
+
+
+def apt_install_vim(page: Page) -> None:
+    """sudo apt install vim: the package list, the [Y/n] question on the input line, then the
+    install, printed a line at a time."""
+    run(page, "sudo apt install vim", "The following NEW packages will be installed:")
+    page.locator(".nt-prompt.nt-asking").wait_for(state="visible", timeout=10000)
+    assert page.locator(".nt-prompt").inner_text().startswith("Do you want to continue? [Y/n]"), page.locator(".nt-prompt").inner_text()
+    input_ready(page)
+    run(page, "y", "Setting up vim")
+    input_ready(page)
+    assert "$" in page.locator(".nt-prompt").inner_text(), "the shell's prompt is back"
+
+
+def vim_status(page: Page) -> str:
+    return page.locator(".nt-mstatus").inner_text()
+
+
 def objectives(page: Page) -> tuple[int, int]:
     done = page.locator(".nt-objectives li.nt-done").count()
     return done, page.locator(".nt-objectives li").count()
@@ -381,11 +406,30 @@ def service_down(page: Page, shots: Path | None, reward: str | list[str] | None 
     assert "Esc again" in page.locator(".nt-status").inner_text()
     page.keyboard.press("Escape")
     page.locator(".nt-editor").wait_for(state="hidden")
-    run(page, "edit /etc/nginx/conf.d/shop.conf", "Closed /etc/nginx/conf.d/shop.conf without saving.")
-    page.locator(".nt-editor").wait_for(state="visible")
-    edit_file(page, SHOP_CONF_FIXED)
-    run(page, "nginx -t", "test is successful")
-    run(page, "systemctl restart nginx")
+    wait_term(page, "Closed /etc/nginx/conf.d/shop.conf without saving.")
+    # a vim user (Mark, 28 Nov 2026): vim is not on this box, so install it first
+    run(page, "vim /etc/nginx/conf.d/shop.conf", "Command 'vim' not found, but can be installed with:")
+    apt_install_vim(page)
+    run(page, "vim /etc/nginx/conf.d/shop.conf")
+    page.locator(".nt-modal").wait_for(state="visible")
+    assert '"/etc/nginx/conf.d/shop.conf" 5L' in vim_status(page), vim_status(page)
+    page.keyboard.type("/listn", delay=10)
+    page.keyboard.press("Enter")
+    page.keyboard.type("cwlisten", delay=10)
+    assert "-- INSERT --" in vim_status(page), vim_status(page)
+    page.keyboard.press("Escape")
+    assert "listen 80;" in page.locator(".nt-mscreen").inner_text(), page.locator(".nt-mscreen").inner_text()
+    if shots:
+        page.screenshot(path=str(shots / "vim-shop-conf.png"))
+    page.keyboard.type(":wq", delay=10)
+    assert vim_status(page).startswith(":wq"), vim_status(page)
+    page.keyboard.press("Enter")
+    page.locator(".nt-modal").wait_for(state="hidden")
+    wait_term(page, "Achievement: Escaped vim")
+    # a pipe and a command list, which #31 still refused
+    run(page, "grep -n listen /etc/nginx/conf.d/shop.conf | cut -d: -f1", None)
+    wait_term(page, "\n2\n")
+    run(page, "nginx -t && systemctl restart nginx", "test is successful")
     finish(page, "Service down", reward)
 
 
@@ -1169,6 +1213,7 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
     page.set_viewport_size(size)
     page.wait_for_timeout(400)
     print(f"  soft keyboard ({vh - kb} px, both kinds): input line and quick strip stay above it")
+    phone_editors(page, f, vh, shots)
     f.button(".nt-close")
     page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
     page.wait_for_timeout(500)
@@ -1217,6 +1262,51 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
     page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
     print("  menu, D-pad, use and back: the controls setting cycles auto, on, off, auto")
     ctx.close()
+
+
+def soft_type(page: Page, text: str) -> None:
+    """An Android soft keyboard: no key names, only input events, one character at a time."""
+    for ch in text:
+        page.keyboard.insert_text(ch)
+        page.wait_for_timeout(15)
+
+
+def phone_editors(page: Page, f: "Touch", vh: int, shots: Path | None = None) -> None:
+    """vim and nano with a soft keyboard: text arrives as input events, Esc and Ctrl come from
+    the editor's key strip."""
+    run(page, "sudo apt install -y vim", "Setting up vim")
+    input_ready(page)
+    run(page, "vim phone.txt")
+    page.locator(".nt-modal").wait_for(state="visible")
+    assert in_view(page, ".nt-mstrip", vh), page.locator(".nt-mstrip").bounding_box()
+    soft_type(page, "i")
+    assert "-- INSERT --" in vim_status(page), vim_status(page)
+    soft_type(page, "typed on a phone")
+    if shots:
+        page.screenshot(path=str(shots / "touch-vim.png"))
+    f.button(".nt-esc")
+    assert "INSERT" not in vim_status(page), vim_status(page)
+    soft_type(page, ":wq")
+    assert vim_status(page).startswith(":wq"), vim_status(page)
+    soft_type(page, "\n")
+    page.locator(".nt-modal").wait_for(state="hidden")
+    run(page, "cat phone.txt", "typed on a phone")
+    print("  vim with a soft keyboard: i, text, the on-screen Esc, :wq")
+    run(page, "nano phone2.txt")
+    page.locator(".nt-modal").wait_for(state="visible")
+    assert "^X Exit" in page.locator(".nt-mbar").inner_text(), page.locator(".nt-mbar").inner_text()
+    soft_type(page, "hello nano")
+    if shots:
+        page.screenshot(path=str(shots / "touch-nano.png"))
+    f.button(".nt-ctrl")
+    soft_type(page, "o")
+    assert "File Name to Write" in vim_status(page), vim_status(page)
+    soft_type(page, "\n")
+    assert "Wrote 1 line" in vim_status(page), vim_status(page)
+    f.button(".nt-mshort:has-text('Exit')")
+    page.locator(".nt-modal").wait_for(state="hidden")
+    run(page, "cat phone2.txt", "hello nano")
+    print("  nano with a soft keyboard: the Ctrl key, ^O, and the shortcut bar's Exit")
 
 
 def touch_landscape(browser, origin: str, device: dict, village: Grid, room: Grid, shots: Path | None, watch) -> None:

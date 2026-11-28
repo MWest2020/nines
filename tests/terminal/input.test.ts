@@ -47,17 +47,34 @@ describe('history', () => {
 
 describe('tab completion', () => {
   const s = () => session(FIXTURE).state;
-  const tab = (line: string, cursor = line.length) => complete(s(), line, cursor);
+  const tab = (line: string, cursor = line.length) => complete(s(), line, cursor, content().packages);
 
   it('completes a unique command with a space', () => {
     expect(tab('jour')).toEqual({ line: 'journalctl ', cursor: 11, options: [] });
     expect(tab('sudo systemc').line).toBe('sudo systemctl ');
   });
   it('lists ambiguous commands and extends to a common prefix', () => {
-    expect(tab('c').options).toEqual(['cat', 'cd', 'clear']);
+    expect(tab('c').options).toEqual(['cat', 'cd', 'clear', 'cp', 'cut']);
     expect(tab('c').line).toBe('c');
-    expect(tab('vi').options).toEqual(['vi', 'vim']);
     expect(tab('hel').line).toBe('help ');
+  });
+  it('offers only the commands this machine has, installed packages included', () => {
+    const st = session(FIXTURE);
+    // vim and curl are not installed yet; apk is another distro's
+    expect(complete(st.state, 'vi', 2, content().packages).options).toEqual([]);
+    expect(complete(st.state, 'cur', 3, content().packages).line).toBe('cur');
+    expect(complete(st.state, 'apk', 3, content().packages).line).toBe('apk');
+    run(st, 'sudo apt install -y vim curl');
+    expect(complete(st.state, 'vi', 2, content().packages).options).toEqual(['vi', 'view', 'vim']);
+    expect(complete(st.state, 'cur', 3, content().packages).line).toBe('curl ');
+  });
+  it('completes package names and apt subcommands, after sudo and after && or ;', () => {
+    expect(tab('sudo apt ins').line).toBe('sudo apt install ');
+    expect(tab('sudo apt install ji').line).toBe('sudo apt install ji');
+    expect(tab('sudo apt install jq').line).toBe('sudo apt install jq ');
+    expect(tab('sudo apt install htop && sudo apt install tr').line).toBe('sudo apt install htop && sudo apt install tree ');
+    expect(tab('apt remove na').line).toBe('apt remove nano ');
+    expect(tab('ls; jour').line).toBe('ls; journalctl ');
   });
   it('completes subcommands, units and deployments', () => {
     expect(tab('systemctl res').line).toBe('systemctl restart ');

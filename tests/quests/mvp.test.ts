@@ -2,6 +2,7 @@
 // quest can be completed in the simulator; the device check comes with the MVP build.
 
 import { describe, expect, it } from 'vitest';
+import { newVim, vimType } from '../../src/terminal/vim';
 import type { ScenarioSpec } from '../../src/content/types';
 import { questKey } from '../../src/content/types';
 import { run, saveFile } from '../../src/sim/session';
@@ -95,6 +96,26 @@ describe('service down', () => {
     expect(r.exit).toBe(0);
     expect(r.won).toBe(true);
     expect(sh(s, 'systemctl status nginx').split('\n')[2]).toBe('     Active: active (running)');
+  });
+  it('a vim user installs vim first, then fixes the typo in vim and restarts (Mark, 28 Nov 2026)', () => {
+    const s = session(scenario('service-down'));
+    expect(sh(s, 'vim /etc/nginx/conf.d/shop.conf')).toBe("Command 'vim' not found, but can be installed with:\nsudo apt install vim");
+    expect(sh(s, 'cat ~/handover.txt')).toMatch(/no vim yet \(sudo apt install vim\)/);
+    expect(run(s, 'sudo apt install vim').question?.text).toBe('Do you want to continue? [Y/n] ');
+    expect(run(s, 'y').out.join('\n')).toMatch(/Setting up vim/);
+    const ed = run(s, 'vim /etc/nginx/conf.d/shop.conf').ui!.editor!;
+    expect(ed.mode).toBe('vim');
+    const v = newVim(ed.path, ed.content);
+    const out = vimType(v, '/listn\ncwlisten\x1b:wq\n');
+    expect(out.quit).toBe(true);
+    saveFile(s, ed.path, out.save!.text);
+    expect(sh(s, 'nginx -t')).toMatch(/syntax is ok/);
+    expect(run(s, 'sudo systemctl restart nginx && systemctl is-active nginx').won).toBe(true);
+  });
+  it('edit and nano still work without installing anything', () => {
+    const s = session(scenario('service-down'));
+    expect(run(s, 'nano /etc/nginx/conf.d/shop.conf').ui?.editor?.mode).toBe('nano');
+    expect(run(s, 'edit /etc/nginx/conf.d/shop.conf').ui?.editor?.mode).toBe('edit');
   });
   it('deleting the config is allowed, with a word of warning', () => {
     const s = session(scenario('service-down'));

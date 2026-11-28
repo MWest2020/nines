@@ -18,7 +18,8 @@ import { makePods, podSuffix, type Pod, type SimState } from '../state';
 import { listDir } from '../vfs';
 import { utf8Length } from '../size';
 import { pidOf } from '../base';
-import { abs, type CmdResult, type Command, type Ctx, fail, flags, isResult, ok, USAGE } from './util';
+import { abs, type CmdResult, type Command, type Ctx, type EditorMode, fail, flags, isResult, ok, USAGE } from './util';
+import { commandInstalled } from '../pkg';
 
 type Kind = 'pods' | 'deployments' | 'services' | 'endpoints' | 'namespaces' | 'events' | 'configmaps' | 'replicasets' | 'nodes' | 'all';
 
@@ -715,7 +716,7 @@ function edit(ctx: Ctx, rest: string[], ns: string): CmdResult {
   const content = `# Please edit the object below. Saving applies it to the cluster;\n# cancel to leave it as it is.\n#\n${text}\n`;
   ctx.s.fs[path] = { type: 'file', size: utf8Length(content), content };
   ctx.s.kubeEdit = { path, key: `${ck}/${ns}/${tgt.name}`, kind: ck, name: tgt.name };
-  return ok([], { editor: { path, content } });
+  return ok([], { editor: { path, content, mode: editorMode(ctx) } });
 }
 
 function top(ctx: Ctx, rest: string[], ns: string | null): CmdResult {
@@ -741,6 +742,14 @@ function top(ctx: Ctx, rest: string[], ns: string | null): CmdResult {
 }
 
 // ------------------------------------------------------------------ the command
+
+/** kubectl edit opens $KUBE_EDITOR or $EDITOR when it is vim or nano and installed; else the friendly editor. */
+function editorMode(ctx: Ctx): EditorMode {
+  const pick = ['KUBE_EDITOR', 'EDITOR'].map((k) => (ctx.s.exported.includes(k) ? own(ctx.s.vars, k) : undefined)).find((v) => v !== undefined);
+  const name = pick?.trim().split(/\s+/)[0]?.replace(/^.*\//, '') ?? '';
+  const mode: EditorMode | null = name === 'vim' || name === 'vi' ? 'vim' : name === 'nano' ? 'nano' : null;
+  return mode && commandInstalled(ctx.catalog, ctx.s, name) ? mode : 'edit';
+}
 
 export const kubectl: Command = (ctx, args) => {
   const r = flags(ctx, 'kubectl', args, {

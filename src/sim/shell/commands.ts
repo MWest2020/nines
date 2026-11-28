@@ -8,6 +8,7 @@
 // Command names, flags, column headers, git/systemctl status labels and log lines are the
 // interface being taught, so they stay as the real tools print them.
 
+import { safeRegExp } from '../regex';
 import { test } from '../../rules/expr';
 import { has, own, setOwn } from '../../rules/own';
 import { validateNinesCi } from '../ci';
@@ -22,9 +23,14 @@ import { kubectl } from './kubectl';
 import { nginx, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
 import { terra } from './terra';
-import { abs, clock, type Command, type Ctx, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
+import { EXTRA_COMMANDS } from './extras';
+import { FILE_COMMANDS } from './files';
+import { PKG_COMMANDS } from './pkgcmds';
+import { abs, clock, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
+import { commandInstalled } from '../pkg';
+import type { PackageCatalog } from '../../content/types';
 
-export { type CmdResult, type Command, type Ctx, type Ui, USAGE, VITAL_PATHS } from './util';
+export { type CmdResult, type Command, type Ctx, type EditorMode, type Ui, USAGE, VITAL_PATHS } from './util';
 
 // ------------------------------------------------------------------ files
 
@@ -133,18 +139,14 @@ const tail: Command = (ctx, args, stdin) => {
 };
 
 const grep: Command = (ctx, args, stdin) => {
-  const r = flags(ctx, 'grep', args, { bool: 'ivncrRFEl', long: { 'ignore-case': 'bool' } });
+  const r = flags(ctx, 'grep', args, { bool: 'ivncrRFElqs', long: { 'ignore-case': 'bool', quiet: 'bool', silent: 'bool' } });
   if (isResult(r)) return r;
   const { f, rest } = r;
   const pattern = rest[0];
   if (pattern === undefined) return fail([ctx.t('sh.usage', { usage: USAGE['grep']! })], 2);
-  let re: RegExp;
-  try {
-    const src = f['F'] ? pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : pattern;
-    re = new RegExp(src, f['i'] || f['ignore-case'] ? 'i' : '');
-  } catch {
-    return fail([ctx.t('sh.grep_bad_pattern', { pattern })], 2);
-  }
+  const src = f['F'] ? pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : pattern;
+  const re = safeRegExp(src, f['i'] || f['ignore-case'] ? 'i' : '');
+  if (!re) return fail([ctx.t('sh.grep_bad_pattern', { pattern })], 2);
   const recursive = f['r'] || f['R'];
   const operands = rest.slice(1);
   const sources: { label: string; lines: string[] }[] = [];
@@ -191,8 +193,9 @@ const grep: Command = (ctx, args, stdin) => {
     if (f['c']) out.push(`${prefixed ? `${src.label}:` : ''}${count}`);
     else if (f['l'] && count > 0) out.push(src.label);
   }
-  if (errors && !matched) return fail(out, 2);
-  return { out, exit: matched ? 0 : 1, fail: false };
+  if (errors && !matched) return fail(f['s'] ? [] : out, 2);
+  // -q: only the exit status says whether something matched
+  return { out: f['q'] || f['quiet'] || f['silent'] ? [] : out, exit: matched ? 0 : 1, fail: false };
 };
 
 const du: Command = (ctx, args) => {
@@ -346,17 +349,20 @@ const mv: Command = (ctx, args) => {
   return bad ? fail(out) : ok(out);
 };
 
+/** `edit` opens the friendly editor; vim, vi and view a vim emulation; nano a nano emulation. */
 function editor(cmd: string): Command {
-  return (ctx, args) => {
-    if (args.length !== 1) return fail([ctx.t('sh.usage', { usage: USAGE['edit']! })]);
+  const mode: EditorMode = cmd === 'nano' ? 'nano' : cmd === 'edit' ? 'edit' : 'vim';
+  return (ctx, argsIn) => {
+    // vim +N file and nano +N file open at a line; the editors' other options are accepted and ignored
+    const args = argsIn.filter((a) => !a.startsWith('-') && !a.startsWith('+'));
+    if (args.length !== 1) return fail([ctx.t('sh.usage', { usage: (own(USAGE, cmd) ?? USAGE['edit'])! })]);
     const arg = args[0]!;
     const p = abs(ctx, arg);
     const n = ctx.s.fs[p];
     if (n?.type === 'dir') return fail([ctx.t('sh.is_dir', { cmd, path: arg })]);
     if (!isDir(ctx.s, dirname(p))) return fail([ctx.t('sh.no_such', { cmd, path: arg })]);
     if (n && n.content === undefined && n.size > 0) return fail([ctx.t('sh.edit_too_big', { path: arg })]);
-    const out = cmd === 'vi' || cmd === 'vim' ? [ctx.t('sh.vi_note')] : [];
-    return ok(out, { editor: { path: p, content: n?.content ?? '' } });
+    return ok([], { editor: { path: p, content: n?.content ?? '', mode, ...(n ? {} : { isNew: true as const }) } });
   };
 }
 
@@ -695,13 +701,14 @@ const git: Command = (ctx, argsIn) => {
 
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
-  'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'edit',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'ps', 'kill', 'who', 'clear', 'exit',
+  'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'apt', 'apk', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
-  'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'echo', 'date', 'uptime',
-  'head', 'wc', 'sort', 'uniq', 'which', 'man', 'history', 'pkill',
+  'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
+  'head', 'wc', 'sort', 'uniq', 'cut', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg',
+  'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
 ];
 
 /** nginx is a command only where nginx is installed. */
@@ -721,11 +728,13 @@ const help: Command = (ctx, args) => {
   if (topic !== undefined) {
     const name = own(ALIASES, topic) ?? topic;
     const usage = own(USAGE, name);
-    if (usage === undefined || !installed(ctx.s, name)) return fail([ctx.t('sh.help_unknown', { cmd: topic })]);
+    if (usage === undefined || !commandAvailable(ctx.catalog, ctx.s, topic)) return fail([ctx.t('sh.help_unknown', { cmd: topic })]);
     return ok([usage, `  ${ctx.t(`help.${name}`)}`]);
   }
-  const list = HELP_ORDER.filter((c) => installed(ctx.s, c));
-  return ok([ctx.t('help.intro'), ...list.map((c) => `  ${c.padEnd(11)} ${ctx.t(`help.${c}`)}`), '', ctx.t('help.more', { list: HELP_MORE.join(' ') })]);
+  const there = (c: string) => commandAvailable(ctx.catalog, ctx.s, c);
+  const list = HELP_ORDER.filter(there);
+  const more = HELP_MORE.filter(there);
+  return ok([ctx.t('help.intro'), ...list.map((c) => `  ${c.padEnd(11)} ${ctx.t(`help.${c}`)}`), '', ctx.t('help.more', { list: more.join(' ') }), ctx.t('help.chains')]);
 };
 
 /** man <cmd>: the short manual, help's usage and line under a man-like header. */
@@ -734,11 +743,11 @@ const man: Command = (ctx, args) => {
   if (topic === undefined) return fail(['What manual page do you want?', 'For example, try \'man man\'.']);
   const name = own(ALIASES, topic) ?? topic;
   const usage = name === 'man' ? USAGE['man'] : own(USAGE, name);
-  if (usage === undefined || !installed(ctx.s, name)) return fail([`No manual entry for ${topic}`]);
+  if (usage === undefined || (name !== 'man' && !commandAvailable(ctx.catalog, ctx.s, topic))) return fail([`No manual entry for ${topic}`]);
   return ok([`${name.toUpperCase()}(1)`, '', 'NAME', `       ${name} - ${ctx.t(`help.${name}`)}`, '', 'SYNOPSIS', `       ${usage}`, '', ctx.t('sh.man_note')]);
 };
 
-const ALIASES: Record<string, string> = { nano: 'edit', vi: 'edit', vim: 'edit', printenv: 'env', killall: 'pkill' };
+const ALIASES: Record<string, string> = { vi: 'vim', view: 'vim', printenv: 'env', killall: 'pkill', 'apt-get': 'apt', 'apt-cache': 'apt' };
 
 export const COMMANDS: Record<string, Command> = {
   help,
@@ -757,6 +766,7 @@ export const COMMANDS: Record<string, Command> = {
   nano: editor('nano'),
   vi: editor('vi'),
   vim: editor('vim'),
+  view: editor('view'),
   systemctl,
   journalctl,
   kubectl,
@@ -769,8 +779,21 @@ export const COMMANDS: Record<string, Command> = {
   exit: () => ok([], { close: true }),
   ...BASIC_COMMANDS,
   ...PROC_COMMANDS,
+  ...FILE_COMMANDS,
+  ...PKG_COMMANDS,
+  ...EXTRA_COMMANDS,
 };
-COMMANDS['which'] = makeWhich((name) => has(COMMANDS, name));
+
+/** A command this machine has: nginx, cloud and terra where the scenario sets them up, and a
+ *  command a package provides only where that package is installed (src/sim/pkg.ts). */
+export function commandAvailable(catalog: PackageCatalog, s: SimState, name: string): boolean {
+  if (!has(COMMANDS, name)) return false;
+  // nginx where it is configured, cloud and terra where the scenario has a cloud
+  if (!installed(s, name)) return false;
+  return commandInstalled(catalog, s, name);
+}
+
+COMMANDS['which'] = makeWhich((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
 export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra']);

@@ -13,7 +13,10 @@ import './terminal.css';
 import { questKey, type QuestEntry } from '../../content/types';
 import type { Translate } from '../../core/i18n';
 import { ARREST_AFTER, clampRisk, DAMAGE_MULTIPLIER } from '../../core/karma';
-import { cancelEdit, createSession, type FiredEvent, prompt, run, type RunResult, saveFile, type Session, stripControl } from '../../sim/session';
+import type { PackageCatalog } from '../../content/types';
+import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, stripControl } from '../../sim/session';
+import { resolve } from '../../sim/path';
+import { ModalEditor, type ModalMode } from './ModalEditor';
 import { complete } from '../../terminal/complete';
 import { noteUnknown } from '../../sim/unknown';
 import { gutter, INDENT, insertIndent, isDirty, lineCol, lineCount, normalizeText, tabLines } from '../../terminal/editor';
@@ -37,6 +40,12 @@ export interface TerminalHost {
   flags?: Record<string, boolean>;
   /** the quest is done already: this machine is a practice run (it says so; nothing is paid) */
   practice?: boolean;
+  /** the package catalogue (content/packages.yaml): apt and apk install from it */
+  packages?: PackageCatalog;
+  /** record an achievement ("escaped_vim"); true the first time */
+  achieve?(id: string): boolean;
+  /** has the player got this achievement already? */
+  achieved?(id: string): boolean;
   /** apply money, karma and flags from fired events; returns what actually changed */
   applyEvents(events: readonly FiredEvent[]): EventsApplied;
   /** the last objective was met: pay the reward (a hustle rolls its `risk` first). Null when it
@@ -63,6 +72,7 @@ const SGR = {
   prompt: '\x1b[38;2;136;184;232m',
   error: '\x1b[38;2;232;152;88m',
   dim: '\x1b[38;2;120;136;144m',
+  gold: '\x1b[38;2;248;208;112m',
   reset: '\x1b[0m',
 } as const;
 
@@ -114,6 +124,12 @@ export class TerminalOverlay {
     status: HTMLDivElement;
     path: string;
   };
+  /** vim and nano (the friendly editor is `editor` above) */
+  private readonly modal: ModalEditor;
+  /** the question the input line answers now: sudo's password, apt's [Y/n] */
+  private asking: Question | null = null;
+  /** paced output is still printing (apt install): the input waits */
+  private busy = false;
   private readonly resize: ResizeObserver | null;
   /** stops fitting the overlay to the visual viewport (the soft keyboard) */
   private readonly unfollow: () => void;
@@ -298,6 +314,12 @@ export class TerminalOverlay {
     });
 
     win.append(head, body, quick, box);
+    this.modal = new ModalEditor(win, {
+      t,
+      save: (path, text, as) => this.modalSave(path, text, as),
+      closed: (path, mode, viaCommand) => this.modalClosed(path, mode, viaCommand),
+      escapedBefore: () => this.host.achieved?.('escaped_vim') ?? false,
+    });
     this.root.append(win);
     parent.append(this.root);
     // the input line and quick strip stay above a soft keyboard
@@ -336,13 +358,13 @@ export class TerminalOverlay {
     this.practicing = host.practice === true;
     this.greet();
     // The Android back button: Esc in the editor (a changed buffer asks twice), else ✕.
-    this.unback = pushBack(() => (this.editor.box.hidden ? this.close() : this.editorEscape()));
+    this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : this.editor.box.hidden ? this.close() : this.editorEscape()));
     this.focus();
   }
 
   private newSession(): Session {
     const host = this.host;
-    return createSession(this.quest.scenario!, { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {} });
+    return createSession(this.quest.scenario!, { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}) });
   }
 
   /** The machine's motd, and on a practice run the line that says so; then the first objectives. */
@@ -365,6 +387,9 @@ export class TerminalOverlay {
     this.practiceTag.hidden = false;
     this.closeAfterDialogs = false;
     this.escArmed = false;
+    this.modal.dismiss();
+    this.setQuestion(null);
+    this.busy = false;
     this.term.reset();
     this.greet();
     this.focus();
@@ -405,7 +430,8 @@ export class TerminalOverlay {
   // ---- the input line
 
   private focus(): void {
-    if (!this.editor.box.hidden) this.editor.area.focus();
+    if (this.modal.isOpen) this.modal.focus();
+    else if (!this.editor.box.hidden) this.editor.area.focus();
     else if (!this.dialog.hidden) this.dialog.querySelector('button')?.focus();
     else this.input.focus();
   }
@@ -421,6 +447,14 @@ export class TerminalOverlay {
       // Ctrl-C: drop the line, like a shell. With text selected it copies, as usual.
       if (this.input.selectionStart !== this.input.selectionEnd) return;
       e.preventDefault();
+      if (this.asking) {
+        // a question is interrupted: sudo and apt give up, the shell comes back
+        this.term.write(`${stripControl(this.asking.text)}^C\n`);
+        this.input.value = '';
+        interrupt(this.session);
+        this.setQuestion(null);
+        return;
+      }
       this.echo(this.input.value, '^C');
       this.input.value = '';
       this.history = record(this.history, '');
@@ -431,8 +465,9 @@ export class TerminalOverlay {
   }
 
   private tab(): void {
+    if (this.asking) return;
     const at = this.input.selectionStart ?? this.input.value.length;
-    const r = complete(this.session.state, this.input.value, at);
+    const r = complete(this.session.state, this.input.value, at, this.session.catalog);
     if (r.options.length > 0) {
       this.echo(this.input.value);
       this.print([r.options.join('  ')]);
@@ -442,6 +477,7 @@ export class TerminalOverlay {
   }
 
   private walk(dir: 'up' | 'down'): void {
+    if (this.asking) return;
     const r = (dir === 'up' ? up : down)(this.history, this.input.value);
     this.history = r.history;
     this.input.value = r.line;
@@ -461,24 +497,71 @@ export class TerminalOverlay {
   }
 
   private submit(): void {
-    if (!this.ready || !this.dialog.hidden || !this.editor.box.hidden) return;
+    if (!this.ready || this.busy || !this.dialog.hidden || !this.editor.box.hidden || this.modal.isOpen) return;
     const line = this.input.value;
     this.input.value = '';
-    this.echo(line);
-    this.history = record(this.history, line);
+    const question = this.asking;
+    if (question) {
+      // a password is never shown; a [Y/n] answer is
+      this.term.write(`${stripControl(question.text)}${question.secret ? '' : stripControl(line)}\n`);
+    } else {
+      this.echo(line);
+      this.history = record(this.history, line);
+    }
     const r = run(this.session, line);
     // commands no machine has, for the page's dev-only list (src/sim/unknown.ts)
     for (const name of this.session.state.unknown) noteUnknown(name);
     // a failed command in orange, except systemctl status of a failed unit (exit 3), which is
     // the block the player came to read
-    if (r.out.length > 0) this.print(r.out, r.exit !== 0 && r.exit !== 3 ? SGR.error : undefined);
-    if (r.ui?.clear) this.term.clear();
-    this.handle(r);
-    if (r.ui?.editor) this.openEditor(r.ui.editor.path, r.ui.editor.content);
-    if (r.ui?.close) {
-      if (this.dialog.hidden) this.close();
-      else this.closeAfterDialogs = true;
+    const color = r.exit !== 0 && r.exit !== 3 ? SGR.error : undefined;
+    const rest = () => {
+      if (r.ui?.clear) this.term.clear();
+      this.handle(r);
+      this.setQuestion(r.question ?? null);
+      if (r.ui?.editor) this.openEditor(r.ui.editor.path, r.ui.editor.content, r.ui.editor.mode ?? 'edit', r.ui.editor.isNew === true);
+      if (r.ui?.close) {
+        if (this.dialog.hidden) this.close();
+        else this.closeAfterDialogs = true;
+      }
+    };
+    if (r.ui?.paced && r.out.length > 0) this.printPaced(r.out, color, rest);
+    else {
+      if (r.out.length > 0) this.print(r.out, color);
+      rest();
     }
+  }
+
+  /** The input line answers a question now (or, with null, is the shell's again). */
+  private setQuestion(q: Question | null): void {
+    this.asking = q;
+    this.input.type = q?.secret ? 'password' : 'text';
+    this.promptEl.textContent = q ? q.text : prompt(this.session.state);
+    this.promptEl.classList.toggle('nt-asking', q !== null);
+    // a tap on a quick command would answer the question with its text: not while one is open
+    for (const b of this.quickBar.querySelectorAll<HTMLButtonElement>('.nt-cmd')) b.disabled = q !== null || !this.dialog.hidden;
+  }
+
+  /** Lines a slow tool prints one by one (apt install takes a beat); the input waits meanwhile. */
+  private printPaced(lines: readonly string[], color: string | undefined, then: () => void): void {
+    this.busy = true;
+    this.input.disabled = true;
+    const quick = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let i = 0;
+    const step = () => {
+      if (this.closedAlready) return;
+      const l = lines[i++];
+      if (l === undefined) {
+        this.busy = false;
+        this.input.disabled = false;
+        then();
+        this.focus();
+        return;
+      }
+      this.print([l], color);
+      const slow = /^(Get:|Unpacking|Setting up|Fetched|fetch|\(\d+\/\d+\) Installing)/.test(l);
+      window.setTimeout(step, quick ? 5 : slow ? 90 : 25);
+    };
+    step();
   }
 
   // ---- what a step did: consequences, hints, objectives, the win
@@ -502,7 +585,7 @@ export class TerminalOverlay {
     this.hints.push(...r.hints);
     this.risk = r.risk?.percent;
     this.renderSide(r);
-    this.promptEl.textContent = prompt(this.session.state);
+    this.promptEl.textContent = this.asking ? this.asking.text : prompt(this.session.state);
     if (r.justWon) {
       this.won = true;
       const end = this.host.complete(this.risk);
@@ -666,7 +749,8 @@ export class TerminalOverlay {
     parts.push(row);
     this.dialog.replaceChildren(...parts);
     this.dialog.hidden = false;
-    b.focus();
+    // under vim or nano the dialogue waits; focus moves to it when the editor closes
+    if (!this.modal.isOpen) b.focus();
   }
 
   private setQuickEnabled(on: boolean): void {
@@ -675,7 +759,11 @@ export class TerminalOverlay {
 
   // ---- the editor
 
-  private openEditor(path: string, content: string): void {
+  private openEditor(path: string, content: string, mode: 'edit' | ModalMode = 'edit', isNew = false): void {
+    if (mode !== 'edit') {
+      this.modal.open(mode, path, content, isNew);
+      return;
+    }
     const e = this.editor;
     e.path = path;
     e.title.textContent = this.t('ui.editor.title', { path });
@@ -758,12 +846,36 @@ export class TerminalOverlay {
     this.focus();
   }
 
+  // ---- vim and nano
+
+  private modalSave(path: string, text: string, as?: string): { reopen?: { content: string; note: string } } {
+    const st = this.session.state;
+    const target = as ? resolve(st.cwd, st.home, as) : path;
+    if (st.fs[target]?.type === 'dir') return {};
+    const r = saveFile(this.session, target, text);
+    // kubectl edit answers like kubectl ("configmap/x edited"); the terminal shows it once the editor closes
+    if (r.out.length > 0) this.print(r.out, r.exit !== 0 ? SGR.error : undefined);
+    this.handle(r);
+    if (r.ui?.editor) return { reopen: { content: r.ui.editor.content, note: r.out[0] ?? '' } };
+    return {};
+  }
+
+  private modalClosed(path: string, mode: ModalMode, viaCommand: boolean): void {
+    const out = cancelEdit(this.session, path);
+    if (out.length > 0) this.print(out);
+    if (mode === 'vim' && viaCommand && this.host.achieve?.('escaped_vim')) {
+      this.print([this.t('ui.vim.escaped')], SGR.gold);
+    }
+    this.focus();
+  }
+
   // ---- closing
 
   close(): void {
     if (this.closedAlready) return;
     this.closedAlready = true;
     this.unback();
+    this.modal.dismiss();
     this.resize?.disconnect();
     this.unfollow();
     this.term.dispose();
