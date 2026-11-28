@@ -1,0 +1,21 @@
+# Café Localhost's first side quest (DESIGN.md, The meme café): the guest Wi-Fi's captive portal
+# sends everyone who accepts the terms back to the terms. Dewi, the barista, asks. Small on
+# purpose: read a note, read the logs, fix two lines of config, restart the service. Pays a little
+# money and a tee for the wardrobe.
+schema: 1
+id: captive-portal
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: linux
+paths: [systems, sre, devops]
+roadmap_node: linux-services
+requires: []
+giver: dewi
+start: {map: cafe-localhost, object: cafe-router}
+reward: {money: 80, xp: 20, drip: wifi-tee}
+dialogue:
+  offer: [offer.1, offer.2, offer.3]
+  active: [active.1]
+  done: [done.1, done.2]

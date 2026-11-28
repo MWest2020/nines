@@ -5,10 +5,20 @@ import Phaser from 'phaser';
 import type { ContentBundle, NpcSpec, QuestEntry } from '../../content/types';
 import { npcKey, questKey } from '../../content/types';
 import { FACINGS, type Facing } from '../../world/grid';
-import playerUrl from '../../../assets/sprites/player.png?url';
+import { composeSheet, LAYER_ORDER, type Layer, type LayerImage, type Outfit, outfitSpec } from '../../core/drip';
 import placeholderUrl from '../../../assets/sprites/npc-placeholder.png?url';
+import bodyUrl from '../../../assets/sprites/drip/body.png?url';
+import bottomUrl from '../../../assets/sprites/drip/bottom.png?url';
+import shoesUrl from '../../../assets/sprites/drip/shoes.png?url';
+import topUrl from '../../../assets/sprites/drip/top.png?url';
+import hairUrl from '../../../assets/sprites/drip/hair.png?url';
+import faceUrl from '../../../assets/sprites/drip/face.png?url';
+import accessoryUrl from '../../../assets/sprites/drip/accessory.png?url';
 
+/** The player's sheet: a canvas texture composed from the drip layers for the outfit (core/drip.ts). */
 export const PLAYER_KEY = 'sprite:player';
+const LAYER_URLS: Record<Layer, string> = { body: bodyUrl, bottom: bottomUrl, shoes: shoesUrl, top: topUrl, hair: hairUrl, face: faceUrl, accessory: accessoryUrl };
+const layerKey = (l: Layer): string => `drip:${l}`;
 const PLACEHOLDER_KEY = 'sprite:placeholder';
 
 /** Every NPC in the content, with where its strings and sheet come from. */
@@ -38,7 +48,7 @@ export function allNpcs(content: ContentBundle): NpcEntry[] {
 export const tilesetKey = (url: string): string => `tiles:${url}`;
 
 export function preloadSprites(scene: Phaser.Scene, content: ContentBundle): void {
-  scene.load.spritesheet(PLAYER_KEY, playerUrl, { frameWidth: 16, frameHeight: 16 });
+  for (const l of LAYER_ORDER) scene.load.image(layerKey(l), LAYER_URLS[l]);
   scene.load.image(PLACEHOLDER_KEY, placeholderUrl);
   for (const n of allNpcs(content)) {
     if (n.spriteUrl) scene.load.spritesheet(n.textureKey, n.spriteUrl, { frameWidth: n.frame, frameHeight: n.frame });
@@ -80,8 +90,48 @@ function tintedPlaceholder(scene: Phaser.Scene, key: string, tint: string): void
   tex.refresh();
 }
 
+/** The drip layer sheets as pixels, read once from the loaded images. */
+let layerPixels: Record<Layer, LayerImage> | null = null;
+function layers(scene: Phaser.Scene): Record<Layer, LayerImage> | null {
+  if (layerPixels) return layerPixels;
+  const out = {} as Record<Layer, LayerImage>;
+  for (const l of LAYER_ORDER) {
+    if (!scene.textures.exists(layerKey(l))) return null;
+    const img = scene.textures.get(layerKey(l)).getSourceImage() as HTMLImageElement;
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0);
+    out[l] = { width: img.width, height: img.height, data: ctx.getImageData(0, 0, img.width, img.height).data };
+  }
+  layerPixels = out;
+  return out;
+}
+
+/**
+ * Draw an outfit into a 3 x 4 sheet texture (made on first use, redrawn after): the player's own
+ * sheet, or a try-on preview in the shop. Sprites and images that use the texture update with it.
+ */
+export function drawOutfit(scene: Phaser.Scene, key: string, outfit: Outfit, wardrobe: ContentBundle['wardrobe']): boolean {
+  const px = layers(scene);
+  if (!px) return false;
+  let tex = scene.textures.exists(key) ? (scene.textures.get(key) as Phaser.Textures.CanvasTexture) : null;
+  if (!tex) {
+    tex = scene.textures.createCanvas(key, 48, 64);
+    if (!tex) return false;
+    for (let f = 0; f < 12; f++) tex.add(f, 0, (f % 3) * 16, Math.floor(f / 3) * 16, 16, 16);
+  }
+  const data = composeSheet(px, outfitSpec(outfit, wardrobe));
+  tex.getContext().putImageData(new ImageData(new Uint8ClampedArray(data), 48, 64), 0, 0);
+  tex.refresh();
+  return true;
+}
+
 /** After loading: placeholder sheets for NPCs without one, and the walk animations. */
-export function createSprites(scene: Phaser.Scene, content: ContentBundle): void {
+export function createSprites(scene: Phaser.Scene, content: ContentBundle, outfit: Outfit): void {
+  drawOutfit(scene, PLAYER_KEY, outfit, content.wardrobe);
   const keys = [PLAYER_KEY];
   for (const n of allNpcs(content)) {
     if (!n.spriteUrl && !scene.textures.exists(n.textureKey)) tintedPlaceholder(scene, n.textureKey, n.npc.tint ?? '#b0b8b8');

@@ -56,6 +56,11 @@ jobs:
       # path choice and one path quest played in the terminal (tests/e2e/medior_smoke.py).
       - name: Walk into Medior City, choose a path, play its first quest
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/medior_smoke.py "$RUNNER_TEMP/medior-shots"'
+      # Drip, the swag shop, the taxi and Café Localhost: buy a hoodie, wear it at the mirror, see
+      # it in the world, ride the taxi to Junior Village, the meme board and the cert hunter
+      # (tests/e2e/drip_smoke.py).
+      - name: Buy and wear swag, take the taxi, visit the café
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/drip_smoke.py "$RUNNER_TEMP/drip-shots"'
       # Signs and doors: a name plate read in each town, every building door walked into and back
       # out, a rack label, and a sign and the A and B buttons on a phone (tests/e2e/doors_smoke.py).
       - name: Read the signs and walk through every door

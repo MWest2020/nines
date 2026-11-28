@@ -43,8 +43,16 @@ export interface GameApi {
   /** Talk to an NPC: offers, reminders or their own lines. An offered quest is accepted after
    *  the lines; a returned `battle` is a battle quest the battle overlay should open now. */
   talk(npcId: string): Promise<Conversation | null>;
-  /** Open a screen; resolves when it closes (also when it was already open). */
-  openShop(): Promise<void>;
+  /** Open a screen; resolves when it closes (also when it was already open). A shop counter names
+   *  its shop (shop.yaml shops; default the Homelab Store). */
+  openShop(shop?: string): Promise<void>;
+  /** The wardrobe: pick skin, hair and owned pieces, with the player as a live preview. */
+  openWardrobe(): Promise<void>;
+  /** Café Localhost's meme board and its jukebox. */
+  openBoard(): Promise<void>;
+  openJukebox(): Promise<void>;
+  /** A choice panel (the dialogue choices' look): resolves with the index picked; back picks the last. */
+  choose(labels: readonly string[]): Promise<number>;
   openTrail(): Promise<void>;
   openCredits(): Promise<void>;
   /** The privacy page or the open-source licences, in a frame over the world (DocOverlay.ts). */

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/wardrobe.schema.json",
+  "title": "content/wardrobe.yaml",
+  "description": "Drip: the clothes the player can wear (DESIGN.md, Drip). Each piece is a shape of its slot's layer sheet in palette colours. Cosmetic only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "pieces"
+  ],
+  "properties": {
+    "schema": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "pieces": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "slot",
+          "shape",
+          "colours",
+          "title",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "slot": {
+            "enum": [
+              "top",
+              "bottom",
+              "shoes",
+              "accessory"
+            ]
+          },
+          "shape": {
+            "type": "string",
+            "pattern": "^[a-z]+(-[a-z]+)*$",
+            "description": "a shape of the slot's layer sheet (src/core/drip.ts SHAPES); the validator checks it"
+          },
+          "colours": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "main"
+            ],
+            "properties": {
+              "main": {
+                "$ref": "#/$defs/colour"
+              },
+              "shade": {
+                "$ref": "#/$defs/colour"
+              },
+              "accent": {
+                "$ref": "#/$defs/colour"
+              }
+            }
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "description": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "free": {
+            "type": "boolean",
+            "description": "a free basic: owned by everyone from the start"
+          },
+          "hint_flavour": {
+            "$ref": "common.schema.json#/$defs/localeKey",
+            "description": "a line on the hint card while it is worn; flavour only, it changes no price"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "colour": {
+      "enum": [
+        "ink",
+        "shadow",
+        "slate",
+        "grey",
+        "mist",
+        "paper",
+        "deepGreen",
+        "forest",
+        "grass",
+        "leaf",
+        "bark",
+        "wood",
+        "sand",
+        "night",
+        "water",
+        "sky",
+        "ice",
+        "brick",
+        "clay",
+        "orange",
+        "gold",
+        "plum",
+        "lilac",
+        "porcelain",
+        "porcelainShade",
+        "tan",
+        "tanShade",
+        "deep",
+        "deepShade",
+        "screen",
+        "phosphor"
+      ],
+      "description": "a palette colour by name (DESIGN.md, Palette)"
+    }
+  }
+}

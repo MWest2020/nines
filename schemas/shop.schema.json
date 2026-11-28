@@ -2,12 +2,26 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://nines.invalid/schemas/shop.schema.json",
   "title": "content/shop.yaml",
-  "description": "Homelab gear for sale. Effects are the only levers the engine knows.",
+  "description": "The counters in the world and what they sell: homelab gear, AI credits and drip. Effects are the only levers the engine knows; drip has none.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema", "items"],
+  "required": ["schema", "shops", "items"],
   "properties": {
     "schema": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "shops": {
+      "type": "array",
+      "minItems": 1,
+      "description": "the counters in the world: a map object of type shop names one with its shop property (default homelab)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "title": { "$ref": "common.schema.json#/$defs/localeKey" }
+        }
+      }
+    },
     "items": {
       "type": "array",
       "minItems": 1,
@@ -21,6 +35,8 @@
           "description": { "$ref": "common.schema.json#/$defs/localeKey" },
           "price": { "type": "integer", "minimum": 1, "maximum": 100000 },
           "requires": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" }, "uniqueItems": true },
+          "at": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/id" }, "description": "the shops that sell it; default [homelab]" },
+          "drip": { "type": "boolean", "description": "a cosmetic: its id is a piece of content/wardrobe.yaml, and it has no effects (DESIGN.md, Drip)" },
           "consumable": { "type": "boolean", "description": "bought again and again and never owned: its effects apply once per purchase; only tokens" },
           "effects": {
             "type": "object",

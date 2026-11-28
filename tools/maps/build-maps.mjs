@@ -10,7 +10,8 @@
 //   tile layers ground, detail, props, above (drawn over the player) and collision (hidden;
 //   tiles whose tile has the property collides: true), plus one object layer "objects" with
 //   named objects: spawn points (player-start, npc-n, cameo-n, gate-<town>, door arrivals),
-//   terminals and battles (named as a quest's start.object), doors (to_map, to_point), shops and
+//   terminals and battles (named as a quest's start.object), doors (to_map, to_point), shops (shop),
+//   wardrobes (a mirror), the meme board, the jukebox, taxi stands (town; arrival: taxi-stand) and
 //   signs (rectangles over sign art: text, title, or rack and hosts for a server rack).
 //
 // Signs and doors (DESIGN.md, Signs and doors; the validator enforces both):
@@ -31,7 +32,7 @@ const TILESETS = [
   { name: 'kenney-rpg-urban', image: '../../assets/kenney/rpg-urban-pack/tilemap_packed.png', imagewidth: 432, imageheight: 288, columns: 27, tilecount: 486, spacing: 0 },
   { name: 'kenney-tiny-town', image: '../../assets/kenney/tiny-town/tilemap_packed.png', imagewidth: 192, imageheight: 176, columns: 12, tilecount: 132, spacing: 0 },
   { name: 'kenney-roguelike-indoors', image: '../../assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png', imagewidth: 458, imageheight: 305, columns: 27, tilecount: 486, spacing: 1 },
-  { name: 'nines-tiles', image: '../../assets/tiles/nines-tiles.png', imagewidth: 128, imageheight: 32, columns: 8, tilecount: 16, spacing: 0, tiles: [{ id: 0, properties: [{ name: 'collides', type: 'bool', value: true }] }] },
+  { name: 'nines-tiles', image: '../../assets/tiles/nines-tiles.png', imagewidth: 128, imageheight: 64, columns: 8, tilecount: 32, spacing: 0, tiles: [{ id: 0, properties: [{ name: 'collides', type: 'bool', value: true }] }] },
   {
     name: 'nines-signs',
     image: `../../${SIGNS_FILE}`,
@@ -314,6 +315,20 @@ function juniorVillage() {
   m.put('detail', 37, 22, IN(7), true);
   m.put('props', 37, 22, N(5));
 
+  // Café Localhost, the meme internet café, on the east corner (DESIGN.md, The meme café)
+  building(m, 34, 7, 4, 4, ROOF_SLATE, WALLS.clay);
+  facadeSign(m, 'cafe-localhost', 34, 10, 3); // its name plate
+  m.put('detail', 36, 12, U(285)); // its glass door
+  m.solid(36, 12, false);
+  // the swag stand on the grass south of the main street, by the café terrace, with a mirror
+  // (DESIGN.md, Swag shop)
+  m.put('detail', 13, 18, N(23), true); // a clothes rail
+  m.put('detail', 14, 18, N(24), true); // the stall
+  m.put('detail', 15, 18, N(19), true); // the mirror
+  // the taxi stand: Ctrl+Cab waits at the kerb by the road east (DESIGN.md, Taxi)
+  m.put('detail', 35, 16, N(16), true);
+  m.put('detail', 36, 16, N(17), true);
+
   // spawn points and objects
   m.object('player-start', 'spawn', 19, 15, { facing: 'down' });
   m.object('npc-1', 'spawn', 9, 14); // Femke, by the data centre
@@ -346,6 +361,12 @@ function juniorVillage() {
   m.object('back-alley-laptop', 'terminal', 20, 4, { host: 'kiosk-07' });
   m.object('repair-cafe-laptop', 'terminal', 26, 25, { host: 'repaircafe-pc' });
   m.object('on-call-laptop', 'battle', 28, 21);
+  m.object('cafe-door', 'door', 36, 12, { to_map: 'cafe-localhost', to_point: 'entrance' });
+  m.object('cafe-exit', 'spawn', 36, 13, { facing: 'down' });
+  m.object('swag-stand', 'shop', 14, 18, { shop: 'stand' });
+  m.object('stand-mirror', 'wardrobe', 15, 18);
+  m.object('taxi', 'taxi', 35, 16, { town: 'junior' });
+  m.object('taxi-stand', 'spawn', 35, 15, { facing: 'down' });
   return m;
 }
 
@@ -564,6 +585,17 @@ function mediorCity() {
   m.put('detail', 38, 29, TT(5), true);
   m.put('detail', 27, 28, U(381), true);
 
+  // the swag shop on the car park's east side, its counter in the shop window, a mirror on the wall
+  // (DESIGN.md, Swag shop)
+  building(m, 36, 19, 6, 3, ROOF_SAND, WALLS.brick);
+  for (let x = 36; x < 42; x++) m.put('detail', x, 22, x === 36 ? U(328) : x === 41 ? U(332) : U(329)); // awning
+  m.put('detail', 37, 23, N(23)); // a clothes rail in the window
+  m.put('detail', 38, 23, U(387)); // the shop window, where the counter is (no door: nothing to walk into)
+  m.put('detail', 40, 23, N(19)); // the mirror
+  // the taxi stand on the boulevard by the Career Office (DESIGN.md, Taxi)
+  m.put('detail', 5, 14, N(16), true);
+  m.put('detail', 6, 14, N(17), true);
+
   // spawn points and objects
   m.object('village-road', 'spawn', 2, 15, { facing: 'right' });
   m.object('back-to-village-1', 'door', 0, 14, { to_map: 'junior-village', to_point: 'medior-road-exit' });
@@ -590,6 +622,10 @@ function mediorCity() {
   m.object('npc-8', 'spawn', 4, 12); // the learning-branches board, where the road from the village comes in
   m.object('npc-9', 'spawn', 36, 17); // Selin, network engineer, on the boulevard
   m.object('garage-pay-station', 'terminal', 33, 23, { host: 'pay-03' });
+  m.object('swag-shop', 'shop', 38, 23, { shop: 'swag' });
+  m.object('swag-mirror', 'wardrobe', 40, 23);
+  m.object('taxi', 'taxi', 5, 14, { town: 'medior' });
+  m.object('taxi-stand', 'spawn', 5, 13, { facing: 'down' });
   return m;
 }
 
@@ -752,6 +788,56 @@ function byteBakery() {
   return m;
 }
 
+// ---- Café Localhost: the meme internet café in Junior Village. 15 x 10, one screen
+// (DESIGN.md, The meme café): the counter with Dewi, three tables with PCs, the meme board on the
+// wall, the jukebox in the corner, the Wi-Fi router by the window.
+function cafeLocalhost() {
+  const W = 15;
+  const H = 10;
+  const m = mapBuilder(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.put('ground', x, y, IN(24));
+  for (let x = 0; x < W; x++) {
+    m.put('ground', x, 0, N(8), true);
+    m.put('ground', x, 1, N(9), true);
+    m.put('ground', x, H - 1, N(11), true);
+  }
+  for (let y = 0; y < H; y++) {
+    m.put('ground', 0, y, N(11), true);
+    m.put('ground', W - 1, y, N(11), true);
+  }
+  m.put('ground', 7, H - 1, N(13)); // the way out
+  m.solid(7, H - 1, false);
+  m.put('detail', 3, 1, N(21)); // the meme board
+  signAt(m, 'cafe-neon', 'detail', 8, 1, N(25), 'sign.cafe-localhost.neon'); // the café's neon sign
+  m.put('detail', 12, 2, N(20), true); // the jukebox
+  m.put('detail', 1, 3, N(22), true); // the counter with the espresso machine
+  m.put('detail', 1, 4, N(27), true);
+  m.put('detail', 1, 5, N(27), true);
+  for (const x of [4, 7, 10]) {
+    m.put('detail', x, 6, IN(7), true); // tables with a PC
+    m.put('props', x, 6, N(14));
+  }
+  m.put('detail', 13, 5, IN(7), true); // the router's table by the window
+  m.put('props', 13, 5, N(26));
+  m.put('detail', 1, 8, IN(16), true); // plants
+  m.put('detail', 13, 8, IN(17), true);
+
+  m.object('entrance', 'spawn', 7, 8, { facing: 'up' });
+  m.object('exit', 'door', 7, 9, { to_map: 'junior-village', to_point: 'cafe-exit' });
+  m.object('npc-1', 'spawn', 2, 4); // Dewi, in front of the counter
+  m.object('npc-2', 'spawn', 5, 6); // Cora, the cert hunter
+  m.object('npc-3', 'spawn', 8, 6); // Joep, it works on his machine
+  m.object('npc-4', 'spawn', 11, 6); // Max, the 10x engineer
+  m.object('npc-5', 'spawn', 6, 3); // Bert, off and on again
+  m.object('npc-6', 'spawn', 9, 3); // Ari, Arch by the way
+  m.object('npc-7', 'spawn', 13, 7); // Ilse, it depends
+  m.object('npc-8', 'spawn', 3, 8); // Tabitha, tabs
+  m.object('meme-board', 'board', 3, 1);
+  m.object('jukebox', 'jukebox', 12, 2);
+  m.object('cafe-router', 'terminal', 13, 5, { host: 'cafe-gw-01' });
+  return m;
+}
+
 export const MAPS = {
   'junior-village': juniorVillage,
   'server-room': serverRoom,
@@ -762,6 +848,7 @@ export const MAPS = {
   'career-office': careerOffice,
   'grachtgarant-lobby': grachtgarantLobby,
   'byte-bakery': byteBakery,
+  'cafe-localhost': cafeLocalhost,
 };
 
 function toTiled(m) {

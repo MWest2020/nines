@@ -1,0 +1,4 @@
+npc.name: "Cora"
+idle.1: "Fourteen certificates. Fifteen on Friday, if the proctor's webcam likes my lighting."
+idle.2: "Fix prod? Oh, I don't touch prod. I'm certified to talk about prod."
+after.1: "You fixed the Wi-Fi without a certificate for it? There should be a certificate for that. I'd study for it."

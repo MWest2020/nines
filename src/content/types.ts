@@ -1,6 +1,8 @@
 // TypeScript shapes of the content files. They mirror /schemas/*.schema.json; the schemas are
 // the source of truth and the validator enforces them before anything reaches these types.
 
+import type { PaletteName } from '../core/palette';
+
 export type LocaleId = 'en' | 'nl';
 export const LOCALES: readonly LocaleId[] = ['en', 'nl'];
 
@@ -51,7 +53,8 @@ export interface QuestSpec {
   available_when?: string;
   giver: string;
   start: { map: string; object: string };
-  reward: { money: number; xp: number; tech_debt?: number; karma?: number };
+  /** drip: a wardrobe piece the player gets (once) for finishing it */
+  reward: { money: number; xp: number; tech_debt?: number; karma?: number; drip?: string };
   dialogue: { offer: string[]; active: string[]; done: string[] };
 }
 
@@ -252,18 +255,81 @@ export interface RoadmapSpec {
   nodes: { id: string; branch: BranchId; stage: Stage; title: string; requires: string[] }[];
 }
 
+export interface ShopItem {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  requires: string[];
+  /** the shops that sell it (shop.yaml shops); default: the Homelab Store */
+  at?: string[];
+  /** bought again and again, never owned: its effects apply once per purchase (AI credits) */
+  consumable?: boolean;
+  /** a cosmetic: its id is a piece of content/wardrobe.yaml, and it has no effects (DESIGN.md, Drip) */
+  drip?: boolean;
+  effects: { income_per_quest?: number; hint_boost?: number; tokens?: number };
+}
+
 export interface ShopSpec {
   schema: 1;
-  items: {
-    id: string;
-    title: string;
-    description: string;
-    price: number;
-    requires: string[];
-    /** bought again and again, never owned: its effects apply once per purchase (AI credits) */
-    consumable?: boolean;
-    effects: { income_per_quest?: number; hint_boost?: number; tokens?: number };
-  }[];
+  /** the counters in the world: a map object of type shop names one with its `shop` property */
+  shops: { id: string; title: string }[];
+  items: ShopItem[];
+}
+
+/** The default shop of an item and of a shop object without a `shop` property. */
+export const HOMELAB_SHOP = 'homelab';
+export const shopsOf = (item: Pick<ShopItem, 'at'>): string[] => item.at ?? [HOMELAB_SHOP];
+
+// ---- drip (schemas/wardrobe.schema.json): what the player can wear (DESIGN.md, Drip)
+
+export type DripSlot = 'top' | 'bottom' | 'shoes' | 'accessory';
+export type PaletteColour = PaletteName;
+
+export interface DripPiece {
+  id: string;
+  slot: DripSlot;
+  /** a shape of its slot's layer sheet (src/core/drip.ts SHAPES) */
+  shape: string;
+  colours: { main: PaletteColour; shade?: PaletteColour; accent?: PaletteColour };
+  title: string;
+  description: string;
+  /** a free basic: everyone owns it from the start */
+  free?: boolean;
+  /** a line for the hint card while it is worn (the rubber duck): flavour only */
+  hint_flavour?: string;
+}
+
+export interface WardrobeSpec {
+  schema: 1;
+  pieces: DripPiece[];
+}
+
+// ---- the meme café (schemas/cafe.schema.json): the meme board and the jukebox
+
+export type MemeIcon = 'rack' | 'fire' | 'coffee' | 'duck' | 'terminal' | 'cloud' | 'laptop' | 'pager' | 'bug' | 'check' | 'cross' | 'yaml' | 'clock' | 'cert';
+
+export interface MemeSpec {
+  id: string;
+  title: string;
+  /** one to four panels, each a pixel icon drawn in code and a caption */
+  panels: { icon: MemeIcon; text: string }[];
+}
+
+export interface TrackSpec {
+  id: string;
+  title: string;
+  artist: string;
+  /** beats per minute */
+  tempo: number;
+  /** notes as text: "C4 E4 G4 - C5", a dash is a rest; parsed by src/core/chiptune.ts, never run */
+  notes: string;
+}
+
+export interface CafeSpec {
+  schema: 1;
+  memes: MemeSpec[];
+  tracks: TrackSpec[];
 }
 
 // ---- battles (schemas/battle.schema.json): an encounter in which someone questions the player
@@ -405,6 +471,8 @@ export interface ContentBundle {
   npcs: NpcSpec[];
   roadmap: RoadmapSpec;
   shop: ShopSpec;
+  wardrobe: WardrobeSpec;
+  cafe: CafeSpec;
   credits: Credit[];
   /** Tiled maps from content/maps (see MapEntry below). */
   maps: MapEntry[];
@@ -416,7 +484,7 @@ export const npcKey = (npcId: string, key: string): string => `npc.${npcId}.${ke
 // ---- maps (schemas/map.schema.json): Tiled maps saved as JSON, tilesets embedded
 
 export type TileLayerName = 'ground' | 'detail' | 'props' | 'above' | 'collision';
-export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign';
+export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi';
 
 export interface TiledProperty {
   name: string;

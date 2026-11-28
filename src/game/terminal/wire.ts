@@ -6,6 +6,7 @@ import type { QuestEntry } from '../../content/types';
 import { contracted, type Reward } from '../../core/game';
 import { RISK_CAP } from '../../core/karma';
 import { findNpc } from '../../core/talk';
+import { duckLine } from '../ui/duck';
 import type { GameApi } from '../api';
 import { openTerminal, type TerminalOverlay } from './TerminalOverlay';
 
@@ -50,7 +51,7 @@ function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string):
       flags,
       // a done quest's machine is a practice run: it says so, and pays nothing
       practice: state === 'done',
-      hints: { offer: (key) => api.hintOffer(quest.id, key), ask: (key) => api.askHint(quest.id, key) },
+      hints: { offer: (key) => api.hintOffer(quest.id, key), ask: (key) => api.askHint(quest.id, key), flavour: () => duckLine(api) },
       packages: api.store.content.packages,
       // achievements live in the save's flags ("achievement.escaped_vim"), so they need no new save version
       achieved: (id) => api.store.game.flags[`achievement.${id}`] === true,

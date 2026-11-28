@@ -1,0 +1,4 @@
+npc.name: "Bert"
+idle.1: "Twenty-six years on the helpdesk. Have you tried turning it off and on again?"
+idle.2: "No, really. Off. Then on. You'd be amazed. I am, every single time."
+after.1: "The Wi-Fi? I'd have rebooted the router. Fixing the config works too, I suppose. Takes longer to say."

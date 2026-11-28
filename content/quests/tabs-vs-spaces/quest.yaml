@@ -1,0 +1,20 @@
+# Café Localhost's second side quest (DESIGN.md, The meme café): settle the tabs-versus-spaces
+# debate as a short battle (stakeholder). The good answers are the trade's: the language's own
+# formatter decides, YAML takes no tabs, and a reformat lands in one commit that git blame skips.
+schema: 1
+id: tabs-vs-spaces
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: git
+paths: [swe, devops, platform]
+roadmap_node: git-basics
+requires: []
+giver: tabitha
+start: {map: cafe-localhost, object: npc-8}
+reward: {money: 60, xp: 20, drip: formatter-cap}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1, done.2]

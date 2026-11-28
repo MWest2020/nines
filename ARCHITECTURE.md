@@ -75,6 +75,11 @@ src/
     tokens.ts       AI tokens: hints cost a token and scale a quest's reward
     persist.ts      the save slot over a key-value storage; never writes over a newer save
     talk.ts         what an NPC says, from the save
+    drip.ts         the outfit: what may be worn, wearing it, fitting a loaded save, composing the
+                    player's sheet from the drip layers (DESIGN.md, Drip)
+    palette.ts      the palette by name (the art script has the same table; a test checks)
+    taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
+    chiptune.ts     the jukebox's note text parsed into pitches and timings
   world/          the map as a grid (pure)
     grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
                     (closedGates, openMaps), what using a tile does (usableAt), a terminal's rack;
@@ -98,8 +103,10 @@ src/
     api.ts          GameApi: what the world, terminal and battle code call (see below)
     bridge.ts       answers the world's talk, use and enter events through the GameApi
     storage.ts      localStorage, or memory when the browser blocks it
-    ui/             HudScene + DialogueBox, TrailScene, ShopScene, CreditsScene, CareerScene (the
-                    career coach's screen), the pixel font (glyphs.json, shared with the art scripts)
+    ui/             HudScene + DialogueBox, TrailScene, ShopScene (every counter), CreditsScene,
+                    CareerScene (the career coach's screen), WardrobeScene, BoardScene (the meme
+                    board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, the pixel font (glyphs.json,
+                    shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
@@ -118,6 +125,7 @@ tools/
   art/draw-art.mjs        draws our own sprites, tiles, signs and launcher icons (reproducible; --check in npm test)
   art/signs.mjs           the sign tileset's layout: name plates (labels from content/locales), rack labels
   maps/build-maps.mjs     writes the Tiled maps from text layouts: towns, interiors, signs, racks (--check)
+  art/drip.mjs            draws the drip layer sheets in key colours; art/figure.mjs is the shared figure
 schemas/          JSON Schemas for every content file
 content/          the game's data
 tests/            Vitest: rules, sim, terminal input, quests played end to end, content, guards
@@ -126,11 +134,12 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/battle_smoke.py  the battles in a browser (PHONE=portrait|landscape: on a phone)
   e2e/medior_smoke.py  the gate, Medior City, the career coach and one path quest in a browser
   e2e/doors_smoke.py   a sign read and every door walked through, in both towns; a sign on a phone
+  e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
 ```
 
 Dependencies point one way: `game → battle, core, sim, rules, terminal, world, content/types`;
 `terminal → sim, rules`; `sim → rules`; `battle → core, rules`; `core → battle/seed.ts` (the
-seeded roll only: that file imports nothing); `tools → battle, sim, rules, world` (to validate content with the same code
+seeded roll only: that file imports nothing); `core/taxi.ts → world/grid.ts` (the WorldMap type only); `tools → battle, sim, rules, world` (to validate content with the same code
 the game runs). Nothing in
 `rules`, `sim`, `core`, `battle`, `world` or `terminal` imports Phaser or touches `window`, `document` or `localStorage`
 directly (`save.ts` takes a storage object); `tests/guards.test.ts` checks it.
@@ -505,7 +514,9 @@ progress facts, battle hints use battle facts.
 content/
   locales/en.yaml, nl.yaml        UI, roadmap, shop and terminal strings
   roadmap.yaml                    towns (and their maps), branches, nodes (the Career Trail)
-  shop.yaml                       homelab items
+  shop.yaml                       the shops (counters) and what they sell: homelab gear, AI credits, drip
+  wardrobe.yaml                   drip: every piece the player can wear (free basics, swag, quest rewards)
+  cafe.yaml                       Café Localhost: the meme board's memes and the jukebox's tunes
   maps/<id>.json                  Tiled maps (JSON, tilesets embedded; schemas/map.schema.json)
   npcs/<id>/                      world NPCs that give no quest (optional)
     npc.yaml, <sprite>.png, locales/en.yaml, nl.yaml
@@ -525,7 +536,7 @@ NPC keys become `npc.<id>.<key>`.
 ### Schemas
 
 `/schemas` holds JSON Schema (draft 2020-12) files, all strict (`additionalProperties:
-false`): `quest`, `scenario`, `battle`, `npc`, `locale`, `roadmap`, `shop`, plus `common` for shared
+false`): `quest`, `scenario`, `battle`, `npc`, `locale`, `roadmap`, `shop`, `wardrobe`, `cafe`, plus `common` for shared
 definitions (ids, locale keys, conditions, absolute paths, sizes, authors). The `$id`s use
 the reserved `.invalid` host: they are names, never fetched.
 
@@ -547,7 +558,7 @@ kind?: job                         # job (default) | hustle (rolls its risk) | s
 available_when?: 'karma >= 0 && !probation'   # a progress condition, no quest(); gates the offer
 giver: femke                       # npc id
 start: {map: server-room, object: rack-web-01}   # interactable that opens the terminal
-reward: {money: 150, xp: 20, tech_debt?: 0, karma?: 0}
+reward: {money: 150, xp: 20, tech_debt?: 0, karma?: 0, drip?: wifi-tee}   # drip: a wardrobe piece, given once
 dialogue: {offer: [..], active: [..], done: [..]}
 
 # scenario.yaml
@@ -661,9 +672,11 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   is hidden and holds only tiles with `collides: true`; every tile id belongs to a tileset;
 - tileset images: relative to the map, inside the repository but outside `content/`, real PNGs
   of the size the map says, columns and tile count matching, each with a row in ASSETS.md;
-- objects: unique names; types `spawn`, `terminal`, `battle`, `door`, `shop`, `sign`; only `facing` on
-  spawns, `host` on terminals (required), `text`, `title` or `rack`, `hosts` on signs, and
-  `to_map`, `to_point` (and `facing`, `town`) on doors; a door with `town` is a gate,
+- objects: unique names; types `spawn`, `terminal`, `battle`, `door`, `shop`, `sign`, `wardrobe`,
+  `board`, `jukebox`, `taxi`; only `facing` on spawns, `host` on terminals (required), `text`,
+  `title` or `rack`, `hosts` on signs, `shop` (a shop of shop.yaml) on shop counters, `town` on taxi
+  stands, and `to_map`, `to_point` (and `facing`, `town`) on doors; a taxi stand's town is the town
+  whose `map` this is, one stand per map, and the map has the spawn `taxi-stand`; a door with `town` is a gate,
   shut until the road to that town is open, and names a town of `roadmap.yaml`; spawns and doors on open ground; a
   door leads to a spawn point of a map that exists; exactly one map has `player-start`;
 - against the content: every NPC's `spawn.slot` is a spawn point of its map; a quest's
@@ -672,8 +685,10 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   `cameo-*` object may start none until a guest quest claims it (so a terminal cameo needs no map
   edit); a gate battle's `gate-<town>` exists;
 - on foot: from `player-start` and every door's arrival point, every spawn and door can be
-  walked to, and every NPC slot, terminal, battle and shop has a reachable neighbour (NPC slots
-  count as occupied); every sign has a solid tile with a reachable neighbour.
+  walked to, and every NPC slot, terminal, battle, shop, mirror, board, jukebox and taxi has a
+  reachable neighbour (NPC slots count as occupied); every sign has a solid tile with a reachable
+  neighbour; a gated town's map cannot be reached while its gate is shut, even with every other town
+  open: no door around the gate and no taxi to it.
 - **signs and doors** (DESIGN.md, Signs and doors; the tile lists are in `src/world/signs.ts`, per
   tileset image): every sign tile on a visible layer lies inside a `sign` object; a sign is a
   rectangle on whole tiles, covers sign art and says something: a `text` (and optional `title`)
@@ -683,13 +698,20 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   NPC slot and has a name plate (a sign titled `sign.<id>.label`) within three tiles. A sign is
   readable only where using its tile reads it (not a terminal in front of it); a rack whose
   machine has a terminal is named by that terminal's header instead. Every server rack tile lies
-  inside a rack sign.
+  inside a rack sign. The café's meme board is a sign tile read on its own screen: a `board` object
+  on it counts as its sign.
 - **racks and hosts** (DESIGN.md, Racks and hosts): a rack sign's `rack` is `<site>-<row><n>` and
   unique, its `hosts` are `<role>-<nn>` and each lives in one rack; a rack label tile (tile
   property `rack_label`) lies inside the sign of that rack; a terminal inside a rack is one of its
   hosts; and a terminal's `host` is the `host` of the scenario it opens, so the prompt and the
   label agree. Tile properties: `collides` (bool), `nl` (an English name plate's Dutch twin, int)
   and `rack_label` (string), nothing else.
+- drip and shops: a wardrobe piece has a shape of its slot's layer sheet and locale keys; every slot
+  has a free basic and the default outfit is made of free basics; a drip shop item is a non-free
+  piece of the same id and title, with no effects and not consumable; every non-free piece is sold
+  or a quest's `reward.drip` (not both), so it can be had; every shop is named in `shops`, sells
+  something, and `homelab` exists; `has_item` may not name a piece (what you wear is never tested); the café's memes and tracks use
+  existing keys, and every track's notes parse (`src/core/chiptune.ts`).
 
 **Content ahead of its map.** A town in `roadmap.yaml` names its map (`map: senior-summit`).
 While `content/maps` has no file of that name the map is *planned*: quests and NPCs may already
@@ -778,7 +800,7 @@ uses (no dependencies of its own); it never sees content files.
 ```json
 {
   "format": "nines-save",
-  "version": 5,
+  "version": 6,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -799,6 +821,9 @@ uses (no dependencies of its own); it never sees content files.
     "probation": false,
     "contractor": false,
     "earlyPlayer": true,
+    "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
+               "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
+               "accessory": "headphones-gold"},
     "player": {"map": "junior-village", "x": 7, "y": 6, "facing": "down"}
   }
 }
@@ -810,7 +835,8 @@ the one-off event bonuses already paid (`<quest>/<event>`); `tokens` is the AI t
 `hints` the hints paid for per quest (by locale key), `path` the career path (null until Medior
 City); `karma` (-100..100), `strikes` (times caught since the last community service), `caught`
 (times caught ever, which with the seed fixes the next risk roll), `probation` and `contractor`
-(DESIGN.md, Karma); `earlyPlayer` says the game started before any paywall existed (below).
+(DESIGN.md, Karma); `earlyPlayer` says the game started before any paywall existed (below);
+`outfit` is what the player wears (DESIGN.md, Drip; owned pieces are in `items`).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -823,7 +849,12 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   count repairs to 0; the two flags are true only when stored as `true`. Version 5 (28 Nov 2026,
   free on Google Play first) added `earlyPlayer`; `MIGRATIONS[4]` sets it to `true` for every
   older save, and `newGame` sets it to `!PAYWALL_ENABLED` (`src/core/paywall.ts`, false today),
-  so everyone who plays before a paywall exists carries the marker. Only a stored `true` counts. Bad values are repaired (a missing, negative or fractional token count
+  so everyone who plays before a paywall exists carries the marker. Only a stored `true` counts.
+  Version 6 (28 Nov 2026, drip) added `outfit`; `MIGRATIONS[5]` gives an older save the default
+  outfit, which is the old player sprite pixel for pixel. Loading checks its shape only (known skin,
+  hair, colour and face; piece ids as strings; a broken field takes the default's value,
+  `core/drip.ts repairOutfit`); the store then swaps any piece the player does not own, or the
+  content no longer has, for a free basic (`fitOutfit`). Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`
@@ -849,7 +880,7 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
 - **What is not saved.** Terminal sessions and battle sessions. Opening a quest's terminal again starts its machine
   fresh, so content changes can never strand a save in a half-finished scenario. Quest ids are
   stable; a save that mentions a quest the content no longer has keeps the entry and ignores it.
-- **When.** After a quest completes, after a purchase, after a hint is paid for, on a locale change, when entering a map,
+- **When.** After a quest completes, after a purchase, after a hint is paid for, after wearing something, after a taxi ride, on a locale change, when entering a map,
   and on `visibilitychange` to hidden (covers closing the tab and Android backgrounding).
 
 ## i18n
@@ -883,8 +914,9 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   quest's `start.object`; the server room keeps two spare racks, `cameo-rack-1` and
   `cameo-rack-2`, for terminal cameos, which do nothing until a quest claims one), battle
   starts (`type: battle`), doors (`type: door`, properties `to_map`, `to_point`), the shop
-  counter (`type: shop`, inside the Homelab Store) and signs (`type: sign`, a rectangle over the
-  sign's tiles: `text` and `title`, or `rack` and `hosts`). Tilesets are embedded in the map
+  counters (`type: shop`, property `shop`; the Homelab Store's inside) signs (`type: sign`, a rectangle over the
+  sign's tiles: `text` and `title`, or `rack` and `hosts`), a mirror (`wardrobe`), the meme board
+  (`board`), the jukebox (`jukebox`) and taxi stands (`taxi`, property `town`). Tilesets are embedded in the map
   JSON. Grid movement on 16 px tiles, four directions: a tap turns, holding walks, one tile per
   250 ms; NPCs block their tile. Keyboard: arrows or WASD, Enter or Space to use or talk, Escape
   to close. Stepping onto a door fades to its map. The rack LEDs blink by swapping two tiles.
@@ -896,8 +928,8 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   at once when the language changes. A terminal in a rack passes the rack's id with the use
   event, and the terminal's header reads `web-01 · rack JV-A3`.
 - **World events** (`src/game/world/events.ts`, on `game.events`): `world:talk` (an NPC, its
-  quests), `world:use` (a terminal, battle or shop object and its quest, or a sign and what it
-  says; the bridge shows a sign's title and text, or a rack's id and hosts, in the dialogue box) and `world:enter` (map
+  quests), `world:use` (a terminal, battle or shop object and its quest, a mirror, board, jukebox or
+  taxi with its properties and `travel` to leave without a door, or a sign and what it says; the bridge shows a sign's title and text, or a rack's id and hosts, in the dialogue box) and `world:enter` (map
   and position, for saves). Talk and use hand control over until the listener calls `done()`.
   `src/game/bridge.ts` answers them through the GameApi (the real dialogue box, the shop,
   saving the position). Only when nobody listens, as in a scene test, does the world fall back
@@ -1023,14 +1055,24 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   moment the gate battle is won the store change clears the barrier. Junior Village's road east
   has two such doors at (39,14) and (39,15). A save that stands on a map the player cannot walk to
   through open doors (hand-edited, say) starts at `player-start` instead, so no save skips a gate.
+- **Drip** (`core/drip.ts`, `src/game/world/sprites.ts drawOutfit`): the boot scene loads the seven
+  drip layer sheets and composes the player's sheet into a canvas texture (`sprite:player`) for the
+  saved outfit; a store change of the outfit redraws it, so the world, the wardrobe's preview and the
+  battle portrait (the head of the same texture) follow at once. The shop's try-on draws into its
+  own texture.
+- **The taxi** (`core/taxi.ts`, `bridge.ts`): using a stand shows the driver's line, then the open
+  destinations (a shut town gets the gate's reason), pays the fare through `GameStore.rideTaxi`
+  (refused for a shut town), and `travel`s to the other stand's `taxi-stand` spawn; `openMaps`
+  counts rides with the same rule, so a save can never stand behind a shut gate by taxi either.
 - **The career coach** (`src/game/ui/CareerScene.ts`, `core/game.ts` `choosePath` and
   `changePath`): an NPC with `role: coach` (Petra, `content/npcs/petra`) says her lines, then the
   bridge opens the career screen: one path per page with its pitch (left and right turn the
   pages), Choose, and a confirmation. Once a path is chosen the same screen offers a switch for
   `CAREER_CHANGE_FEE` (€300; issue 24's default), which keeps XP, quests and karma. When the
   choice changes she speaks again, and her dialogue (keyed on `career_path()`) names the mentor.
-- **TrailScene**, **ShopScene** (one item per page, ‹ › to page), **CreditsScene**: canvas, driven by `roadmap.yaml`,
-  `shop.yaml` and the bundle's `credits`. Canvas text uses our own pixel font, drawn from glyph
+- **TrailScene**, **ShopScene** (one item per page, ‹ › to page; the items its counter sells, a
+  try-on and Wear for drip), **CreditsScene**, **WardrobeScene**, **BoardScene**, **JukeboxScene**:
+  canvas, driven by `roadmap.yaml`, `shop.yaml`, `wardrobe.yaml`, `cafe.yaml` and the bundle's `credits`. Canvas text uses our own pixel font, drawn from glyph
   rows in `src/game/ui/font.ts` (no font file); a character it lacks shows as `?`, and a test
   checks every locale string is covered. The trail draws one row per branch of the chosen town,
   except that a branch with `row` in roadmap.yaml shares another branch's row (`core/game.ts`
@@ -1038,7 +1080,8 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   label to its 100 px.
 - **Economy** (`core/game.ts`, pure): completing a quest adds its money and XP (to its branch),
   plus `income_per_quest` from owned items; events add or subtract money, never below zero; a
-  purchase subtracts the price and is refused without the money. Every reward is paid once: a
+  purchase subtracts the price and is refused without the money. Drip items are owned like
+  homelab gear (in `items`) but have no effects; a quest's `reward.drip` adds its piece once. Every reward is paid once: a
   done quest stays done (a battle won again pays nothing), and a positive event pays once per
   quest and event however often the terminal is replayed; penalties cost every time.
   `tech_debt` from meme side-quests is stored for later world events, which will use progress
@@ -1097,7 +1140,9 @@ the game registry by `main.ts`; get it with `getGameApi(scene)`:
 | ---- | --- | ---- |
 | `talk(npcId)` | world | shows the NPC's lines (offer, reminder or own dialogue), accepts an offered quest; returns the conversation, whose `battle` names a battle quest to open |
 | `showDialogue(lines)` | all | the dialogue box; lines are locale keys `{speaker?, text, params?}`; resolves when dismissed |
-| `openShop()`, `openTrail()`, `openCredits()` | world, HUD | the screens; resolve when closed |
+| `openShop(shop?)`, `openTrail()`, `openCredits()` | world, HUD | the screens; resolve when closed; a counter names its shop (default homelab) |
+| `openWardrobe()`, `openBoard()`, `openJukebox()` | world, HUD | the wardrobe (also in the menu), the meme board, the jukebox |
+| `choose(labels)` | world | a choice panel like the dialogue choices (the taxi's destinations); resolves with the index |
 | `toast(key, params)` | all | a short line under the HUD |
 | `startQuest(id)` | world | available becomes active; returns `started`, `active` or why it was refused |
 | `completeQuest(id)` | terminal | pays at once (once only), saves, shows a reward toast; returns the `Reward`, or `null` if refused |
@@ -1274,3 +1319,9 @@ Pinned exactly, each version published at least two weeks before it was added (c
   chooses it and confirms (the save has the path), walks into The Stack and plays Wim's "One disk
   left" in the terminal. It fails on any request outside the origin and on any page error. CI
   runs it after the battle smoke tests.
+- `tests/e2e/drip_smoke.py` (Python Playwright, the same helpers): from a save in Medior City with
+  the gate won, buys the Bitterbal Conf hoodie at the swag shop (clicks › on the canvas), opens the
+  wardrobe at the mirror, steps the hair and the top rows (the save's outfit says so), checks the
+  hoodie's plum on the player in the world, rides Ctrl+Cab to Junior Village (the €5 fare, the
+  arrival at the stand), walks into Café Localhost, opens the meme board and talks to Cora. It fails
+  on any request outside the origin and on any page error. CI runs it after the Medior smoke test.

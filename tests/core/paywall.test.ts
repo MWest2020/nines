@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { mayPassMediorGate, PAYWALL_ENABLED } from '../../src/core/paywall';
 import { memoryStorage, openSave } from '../../src/core/persist';
+import { DEFAULT_OUTFIT } from '../../src/core/drip';
 import { deserialize, MIGRATIONS, newGame, SAVE_KEY, SAVE_VERSION, serialize } from '../../src/core/save';
 
 const v4 = {
@@ -20,12 +21,12 @@ const v4 = {
 describe('save format 5: the early player', () => {
   it('there is no paywall yet', () => {
     expect(PAYWALL_ENABLED).toBe(false);
-    expect(SAVE_VERSION).toBe(5);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(5);
   });
 
   it('migrates every version-4 save to an early player and keeps everything else', () => {
     expect(MIGRATIONS[4]!({ a: 1 })).toEqual({ a: 1, earlyPlayer: true });
-    expect(deserialize(JSON.stringify(v4), 'en')).toEqual({ kind: 'ok', game: { ...v4.game, earlyPlayer: true } });
+    expect(deserialize(JSON.stringify(v4), 'en')).toEqual({ kind: 'ok', game: { ...v4.game, earlyPlayer: true, outfit: DEFAULT_OUTFIT } });
   });
 
   it('a version-4 save stays an early player even when a paywall exists by the time it is opened', () => {
@@ -54,18 +55,18 @@ describe('save format 5: the early player', () => {
     expect(first.slot.status).toBe('new');
     expect(first.game.earlyPlayer).toBe(true);
     expect(first.slot.save(first.game)).toBe(true);
-    expect(JSON.parse(empty.data.get(SAVE_KEY)!)).toMatchObject({ version: 5, game: { earlyPlayer: true } });
+    expect(JSON.parse(empty.data.get(SAVE_KEY)!)).toMatchObject({ version: SAVE_VERSION, game: { earlyPlayer: true } });
     const broken = openSave(memoryStorage({ [SAVE_KEY]: '{not json' }), 'nl', 6);
     expect(broken.slot.status).toBe('recovered');
     expect(broken.game.earlyPlayer).toBe(true);
   });
 
-  it('opening a version-4 save writes it back as version 5 with the marker', () => {
+  it('opening a version-4 save writes it back in the current format with the marker', () => {
     const st = memoryStorage({ [SAVE_KEY]: JSON.stringify(v4) });
     const { game, slot } = openSave(st, 'en', 1);
     expect(slot.status).toBe('loaded');
     expect(slot.save(game)).toBe(true);
-    expect(JSON.parse(st.data.get(SAVE_KEY)!)).toMatchObject({ version: 5, game: { earlyPlayer: true, money: 640, path: 'sre' } });
+    expect(JSON.parse(st.data.get(SAVE_KEY)!)).toMatchObject({ version: SAVE_VERSION, game: { earlyPlayer: true, money: 640, path: 'sre' } });
   });
 
   it('round-trips both values; only a stored true counts', () => {

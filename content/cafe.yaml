@@ -1,0 +1,82 @@
+# Café Localhost (DESIGN.md, The meme café): the meme board and the jukebox. Every meme is our own
+# joke in our own words, laid out in panels with pixel icons the game draws in code; no meme images,
+# no real people, no real companies. Every track is our own little melody, played as square-wave
+# bleeps generated in code (src/game/ui/chiptune.ts) only when the player picks it, and stopped with
+# Stop or when the jukebox closes. Notes are text (C4, F#5, - for a rest), never code.
+schema: 1
+memes:
+  - id: expectation
+    title: meme.expectation
+    panels:
+      - {icon: rack, text: meme.expectation.1}
+      - {icon: fire, text: meme.expectation.2}
+  - id: works-on-my-machine
+    title: meme.wfm
+    panels:
+      - {icon: laptop, text: meme.wfm.1}
+      - {icon: rack, text: meme.wfm.2}
+  - id: blame-order
+    title: meme.dns
+    panels:
+      - {icon: cloud, text: meme.dns.1}
+      - {icon: cross, text: meme.dns.2}
+      - {icon: check, text: meme.dns.3}
+  - id: friday
+    title: meme.friday
+    panels:
+      - {icon: clock, text: meme.friday.1}
+      - {icon: terminal, text: meme.friday.2}
+      - {icon: fire, text: meme.friday.3}
+  - id: one-tab
+    title: meme.tab
+    panels:
+      - {icon: yaml, text: meme.tab.1}
+      - {icon: bug, text: meme.tab.2}
+  - id: starter-pack
+    title: meme.oncall
+    panels:
+      - {icon: pager, text: meme.oncall.1}
+      - {icon: coffee, text: meme.oncall.2}
+      - {icon: terminal, text: meme.oncall.3}
+      - {icon: duck, text: meme.oncall.4}
+  - id: cert-count
+    title: meme.cert
+    panels:
+      - {icon: cert, text: meme.cert.1}
+      - {icon: fire, text: meme.cert.2}
+  - id: tier-list
+    title: meme.tier
+    panels:
+      - {icon: check, text: meme.tier.1}
+      - {icon: duck, text: meme.tier.2}
+      - {icon: coffee, text: meme.tier.3}
+      - {icon: cross, text: meme.tier.4}
+  - id: side-project
+    title: meme.side
+    panels:
+      - {icon: laptop, text: meme.side.1}
+      - {icon: cloud, text: meme.side.2}
+  - id: ask-the-ai
+    title: meme.ai
+    panels:
+      - {icon: terminal, text: meme.ai.1}
+      - {icon: check, text: meme.ai.2}
+      - {icon: coffee, text: meme.ai.3}
+  - id: off-and-on
+    title: meme.offon
+    panels:
+      - {icon: laptop, text: meme.offon.1}
+      - {icon: check, text: meme.offon.2}
+  - id: estimate
+    title: meme.estimate
+    panels:
+      - {icon: clock, text: meme.estimate.1}
+      - {icon: clock, text: meme.estimate.2}
+      - {icon: clock, text: meme.estimate.3}
+tracks:
+  - {id: lofi-logs, title: track.lofi, artist: track.lofi.artist, tempo: 84, notes: "E4 G4 A4 G4 E4 - D4 E4 C4 - - - E4 G4 B4 A4 G4 - E4 D4 C4 - - -"}
+  - {id: segfault-serenade, title: track.segfault, artist: track.segfault.artist, tempo: 110, notes: "C5 B4 A4 G4 A4 B4 C5 - E5 D5 C5 B4 C5 - - - C5 A4 B4 G4 A4 F4 D4 - C4 - - -"}
+  - {id: friday-polka, title: track.polka, artist: track.polka.artist, tempo: 160, notes: "C4 E4 G4 E4 C4 E4 G4 - D4 F4 A4 F4 D4 F4 A4 - G4 B4 D5 B4 G4 B4 D5 - C5 - G4 - C4 - - -"}
+  - {id: indentation-blues, title: track.blues, artist: track.blues.artist, tempo: 92, notes: "C4 D#4 F4 F#4 G4 - A#4 G4 - F4 D#4 C4 - - - C4 D#4 F4 F#4 G4 - A#4 C5 - A#4 G4 - - -"}
+  - {id: pager-waltz, title: track.waltz, artist: track.waltz.artist, tempo: 126, notes: "A4 - C5 E5 - - D5 - C5 B4 - - A4 - B4 C5 - D5 E5 - - - - -"}
+  - {id: loopback, title: track.loopback, artist: track.loopback.artist, tempo: 140, notes: "E5 - E5 C5 - A4 C5 - D5 - D5 B4 - G4 B4 - C5 E5 G5 - E5 C5 - A4 - B4 - C5 - - -"}

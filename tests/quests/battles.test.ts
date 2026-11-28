@@ -67,6 +67,7 @@ describe('the battles in content', () => {
       ['nearby-places', 'design', 'npc', 'junior'],
       ['night-pager', 'incident', 'pager', 'junior'],
       ['rate-limiter-interview', 'design', 'gate', 'junior'],
+      ['tabs-vs-spaces', 'stakeholder', 'npc', 'junior'],
       ['ticket-booking-interview', 'design', 'npc', 'senior'],
       ['url-shortener', 'design', 'npc', 'medior'],
       ['vpc-review', 'design', 'npc', 'medior'],

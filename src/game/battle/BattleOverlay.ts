@@ -30,6 +30,8 @@ export interface OverlayOptions {
   speaker: string;
   /** a fresh head-only portrait for each message group, or null for none */
   portrait: () => HTMLCanvasElement | null;
+  /** the player's own head-only portrait, in their outfit (DESIGN.md, Drip), beside their answers */
+  myPortrait?: () => HTMLCanvasElement | null;
   /** AI tokens: an unlocked hint shows its price and is revealed once paid. Without a gate,
    *  hints show at once. */
   hints?: HintGate;
@@ -268,6 +270,13 @@ class BattleOverlay {
             bubble.append(ul);
           } else bubble.append(el('span', undefined, t(e.texts[0] ?? '')));
           row.append(bubble);
+          const mine = this.opts.myPortrait?.() ?? null;
+          if (mine) {
+            const face = el('div', 'nb-face');
+            face.setAttribute('aria-hidden', 'true');
+            face.append(mine);
+            row.append(face);
+          }
           this.log.append(row);
           break;
         }

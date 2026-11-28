@@ -3,6 +3,7 @@
 // and the agency, community service, the contractor's multipliers, and the save migration
 // from version 3 to version 4.
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_OUTFIT } from '../../src/core/drip';
 import { applyEvent, completeQuest, contracted, finishHustle, type Rules, startQuest, stateOf } from '../../src/core/game';
 import {
   AGENCY_FINE,
@@ -317,7 +318,7 @@ describe('save format 4: karma', () => {
   it('migrates a version-3 save: karma 0, a clean record, employed; everything else kept', () => {
     expect(SAVE_VERSION).toBeGreaterThanOrEqual(4);
     expect(MIGRATIONS[3]!({ a: 1 })).toEqual({ a: 1, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false });
-    expect(deserialize(JSON.stringify(v3), 'en')).toEqual({ kind: 'ok', game: { ...v3.game, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true } });
+    expect(deserialize(JSON.stringify(v3), 'en')).toEqual({ kind: 'ok', game: { ...v3.game, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, outfit: DEFAULT_OUTFIT } });
   });
   it('writes the current version and reads back the same game', () => {
     const st = memoryStorage({ [SAVE_KEY]: JSON.stringify(v3) });

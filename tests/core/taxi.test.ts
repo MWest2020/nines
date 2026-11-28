@@ -1,0 +1,73 @@
+// The taxi between the towns (DESIGN.md, Taxi): never past a shut gate, a small fare, free when
+// the player is short, both directions, and the stands in the real maps.
+
+import { describe, expect, it } from 'vitest';
+import { destinations, fareFor, rideTaxi, TAXI_ARRIVAL, TAXI_FARE, taxiStands } from '../../src/core/taxi';
+import { newGame } from '../../src/core/save';
+import { readMap } from '../../src/world/grid';
+import { content } from '../helpers';
+
+const stands = () => taxiStands(content().maps.map((m) => readMap(m.id, m.map)));
+const gateWon = (money = 100) => ({ ...newGame('en', 2), money, quests: { 'rate-limiter-interview': 'done' as const } });
+
+describe('the taxi', () => {
+  it('has a stand in Junior Village and in Medior City, each with a spawn point to arrive at', () => {
+    expect(stands()).toEqual([
+      { map: 'junior-village', town: 'junior' },
+      { map: 'medior-city', town: 'medior' },
+    ]);
+    for (const s of stands()) {
+      const w = readMap(s.map, content().maps.find((m) => m.id === s.map)!.map);
+      expect(w.objects.find((o) => o.name === TAXI_ARRIVAL)?.type, s.map).toBe('spawn');
+    }
+  });
+  it('never drives past the gate: no ride to Medior City before the rate-limiter interview is won', () => {
+    const g = { ...newGame('en'), money: 100 };
+    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: false }]);
+    expect(rideTaxi(g, content(), stands(), 'junior-village', 'medior-city')).toMatchObject({ ok: false, reason: 'closed', game: g });
+    // an active (not won) interview is not enough either
+    const trying = { ...g, quests: { 'rate-limiter-interview': 'active' as const } };
+    expect(rideTaxi(trying, content(), stands(), 'junior-village', 'medior-city').ok).toBe(false);
+  });
+  it('once the gate is won: Junior to Medior and back, for the fare', () => {
+    const g = gateWon(100);
+    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: true }]);
+    const there = rideTaxi(g, content(), stands(), 'junior-village', 'medior-city');
+    expect(there).toMatchObject({ ok: true, fare: TAXI_FARE });
+    if (!there.ok) return;
+    expect(there.game.money).toBe(100 - TAXI_FARE);
+    const back = rideTaxi(there.game, content(), stands(), 'medior-city', 'junior-village');
+    expect(back).toMatchObject({ ok: true, fare: TAXI_FARE });
+    expect(back.ok && back.game.money).toBe(100 - 2 * TAXI_FARE);
+  });
+  it('is free when the player cannot pay: nobody is stuck in a town', () => {
+    expect(TAXI_FARE).toBe(5);
+    expect(fareFor({ money: 4 })).toBe(0);
+    expect(fareFor({ money: 5 })).toBe(5);
+    const broke = gateWon(3);
+    const r = rideTaxi(broke, content(), stands(), 'medior-city', 'junior-village');
+    expect(r).toMatchObject({ ok: true, fare: 0 });
+    expect(r.ok && r.game.money).toBe(3);
+  });
+  it('refuses a ride to the same stand or to a map without one', () => {
+    const g = gateWon();
+    expect(rideTaxi(g, content(), stands(), 'junior-village', 'junior-village')).toMatchObject({ ok: false, reason: 'same' });
+    expect(rideTaxi(g, content(), stands(), 'junior-village', 'the-stack')).toMatchObject({ ok: false, reason: 'unknown' });
+    expect(rideTaxi(g, content(), stands(), 'server-room', 'medior-city')).toMatchObject({ ok: false, reason: 'unknown' });
+  });
+  it('is ready for a third town: a stand on its map is all it needs, and its gate holds', () => {
+    const third = [...stands(), { map: 'senior-summit', town: 'senior' }];
+    // Senior Summit has no gate interview yet; give it one, as its pull request will
+    const gate = content().quests.find((q) => q.id === 'rate-limiter-interview')!;
+    const seniorGate = { ...gate, id: 'senior-gate', quest: { ...gate.quest, id: 'senior-gate', stage: 'medior' as const }, battle: { ...gate.battle!, trigger: { kind: 'gate' as const, town: 'senior' } } };
+    const rules = { ...content(), quests: [...content().quests, seniorGate] };
+    const g = gateWon();
+    expect(destinations(g, rules, third, 'medior-city')).toEqual([
+      { map: 'junior-village', town: 'junior', open: true },
+      { map: 'senior-summit', town: 'senior', open: false },
+    ]);
+    expect(rideTaxi(g, rules, third, 'medior-city', 'senior-summit')).toMatchObject({ ok: false, reason: 'closed' });
+    const won = { ...g, quests: { ...g.quests, 'senior-gate': 'done' as const } };
+    expect(rideTaxi(won, rules, third, 'medior-city', 'senior-summit').ok).toBe(true);
+  });
+});

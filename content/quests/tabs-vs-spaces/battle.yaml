@@ -1,0 +1,65 @@
+# Stakeholder: two regulars, one whitespace war. Talking to Tabitha starts it.
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: ask
+    type: clarify
+    prompt: [ask.prompt.1]
+    stakes: 20
+    pick: 2
+    options:
+      - {id: formatter, grade: best, text: ask.formatter.text, why: ask.formatter.why}
+      - {id: existing, grade: best, text: ask.existing.text, why: ask.existing.why}
+      - {id: editor, grade: fair, text: ask.editor.text, why: ask.editor.why}
+      - {id: who, grade: weak, text: ask.who.text, why: ask.who.why}
+      - {id: followers, grade: weak, text: ask.followers.text, why: ask.followers.why}
+  - id: rule
+    type: tradeoff
+    prompt: [rule.prompt.1, rule.prompt.2]
+    stakes: 20
+    options:
+      - {id: tools, grade: best, text: rule.tools.text, why: rule.tools.why}
+      - {id: spaces, grade: fair, text: rule.spaces.text, why: rule.spaces.why}
+      - {id: tabs, grade: weak, text: rule.tabs.text, why: rule.tabs.why}
+      - {id: free, grade: weak, text: rule.free.text, why: rule.free.why}
+  - id: plan
+    type: flaw
+    prompt: [plan.prompt.1]
+    stakes: 20
+    proposal: [plan.proposal.1, plan.proposal.2]
+    options:
+      - {id: blame, grade: best, text: plan.blame.text, why: plan.blame.why}
+      - {id: tabs, grade: fair, text: plan.tabs.text, why: plan.tabs.why}
+      - {id: bold, grade: weak, text: plan.bold.text, why: plan.bold.why}
+      - {id: message, grade: weak, text: plan.message.text, why: plan.message.why}
+  - id: switch
+    type: order
+    prompt: [switch.prompt.1]
+    stakes: 20
+    items:
+      - {id: agree, text: switch.agree.text, why: switch.agree.why}
+      - {id: config, text: switch.config.text, why: switch.config.why}
+      - {id: format, text: switch.format.text, why: switch.format.why}
+      - {id: ignore, text: switch.ignore.text, why: switch.ignore.why}
+      - {id: enforce, text: switch.enforce.text, why: switch.enforce.why}
+  - id: yaml
+    type: tradeoff
+    prompt: [yaml.prompt.1]
+    stakes: 20
+    options:
+      - {id: never, grade: best, text: yaml.never.text, why: yaml.never.why}
+      - {id: depends, grade: fair, text: yaml.depends.text, why: yaml.depends.why}
+      - {id: careful, grade: weak, text: yaml.careful.text, why: yaml.careful.why}
+      - {id: mixed, grade: weak, text: yaml.mixed.text, why: yaml.mixed.why}
+hints:
+  - {id: ask, round: ask, when: 'attempts >= 1', text: hint.ask}
+  - {id: rule, round: rule, when: 'attempts >= 1', text: hint.rule}
+  - {id: switch, round: switch, when: 'attempts >= 1 || misses >= 2', text: hint.switch}
+  - {id: yaml, round: yaml, when: 'attempts >= 1', text: hint.yaml}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

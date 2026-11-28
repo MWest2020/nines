@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import content from 'virtual:nines-content';
 import { getGameApi } from './api';
-import { createSprites, preloadSprites } from './world/sprites';
+import { createSprites, drawOutfit, PLAYER_KEY, preloadSprites } from './world/sprites';
 
 export const VIEW = { width: 240, height: 160 } as const;
 
@@ -19,13 +19,21 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    createSprites(this, content);
+    const { store } = getGameApi(this);
+    createSprites(this, content, store.game.outfit);
+    // the player's sheet follows the outfit: redrawn whenever the wardrobe changes it
+    let worn = store.game.outfit;
+    store.subscribe((g) => {
+      if (g.outfit === worn) return;
+      worn = g.outfit;
+      drawOutfit(this, PLAYER_KEY, g.outfit, content.wardrobe);
+    });
     for (const m of content.maps) {
       this.cache.tilemap.add(`map:${m.id}`, { format: Phaser.Tilemaps.Formats.TILED_JSON, data: m.map });
     }
     // Back where the save says, once the player has entered a map (positions are only saved
     // on arrival, so they are always a spawn point or a door's landing).
-    const { game } = getGameApi(this).store;
+    const { game } = store;
     this.scene.start('world', game.ticks > 0 ? { ...game.player } : {});
   }
 }

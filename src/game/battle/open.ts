@@ -12,8 +12,9 @@ import { townNotBuilt } from '../../battle/triggers';
 import { type QuestEntry, questKey } from '../../content/types';
 import type { Reward } from '../../core/game';
 import { findNpc } from '../../core/talk';
+import { duckLine } from '../ui/duck';
 import type { GameApi } from '../api';
-import { allNpcs, standFrame } from '../world/sprites';
+import { allNpcs, PLAYER_KEY, standFrame } from '../world/sprites';
 import { runBattle } from './BattleOverlay';
 
 let open = false;
@@ -29,9 +30,14 @@ export const battleOpen = (): boolean => open;
  */
 function portraitOf(game: Phaser.Game, api: GameApi, npcId: string | undefined): () => HTMLCanvasElement | null {
   const entry = npcId ? allNpcs(api.store.content).find((n) => n.npc.id === npcId) : undefined;
+  return headOf(game, entry?.textureKey);
+}
+
+/** The head of a sheet's standing-down frame, crisply scaled into a small canvas. */
+function headOf(game: Phaser.Game, textureKey: string | undefined): () => HTMLCanvasElement | null {
   return () => {
-    if (!entry || !game.textures.exists(entry.textureKey)) return null;
-    const frame = game.textures.getFrame(entry.textureKey, standFrame('down'));
+    if (!textureKey || !game.textures.exists(textureKey)) return null;
+    const frame = game.textures.getFrame(textureKey, standFrame('down'));
     if (!frame) return null;
     const src = frame.source.image as CanvasImageSource;
     // the head: the top 9/16 of the frame, the middle 12/16 of its width
@@ -86,7 +92,9 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       attacker,
       speaker: npc ? api.t(npc.key(npc.spec.name)) : attacker,
       portrait: portraitOf(game, api, npc?.spec.id),
-      hints: { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key) },
+      // the player's own sheet is composed from their outfit, so the portrait wears it too
+      myPortrait: headOf(game, PLAYER_KEY),
+      hints: { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },
       record: (outcome) => {
         const reward = api.recordBattle(entry.id, outcome);
         if (outcome === 'lost') return [];

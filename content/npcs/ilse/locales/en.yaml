@@ -1,0 +1,4 @@
+npc.name: "Ilse"
+idle.1: "A database or a queue? It depends. Microservices? It depends. Lunch? Also depends."
+idle.2: "Twenty years in, here's my wisdom: it depends. Knowing on what is the whole job."
+after.1: "Tabs or spaces? You let the formatter decide. Good. It depended, and you knew on what."

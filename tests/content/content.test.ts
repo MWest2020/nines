@@ -302,8 +302,8 @@ describe('the validator checks maps', () => {
     expect(errorsAfterMap('server-room', (m) => (m.tilesets[0].image = '../../../etc/tiles.png'))).toMatch(/lies outside the repository/);
     expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].image = '../quests/disk-full/femke.png'))).toMatch(/live outside content/);
     expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].image = '../../assets/tiles/missing.png'))).toMatch(/not found/);
-    expect(errorsAfterMap('server-room', (m) => ((m.tilesets[3].imagewidth = 144), (m.tilesets[3].columns = 9), (m.tilesets[3].tilecount = 18)))).toMatch(/is 128x32, the map says 144x32/);
-    expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].tilecount = 17))).toMatch(/has 8 columns and 16 tiles/);
+    expect(errorsAfterMap('server-room', (m) => ((m.tilesets[3].imagewidth = 144), (m.tilesets[3].columns = 9), (m.tilesets[3].tilecount = 36)))).toMatch(/is 128x64, the map says 144x64/);
+    expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].tilecount = 17))).toMatch(/has 8 columns and 32 tiles/);
     const fakeRoot = mkdtempSync(join(tmpdir(), 'nines-root-'));
     try {
       cpSync(join(ROOT, 'assets'), join(fakeRoot, 'assets'), { recursive: true });
@@ -457,5 +457,66 @@ describe('the validator checks maps', () => {
   });
   it('the IP denylist covers maps too', () => {
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').name = 'pikachu'))).toMatch(/IP rule/);
+  });
+});
+
+// ---- drip, the swag shops, the café and the taxi (DESIGN.md, Drip, Swag shop, The meme café, Taxi)
+describe('the validator checks drip, shops, the café and taxis', () => {
+  let dir = '';
+  type Json = Record<string, any>;
+  const copy = () => {
+    dir = mkdtempSync(join(tmpdir(), 'nines-drip-'));
+    cpSync(CONTENT_DIR, dir, { recursive: true });
+  };
+  const errorsAfter = (file: string, fn: (s: string) => string) => {
+    copy();
+    const p = join(dir, file);
+    writeFileSync(p, fn(readFileSync(p, 'utf8')));
+    return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
+  };
+  const errorsAfterMap = (id: string, fn: (m: Json) => void) => {
+    copy();
+    const p = join(dir, 'maps', `${id}.json`);
+    const m = JSON.parse(readFileSync(p, 'utf8')) as Json;
+    fn(m);
+    writeFileSync(p, JSON.stringify(m));
+    return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
+  };
+  const obj = (m: Json, name: string): Json => ((m.layers as Json[]).find((l) => l.name === 'objects')!.objects as Json[]).find((o) => o.name === name)!;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('drip is cosmetic: a sold piece has no effects and is no free basic', () => {
+    expect(errorsAfter('shop.yaml', (s) => s.replace('at: [swag], drip: true, effects: {}}\n  - {id: hackathon', 'at: [swag], drip: true, effects: {hint_boost: 1}}\n  - {id: hackathon'))).toMatch(/drip has no effects/);
+    expect(errorsAfter('wardrobe.yaml', (s) => s.replace('description: drip.yaml_tee.desc}', 'description: drip.yaml_tee.desc, free: true}'))).toMatch(/"yaml-tee" is a free basic, it is not sold/);
+  });
+  it('a piece has a shape of its slot, and every piece can be had', () => {
+    expect(errorsAfter('wardrobe.yaml', (s) => s.replace('shape: tee-heart, colours: {main: paper', 'shape: cap, colours: {main: paper'))).toMatch(/no shape "cap" for top/);
+    expect(errorsAfter('wardrobe.yaml', (s) => s + '  - {id: lost-sock, slot: shoes, shape: socks, colours: {main: paper}, title: drip.logo_socks, description: drip.logo_socks.desc}\n')).toMatch(/"lost-sock" is neither free, sold .* nor a quest's reward.drip/);
+  });
+  it('everyone can dress from the start: a free basic per slot, and the default outfit is free', () => {
+    expect(errorsAfter('wardrobe.yaml', (s) => s.replace(/free: true}\n(?=  - \{id: (headphones|glasses|cap-sky))/g, '}\n').replace('description: drip.cap_sky.desc, free: true}', 'description: drip.cap_sky.desc}'))).toMatch(/at least one free basic for accessory|default outfit wears "headphones-gold"/);
+  });
+  it('nothing may test what the player wears: has_item refuses a wardrobe piece', () => {
+    expect(errorsAfter('npcs/cora/npc.yaml', (s) => s.replace(`quest("captive-portal") == "done"`, `has_item("yaml-tee")`))).toMatch(/has_item\("yaml-tee"\): a wardrobe piece is cosmetic/);
+  });
+  it('a quest gives a piece of its own, and shop counters name a shop that exists', () => {
+    expect(errorsAfter('quests/captive-portal/quest.yaml', (s) => s.replace('drip: wifi-tee', 'drip: yaml-tee'))).toMatch(/reward.drip "yaml-tee" is also sold/);
+    expect(errorsAfterMap('junior-village', (m) => (obj(m, 'swag-stand').properties[0].value = 'mall'))).toMatch(/no shop "mall" in shop.yaml/);
+  });
+  it('jukebox tracks are notes, not code', () => {
+    expect(errorsAfter('cafe.yaml', (s) => s.replace('notes: "E4 G4 A4', 'notes: "E4 H4 A4'))).toMatch(/notes must match pattern|is not a note/);
+  });
+  it('the meme board is a sign tile read on its own screen: without its board object it is an unread sign', () => {
+    expect(errorsAfterMap('cafe-localhost', (m) => {
+      const objects = (m.layers as Json[]).find((l) => l.name === 'objects')!.objects as Json[];
+      objects.splice(objects.findIndex((o) => o.name === 'meme-board'), 1);
+    })).toMatch(/the sign tile at \(3,1\)/);
+  });
+  it('a taxi stands in its own town, so it follows that town\'s gate', () => {
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'taxi').properties[0].value = 'junior'))).toMatch(/town junior's map is junior-village, not medior-city/);
+    expect(errorsAfterMap('medior-city', (m) => delete obj(m, 'taxi').properties)).toMatch(/needs the property town/);
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'taxi-stand').name = 'cab-rank'))).toMatch(/needs the spawn point "taxi-stand"/);
   });
 });

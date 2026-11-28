@@ -4,6 +4,8 @@
 // for free: the save marks them as early players (`earlyPlayer`, save format 5,
 // ARCHITECTURE.md, Saves, which also lists the marker's limits a paywall must handle). This file is where that rule lives, so the pull request that adds a
 // paywall changes PAYWALL_ENABLED and calls mayPassMediorGate, and its tests still hold.
+// The taxi (core/taxi.ts) and the road both ask core/game.ts townOpen: a paywall must gate that
+// rule (or both), never only the road, or the taxi becomes a way round it.
 
 import type { GameState } from './save';
 

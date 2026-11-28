@@ -15,7 +15,10 @@ import * as karma from '../core/karma';
 import * as tokens from '../core/tokens';
 import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
+import * as drip from '../core/drip';
+import * as taxi from '../core/taxi';
 import type { FiredEvent } from '../sim/session';
+import { facingOf, readMap } from '../world/grid';
 
 export type Change =
   | { kind: 'reward'; reward: rules.Reward }
@@ -27,6 +30,8 @@ export type Change =
   | { kind: 'path'; path: string; fee: number }
   | { kind: 'quest'; id: string }
   | { kind: 'locale'; locale: LocaleId }
+  | { kind: 'outfit'; choice: drip.WardrobeChoice; value: string | null }
+  | { kind: 'taxi'; to: string; fare: number }
   | { kind: 'other' };
 
 export type Listener = (game: GameState, change: Change) => void;
@@ -46,6 +51,10 @@ export class GameStore {
     // on probation, community service must be open: a repaired or hand-edited save could hold
     // probation with the service already done, which would shut clearance work for good
     if (this.state.probation) this.state = karma.reopenService(this.state, content);
+    // an outfit the content cannot dress (a piece that is gone, not owned, a hand-edited save) is
+    // mended piece by piece with free basics (core/drip.ts fitOutfit)
+    const outfit = drip.fitOutfit(this.state, content.wardrobe);
+    if (JSON.stringify(outfit) !== JSON.stringify(this.state.outfit)) this.state = { ...this.state, outfit };
     this.translate = createTranslator(content.locales, game.locale);
   }
 
@@ -192,6 +201,33 @@ export class GameStore {
 
   canBuy(itemId: string): ReturnType<typeof rules.canBuy> {
     return rules.canBuy(this.state, this.content, itemId);
+  }
+
+  // ---- drip (core/drip.ts)
+
+  /** Wear a free look or an owned piece (saved at once). False when refused. */
+  wear(choice: drip.WardrobeChoice, value: string | null): boolean {
+    const r = drip.wear(this.state, this.content.wardrobe, choice, value);
+    if (r.ok) this.commit(r.game, { kind: 'outfit', choice, value }, true);
+    return r.ok;
+  }
+
+  // ---- the taxi (core/taxi.ts)
+
+  taxiStands(): taxi.TaxiStand[] {
+    return taxi.taxiStands(this.content.maps.map((m) => readMap(m.id, m.map)));
+  }
+
+  /** Ride from one stand's map to another's: the fare and the arrival at the other stand are saved
+   *  together, so an app closed during the fade never pays without arriving. Refused to a shut town. */
+  rideTaxi(from: string, to: string): ReturnType<typeof taxi.rideTaxi> {
+    const r = taxi.rideTaxi(this.state, this.content, this.taxiStands(), from, to);
+    if (!r.ok) return r;
+    const entry = this.content.maps.find((m) => m.id === to);
+    const stand = entry ? readMap(entry.id, entry.map).objects.find((o) => o.name === taxi.TAXI_ARRIVAL) : undefined;
+    const game = stand ? rules.setPlayer(r.game, { map: to, x: stand.x, y: stand.y, facing: facingOf(stand.props) }) : r.game;
+    this.commit(game, { kind: 'taxi', to, fare: r.fare }, true);
+    return { ...r, game };
   }
 
   // ---- world
