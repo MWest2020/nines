@@ -17,20 +17,20 @@ let current: TerminalOverlay | null = null;
  * gone, so the world can take control back. A locked quest only says so; an available one is
  * accepted first, so the machine can be fixed before talking to its giver.
  */
-export function openQuestTerminal(api: GameApi, quest: QuestEntry): Promise<void> {
+export function openQuestTerminal(api: GameApi, quest: QuestEntry, rack?: string): Promise<void> {
   if (!quest.scenario || current) return Promise.resolve();
   const state = api.store.questState(quest.id);
   if (state === 'locked') return api.showDialogue([{ text: 'ui.terminal.locked' }]);
   return new Promise((done, fail) => {
     try {
-      open(api, quest, done);
+      open(api, quest, done, rack);
     } catch (err) {
       fail(err);
     }
   });
 }
 
-function open(api: GameApi, quest: QuestEntry, done: () => void): void {
+function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string): void {
   const state = api.store.questState(quest.id);
   if (state === 'available') api.startQuest(quest.id);
   const giver = findNpc(api.store.content, quest.quest.giver);
@@ -43,6 +43,8 @@ function open(api: GameApi, quest: QuestEntry, done: () => void): void {
     current = openTerminal(quest, {
       t: api.t,
       hintBoost: api.hintBoost(),
+      // the header names the machine as its label does: web-01 · rack JV-A3
+      ...(rack ? { rack } : {}),
       // the mode at opening holds for the whole session (the menu is shut while it is open)
       skipProcedures: contracted(api.store.game, quest),
       flags,

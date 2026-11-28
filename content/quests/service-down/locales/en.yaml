@@ -1,7 +1,7 @@
 title: "Service down"
 summary: "The shop's web server will not start. Find the cause in the logs, fix it and restart the service."
 offer.1: "I'm Bas, on call this week. The shop has been down since three in the morning and I've had one coffee."
-offer.2: "Nginx won't start on app-01. Can you take a look? It's in the rack in the server room."
+offer.2: "Nginx won't start on app-01. Can you take a look? It's in rack JV-A6 in the server room."
 active.1: "Don't just restart it over and over. The logs tell you why it fails: journalctl -u nginx."
 done.1: "It's up! One letter. One letter took the shop down for six hours. I'm going back to bed."
 npc.name: "Bas"

@@ -1,0 +1,4 @@
+npc.name: "Ruud"
+idle.1: "Ruud: Good afternoon, Grachtgarant. Claims are on the third floor; IT is on the fifth, but Marieke is outside."
+idle.2: "Ruud: Visitors sign in here. Yes, on paper. The digital sign-in has a certificate problem."
+after.1: "Ruud: The portal works again, and nobody calls me about the padlock in the browser. Thank you."

@@ -73,7 +73,7 @@ files:
     199 UDMA_CRC_Error_Count    200   200   000    Old_age   0
   /home/dev/tickets/DC-REQUEST.txt: |
     Remote hands request
-    Site: Medior City colocation, rack B4
+    Site: Medior City colocation, rack MC-A2
     Server: fs-02
     Action: replace one failed disk with a new spare of the same size
     Bay:

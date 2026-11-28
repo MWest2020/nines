@@ -22,8 +22,12 @@ export const GID_MASK = 0x0fffffff;
 export interface WorldObject {
   name: string;
   type: MapObjectType;
+  /** the tile it stands on; for a sign, the top-left tile of its rectangle */
   x: number;
   y: number;
+  /** tiles covered: 1 x 1, except a sign, which covers a rectangle of tiles */
+  w: number;
+  h: number;
   props: Record<string, string>;
 }
 
@@ -54,6 +58,22 @@ export function objectTile(o: Pick<TiledObject, 'x' | 'y' | 'width' | 'height'>)
   return { x: Math.floor((o.x + (o.width ?? 0) / 2) / TILE), y: Math.floor((o.y + (o.height ?? 0) / 2) / TILE) };
 }
 
+/**
+ * The tiles an object covers. A sign is a rectangle over its tiles (a name plate several tiles
+ * wide, a rack two high); every other object is the one tile under its centre.
+ */
+export function objectArea(o: Pick<TiledObject, 'type' | 'x' | 'y' | 'width' | 'height'>): { x: number; y: number; w: number; h: number } {
+  if (o.type === 'sign' && (o.width ?? 0) > 0 && (o.height ?? 0) > 0) {
+    const x = Math.floor(o.x / TILE);
+    const y = Math.floor(o.y / TILE);
+    return { x, y, w: Math.max(1, Math.ceil((o.x + o.width!) / TILE) - x), h: Math.max(1, Math.ceil((o.y + o.height!) / TILE) - y) };
+  }
+  return { ...objectTile(o), w: 1, h: 1 };
+}
+
+/** Does the object cover tile (x, y)? */
+export const covers = (o: Pick<WorldObject, 'x' | 'y' | 'w' | 'h'>, x: number, y: number): boolean => x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h;
+
 /** Tile ids (global) whose tile has collides: true. */
 export function collidingGids(map: TiledMap): Set<number> {
   const out = new Set<number>();
@@ -75,7 +95,7 @@ export function readMap(id: string, map: TiledMap): WorldMap {
   const objects = (objectLayer(map)?.objects ?? []).map((o) => {
     const props: Record<string, string> = {};
     for (const p of o.properties ?? []) if (typeof p.value === 'string') setOwn(props, p.name, p.value);
-    return { name: o.name, type: o.type, ...objectTile(o), props };
+    return { name: o.name, type: o.type, ...objectArea(o), props };
   });
   return { id, width: map.width, height: map.height, solid, objects };
 }
@@ -89,7 +109,22 @@ export function objectNamed(w: WorldMap, name: string): WorldObject | undefined 
 }
 
 export function objectsAt(w: WorldMap, x: number, y: number): WorldObject[] {
-  return w.objects.filter((o) => o.x === x && o.y === y);
+  return w.objects.filter((o) => covers(o, x, y));
+}
+
+/**
+ * What using the tile at (x, y) does: a terminal, battle or shop there first, else a sign that
+ * covers it. A sign is read only from a solid tile (a plate, a board, a rack), never from a floor
+ * or a door you could step on.
+ */
+export function usableAt(w: WorldMap, x: number, y: number): WorldObject | undefined {
+  const here = objectsAt(w, x, y);
+  return here.find((o) => o.type === 'terminal' || o.type === 'battle' || o.type === 'shop') ?? (isSolid(w, x, y) ? here.find((o) => o.type === 'sign') : undefined);
+}
+
+/** The rack sign around a terminal, if it stands in a server rack (DESIGN.md, Racks and hosts). */
+export function rackOf(w: WorldMap, o: Pick<WorldObject, 'x' | 'y'>): WorldObject | undefined {
+  return w.objects.find((s) => s.type === 'sign' && own(s.props, 'rack') !== undefined && covers(s, o.x, o.y));
 }
 
 export function ahead(x: number, y: number, facing: Facing): { x: number; y: number } {
@@ -237,6 +272,44 @@ export function approach(
     if (avoid.has(key(spot.x, spot.y))) continue;
     const path = findPath(w, from, spot, occupied, avoid);
     if (path && (!best || path.length < best.path.length)) best = { path, facing };
+  }
+  return best;
+}
+
+/**
+ * How to walk up to a sign and face it (tap a name plate, a board or a rack): the shortest
+ * approach to any solid tile it covers, since a sign is read from a solid tile (usableAt).
+ */
+export function approachArea(
+  w: WorldMap,
+  from: { x: number; y: number },
+  o: Pick<WorldObject, 'x' | 'y' | 'w' | 'h'>,
+  occupied: ReadonlySet<string> = new Set(),
+  avoid: ReadonlySet<string> = new Set(),
+): { path: Facing[]; facing: Facing } | null {
+  // read it where using the tile reads this sign; a rack whose only face is its machine's
+  // terminal (the terminal's header names the rack) is approached at that terminal instead
+  const tiles: { x: number; y: number }[] = [];
+  for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (isSolid(w, x, y)) tiles.push({ x, y });
+  const reads = tiles.filter((t) => usableAt(w, t.x, t.y)?.type === 'sign');
+  const r = readableFrom(w, from, o, reads, occupied, avoid);
+  return r ?? readableFrom(w, from, o, tiles, occupied, avoid);
+}
+
+function readableFrom(
+  w: WorldMap,
+  from: { x: number; y: number },
+  o: Pick<WorldObject, 'x' | 'y' | 'w' | 'h'>,
+  tiles: readonly { x: number; y: number }[],
+  occupied: ReadonlySet<string>,
+  avoid: ReadonlySet<string>,
+): { path: Facing[]; facing: Facing } | null {
+  let best: { path: Facing[]; facing: Facing } | null = null;
+  for (const { x, y } of tiles) {
+    const a = approach(w, from, { x, y }, occupied, avoid);
+    // standing on a tile of the sign itself (a door under a name plate) does not count
+    const end = a && a.path.reduce((p, f) => ahead(p.x, p.y, f), { x: from.x, y: from.y });
+    if (a && end && !covers(o, end.x, end.y) && (!best || a.path.length < best.path.length)) best = a;
   }
   return best;
 }

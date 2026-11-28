@@ -1,12 +1,15 @@
 // The world grid on the real maps: where the player starts, what blocks, what doors do.
 
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   ahead,
   approach,
+  approachArea,
   canEnter,
+  covers,
   closedGates,
   doorTiles,
   type Facing,
@@ -14,14 +17,18 @@ import {
   findPath,
   isNpcSlot,
   isSolid,
+  objectArea,
   objectNamed,
   objectsAt,
   objectTile,
   openMaps,
+  rackOf,
   readMap,
   reachable,
+  usableAt,
   type WorldMap,
 } from '../../src/world/grid';
+import { DOOR_TILES, dutchTiles, signGids } from '../../src/world/signs';
 import { content, ROOT } from '../helpers';
 
 const world = (id: string): WorldMap => {
@@ -32,7 +39,17 @@ const world = (id: string): WorldMap => {
 
 describe('the world grid', () => {
   it('the maps are in the bundle at the sizes DESIGN.md gives', () => {
-    expect(content().maps.map((m) => m.id).sort()).toEqual(['junior-village', 'medior-city', 'server-room', 'the-stack']);
+    expect(content().maps.map((m) => m.id).sort()).toEqual([
+      'byte-bakery',
+      'career-office',
+      'grachtgarant-lobby',
+      'homelab-store',
+      'junior-village',
+      'medior-city',
+      'server-room',
+      'the-stack',
+      'village-office',
+    ]);
     const v = world('junior-village');
     const r = world('server-room');
     expect([v.width, v.height]).toEqual([40, 30]);
@@ -169,7 +186,7 @@ describe('tap to walk: paths on the grid', () => {
     const start = objectNamed(v, 'player-start')!;
     const doors = doorTiles(v);
     const occupied = new Set(['npc-1', 'npc-2', 'npc-3', 'npc-4'].map((n) => objectNamed(v, n)!).map((o) => `${o.x},${o.y}`));
-    for (const name of ['ravi-laptop', 'homelab-store', 'npc-1']) {
+    for (const name of ['ravi-laptop', 'npc-1']) {
       const target = objectNamed(v, name)!;
       const a = approach(v, start, target, occupied, doors);
       expect(a, name).not.toBeNull();
@@ -180,6 +197,77 @@ describe('tap to walk: paths on the grid', () => {
     const r = world('server-room');
     const rack = objectNamed(r, 'rack-web-01')!;
     expect(approach(r, { x: rack.x, y: rack.y + 1 }, rack)).toEqual({ path: [], facing: 'up' });
+    // the shop counter is inside the Homelab Store
+    const store = world('homelab-store');
+    const counter = objectNamed(store, 'counter')!;
+    const inside = objectNamed(store, 'entrance')!;
+    const c = approach(store, inside, counter)!;
+    const by = walk(store, inside, c.path);
+    expect(ahead(by.x, by.y, c.facing)).toEqual({ x: counter.x, y: counter.y });
+  });
+
+  it('walks up to a name plate and reads it from the street, never from its door', () => {
+    const v = world('junior-village');
+    const plate = objectNamed(v, 'sign-office')!;
+    expect([plate.type, plate.w, plate.h]).toEqual(['sign', 3, 2]);
+    const start = objectNamed(v, 'player-start')!;
+    const a = approachArea(v, start, plate, new Set(), doorTiles(v))!;
+    const at = walk(v, start, a.path);
+    const faced = ahead(at.x, at.y, a.facing);
+    expect(covers(plate, faced.x, faced.y)).toBe(true);
+    expect(usableAt(v, faced.x, faced.y)?.name).toBe('sign-office');
+    // the office's door lies under the plate, but a door is walked through, not read
+    const door = objectNamed(v, 'office-door-1')!;
+    expect(covers(plate, door.x, door.y)).toBe(true);
+    expect(usableAt(v, door.x, door.y)).toBeUndefined();
+  });
+});
+
+describe('signs, doors and racks', () => {
+  it('a sign is a rectangle of tiles; every other object one tile', () => {
+    expect(objectArea({ type: 'sign', x: 80, y: 176, width: 80, height: 32 })).toEqual({ x: 5, y: 11, w: 5, h: 2 });
+    expect(objectArea({ type: 'door', x: 120, y: 200, width: 0, height: 0 })).toEqual({ x: 7, y: 12, w: 1, h: 1 });
+  });
+
+  it('a terminal in a rack opens its host; a rack without one reads its label', () => {
+    const r = world('server-room');
+    const web = objectNamed(r, 'rack-web-01')!;
+    expect(usableAt(r, web.x, web.y)?.name).toBe('rack-web-01');
+    const rack = rackOf(r, web)!;
+    expect([rack.props.rack, rack.props.hosts, web.props.host]).toEqual(['JV-A3', 'web-01', 'web-01']);
+    // A1 holds no quest's machine: using it reads the rack's label
+    const a1 = objectNamed(r, 'rack-jv-a1')!;
+    expect(usableAt(r, a1.x, a1.y + 1)?.props.hosts).toBe('db-01, db-02');
+    expect(rackOf(r, { x: 7, y: 4 })).toBeUndefined();
+  });
+
+  it('every interior door leads back out in front of the door that led in', () => {
+    const worlds = content().maps.map((m) => readMap(m.id, m.map));
+    for (const w of worlds) {
+      for (const d of w.objects.filter((o) => o.type === 'door' && !o.props.town)) {
+        const there = worlds.find((x) => x.id === d.props.to_map)!;
+        const back = there.objects.filter((o) => o.type === 'door' && o.props.to_map === w.id);
+        const spots = back.map((o) => objectNamed(w, o.props.to_point!)!);
+        expect(spots.some((s) => Math.abs(s.x - d.x) <= 2 && Math.abs(s.y - d.y) <= 2), `${w.id}/${d.name}`).toBe(true);
+      }
+    }
+  });
+
+  it('the doors smoke test walks through the same door tiles the validator knows', () => {
+    const py = readFileSync(join(ROOT, 'tests', 'e2e', 'doors_smoke.py'), 'utf8');
+    const table = py.slice(py.indexOf('DOOR_TILES = {'), py.indexOf('}\n', py.indexOf('DOOR_TILES = {')) + 1);
+    const fromPy = Object.fromEntries([...table.matchAll(/"([^"]+)": \{([\d, ]+)\}/g)].map((m) => [m[1]!, m[2]!.split(',').map((n) => Number(n.trim()))]));
+    expect(fromPy).toEqual(Object.fromEntries(Object.entries(DOOR_TILES).map(([k, v]) => [k, [...v]])));
+  });
+
+  it('the Dutch name plates are the English ones swapped tile for tile', () => {
+    const v = content().maps.find((m) => m.id === 'junior-village')!.map;
+    const nl = dutchTiles(v);
+    const props = v.layers.find((l) => l.name === 'props')! as { data: number[] };
+    const plates = props.data.filter((g) => nl.has(g));
+    expect(plates.length).toBe(5 + 3 + 5); // Server room, Office, Homelab Store
+    expect(new Set(plates.map((g) => nl.get(g))).size).toBe(plates.length);
+    expect(signGids(v).has(plates[0]!)).toBe(true);
   });
 });
 
@@ -210,8 +298,18 @@ describe('the gate to Medior City', () => {
     expect(findPath(w, objectNamed(w, 'player-start')!, { x: 39, y: 15 }, new Set(), doorTiles(w))).not.toBeNull();
   });
   it('keeps Medior City and its interior out of reach while shut, and lets a save back in once open', () => {
-    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['junior-village', 'server-room']);
-    expect([...openMaps(allWorlds(), () => true)].sort()).toEqual(['junior-village', 'medior-city', 'server-room', 'the-stack']);
+    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['homelab-store', 'junior-village', 'server-room', 'village-office']);
+    expect([...openMaps(allWorlds(), () => true)].sort()).toEqual([
+      'byte-bakery',
+      'career-office',
+      'grachtgarant-lobby',
+      'homelab-store',
+      'junior-village',
+      'medior-city',
+      'server-room',
+      'the-stack',
+      'village-office',
+    ]);
   });
   it('has a way back: the city road leads to the village, next to the gate', () => {
     const city = world('medior-city');

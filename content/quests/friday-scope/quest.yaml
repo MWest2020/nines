@@ -10,7 +10,7 @@ paths: [swe, devops]
 roadmap_node: cicd-release-scope
 requires: [broken-pipeline]
 giver: daan
-start: {map: junior-village, object: meeting-room}
+start: {map: village-office, object: meeting-room}
 reward: {money: 200, xp: 30}
 dialogue:
   offer: [offer.1, offer.2]

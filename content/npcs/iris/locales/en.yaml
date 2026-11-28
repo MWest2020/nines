@@ -1,0 +1,4 @@
+npc.name: "Iris"
+idle.1: "Iris: Daan books the meeting room every Friday at four. Every Friday at four, someone wants one more feature."
+idle.2: "Iris: The whiteboard in there has seen more scope than a telescope."
+after.1: "Iris: You held the line on Friday? Daan is still talking about it. In a good way, mostly."

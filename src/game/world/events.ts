@@ -11,7 +11,7 @@ import type { Facing } from '../../world/grid';
 export const WORLD_EVENTS = {
   /** the player talks to an NPC: TalkEvent */
   talk: 'world:talk',
-  /** the player uses a terminal, a battle object or the shop: UseEvent */
+  /** the player uses a terminal, a battle object or the shop, or reads a sign: UseEvent */
   use: 'world:use',
   /** the world shows a map, at the start and after every door: EnterEvent */
   enter: 'world:enter',
@@ -32,9 +32,13 @@ export interface UseEvent {
   map: string;
   /** the object's name in the map, e.g. rack-web-01 */
   object: string;
-  kind: 'terminal' | 'battle' | 'shop';
+  kind: 'terminal' | 'battle' | 'shop' | 'sign';
   /** the quest whose start is this object, if any */
   quest?: QuestEntry;
+  /** a sign: what it says (locale keys), or the rack and hosts it labels */
+  sign?: { text?: string; title?: string; rack?: string; hosts?: string };
+  /** a terminal in a server rack: that rack's id (JV-A3), for the terminal's header */
+  rack?: string;
   done: () => void;
 }
 

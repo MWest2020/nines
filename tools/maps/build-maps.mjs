@@ -10,14 +10,21 @@
 //   tile layers ground, detail, props, above (drawn over the player) and collision (hidden;
 //   tiles whose tile has the property collides: true), plus one object layer "objects" with
 //   named objects: spawn points (player-start, npc-n, cameo-n, gate-<town>, door arrivals),
-//   terminals and battles (named as a quest's start.object), doors (to_map, to_point) and shops.
+//   terminals and battles (named as a quest's start.object), doors (to_map, to_point), shops and
+//   signs (rectangles over sign art: text, title, or rack and hosts for a server rack).
+//
+// Signs and doors (DESIGN.md, Signs and doors; the validator enforces both):
+//   every sign tile (src/world/signs.ts) lies inside a sign object whose text is in the locales;
+//   every door tile has a door object into an interior, whose way out lands in front of it.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SIGNS_FILE, signLayout } from '../art/signs.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = 16;
+const SIGNS = signLayout();
 
 // ---- tilesets, embedded in every map (same firstgids everywhere)
 const TILESETS = [
@@ -25,6 +32,20 @@ const TILESETS = [
   { name: 'kenney-tiny-town', image: '../../assets/kenney/tiny-town/tilemap_packed.png', imagewidth: 192, imageheight: 176, columns: 12, tilecount: 132, spacing: 0 },
   { name: 'kenney-roguelike-indoors', image: '../../assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png', imagewidth: 458, imageheight: 305, columns: 27, tilecount: 486, spacing: 1 },
   { name: 'nines-tiles', image: '../../assets/tiles/nines-tiles.png', imagewidth: 128, imageheight: 32, columns: 8, tilecount: 16, spacing: 0, tiles: [{ id: 0, properties: [{ name: 'collides', type: 'bool', value: true }] }] },
+  {
+    name: 'nines-signs',
+    image: `../../${SIGNS_FILE}`,
+    imagewidth: SIGNS.columns * 16,
+    imageheight: SIGNS.rows * 16,
+    columns: SIGNS.columns,
+    tilecount: SIGNS.tilecount,
+    spacing: 0,
+    // a rack label says which rack it is; an English name plate names its Dutch twin
+    tiles: [
+      ...Object.entries(SIGNS.racks).map(([label, id]) => ({ id, properties: [{ name: 'rack_label', type: 'string', value: label }] })),
+      ...Object.values(SIGNS.facades).flatMap((f) => Array.from({ length: f.width }, (_, k) => ({ id: f.en + k, properties: [{ name: 'nl', type: 'int', value: f.nl + k }] }))),
+    ].sort((a, b) => a.id - b.id),
+  },
 ];
 {
   let gid = 1;
@@ -37,6 +58,7 @@ const U = (i) => TILESETS[0].firstgid + i; // RPG Urban Pack
 const TT = (i) => TILESETS[1].firstgid + i; // Tiny Town
 const IN = (i) => TILESETS[2].firstgid + i; // Roguelike Indoors
 const N = (i) => TILESETS[3].firstgid + i; // our own tiles (tools/art/draw-art.mjs)
+const S = (i) => TILESETS[4].firstgid + i; // our own signs (tools/art/signs.mjs)
 const COLLIDE = N(0);
 
 // 3 x 3 border sets: [top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right]
@@ -77,8 +99,63 @@ function mapBuilder(width, height) {
   m.object = (name, type, x, y, properties = {}) => {
     m.objects.push({ name, type, x, y, properties });
   };
+  /** A sign: a rectangle of tiles; facing any solid tile in it and pressing use reads it. */
+  m.sign = (name, x, y, w, h, properties) => {
+    m.objects.push({ name, type: 'sign', x, y, w, h, properties });
+  };
   return m;
 }
+
+/** A building's name plate (tools/art/signs.mjs), `rows` tiles above the street front, readable from the street. */
+function facadeSign(m, id, x, y, rows) {
+  const f = SIGNS.facades[id];
+  if (!f) throw new Error(`no name plate "${id}" in tools/art/signs.mjs`);
+  for (let k = 0; k < f.width; k++) m.put('props', x + k, y, S(f.en + k));
+  m.sign(`sign-${id}`, x, y, f.width, rows, { title: `sign.${id}.label`, text: `sign.${id}.text` });
+}
+
+/** A sign tile with its sign object (1 x h tiles, so a wall sign above a solid tile reads from below). */
+function signAt(m, name, layer, x, y, gid, text, h = 1) {
+  m.put(layer, x, y, gid, true);
+  m.sign(name, x, y, 1, h, { text });
+}
+
+/**
+ * Server racks (DESIGN.md, Racks and hosts): two tiles high, a label with its row and number on
+ * top, and a sign object naming the rack <site>-<row><n> and the hosts in it.
+ */
+function rack(m, x, y, site, label, hosts) {
+  m.put('detail', x, y, N(1), true);
+  m.put('detail', x, y + 1, N(3), true);
+  m.put('props', x, y, S(SIGNS.racks[label]));
+  m.sign(`rack-${site.toLowerCase()}-${label.toLowerCase()}`, x, y, 1, 2, { rack: `${site}-${label}`, hosts: hosts.join(', ') });
+}
+
+/**
+ * An interior, 15 x 10 (one screen): the back wall two tiles high, dark edges, a floor, the exit
+ * mat in the middle of the bottom edge with the door back out, and the spawn just inside it.
+ */
+function interior(floor, back) {
+  const W = 15;
+  const H = 10;
+  const m = mapBuilder(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.put('ground', x, y, floor(x, y));
+  for (let x = 0; x < W; x++) {
+    m.put('ground', x, 0, N(8), true);
+    m.put('ground', x, 1, N(9), true);
+    m.put('ground', x, H - 1, N(11), true);
+  }
+  for (let y = 0; y < H; y++) {
+    m.put('ground', 0, y, N(11), true);
+    m.put('ground', W - 1, y, N(11), true);
+  }
+  m.put('ground', 7, H - 1, N(13)); // the way out
+  m.solid(7, H - 1, false);
+  m.object('entrance', 'spawn', 7, H - 2, { facing: 'up' });
+  m.object('exit', 'door', 7, H - 1, back);
+  return m;
+}
+const WOOD = () => IN(24);
 
 /** A building: a roof (roofRows high) over a two-row front wall. Everything is solid. */
 function building(m, x0, y0, w, roofRows, roof, wall) {
@@ -143,15 +220,19 @@ function juniorVillage() {
   m.put('detail', 9, 11, U(443));
   m.put('detail', 7, 12, U(285)); // the data centre's glass door
   m.solid(7, 12, false);
+  facadeSign(m, 'server-room', 5, 11, 2);
   m.put('above', 6, 7, U(333)); // a rooftop unit
   m.put('above', 8, 8, U(334));
 
   building(m, 13, 6, 10, 5, ROOF_SLATE, WALLS.brick);
   for (const x of [14, 16, 20, 22]) m.put('detail', x, 11, U(362));
   for (const x of [14, 22]) m.put('detail', x, 12, U(362));
-  m.put('detail', 17, 12, U(284)); // the meeting room door (no interior yet)
+  m.put('detail', 17, 12, U(284)); // the office's double door, into the office and its meeting room
   m.put('detail', 18, 12, U(284));
-  m.put('detail', 18, 11, N(10)); // whiteboard in the window
+  m.solid(17, 12, false);
+  m.solid(18, 12, false);
+  facadeSign(m, 'office', 16, 11, 2);
+  signAt(m, 'office-window', 'detail', 21, 11, N(10), 'sign.village.office-window', 2); // whiteboard in the window
   m.put('detail', 15, 12, U(305), true); // mailbox
 
   building(m, 26, 7, 8, 4, ROOF_SAND, WALLS.brick);
@@ -159,6 +240,8 @@ function juniorVillage() {
   m.put('detail', 27, 12, U(386));
   m.put('detail', 28, 12, U(387));
   m.put('detail', 29, 12, U(285)); // the store's door, the counter is inside
+  m.solid(29, 12, false);
+  facadeSign(m, 'homelab-store', 27, 10, 3);
   m.put('detail', 30, 12, U(387));
   m.put('detail', 31, 12, U(388));
   m.put('detail', 32, 12, N(12)); // a Raspberry Pi in the window
@@ -208,7 +291,7 @@ function juniorVillage() {
   m.blob('ground', 25, 19, 7, 5, PATH);
   m.put('detail', 28, 21, IN(7), true);
   m.put('props', 28, 21, N(5));
-  m.put('detail', 30, 20, TT(83), true); // signpost
+  signAt(m, 'on-call-signpost', 'detail', 30, 20, TT(83), 'sign.village.signpost');
   tree(m, 33, 20, 'orange');
   tree(m, 34, 24);
   tree(m, 5, 27);
@@ -246,22 +329,23 @@ function juniorVillage() {
   m.object('npc-9', 'spawn', 36, 19); // Priya, cloud engineer, in the cloud corner
   m.object('npc-10', 'spawn', 36, 22); // Sem, the startup founder with the bill
   m.object('npc-11', 'spawn', 21, 16); // the learning-branches board on the main street
-  m.object('cloud-laptop-bucket', 'terminal', 35, 18);
-  m.object('cloud-laptop-bill', 'terminal', 37, 22);
+  m.object('cloud-laptop-bucket', 'terminal', 35, 18, { host: 'priya-laptop' });
+  m.object('cloud-laptop-bill', 'terminal', 37, 22, { host: 'sem-laptop' });
   m.object('npc-8', 'spawn', 24, 25); // Henk, at the Repair Café stall
   m.object('server-room-exit', 'spawn', 7, 13, { facing: 'down' });
   m.object('medior-road-exit', 'spawn', 38, 15, { facing: 'left' }); // back from Medior City
   m.object('road-to-medior-1', 'door', 39, 14, { to_map: 'medior-city', to_point: 'village-road', town: 'medior' });
   m.object('road-to-medior-2', 'door', 39, 15, { to_map: 'medior-city', to_point: 'village-road', town: 'medior' });
   m.object('server-room-door', 'door', 7, 12, { to_map: 'server-room', to_point: 'entrance' });
-  m.object('ravi-laptop', 'terminal', 9, 21);
-  m.object('back-alley-laptop', 'terminal', 20, 4);
-  m.object('repair-cafe-laptop', 'terminal', 26, 25);
+  m.object('office-exit', 'spawn', 17, 13, { facing: 'down' });
+  m.object('office-door-1', 'door', 17, 12, { to_map: 'village-office', to_point: 'entrance' });
+  m.object('office-door-2', 'door', 18, 12, { to_map: 'village-office', to_point: 'entrance' });
+  m.object('store-exit', 'spawn', 29, 13, { facing: 'down' });
+  m.object('store-door', 'door', 29, 12, { to_map: 'homelab-store', to_point: 'entrance' });
+  m.object('ravi-laptop', 'terminal', 9, 21, { host: 'build-01' });
+  m.object('back-alley-laptop', 'terminal', 20, 4, { host: 'kiosk-07' });
+  m.object('repair-cafe-laptop', 'terminal', 26, 25, { host: 'repaircafe-pc' });
   m.object('on-call-laptop', 'battle', 28, 21);
-  m.object('meeting-room', 'battle', 17, 12);
-  m.object('homelab-store', 'shop', 29, 12);
-  m.solid(17, 12);
-  m.solid(29, 12);
   return m;
 }
 
@@ -280,18 +364,25 @@ function serverRoom() {
   }
   m.put('ground', 7, 9, N(13)); // the way out
   m.solid(7, 9, false);
-  m.put('detail', 3, 0, N(10)); // whiteboard
+  signAt(m, 'rack-plan', 'detail', 7, 0, N(10), 'sign.server-room.whiteboard', 2); // the rack plan, above the aisle
   m.put('detail', 11, 1, N(14)); // a dashboard on the wall
 
-  // two rows of racks with an aisle down the middle
-  const rack = (x, y) => {
-    m.put('detail', x, y, N(1), true);
-    m.put('detail', x, y + 1, N(3), true);
-  };
-  for (const x of [2, 3, 4, 5]) rack(x, 2);
-  for (const x of [9, 10, 11, 12]) rack(x, 2);
-  for (const x of [2, 3, 4]) rack(x, 5);
-  for (const x of [10, 11, 12]) rack(x, 5);
+  // two rows of racks with an aisle down the middle: row A along the back wall, row B by the door
+  // (DESIGN.md, Racks and hosts). The hosts of a terminal rack are its quest's machine.
+  rack(m, 2, 2, 'JV', 'A1', ['db-01', 'db-02']);
+  rack(m, 3, 2, 'JV', 'A2', ['web-02', 'web-03']);
+  rack(m, 4, 2, 'JV', 'A3', ['web-01']);
+  rack(m, 5, 2, 'JV', 'A4', ['bakery-01']);
+  rack(m, 9, 2, 'JV', 'A5', ['pb-staging-02']);
+  rack(m, 10, 2, 'JV', 'A6', ['app-01']);
+  rack(m, 11, 2, 'JV', 'A7', ['k8s-01', 'k8s-02']);
+  rack(m, 12, 2, 'JV', 'A8', ['jump-01']);
+  rack(m, 2, 5, 'JV', 'B1', ['backup-01']);
+  rack(m, 3, 5, 'JV', 'B2', ['api-02']);
+  rack(m, 4, 5, 'JV', 'B3', ['mail-01']);
+  rack(m, 10, 5, 'JV', 'B4', ['log-01']);
+  rack(m, 11, 5, 'JV', 'B5', ['api-03']);
+  rack(m, 12, 5, 'JV', 'B6', ['mon-01']);
 
   // the admin desk
   m.put('detail', 1, 8, IN(324), true);
@@ -302,13 +393,13 @@ function serverRoom() {
 
   m.object('entrance', 'spawn', 7, 8, { facing: 'up' });
   m.object('exit', 'door', 7, 9, { to_map: 'junior-village', to_point: 'server-room-exit' });
-  m.object('rack-web-01', 'terminal', 4, 3);
-  m.object('rack-app-01', 'terminal', 10, 3);
-  m.object('cameo-rack-1', 'terminal', 3, 6);
-  m.object('cameo-rack-2', 'terminal', 11, 6);
-  m.object('rack-k8s-01', 'terminal', 12, 3); // the Kubernetes jump host
-  m.object('rack-bank-01', 'terminal', 9, 3); // Polderbank's staging server, for the pentest
-  m.object('rack-bakery-01', 'terminal', 5, 3); // the bakery's web shop, for the contractor hotfix
+  m.object('rack-web-01', 'terminal', 4, 3, { host: 'web-01' });
+  m.object('rack-app-01', 'terminal', 10, 3, { host: 'app-01' });
+  m.object('cameo-rack-1', 'terminal', 3, 6, { host: 'api-02' }); // spare racks: a guest quest uses this host
+  m.object('cameo-rack-2', 'terminal', 11, 6, { host: 'api-03' });
+  m.object('rack-k8s-01', 'terminal', 12, 3, { host: 'jump-01' }); // the Kubernetes jump host
+  m.object('rack-bank-01', 'terminal', 9, 3, { host: 'pb-staging-02' }); // Polderbank's staging server, for the pentest
+  m.object('rack-bakery-01', 'terminal', 5, 3, { host: 'bakery-01' }); // the bakery's web shop, for the contractor hotfix
   return m;
 }
 
@@ -368,7 +459,7 @@ function mediorCity() {
   m.put('detail', W - 2, 14, U(221), true);
   m.put('detail', W - 2, 15, U(222), true);
   m.put('detail', W - 2, 16, U(221), true);
-  m.put('detail', W - 3, 13, TT(83), true); // a signpost: Senior Summit, later
+  signAt(m, 'summit-sign', 'detail', W - 3, 13, TT(83), 'sign.city.summit-sign'); // a signpost: Senior Summit, later
 
   // north side, west to east: the Career Office, The Stack (co-working and colocation), the
   // Grachtgarant tower, the Byte Bakery
@@ -376,10 +467,13 @@ function mediorCity() {
   for (let x = 3; x < 11; x++) m.put('detail', x, 9, x === 3 ? U(328) : x === 10 ? U(332) : U(329)); // awning
   m.put('detail', 4, 10, U(386));
   m.put('detail', 5, 10, U(387));
-  m.put('detail', 6, 10, U(284), true); // the Career Office's door (no interior)
-  m.put('detail', 7, 10, U(284), true);
+  m.put('detail', 6, 10, U(284)); // the Career Office's double door
+  m.put('detail', 7, 10, U(284));
+  m.solid(6, 10, false);
+  m.solid(7, 10, false);
   m.put('detail', 8, 10, U(387));
   m.put('detail', 9, 10, U(388));
+  facadeSign(m, 'career-office', 4, 8, 3);
 
   building(m, 12, 4, 11, 5, ROOF_SLATE, WALLS.brick);
   for (const x of [13, 15, 19, 21]) m.put('detail', x, 9, U(362));
@@ -390,18 +484,24 @@ function mediorCity() {
   m.put('above', 14, 4, U(333)); // rooftop units
   m.put('above', 20, 5, U(334));
   m.put('detail', 18, 10, N(14)); // a status screen in the window
+  facadeSign(m, 'the-stack', 16, 9, 2);
 
   tower(m, 25, 4, 8, 2, 5, ROOF_SLATE);
-  m.put('detail', 28, 10, U(285), true); // the insurer's lobby (no interior)
-  m.put('detail', 29, 10, U(285), true);
+  m.put('detail', 28, 10, U(285)); // the insurer's lobby
+  m.put('detail', 29, 10, U(285));
+  m.solid(28, 10, false);
+  m.solid(29, 10, false);
   m.put('detail', 26, 10, U(305), true); // mailbox
+  facadeSign(m, 'grachtgarant', 26, 9, 2);
 
   building(m, 35, 6, 6, 3, ROOF_SAND, WALLS.brick);
   for (let x = 35; x < 41; x++) m.put('detail', x, 9, x === 35 ? U(328) : x === 40 ? U(332) : U(330));
   m.put('detail', 36, 10, U(386));
-  m.put('detail', 37, 10, U(283), true); // the bakery door
+  m.put('detail', 37, 10, U(283)); // the bakery door
+  m.solid(37, 10, false);
   m.put('detail', 38, 10, U(387));
   m.put('detail', 39, 10, U(388));
+  facadeSign(m, 'bakery', 35, 8, 3);
 
   // the gap between The Stack and the tower leads to the back alley
   m.put('detail', 23, 3, U(280), true); // bins in the alley
@@ -414,7 +514,7 @@ function mediorCity() {
   for (const x of [2, 11, 24, 34, 41]) lamp(m, x, 12);
   m.put('detail', 14, 12, U(270), true); // bench
   m.put('detail', 32, 12, U(301), true); // planter
-  m.put('detail', 22, 12, U(166), true); // a bus stop sign
+  signAt(m, 'bus-stop', 'detail', 22, 12, U(166), 'sign.city.bus-stop');
 
   // south side: the plaza with its fountain, west
   m.blob('ground', 2, 19, 20, 12, SIDEWALK);
@@ -431,7 +531,7 @@ function mediorCity() {
   m.put('detail', 7, 21, IN(83), true);
   m.put('detail', 17, 21, IN(82), true);
   // Hugo's whiteboard on the plaza
-  m.put('detail', 6, 28, N(10), true);
+  signAt(m, 'hugo-whiteboard', 'detail', 6, 28, N(10), 'sign.city.whiteboard');
   m.put('detail', 16, 28, U(291), true); // potted trees
   m.put('detail', 3, 25, U(292), true);
 
@@ -447,10 +547,10 @@ function mediorCity() {
     m.put('ground', x, 20, U(437));
     m.put('ground', x + 1, 20, U(438));
   }
-  m.put('detail', 25, 20, U(442), true); // P
+  signAt(m, 'car-park-sign', 'detail', 25, 20, U(442), 'sign.city.parking'); // P
   taxi(m, 28, 20);
   m.put('detail', 34, 20, U(427), true); // a van, from behind
-  m.put('detail', 33, 23, U(412), true); // the pay station
+  m.put('detail', 33, 23, U(282), true); // the pay station
   m.put('props', 33, 23, N(5));
 
   // the park, south-east: grass and trees
@@ -470,6 +570,14 @@ function mediorCity() {
   m.object('back-to-village-2', 'door', 0, 15, { to_map: 'junior-village', to_point: 'medior-road-exit' });
   m.object('stack-exit', 'spawn', 17, 11, { facing: 'down' });
   m.object('stack-door', 'door', 17, 10, { to_map: 'the-stack', to_point: 'entrance' });
+  m.object('career-exit', 'spawn', 7, 11, { facing: 'down' });
+  m.object('career-door-1', 'door', 6, 10, { to_map: 'career-office', to_point: 'entrance' });
+  m.object('career-door-2', 'door', 7, 10, { to_map: 'career-office', to_point: 'entrance' });
+  m.object('grachtgarant-exit', 'spawn', 28, 11, { facing: 'down' });
+  m.object('grachtgarant-door-1', 'door', 28, 10, { to_map: 'grachtgarant-lobby', to_point: 'entrance' });
+  m.object('grachtgarant-door-2', 'door', 29, 10, { to_map: 'grachtgarant-lobby', to_point: 'entrance' });
+  m.object('bakery-exit', 'spawn', 37, 11, { facing: 'down' });
+  m.object('bakery-door', 'door', 37, 10, { to_map: 'byte-bakery', to_point: 'entrance' });
   m.object('npc-1', 'spawn', 8, 12); // Petra, the career coach, at the Career Office
   m.object('npc-2', 'spawn', 6, 22); // Lars, at the café terrace
   m.object('npc-3', 'spawn', 17, 24); // Amara, by the fountain
@@ -481,7 +589,7 @@ function mediorCity() {
   m.object('cameo-2', 'spawn', 31, 29);
   m.object('npc-8', 'spawn', 4, 12); // the learning-branches board, where the road from the village comes in
   m.object('npc-9', 'spawn', 36, 17); // Selin, network engineer, on the boulevard
-  m.object('garage-pay-station', 'terminal', 33, 23);
+  m.object('garage-pay-station', 'terminal', 33, 23, { host: 'pay-03' });
   return m;
 }
 
@@ -505,7 +613,7 @@ function theStack() {
   for (let y = 2; y < H - 1; y++) if (y !== 6) m.put('ground', 12, y, N(11), true);
   m.put('ground', 9, H - 1, N(13)); // the way out
   m.solid(9, H - 1, false);
-  m.put('detail', 3, 0, N(10)); // a whiteboard
+  signAt(m, 'desk-booking', 'detail', 3, 0, N(10), 'sign.the-stack.whiteboard', 2); // a whiteboard
   m.put('detail', 8, 1, N(14)); // a dashboard
 
   // desks: a table with a laptop, a chair
@@ -527,13 +635,14 @@ function theStack() {
   m.put('detail', 11, 9, IN(17), true);
   m.put('detail', 1, 2, IN(16), true);
 
-  // the colocation floor: two rows of racks
-  const rack = (x, y) => {
-    m.put('detail', x, y, N(1), true);
-    m.put('detail', x, y + 1, N(3), true);
-  };
-  for (const x of [14, 15, 16, 17]) rack(x, 3);
-  for (const x of [14, 15, 17]) rack(x, 7);
+  // the colocation floor: two rows of racks (DESIGN.md, Racks and hosts)
+  rack(m, 14, 3, 'MC', 'A1', ['fs-01']);
+  rack(m, 15, 3, 'MC', 'A2', ['fs-02']);
+  rack(m, 16, 3, 'MC', 'A3', ['backup-02']);
+  rack(m, 17, 3, 'MC', 'A4', ['db-03']);
+  rack(m, 14, 7, 'MC', 'B1', ['web-04', 'web-05']);
+  rack(m, 15, 7, 'MC', 'B2', ['cache-01']);
+  rack(m, 17, 7, 'MC', 'B3', ['portal-01']);
   m.put('detail', 18, 10, IN(16), true);
 
   m.object('entrance', 'spawn', 9, 10, { facing: 'up' });
@@ -542,20 +651,118 @@ function theStack() {
   m.object('npc-2', 'spawn', 2, 7); // Esra, the pentester
   m.object('npc-3', 'spawn', 9, 6); // Jesse, the app team lead
   m.object('npc-4', 'spawn', 16, 6); // Wim, systems, on the colocation floor
-  m.object('stack-desk-ci', 'terminal', 7, 3); // Ruben's pipeline
-  m.object('stack-desk-pentest', 'terminal', 3, 7); // the assessment laptop
-  m.object('stack-jump-k8s', 'terminal', 7, 7); // the Kubernetes jump host
-  m.object('stack-rack-storage', 'terminal', 15, 4); // the file server with the RAID
-  m.object('stack-rack-portal', 'terminal', 17, 8); // Grachtgarant's portal, colocated
-  m.object('cameo-desk-1', 'terminal', 3, 3); // a spare desk for a terminal cameo
+  m.object('stack-desk-ci', 'terminal', 7, 3, { host: 'ci-02' }); // Ruben's pipeline
+  m.object('stack-desk-pentest', 'terminal', 3, 7, { host: 'shop-stg-01' }); // the assessment laptop
+  m.object('stack-jump-k8s', 'terminal', 7, 7, { host: 'jump-02' }); // the Kubernetes jump host
+  m.object('stack-rack-storage', 'terminal', 15, 4, { host: 'fs-02' }); // the file server with the RAID
+  m.object('stack-rack-portal', 'terminal', 17, 8, { host: 'portal-01' }); // Grachtgarant's portal, colocated
+  m.object('cameo-desk-1', 'terminal', 3, 3, { host: 'dev-01' }); // a spare desk for a terminal cameo
   m.object('npc-5', 'spawn', 11, 5); // Bram, cloud platform engineer
-  m.object('stack-desk-cloud', 'terminal', 10, 4); // Bram's console and the terra code
-  m.object('stack-jump-billing', 'terminal', 10, 8); // billing's report worker
-  m.object('stack-desk-platform', 'terminal', 5, 9); // the platform team's desk
+  m.object('stack-desk-cloud', 'terminal', 10, 4, { host: 'ops-02' }); // Bram's console and the terra code
+  m.object('stack-jump-billing', 'terminal', 10, 8, { host: 'jump-04' }); // billing's report worker
+  m.object('stack-desk-platform', 'terminal', 5, 9, { host: 'jump-03' }); // the platform team's desk
   return m;
 }
 
-export const MAPS = { 'junior-village': juniorVillage, 'server-room': serverRoom, 'medior-city': mediorCity, 'the-stack': theStack };
+// ---- interiors: every building with a door can be entered (DESIGN.md, Signs and doors)
+
+/** A table with a chair, optionally a laptop on it. */
+function table(m, x, y, { laptop = false, chair = 'left' } = {}) {
+  m.put('detail', x, y, IN(7), true);
+  if (laptop) m.put('props', x, y, N(5));
+  if (chair) m.put('detail', chair === 'left' ? x - 1 : x + 1, y, chair === 'left' ? IN(83) : IN(82), true);
+}
+
+/** A counter: left end, middle, right end (the kitchen counters of Roguelike Indoors). */
+function counter(m, x0, y, w) {
+  for (let x = x0; x < x0 + w; x++) m.put('detail', x, y, x === x0 ? IN(324) : x === x0 + w - 1 ? IN(326) : IN(325), true);
+}
+
+// Junior Village's office: desks on the left, the meeting room table on the right
+function villageOffice() {
+  const m = interior(WOOD, { to_map: 'junior-village', to_point: 'office-exit' });
+  signAt(m, 'office-board', 'detail', 3, 1, S(SIGNS.board), 'sign.office.board');
+  signAt(m, 'meeting-whiteboard', 'detail', 10, 1, N(10), 'sign.office.whiteboard');
+  m.put('detail', 6, 1, N(14)); // a dashboard
+  table(m, 3, 4, { laptop: true });
+  table(m, 3, 6, { laptop: true });
+  table(m, 6, 4, { laptop: true });
+  // the meeting room: a long table with chairs round it
+  for (const x of [9, 10, 11]) m.put('detail', x, 4, IN(7), true);
+  m.put('detail', 8, 4, IN(83), true);
+  m.put('detail', 12, 4, IN(82), true);
+  m.put('detail', 13, 2, IN(17), true); // plants
+  m.put('detail', 1, 8, IN(16), true);
+  m.object('meeting-room', 'battle', 10, 4); // Daan's Friday meeting
+  m.object('npc-1', 'spawn', 5, 6); // Iris, at her desk
+  return m;
+}
+
+// the Homelab Store: shelves along the back wall, the counter in the middle
+function homelabStore() {
+  const m = interior(WOOD, { to_map: 'junior-village', to_point: 'store-exit' });
+  // counters with stock along the back wall
+  for (const [x, t] of [[2, 329], [3, 330], [4, 331], [10, 331], [11, 329], [12, 330]]) m.put('detail', x, 2, IN(t), true);
+  signAt(m, 'store-poster', 'detail', 7, 1, S(SIGNS.poster), 'sign.homelab-store.poster');
+  counter(m, 5, 5, 5);
+  m.put('props', 6, 5, N(12)); // a Raspberry Pi on the counter
+  m.put('props', 8, 5, N(5)); // the till
+  m.put('detail', 13, 8, IN(16), true);
+  m.object('counter', 'shop', 7, 5); // the counter opens the shop
+  return m;
+}
+
+// Medior City's Career Office: Fatima's front desk, chairs to wait on, a poster of the six paths
+function careerOffice() {
+  const m = interior(WOOD, { to_map: 'medior-city', to_point: 'career-exit' });
+  signAt(m, 'paths-poster', 'detail', 3, 1, S(SIGNS.poster), 'sign.career-office.poster');
+  counter(m, 6, 3, 3);
+  m.put('props', 7, 3, N(14));
+  for (const x of [2, 3, 4]) m.put('detail', x, 6, IN(83), true); // waiting chairs
+  m.put('detail', 12, 2, IN(16), true);
+  m.put('detail', 12, 7, IN(17), true);
+  m.object('npc-1', 'spawn', 7, 2); // Fatima, behind the desk
+  return m;
+}
+
+// Grachtgarant's ground floor: the reception desk and the directory
+function grachtgarantLobby() {
+  const m = interior((x, y) => ((x + y) % 2 === 0 ? N(6) : N(7)), { to_map: 'medior-city', to_point: 'grachtgarant-exit' });
+  signAt(m, 'directory', 'detail', 11, 1, S(SIGNS.board), 'sign.grachtgarant.board');
+  counter(m, 4, 4, 4);
+  m.put('props', 5, 4, N(14));
+  m.put('detail', 1, 2, IN(16), true); // plants
+  m.put('detail', 13, 2, IN(17), true);
+  m.put('detail', 10, 6, U(270), true); // a bench to wait on
+  m.put('detail', 11, 6, U(271), true);
+  m.object('npc-1', 'spawn', 6, 3); // Ruud, at reception
+  return m;
+}
+
+// the Byte Bakery: the counter with the bread, two tables, the menu board
+function byteBakery() {
+  const m = interior(WOOD, { to_map: 'medior-city', to_point: 'bakery-exit' });
+  signAt(m, 'menu-board', 'detail', 9, 1, S(SIGNS.board), 'sign.bakery.board');
+  counter(m, 5, 3, 5);
+  for (const [x, t] of [[2, 329], [3, 330], [11, 331], [12, 329]]) m.put('detail', x, 2, IN(t), true); // shelves with jars and bags
+  table(m, 3, 6, { chair: 'left' });
+  table(m, 11, 6, { chair: 'right' });
+  m.put('detail', 13, 8, IN(16), true);
+  m.object('npc-1', 'spawn', 7, 2); // Lotte, the baker
+  return m;
+}
+
+export const MAPS = {
+  'junior-village': juniorVillage,
+  'server-room': serverRoom,
+  'village-office': villageOffice,
+  'homelab-store': homelabStore,
+  'medior-city': mediorCity,
+  'the-stack': theStack,
+  'career-office': careerOffice,
+  'grachtgarant-lobby': grachtgarantLobby,
+  'byte-bakery': byteBakery,
+};
 
 function toTiled(m) {
   const names = ['ground', 'detail', 'props', 'above', 'collision'];
@@ -577,21 +784,37 @@ function toTiled(m) {
     draworder: 'topdown',
     id: id++,
     name: 'objects',
-    objects: m.objects.map((o) => ({
-      height: 0,
-      id: oid++,
-      name: o.name,
-      point: true,
-      ...(Object.keys(o.properties).length > 0
-        ? { properties: Object.entries(o.properties).map(([name, value]) => ({ name, type: 'string', value })) }
-        : {}),
-      rotation: 0,
-      type: o.type,
-      visible: true,
-      width: 0,
-      x: o.x * T + T / 2,
-      y: o.y * T + T / 2,
-    })),
+    objects: m.objects.map((o) =>
+      o.w
+        ? {
+            // a rectangle over tiles (signs)
+            height: o.h * T,
+            id: oid++,
+            name: o.name,
+            properties: Object.entries(o.properties).map(([name, value]) => ({ name, type: 'string', value })),
+            rotation: 0,
+            type: o.type,
+            visible: true,
+            width: o.w * T,
+            x: o.x * T,
+            y: o.y * T,
+          }
+        : {
+            height: 0,
+            id: oid++,
+            name: o.name,
+            point: true,
+            ...(Object.keys(o.properties).length > 0
+              ? { properties: Object.entries(o.properties).map(([name, value]) => ({ name, type: 'string', value })) }
+              : {}),
+            rotation: 0,
+            type: o.type,
+            visible: true,
+            width: 0,
+            x: o.x * T + T / 2,
+            y: o.y * T + T / 2,
+          },
+    ),
     opacity: 1,
     type: 'objectgroup',
     visible: true,

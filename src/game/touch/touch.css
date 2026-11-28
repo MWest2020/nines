@@ -114,13 +114,23 @@
   pointer-events: none;
 }
 
-/* use (bigger, up and to the right) and back (down and to the left), as in the mock-up */
+/* A, use (bigger, up and to the right) and B, back (down and to the left): round buttons with
+   the letter in the game's pixel font, gold for A and paper for B on the controls' shadow blue */
 .tc-use {
   top: 8px;
   right: 8px;
   width: 64px;
   height: 64px;
   border-color: var(--gold) !important;
+}
+
+.tc .tc-use,
+.tc .tc-back {
+  border-radius: 50%;
+}
+
+.tc .tc-use:not(.tc-on) {
+  color: var(--gold);
 }
 
 .tc-use .tc-icon {

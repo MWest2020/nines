@@ -1,7 +1,9 @@
 // The world: a Tiled map, the player on a 16 px grid, NPCs, doors and the things you can use.
 // Rules live in src/world/grid.ts (pure, tested); this scene renders and reads the keyboard, the
 // on-screen D-pad and use button (src/game/touch), and taps: a tap on open ground walks there
-// along the shortest path, a tap on an NPC or a thing you can use walks up to it and uses it.
+// along the shortest path, a tap on an NPC or a thing you can use walks up to it and uses it. A
+// sign (a name plate, a board, a rack) is read the same way (DESIGN.md, Signs and doors); name
+// plates show their Dutch art when the game speaks Dutch.
 
 import Phaser from 'phaser';
 import content from 'virtual:nines-content';
@@ -14,6 +16,7 @@ import { townOpen } from '../core/game';
 import {
   ahead,
   approach,
+  approachArea,
   canEnter,
   closedGates,
   doorTiles,
@@ -25,11 +28,15 @@ import {
   objectsAt,
   openMaps,
   OPPOSITE,
+  rackOf,
   readMap,
   TILE,
   type Facing,
+  usableAt,
   type WorldMap,
+  type WorldObject,
 } from '../world/grid';
+import { dutchTiles } from '../world/signs';
 import { type GameApi, getGameApi } from './api';
 import { PAD_EVENTS, padState } from './touch/pad';
 import { BAND, VIEW } from './ui/theme';
@@ -108,8 +115,12 @@ export class WorldScene extends Phaser.Scene {
 
     this.drawMap();
     this.updateGates();
-    // a gate battle won while standing here opens the road at once
-    const offStore = this.api.store.subscribe(() => this.updateGates());
+    this.updatePlates();
+    // a gate battle won while standing here opens the road at once; a new language swaps the plates
+    const offStore = this.api.store.subscribe((_, change) => {
+      this.updateGates();
+      if (change.kind === 'locale') this.updatePlates();
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, offStore);
     this.placeNpcs();
     this.placePlayer();
@@ -156,6 +167,22 @@ export class WorldScene extends Phaser.Scene {
           detail.swapByIndex(g + 3, g + 4);
         },
       });
+    }
+  }
+
+  /**
+   * Name plates in the player's language: the map draws the English plates, and each English tile
+   * names its Dutch twin (tools/art/signs.mjs), so a swap per tile is all it takes.
+   */
+  private updatePlates(): void {
+    const swap = dutchTiles(this.entry.map);
+    if (swap.size === 0 || !this.tilemap) return;
+    const nl = this.api.store.game.locale === 'nl';
+    const pairs = [...swap].map(([en, du]) => (nl ? [en, du] : [du, en]) as [number, number]);
+    for (const name of ['ground', 'detail', 'props', 'above']) {
+      const layer = this.tilemap.getLayer(name)?.tilemapLayer;
+      if (!layer) continue;
+      for (const [from, to] of pairs) layer.replaceByIndex(from, to);
     }
   }
 
@@ -264,12 +291,20 @@ export class WorldScene extends Phaser.Scene {
     const p = this.player;
     const occupied = this.occupied();
     const doors = doorTiles(this.world);
-    const usable =
-      this.npcs.some((n) => n.x === x && n.y === y) || objectsAt(this.world, x, y).some((o) => o.type === 'terminal' || o.type === 'battle' || o.type === 'shop');
+    const npc = this.npcs.some((n) => n.x === x && n.y === y);
+    const thing = npc ? undefined : usableAt(this.world, x, y);
     this.route = [];
     this.routeEnd = null;
     if (x === p.x && y === p.y) return;
-    if (usable) {
+    if (thing?.type === 'sign') {
+      // a sign: stand where one of its solid tiles can be read, face it and read it
+      const a = approachArea(this.world, p, thing, occupied, doors);
+      if (!a) return;
+      this.route = a.path;
+      this.routeEnd = { facing: a.facing, use: true };
+      return;
+    }
+    if (npc || thing) {
       // a person or a thing: stand next to it, face it and use it
       const a = approach(this.world, p, { x, y }, occupied, doors);
       if (!a) return;
@@ -401,8 +436,8 @@ export class WorldScene extends Phaser.Scene {
       this.talk(npc);
       return;
     }
-    const obj = objectsAt(this.world, at.x, at.y).find((o) => o.type === 'terminal' || o.type === 'battle' || o.type === 'shop');
-    if (obj) this.use(obj.name, obj.type as UseEvent['kind']);
+    const obj = usableAt(this.world, at.x, at.y);
+    if (obj) this.use(obj);
   }
 
   private release = (): void => {
@@ -436,16 +471,26 @@ export class WorldScene extends Phaser.Scene {
     return content.quests.find((q) => q.quest.start.map === this.world.id && q.quest.start.object === object);
   }
 
-  private use(object: string, kind: UseEvent['kind']): void {
+  private use(obj: WorldObject): void {
     this.busy = true;
+    const object = obj.name;
+    const kind = obj.type as UseEvent['kind'];
     const quest = this.questAt(object);
-    const ev: UseEvent = { map: this.world.id, object, kind, ...(quest ? { quest } : {}), done: this.release };
+    const rack = kind === 'terminal' ? rackOf(this.world, obj)?.props.rack : undefined;
+    const sign = kind === 'sign' ? { ...obj.props } : undefined;
+    const ev: UseEvent = { map: this.world.id, object, kind, ...(quest ? { quest } : {}), ...(rack ? { rack } : {}), ...(sign ? { sign } : {}), done: this.release };
     if (this.game.events.listenerCount(WORLD_EVENTS.use) > 0) {
       this.game.events.emit(WORLD_EVENTS.use, ev);
       return;
     }
     // placeholder: say what would open here
     const t = this.api.t;
+    if (sign) {
+      const title = sign.rack ? t('ui.sign.rack', { rack: sign.rack }) : sign.title ? t(sign.title) : '';
+      const text = sign.rack ? t('ui.sign.rack_hosts', { hosts: sign.hosts ?? '' }) : t(sign.text ?? '');
+      this.dialogue = new PlaceholderDialogue(this, title, [text], this.release);
+      return;
+    }
     if (kind === 'shop') {
       const items = content.shop.items.map((i) => `${t(i.title)}  ${t('ui.money', { amount: i.price })}`);
       this.dialogue = new PlaceholderDialogue(this, t('ui.shop.title'), [items.join('\n')], this.release);

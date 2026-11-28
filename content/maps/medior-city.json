@@ -74,7 +74,7 @@
 503,0,0,0,502,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,0,0,0,0,0,443,0,0,421,422,0,0,0,0,428,0,0,0,0,0,0,0,0,503,
 502,0,0,0,0,0,626,702,0,0,0,0,0,0,0,0,626,701,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
 503,0,0,0,0,0,0,0,0,0,0,271,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,502,
-503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,413,0,0,0,0,0,0,0,0,0,503,
+503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,283,0,0,0,0,0,0,0,0,0,503,
 502,0,0,0,0,0,0,0,382,0,0,0,0,0,382,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
 503,0,0,293,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
 503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,502,
@@ -105,8 +105,8 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,1158,1159,1160,1161,1162,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1172,1173,1174,1175,1176,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1163,1164,1165,1166,0,0,0,0,0,0,1167,1168,1169,1170,1171,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -199,7 +199,7 @@
 1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,0,0,1105,
 1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,0,0,1105,
 1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,0,0,1105,
-1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,1105,1105,1105,1105,1105,0,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,1105,1105,0,0,1105,1105,1105,1105,1105,1105,0,0,1105,
+1105,0,0,1105,1105,1105,0,0,1105,1105,1105,0,1105,1105,1105,1105,1105,0,1105,1105,1105,1105,1105,0,0,1105,1105,1105,0,0,1105,1105,1105,0,0,1105,1105,0,1105,1105,1105,0,0,1105,
 1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
 1105,0,1105,0,0,0,0,0,0,0,0,1105,0,0,1105,0,0,0,0,0,0,0,1105,0,1105,0,0,0,0,0,0,0,1105,0,1105,0,0,0,0,0,0,1105,0,1105,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,0,1105,
@@ -239,8 +239,172 @@
    "name": "objects",
    "objects": [
     {
-     "height": 0,
+     "height": 16,
      "id": 1,
+     "name": "summit-sign",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.city.summit-sign"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 656,
+     "y": 208
+    },
+    {
+     "height": 48,
+     "id": 2,
+     "name": "sign-career-office",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.career-office.label"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.career-office.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 80,
+     "x": 64,
+     "y": 128
+    },
+    {
+     "height": 32,
+     "id": 3,
+     "name": "sign-the-stack",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.the-stack.label"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.the-stack.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 64,
+     "x": 256,
+     "y": 144
+    },
+    {
+     "height": 32,
+     "id": 4,
+     "name": "sign-grachtgarant",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.grachtgarant.label"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.grachtgarant.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 80,
+     "x": 416,
+     "y": 144
+    },
+    {
+     "height": 48,
+     "id": 5,
+     "name": "sign-bakery",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.bakery.label"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.bakery.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 80,
+     "x": 560,
+     "y": 128
+    },
+    {
+     "height": 16,
+     "id": 6,
+     "name": "bus-stop",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.city.bus-stop"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 352,
+     "y": 192
+    },
+    {
+     "height": 16,
+     "id": 7,
+     "name": "hugo-whiteboard",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.city.whiteboard"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 96,
+     "y": 448
+    },
+    {
+     "height": 16,
+     "id": 8,
+     "name": "car-park-sign",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.city.parking"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 400,
+     "y": 320
+    },
+    {
+     "height": 0,
+     "id": 9,
      "name": "village-road",
      "point": true,
      "properties": [
@@ -259,7 +423,7 @@
     },
     {
      "height": 0,
-     "id": 2,
+     "id": 10,
      "name": "back-to-village-1",
      "point": true,
      "properties": [
@@ -283,7 +447,7 @@
     },
     {
      "height": 0,
-     "id": 3,
+     "id": 11,
      "name": "back-to-village-2",
      "point": true,
      "properties": [
@@ -307,7 +471,7 @@
     },
     {
      "height": 0,
-     "id": 4,
+     "id": 12,
      "name": "stack-exit",
      "point": true,
      "properties": [
@@ -326,7 +490,7 @@
     },
     {
      "height": 0,
-     "id": 5,
+     "id": 13,
      "name": "stack-door",
      "point": true,
      "properties": [
@@ -350,7 +514,184 @@
     },
     {
      "height": 0,
-     "id": 6,
+     "id": 14,
+     "name": "career-exit",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 184
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "career-door-1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "career-office"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 104,
+     "y": 168
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "career-door-2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "career-office"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 168
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "grachtgarant-exit",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 456,
+     "y": 184
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "grachtgarant-door-1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "grachtgarant-lobby"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 456,
+     "y": 168
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "grachtgarant-door-2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "grachtgarant-lobby"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 472,
+     "y": 168
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "bakery-exit",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 184
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "bakery-door",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "byte-bakery"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "entrance"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 168
+    },
+    {
+     "height": 0,
+     "id": 22,
      "name": "npc-1",
      "point": true,
      "rotation": 0,
@@ -362,7 +703,7 @@
     },
     {
      "height": 0,
-     "id": 7,
+     "id": 23,
      "name": "npc-2",
      "point": true,
      "rotation": 0,
@@ -374,7 +715,7 @@
     },
     {
      "height": 0,
-     "id": 8,
+     "id": 24,
      "name": "npc-3",
      "point": true,
      "rotation": 0,
@@ -386,7 +727,7 @@
     },
     {
      "height": 0,
-     "id": 9,
+     "id": 25,
      "name": "npc-4",
      "point": true,
      "rotation": 0,
@@ -398,7 +739,7 @@
     },
     {
      "height": 0,
-     "id": 10,
+     "id": 26,
      "name": "npc-5",
      "point": true,
      "rotation": 0,
@@ -410,7 +751,7 @@
     },
     {
      "height": 0,
-     "id": 11,
+     "id": 27,
      "name": "npc-6",
      "point": true,
      "rotation": 0,
@@ -422,7 +763,7 @@
     },
     {
      "height": 0,
-     "id": 12,
+     "id": 28,
      "name": "npc-7",
      "point": true,
      "rotation": 0,
@@ -434,7 +775,7 @@
     },
     {
      "height": 0,
-     "id": 13,
+     "id": 29,
      "name": "cameo-1",
      "point": true,
      "rotation": 0,
@@ -446,7 +787,7 @@
     },
     {
      "height": 0,
-     "id": 14,
+     "id": 30,
      "name": "cameo-2",
      "point": true,
      "rotation": 0,
@@ -458,7 +799,7 @@
     },
     {
      "height": 0,
-     "id": 15,
+     "id": 31,
      "name": "npc-8",
      "point": true,
      "rotation": 0,
@@ -470,7 +811,7 @@
     },
     {
      "height": 0,
-     "id": 16,
+     "id": 32,
      "name": "npc-9",
      "point": true,
      "rotation": 0,
@@ -482,9 +823,16 @@
     },
     {
      "height": 0,
-     "id": 17,
+     "id": 33,
      "name": "garage-pay-station",
      "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "pay-03"
+      }
+     ],
      "rotation": 0,
      "type": "terminal",
      "visible": true,
@@ -501,7 +849,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 18,
+ "nextobjectid": 34,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",
@@ -565,6 +913,501 @@
        "name": "collides",
        "type": "bool",
        "value": true
+      }
+     ]
+    }
+   ],
+   "tilewidth": 16
+  },
+  {
+   "columns": 8,
+   "firstgid": 1121,
+   "image": "../../assets/tiles/nines-signs.png",
+   "imageheight": 176,
+   "imagewidth": 128,
+   "margin": 0,
+   "name": "nines-signs",
+   "spacing": 0,
+   "tilecount": 88,
+   "tileheight": 16,
+   "tiles": [
+    {
+     "id": 2,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A1"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A2"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A3"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A4"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A5"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A6"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A7"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A8"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B1"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B2"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B3"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B4"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B5"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B6"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B7"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B8"
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 56
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 57
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 58
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 59
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 60
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 61
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 62
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 63
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 65
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 66
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 67
+      }
+     ]
+    },
+    {
+     "id": 36,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 69
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 70
+      }
+     ]
+    },
+    {
+     "id": 39,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 71
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 72
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 73
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 74
+      }
+     ]
+    },
+    {
+     "id": 43,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 75
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 76
+      }
+     ]
+    },
+    {
+     "id": 45,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 77
+      }
+     ]
+    },
+    {
+     "id": 46,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 78
+      }
+     ]
+    },
+    {
+     "id": 47,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 79
+      }
+     ]
+    },
+    {
+     "id": 48,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 80
+      }
+     ]
+    },
+    {
+     "id": 49,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 81
+      }
+     ]
+    },
+    {
+     "id": 50,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 82
+      }
+     ]
+    },
+    {
+     "id": 51,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 83
+      }
+     ]
+    },
+    {
+     "id": 52,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "id": 53,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 85
+      }
+     ]
+    },
+    {
+     "id": 54,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 86
+      }
+     ]
+    },
+    {
+     "id": 55,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 87
       }
      ]
     }

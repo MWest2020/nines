@@ -14,7 +14,7 @@ After `npm run build`, one browser at a time and under the memory cap from AGENT
 
 It writes store/screenshots/<locale>/01-village.png ... 06-medior-city.png:
 
-  1. Junior Village with the D-pad and the use button;
+  1. Junior Village with the D-pad and the round A and B buttons;
   2. the terminal in the disk-full quest, after df and du;
   3. a battle: the rate-limiter interview in the war room, one round in;
   4. the Career Trail with the Junior quests lit;

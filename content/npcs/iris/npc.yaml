@@ -1,0 +1,12 @@
+# Iris works in the Village Office, at the desk by the meeting room (DESIGN.md, Signs and doors:
+# every building can be entered, and every interior has someone or something to look at).
+schema: 1
+id: iris
+author: {name: "Nines team"}
+name: npc.name
+tint: "#d0a868"
+spawn: {map: village-office, slot: npc-1, facing: down}
+dialogue:
+  - when: 'quest("friday-scope") == "done"'
+    lines: [after.1]
+  - lines: [idle.1, idle.2]

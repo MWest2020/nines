@@ -1,7 +1,7 @@
 title: "Nog één schijf"
 summary: "De gespiegelde array van fs-02 is vannacht een schijf kwijtgeraakt. Zoek uit welke, controleer de back-up en schrijf het verzoek voor de remote hands van het datacenter."
 offer.1: "Wim, systems. Monitoring maakte me om drie uur wakker: fs-02, onze fileserver, meldt dat zijn array degraded is. Hij serveert nog bestanden, op één schijf."
-offer.2: "De console is het rack achterin. Zoek uit welke schijf dood is, controleer of de back-up van vannacht goed is en vul het verzoek voor remote hands in. Ze trekken precies de schijf die wij opschrijven."
+offer.2: "De console is fs-02, rack MC-A2, achterin. Zoek uit welke schijf dood is, controleer of de back-up van vannacht goed is en vul het verzoek voor remote hands in. Ze trekken precies de schijf die wij opschrijven."
 active.1: "Een spiegel waarvan één kant weg is, is nog niet kapot. Maar wel één slechte sector verwijderd van kapot."
 done.1: "Serienummer WD-WCC4E9X8Y7Z6, bay 1, en een back-up met restoretest van vannacht. Remote hands zet binnen het uur de nieuwe schijf erin, en dan bouwt de array zich weer op."
 done.2: "Je schreef het serienummer op, niet 'sdb'. Apparaatnamen worden bij het opstarten uitgedeeld; na een reboot met een ontbrekende schijf kan sdb net de gezonde zijn. Zo is er weleens de laatste goede schijf uitgetrokken."

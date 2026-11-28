@@ -449,13 +449,29 @@ def through_door(page: Page, p: Player, grid: Grid, door: str, to_map: str, to: 
     page.wait_for_function("m => JSON.parse(localStorage.getItem('nines.save')).game.player.map === m", arg=to_map, timeout=5000)
 
 
+def to_counter(page: Page, p: Player, village: Grid) -> Grid:
+    """Into the Homelab Store by its door, and up to the counter inside."""
+    store = Grid("homelab-store")
+    _, ex, ey = store.objects["entrance"]
+    through_door(page, p, village, "store-door", "homelab-store", (ex, ey), "up")
+    leave_pager(page)
+    spot, facing = store.stand_by("counter", p.pos)
+    p.go_to(store, spot)
+    p.face(facing)
+    return store
+
+
+def out_of_store(page: Page, p: Player, store: Grid, village: Grid) -> None:
+    _, vx, vy = village.objects["store-exit"]
+    through_door(page, p, store, "exit", "junior-village", (vx, vy), "down")
+    leave_pager(page)
+
+
 def shop(page: Page, p: Player, village: Grid, shots: Path | None) -> None:
-    """Money from quests buys the Raspberry Pi at the shop counter in the village."""
+    """Money from quests buys the Raspberry Pi at the shop counter in the village's Homelab Store."""
     before = save_game(page)
     assert before["money"] >= 200 and "raspberry-pi" not in before["items"], before
-    spot, facing = village.stand_by("homelab-store", p.pos)
-    p.go_to(village, spot)
-    p.face(facing)
+    store = to_counter(page, p, village)
     page.keyboard.press("Enter")  # use the counter: the Homelab Store opens
     page.wait_for_timeout(700)
     if shots:
@@ -469,6 +485,7 @@ def shop(page: Page, p: Player, village: Grid, shots: Path | None) -> None:
     assert after["money"] == before["money"] - 200, (before["money"], after["money"])
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)
+    out_of_store(page, p, store, village)
     print(f"  bought the Raspberry Pi: money {before['money']} -> {after['money']}, items {after['items']}")
 
 
@@ -684,9 +701,7 @@ def buy_ai_credits(page: Page, p: Player, village: Grid, shots: Path | None) -> 
     """AI credits: the shop's second page, bought with the keyboard; three tokens for €40."""
     leave_pager(page)
     before = save_game(page)
-    spot, facing = village.stand_by("homelab-store", p.pos)
-    p.go_to(village, spot)
-    p.face(facing)
+    store = to_counter(page, p, village)
     page.keyboard.press("Enter")  # the Homelab Store opens on the Pi, owned: ‹ has the focus
     page.wait_for_timeout(700)
     page.keyboard.press("Enter")  # ‹ turns to the AI credits; Buy takes the focus
@@ -700,6 +715,7 @@ def buy_ai_credits(page: Page, p: Player, village: Grid, shots: Path | None) -> 
     assert "ai-credits" not in after["items"], after["items"]
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)
+    out_of_store(page, p, store, village)
     print(f"  bought AI credits: tokens {before['tokens']} -> {after['tokens']}, money {before['money']} -> {after['money']}")
 
 
@@ -743,7 +759,7 @@ def toggle_contractor(page: Page) -> None:
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    for _ in range(3):  # Career Trail, Language, Controls, Work as
+    for _ in range(4):  # Career Trail, Language, Controls, Keys, Work as
         page.keyboard.press("ArrowDown")
         page.wait_for_timeout(120)
     page.keyboard.press("Enter")
@@ -757,10 +773,10 @@ def menu_documents(page: Page, shots: Path | None) -> None:
     """The menu's Open source licences and Privacy entries open the bundled pages in a frame (offline)."""
     box = page.locator("canvas").bounding_box()
     scale = box["width"] / 240
-    for steps, doc, expect in [(5, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (6, "privacy", ["mark@westerweel.work", "Nothing."])]:
+    for steps, doc, expect in [(6, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (7, "privacy", ["mark@westerweel.work", "Nothing."])]:
         page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
         page.wait_for_timeout(400)
-        for _ in range(steps):  # Career Trail, Language, Controls, Work as, Credits, Licences, Privacy
+        for _ in range(steps):  # Career Trail, Language, Controls, Keys, Work as, Credits, Licences, Privacy
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")

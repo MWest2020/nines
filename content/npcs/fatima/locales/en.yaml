@@ -1,0 +1,4 @@
+npc.name: "Fatima"
+idle.1: "Fatima: Welcome to the Career Office. Petra does the coaching; she's right outside the door."
+idle.2: "Fatima: The poster lists all six paths. You can switch later, but it costs a little."
+chosen.1: "Fatima: You've picked a path, I see. Your mentor is somewhere in town. Go and say hello."

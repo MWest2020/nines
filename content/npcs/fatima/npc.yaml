@@ -1,0 +1,11 @@
+# Fatima runs the front desk of the Career Office in Medior City; Petra, the coach, waits outside.
+schema: 1
+id: fatima
+author: {name: "Nines team"}
+name: npc.name
+tint: "#a868a8"
+spawn: {map: career-office, slot: npc-1, facing: down}
+dialogue:
+  - when: 'path_chosen'
+    lines: [chosen.1]
+  - lines: [idle.1, idle.2]

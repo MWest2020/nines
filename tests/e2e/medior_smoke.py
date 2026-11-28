@@ -39,7 +39,7 @@ BAND = 12  # the HUD band above the 240 x 160 view
 INK = (0x10, 0x18, 0x20)
 
 TICKET = """Remote hands request
-Site: Medior City colocation, rack B4
+Site: Medior City colocation, rack MC-A2
 Server: fs-02
 Action: replace one failed disk with a new spare of the same size
 Bay: 1

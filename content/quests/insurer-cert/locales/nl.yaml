@@ -1,7 +1,7 @@
 title: "Grachtgarant: het certificaat verloopt vannacht"
 summary: "Het interne portaal van een verzekeraar draait op een TLS-certificaat dat om middernacht verloopt. De vernieuwing is geleverd en de change goedgekeurd: zet nginx op het nieuwe paar, herstart hem en doe het papierwerk. Of sla als zzp'er het papierwerk over en betaal driedubbel voor wat je stukmaakt."
 offer.1: "Marieke, IT-manager bij Grachtgarant, de verzekeraar aan de gracht. Het certificaat van ons portaal verloopt vannacht om twaalf uur, en vierhonderd collega's loggen er elke ochtend op in."
-offer.2: "Het PKI-team heeft het vernieuwde certificaat en de sleutel geleverd, en de change is goedgekeurd: CHG-2291. Het rack van het portaal staat in The Stack."
+offer.2: "Het PKI-team heeft het vernieuwde certificaat en de sleutel geleverd, en de change is goedgekeurd: CHG-2291. Het portaal is portal-01, rack MC-B3 in The Stack."
 offer.3: "We zijn een verzekeraar, dus het gaat volgens het boekje: het changeformulier ingevuld, de certificateninventaris bijgewerkt. Compliance leest allebei."
 offer.4: "Werk je als zzp'er? Sla dan ons papierwerk over en factureer de helft extra. Maar wat je stukmaakt, betaal je. Drie keer. Daar stond compliance ook op."
 active.1: "Het changeformulier staat op de machine, in ~/changes. De vernieuwde bestanden in /etc/nginx/tls/2026. Blijf van die van 2025 af tot het nieuwe certificaat live is."

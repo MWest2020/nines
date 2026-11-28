@@ -1,8 +1,9 @@
 // The page layout and the on-screen controls (DESIGN.md, Mobile controls): the canvas scaled by
-// a whole number where it fits, and on touch screens or narrow windows a D-pad, a use button, a
-// back button and big menu and Career Trail buttons around it. DOM, not canvas, so the targets
-// are real CSS pixels (48 or more) whatever the canvas scale. Our own design: drawn icons,
-// never letters standing for controller buttons.
+// a whole number where it fits, and on touch screens or narrow windows a D-pad, a round A button
+// (use, talk, read) and a round B button (back), and big menu and Career Trail buttons around
+// them. DOM, not canvas, so the targets are real CSS pixels (48 or more) whatever the canvas
+// scale. Our own design: drawn icons, and A and B in the game's own pixel font in our palette
+// (Mark, 28 Nov 2026: A/B is a generic gamepad convention; no console's shape, colours or layout).
 //
 // Input goes out as the held direction (padState, read by the world each frame) and as events on
 // game.events (PAD_EVENTS), which the HUD, the menu and the screens handle like their keys.
@@ -11,9 +12,19 @@ import type Phaser from 'phaser';
 import type { GameApi } from '../api';
 import type { Facing } from '../../world/grid';
 import { computeLayout, controlsShown, type Insets, type Layout, type Rect } from './layout';
+import { GLYPHS } from '../ui/font';
 import { PAD_EVENTS, padState } from './pad';
 import { controlsSetting, onControlsSetting } from './settings';
 import './touch.css';
+
+/** A capital of the game's pixel font (5 x 7) as icon pixels, doubled and centred on the 16 grid. */
+function letter(ch: string): number[][] {
+  const g = GLYPHS.get(ch)!;
+  const ox = Math.floor((16 - 2 * g.width) / 2);
+  const out: number[][] = [];
+  g.pixels.slice(0, 7).forEach((row, r) => row.forEach((on, c) => on && out.push([ox + 2 * c, 1 + 2 * r, 2, 2])));
+  return out;
+}
 
 /** Icons on a 16 x 16 pixel grid: rectangles [x, y, w, h], drawn crisp like the game's art. */
 const ICONS: Record<string, readonly (readonly number[])[]> = {
@@ -21,10 +32,9 @@ const ICONS: Record<string, readonly (readonly number[])[]> = {
   down: [[3, 7, 10, 2], [4, 9, 8, 1], [5, 10, 6, 1], [6, 11, 4, 1], [7, 12, 2, 1]],
   left: [[3, 7, 1, 2], [4, 6, 1, 4], [5, 5, 1, 6], [6, 4, 1, 8], [7, 3, 2, 10]],
   right: [[7, 3, 2, 10], [9, 4, 1, 8], [10, 5, 1, 6], [11, 6, 1, 4], [12, 7, 1, 2]],
-  // an open hand: use, talk
-  use: [[3, 3, 2, 6], [6, 2, 2, 7], [9, 2, 2, 7], [12, 4, 2, 5], [3, 8, 11, 5], [4, 13, 9, 1], [1, 7, 2, 2], [2, 9, 1, 2]],
-  // a turn-back arrow
-  back: [[2, 5, 1, 2], [3, 4, 1, 4], [4, 3, 1, 6], [5, 5, 7, 2], [12, 6, 2, 5], [6, 11, 7, 2]],
+  // A (use, talk, read) and B (back): the pixel font's capitals at twice their size
+  use: letter('A'),
+  back: letter('B'),
   // three bars: the menu
   menu: [[3, 4, 10, 2], [3, 7, 10, 2], [3, 10, 10, 2]],
   // a milestone stone on a path: the Career Trail

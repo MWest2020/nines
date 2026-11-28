@@ -107,6 +107,16 @@ phases:
       - {item: "Mark: a Cloudflare API token (Account > Cloudflare Pages > Edit) and the account ID as repository secrets, so main deploys", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/how-to/site.md"}
       - {item: "Mark: worldofnines.com as a Cloudflare zone (nameservers at Yourhosting), the Pages custom domains for the apex and www, worldofnines.nl as a redirect zone; then the Play listing's website and privacy URLs moved to the domain", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/how-to/site.md"}
       - {item: "The official Google Play badge on the site once the listing is public (until then the text \"Coming to Google Play\")", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/PLAY_STORE.md"}
+  - id: world
+    name: "Signs, doors and racks"
+    summary: "Mark's world feedback (28 Nov 2026): every sign readable, every building enterable, a name plate on the outside; racks and hosts named in one scheme; A and B touch buttons"
+    done_means:
+      - {item: "Every sign tile is a readable sign object with its text in NL and EN; the validator refuses a sign tile without one", status: done, evidence: "https://github.com/MWest2020/nines/pull/39"}
+      - {item: "Every door tile leads into a walkable interior and back out in front of the same door (village office, Homelab Store, Career Office, Grachtgarant's lobby, Byte Bakery added); the validator refuses a decorative door", status: done, evidence: "https://github.com/MWest2020/nines/pull/39"}
+      - {item: "Name plates on every enterable building, drawn in the game's pixel font by the art script, in Dutch when the game speaks Dutch", status: done, evidence: "https://github.com/MWest2020/nines/pull/39"}
+      - {item: "Racks named <site>-<row><n> with a pixel label, hosts <role>-<nn>; the terminal's header, its prompt and the rack's label agree, checked by the validator", status: done, evidence: "https://github.com/MWest2020/nines/pull/39"}
+      - {item: "Round A and B touch buttons in the pixel font; the menu's Keys entry", status: done, evidence: "https://github.com/MWest2020/nines/pull/39"}
+      - {item: "Browser smoke test: every door in both towns walked into and back, a sign read per town, a sign on a phone", status: done, evidence: "https://github.com/MWest2020/nines/pull/39"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 Nov 2026, not designed beyond a line each; tech, memes and fun lead"

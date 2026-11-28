@@ -33,7 +33,8 @@ import {
   type TiledMap,
   type TiledTileLayer,
 } from '../../src/content/types';
-import { GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap, tileLayer, type WorldMap } from '../../src/world/grid';
+import { covers, GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap, tileLayer, usableAt, type WorldMap } from '../../src/world/grid';
+import { doorGids, exitGids, HOST_NAME, hostList, RACK_ID, rackGids, signGids, tileStrings } from '../../src/world/signs';
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
@@ -467,12 +468,45 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const at = objectTile(o);
       if (at.x >= map.width || at.y >= map.height) err(file, `object "${o.name}" lies outside the map`);
       const props = new Map((o.properties ?? []).map((x) => [x.name, x.value]));
-      const allowed = o.type === 'spawn' ? ['facing'] : o.type === 'door' ? ['to_map', 'to_point', 'facing', 'town'] : [];
+      const allowed =
+        o.type === 'spawn' ? ['facing'] : o.type === 'door' ? ['to_map', 'to_point', 'facing', 'town'] : o.type === 'terminal' ? ['host'] : o.type === 'sign' ? ['text', 'title', 'rack', 'hosts'] : [];
       for (const k of props.keys()) if (!allowed.includes(k)) err(file, `object "${o.name}" (${o.type}) may not have the property "${k}"`);
       if (props.has('facing') && !isFacing(props.get('facing'))) err(file, `object "${o.name}": facing must be up, down, left or right`);
       if (o.type === 'door' && (!props.has('to_map') || !props.has('to_point'))) err(file, `door "${o.name}" needs the properties to_map and to_point`);
       // a gated door (town: medior) stays shut until the road to that town is open
       if (props.has('town') && !(roadmap?.towns ?? []).some((t) => t.id === props.get('town'))) err(file, `door "${o.name}": town "${String(props.get('town'))}" is not a town in roadmap.yaml`);
+      // a terminal names its machine (DESIGN.md, Racks and hosts)
+      if (o.type === 'terminal' && typeof props.get('host') !== 'string') err(file, `terminal "${o.name}" needs the property host: the machine's host name, the same as its scenario's host`);
+      if (o.type === 'sign') {
+        // a sign is a rectangle on whole tiles, with something to say
+        const whole = (n: number | undefined) => n !== undefined && n > 0 && n % 16 === 0;
+        if (!whole(o.width) || !whole(o.height) || o.x % 16 !== 0 || o.y % 16 !== 0) err(file, `sign "${o.name}" must be a rectangle on whole tiles (x, y, width and height multiples of 16)`);
+        else if ((o.x + o.width!) / 16 > map.width || (o.y + o.height!) / 16 > map.height) err(file, `sign "${o.name}" reaches outside the map`);
+        const text = props.get('text');
+        const title = props.get('title');
+        const rack = props.get('rack');
+        const hosts = props.get('hosts');
+        if (rack !== undefined || hosts !== undefined) {
+          if (text !== undefined || title !== undefined) err(file, `sign "${o.name}": a rack sign has rack and hosts, not text or title`);
+          if (typeof rack !== 'string' || !RACK_ID.test(rack)) err(file, `sign "${o.name}": rack "${String(rack ?? '')}" must be <site>-<row><n>, e.g. JV-A3 (DESIGN.md, Racks and hosts)`);
+          const list = typeof hosts === 'string' ? hostList(hosts) : [];
+          if (list.length === 0) err(file, `sign "${o.name}": a rack lists the hosts in it (hosts: "web-01, web-02")`);
+          for (const h of list) if (!HOST_NAME.test(h)) err(file, `sign "${o.name}": host "${h}" must be <role>-<nn>, e.g. web-01 (DESIGN.md, Racks and hosts)`);
+          if (new Set(list).size !== list.length) err(file, `sign "${o.name}": a host is listed twice`);
+        } else if (typeof text !== 'string') {
+          err(file, `sign "${o.name}" needs a text (a locale key in content/locales), or rack and hosts for a server rack`);
+        }
+        for (const k of [text, title]) if (typeof k === 'string') needGlobal(file, k);
+      }
+    }
+    // tile properties: collides is a flag, nl names a tile of the same tileset, rack_label a rack
+    for (const ts of map.tilesets) {
+      for (const t of ts.tiles ?? []) {
+        for (const x of t.properties) {
+          const ok = x.name === 'collides' ? typeof x.value === 'boolean' : x.name === 'nl' ? Number.isInteger(x.value) && (x.value as number) >= 0 && (x.value as number) < ts.tilecount : /^[A-Z][0-9]{1,2}$/.test(String(x.value));
+          if (!ok) err(file, `tileset "${ts.name}": tile ${t.id} has a bad ${x.name} property (${String(x.value)})`);
+        }
+      }
     }
     if (errors.length === before) {
       maps.push({ id, map });
@@ -496,6 +530,86 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (!point || point.type !== 'spawn') err(file, `door "${o.name}" leads to "${o.props.to_point ?? ''}", which is no spawn point in ${target.id}`);
     }
   }
+  // ---- every sign is readable, every door can be entered (DESIGN.md, Signs and doors)
+  const rackIds = new Map<string, string>();
+  const rackHosts = new Map<string, string>();
+  for (const { id, map } of maps) {
+    const w = worlds.get(id);
+    if (!w) continue;
+    const file = join(mapsDir, `${id}.json`);
+    const signs = w.objects.filter((o) => o.type === 'sign');
+    const signTiles = signGids(map);
+    const doorTiles = doorGids(map);
+    const exitTiles = exitGids(map);
+    const rackTiles = rackGids(map);
+    const rackLabels = tileStrings(map, 'rack_label');
+    const coveredSigns = new Set<string>();
+    for (const l of map.layers) {
+      if (l.type !== 'tilelayer' || l.name === 'collision') continue;
+      l.data.forEach((raw, i) => {
+        const gid = raw & GID_MASK;
+        const x = i % map.width;
+        const y = Math.floor(i / map.width);
+        if (signTiles.has(gid)) {
+          const over = signs.filter((s) => covers(s, x, y));
+          if (over.length === 0) err(file, `the sign tile at (${x},${y}) on layer "${l.name}" has no sign object: every sign must be readable (a sign object over it with a text in content/locales)`);
+          for (const s of over) coveredSigns.add(s.name);
+          const label = rackLabels.get(gid);
+          if (label !== undefined && !over.some((s) => s.props.rack?.endsWith(`-${label}`))) {
+            err(file, `the rack label ${label} at (${x},${y}) is not inside a rack sign for rack <site>-${label}`);
+          }
+        }
+        if (rackTiles.has(gid) && !signs.some((s) => s.props.rack !== undefined && covers(s, x, y))) {
+          err(file, `the server rack at (${x},${y}) on layer "${l.name}" has no rack sign: every rack has a label <site>-<row><n> and its hosts (rack() in tools/maps/build-maps.mjs)`);
+        }
+        if (doorTiles.has(gid)) {
+          const door = w.objects.find((o) => o.type === 'door' && o.x === x && o.y === y);
+          if (!door) {
+            err(file, `the door tile at (${x},${y}) on layer "${l.name}" has no door object: every door leads into a building (or take the door out of the art)`);
+            return;
+          }
+          // and back: the far side has a door to this map whose arrival is in front of this door
+          const there = worlds.get(door.props.to_map ?? '');
+          if (!there) return;
+          const back = there.objects.some((o) => {
+            if (o.type !== 'door' || o.props.to_map !== id) return false;
+            const spot = w.objects.find((s) => s.name === o.props.to_point && s.type === 'spawn');
+            return spot !== undefined && Math.abs(spot.x - x) <= 1 && Math.abs(spot.y - y) <= 1;
+          });
+          if (!back) err(file, `door "${door.name}" leads into ${there.id}, but no door there leads back out in front of it (a door to ${id} whose to_point is next to (${x},${y}))`);
+          if (!exitTiles.has(gid)) {
+            // a building's door: something inside to look at or someone to talk to, a name outside
+            if (!there.objects.some((o) => o.type === 'sign' || isNpcSlot(o.name))) err(file, `door "${door.name}" leads into ${there.id}, which has nothing to look at and nobody to talk to (a sign or an NPC slot)`);
+            const plate = signs.some((s) => /^sign\.[a-z0-9-]+\.label$/.test(s.props.title ?? '') && x >= s.x - 3 && x < s.x + s.w + 3 && y >= s.y - 3 && y < s.y + s.h + 3);
+            if (!plate) err(file, `door "${door.name}" at (${x},${y}) has no name plate on its building (a sign titled sign.<id>.label within 3 tiles: facadeSign in tools/maps/build-maps.mjs)`);
+          }
+        }
+      });
+    }
+    for (const s of signs) {
+      if (!coveredSigns.has(s.name)) err(file, `sign "${s.name}" covers no sign tile: put the sign's art under it (src/world/signs.ts lists the sign tiles)`);
+      const rack = s.props.rack;
+      if (rack !== undefined) {
+        const seen = rackIds.get(rack);
+        if (seen) err(file, `rack ${rack} is also in ${seen}: every rack id is unique`);
+        else rackIds.set(rack, id);
+        for (const h of hostList(s.props.hosts ?? '')) {
+          const where = rackHosts.get(h);
+          if (where && where !== rack) err(file, `host ${h} is in rack ${rack} and in rack ${where}: a host lives in one rack`);
+          else rackHosts.set(h, rack);
+        }
+      }
+    }
+    // a terminal in a rack is one of that rack's hosts
+    for (const o of w.objects) {
+      if (o.type !== 'terminal') continue;
+      const rack = signs.find((s) => s.props.rack !== undefined && covers(s, o.x, o.y));
+      if (rack && o.props.host !== undefined && !hostList(rack.props.hosts ?? '').includes(o.props.host)) {
+        err(file, `terminal "${o.name}" is host ${o.props.host}, but rack ${rack.props.rack ?? ''} lists ${rack.props.hosts ?? ''}`);
+      }
+    }
+  }
+
   const playerStarts = [...worlds.values()].flatMap((w) => w.objects.filter((o) => o.name === 'player-start'));
   if (mapIds.length > 0 && worlds.size === mapIds.length && playerStarts.length !== 1) errors.push(`content/maps: exactly one map needs a spawn point "player-start" (found ${playerStarts.length})`);
 
@@ -1009,6 +1123,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const file = join(mapsDir, `${id}.json`);
     for (const o of w.objects) {
       if (o.type !== 'terminal' && o.type !== 'battle') continue;
+      // the machine the terminal opens is the host on its label (DESIGN.md, Racks and hosts)
+      for (const q of quests) {
+        if (q.scenario && questStarts[quests.indexOf(q)] === `${id}/${o.name}` && o.props.host !== undefined && q.scenario.host !== o.props.host) {
+          err(file, `terminal "${o.name}" is labelled host ${o.props.host}, but quest ${q.id} opens the machine ${q.scenario.host}: the prompt and the label must agree`);
+        }
+      }
       const starting = quests.filter((_, i) => questStarts[i] === `${id}/${o.name}`).map((q) => q.id);
       if (starting.length === 0 && !isCameoObject(o.name)) {
         err(file, `${o.type} "${o.name}" starts no quest (no quest.yaml has start: {map: ${id}, object: ${o.name}})`);
@@ -1026,9 +1146,21 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const occupied = new Set(w.objects.filter((o) => isNpcSlot(o.name)).map((o) => `${o.x},${o.y}`));
     const seen = reachable(w, startTiles, occupied);
     const at = (x: number, y: number) => x >= 0 && y >= 0 && x < w.width && y < w.height && seen[y * w.width + x] === 1;
+    const next = (x: number, y: number) => at(x, y - 1) || at(x, y + 1) || at(x - 1, y) || at(x + 1, y);
     for (const o of w.objects) {
       const standOn = (o.type === 'spawn' && !isNpcSlot(o.name)) || o.type === 'door';
-      const ok = standOn ? at(o.x, o.y) : at(o.x, o.y - 1) || at(o.x, o.y + 1) || at(o.x - 1, o.y) || at(o.x + 1, o.y);
+      let ok: boolean;
+      if (o.type === 'sign') {
+        // read by facing one of its solid tiles from a tile the player can walk to, where using
+        // that tile reads this sign (not a terminal in front of it); a rack whose machine has a
+        // terminal is named by that terminal's header instead
+        ok = false;
+        for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (next(x, y) && usableAt(w, x, y)?.name === o.name) ok = true;
+        const named = o.props.rack !== undefined && w.objects.some((t) => t.type === 'terminal' && covers(o, t.x, t.y));
+        if (!ok && !named) err(file, `sign "${o.name}" at (${o.x},${o.y}) cannot be read: no solid tile of it that reads it is next to a tile the player can walk to`);
+        continue;
+      }
+      ok = standOn ? at(o.x, o.y) : next(o.x, o.y);
       if (!ok) err(file, `${o.type} "${o.name}" at (${o.x},${o.y}) cannot be reached on foot`);
     }
   }

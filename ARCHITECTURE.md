@@ -76,8 +76,11 @@ src/
     persist.ts      the save slot over a key-value storage; never writes over a newer save
     talk.ts         what an NPC says, from the save
   world/          the map as a grid (pure)
-    grid.ts         collision, objects, facing, steps, reachability, gates (closedGates, openMaps);
+    grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
+                    (closedGates, openMaps), what using a tile does (usableAt), a terminal's rack;
                     the validator uses it too
+    signs.ts        which tiles are signs and doors (per sheet), Dutch name plates, the rack and
+                    host name schemes (DESIGN.md, Signs and doors; Racks and hosts)
   terminal/       the terminal's input line without the DOM (pure)
     history.ts      up/down history with the line being typed kept as a draft
     complete.ts     Tab completion: the commands this machine has (installed packages), subcommands,
@@ -96,7 +99,7 @@ src/
     bridge.ts       answers the world's talk, use and enter events through the GameApi
     storage.ts      localStorage, or memory when the browser blocks it
     ui/             HudScene + DialogueBox, TrailScene, ShopScene, CreditsScene, CareerScene (the
-                    career coach's screen), the pixel font
+                    career coach's screen), the pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
@@ -112,8 +115,9 @@ tools/
   content/load.ts         load + validate + bundle /content (Node, build time only)
   vite-plugin-content.ts  exposes the bundle as `virtual:nines-content`
   vite-plugin-sw.ts       writes dist/sw.js: src/offline/sw.js plus the built files and their hash
-  art/draw-art.mjs        draws our own sprites, tiles and launcher icons (reproducible; --check in npm test)
-  maps/build-maps.mjs     wrote the first versions of the Tiled maps from text layouts
+  art/draw-art.mjs        draws our own sprites, tiles, signs and launcher icons (reproducible; --check in npm test)
+  art/signs.mjs           the sign tileset's layout: name plates (labels from content/locales), rack labels
+  maps/build-maps.mjs     writes the Tiled maps from text layouts: towns, interiors, signs, racks (--check)
 schemas/          JSON Schemas for every content file
 content/          the game's data
 tests/            Vitest: rules, sim, terminal input, quests played end to end, content, guards
@@ -121,6 +125,7 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
                     then touch on emulated phones and a tablet
   e2e/battle_smoke.py  the battles in a browser (PHONE=portrait|landscape: on a phone)
   e2e/medior_smoke.py  the gate, Medior City, the career coach and one path quest in a browser
+  e2e/doors_smoke.py   a sign read and every door walked through, in both towns; a sign on a phone
 ```
 
 Dependencies point one way: `game → battle, core, sim, rules, terminal, world, content/types`;
@@ -656,8 +661,9 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   is hidden and holds only tiles with `collides: true`; every tile id belongs to a tileset;
 - tileset images: relative to the map, inside the repository but outside `content/`, real PNGs
   of the size the map says, columns and tile count matching, each with a row in ASSETS.md;
-- objects: unique names; types `spawn`, `terminal`, `battle`, `door`, `shop`; only `facing` on
-  spawns and `to_map`, `to_point` (and `facing`, `town`) on doors; a door with `town` is a gate,
+- objects: unique names; types `spawn`, `terminal`, `battle`, `door`, `shop`, `sign`; only `facing` on
+  spawns, `host` on terminals (required), `text`, `title` or `rack`, `hosts` on signs, and
+  `to_map`, `to_point` (and `facing`, `town`) on doors; a door with `town` is a gate,
   shut until the road to that town is open, and names a town of `roadmap.yaml`; spawns and doors on open ground; a
   door leads to a spawn point of a map that exists; exactly one map has `player-start`;
 - against the content: every NPC's `spawn.slot` is a spawn point of its map; a quest's
@@ -667,7 +673,23 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   edit); a gate battle's `gate-<town>` exists;
 - on foot: from `player-start` and every door's arrival point, every spawn and door can be
   walked to, and every NPC slot, terminal, battle and shop has a reachable neighbour (NPC slots
-  count as occupied).
+  count as occupied); every sign has a solid tile with a reachable neighbour.
+- **signs and doors** (DESIGN.md, Signs and doors; the tile lists are in `src/world/signs.ts`, per
+  tileset image): every sign tile on a visible layer lies inside a `sign` object; a sign is a
+  rectangle on whole tiles, covers sign art and says something: a `text` (and optional `title`)
+  that are keys in `content/locales`, or `rack` and `hosts`. Every door tile has a `door` object
+  on it, and the map it leads to has a door back whose arrival point is next to that door tile;
+  a building's door (any door tile but the exit mat inside) leads into a map with a sign or an
+  NPC slot and has a name plate (a sign titled `sign.<id>.label`) within three tiles. A sign is
+  readable only where using its tile reads it (not a terminal in front of it); a rack whose
+  machine has a terminal is named by that terminal's header instead. Every server rack tile lies
+  inside a rack sign.
+- **racks and hosts** (DESIGN.md, Racks and hosts): a rack sign's `rack` is `<site>-<row><n>` and
+  unique, its `hosts` are `<role>-<nn>` and each lives in one rack; a rack label tile (tile
+  property `rack_label`) lies inside the sign of that rack; a terminal inside a rack is one of its
+  hosts; and a terminal's `host` is the `host` of the scenario it opens, so the prompt and the
+  label agree. Tile properties: `collides` (bool), `nl` (an English name plate's Dutch twin, int)
+  and `rack_label` (string), nothing else.
 
 **Content ahead of its map.** A town in `roadmap.yaml` names its map (`map: senior-summit`).
 While `content/maps` has no file of that name the map is *planned*: quests and NPCs may already
@@ -860,13 +882,22 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   `gate-<town>`, and where doors arrive), terminals (`type: terminal`, named as a terminal
   quest's `start.object`; the server room keeps two spare racks, `cameo-rack-1` and
   `cameo-rack-2`, for terminal cameos, which do nothing until a quest claims one), battle
-  starts (`type: battle`), doors (`type: door`, properties `to_map`, `to_point`) and the shop
-  counter (`type: shop`). Tilesets are embedded in the map
+  starts (`type: battle`), doors (`type: door`, properties `to_map`, `to_point`), the shop
+  counter (`type: shop`, inside the Homelab Store) and signs (`type: sign`, a rectangle over the
+  sign's tiles: `text` and `title`, or `rack` and `hosts`). Tilesets are embedded in the map
   JSON. Grid movement on 16 px tiles, four directions: a tap turns, holding walks, one tile per
   250 ms; NPCs block their tile. Keyboard: arrows or WASD, Enter or Space to use or talk, Escape
   to close. Stepping onto a door fades to its map. The rack LEDs blink by swapping two tiles.
+  Using a tile (`usableAt`) opens a terminal, battle or shop there first, and otherwise reads a
+  sign that covers it, if the tile is solid (a plate, a board, a rack; never the door under a
+  name plate). A tap on a sign walks to the nearest spot facing one of its solid tiles
+  (`approachArea`) and reads it. Name plates are drawn in English in the map; each English tile
+  names its Dutch twin (tile property `nl`), and WorldScene swaps them when the game speaks Dutch,
+  at once when the language changes. A terminal in a rack passes the rack's id with the use
+  event, and the terminal's header reads `web-01 · rack JV-A3`.
 - **World events** (`src/game/world/events.ts`, on `game.events`): `world:talk` (an NPC, its
-  quests), `world:use` (a terminal, battle or shop object and its quest) and `world:enter` (map
+  quests), `world:use` (a terminal, battle or shop object and its quest, or a sign and what it
+  says; the bridge shows a sign's title and text, or a rack's id and hosts, in the dialogue box) and `world:enter` (map
   and position, for saves). Talk and use hand control over until the listener calls `done()`.
   `src/game/bridge.ts` answers them through the GameApi (the real dialogue box, the shop,
   saving the position). Only when nobody listens, as in a scene test, does the world fall back
@@ -885,11 +916,12 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   canvas, scaled by a whole number from 2 up where that keeps 80% of the room and by the exact
   fit otherwise, and the controls: below the view in portrait, beside it in landscape, inside the
   safe-area insets. They show on touch screens and windows under 600 px wide, or as the setting
-  says. The D-pad (144 px, a cross of 48 px arms; sliding a finger changes direction), the use
-  button (64 px), back (56 px) and big menu and Career Trail buttons (48 px) put out the held
+  says. The D-pad (144 px, a cross of 48 px arms; sliding a finger changes direction), the round
+  A button (use, 64 px), the round B button (back, 56 px), lettered in the pixel font and big menu and Career Trail buttons (48 px) put out the held
   direction (`padState`, read by the world each frame like the arrow keys) and events on
   `game.events` (`pad:move`, `pad:use`, `pad:back`), which `keyboardNav` (every screen and the
-  menu) and the HUD's dialogue box handle like their keys; for screen readers and switch access a
+  menu) and the HUD's dialogue box handle like their keys (Backspace backs out like Escape on the
+  menu and screens; the menu's Keys entry lists A and B); for screen readers and switch access a
   click with no pointer before it does the same. A tap on the map walks the shortest
   grid path there (`findPath` in `src/world/grid.ts`; doors only as the goal); a tap on an NPC,
   a terminal, a battle object or the shop counter walks up to it (`approach`), faces it and uses
@@ -1208,7 +1240,7 @@ Pinned exactly, each version published at least two weeks before it was added (c
   Desktop: loads the game once, waits for the service worker, goes offline and reloads, then
   (all offline) walks the player to Ravi's laptop and the two server-room racks with the
   keyboard (paths from the Tiled maps) and plays all three MVP quests by typing real commands,
-  the editor and a database-deleting mistake included; buys the Raspberry Pi at the shop counter
+  the editor and a database-deleting mistake included; buys the Raspberry Pi at the counter inside the Homelab Store
   with the quest money between the second and third quest, sees its €10 on the third reward,
   checks from the canvas pixels that exactly the three quests' own stones are lit on the Career
   Trail (right row, right place), then plays the sample cameo. Touch: on an emulated
@@ -1227,6 +1259,14 @@ Pinned exactly, each version published at least two weeks before it was added (c
   runs it after the terminal smoke test, then again with `PHONE=portrait` and `PHONE=landscape`
   on an emulated Pixel 7: the war room fits the screen, transcript, cards and both meters are on
   it, every button is at least 48 CSS px, and in portrait the hints open from the header count.
+- `tests/e2e/doors_smoke.py` (Python Playwright, the same helpers): from a save with the road
+  to Medior City open, reads the Office's name plate in Junior Village (the dialogue box opens),
+  walks into every building door of the village (every door object on a door tile, both halves
+  of a double door) and back out, checking that it lands inside at the entrance and comes out in
+  front of the same door, reads rack JV-A1's label in the server room, then does the same in
+  Medior City (the Byte Bakery's plate); on an emulated Pixel 7 in Dutch it checks the round A and
+  B buttons (and their screen-reader labels) and reads a sign with A. Screenshots: a street with
+  name plates per town, two interiors, the signs read. CI runs it after the Medior smoke test.
 - `tests/e2e/medior_smoke.py` (Python Playwright, the helpers of the two scripts above): serves
   `dist/` under `/nines/` and, in one page, walks into the shut gate (the save stays in Junior
   Village), wins the gate interview, walks through the gate into Medior City, talks to Petra,
