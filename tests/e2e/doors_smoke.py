@@ -120,10 +120,9 @@ def read_sign(page: Page, p: Player, grid: Grid, spot: tuple[int, int], facing: 
     p.go_to(grid, spot)
     p.face(facing)
     page.keyboard.press("Enter")
-    page.wait_for_timeout(900)
-    page.keyboard.press("Enter")  # show the page in full
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(500)
     check(dialogue_open(page), f"{what}: the dialogue box shows what it says")
+    page.wait_for_timeout(2800)  # let the first page type out (a second Enter would close a short one)
     shots.append(shot(page, name))
     read_dialogue(page)
 
@@ -212,10 +211,9 @@ def phone(browser, origin: str, outside: list, shots: list[str], device: dict) -
         check(b.get_attribute("aria-label") == label, f"the {letter} button keeps its label for screen readers: {label}")
     shots.append(shot(page, "phone-nl-street.png"))
     page.locator(".tc-use").tap()
-    page.wait_for_timeout(900)
-    page.locator(".tc-use").tap()  # the whole page at once
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(500)
     check(dialogue_open(page), "the A button reads the bakery's plate")
+    page.wait_for_timeout(2800)  # the first page typed out
     shots.append(shot(page, "phone-nl-sign.png"))
     for _ in range(6):
         if not dialogue_open(page):
