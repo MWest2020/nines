@@ -56,6 +56,10 @@ jobs:
       # path choice and one path quest played in the terminal (tests/e2e/medior_smoke.py).
       - name: Walk into Medior City, choose a path, play its first quest
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/medior_smoke.py "$RUNNER_TEMP/medior-shots"'
+      # Signs and doors: a name plate read in each town, every building door walked into and back
+      # out, a rack label, and a sign and the A and B buttons on a phone (tests/e2e/doors_smoke.py).
+      - name: Read the signs and walk through every door
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/doors_smoke.py "$RUNNER_TEMP/doors-shots"'
       # worldofnines.com (web/, docs/how-to/site.md): the website around the game, the game under
       # /play/. Fails on a broken internal link or anything loaded from another origin.
       - name: Build the website
