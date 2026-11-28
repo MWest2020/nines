@@ -120,17 +120,12 @@ export function standing(spec, facing = 'down') {
   return f;
 }
 
-// ---- our pixel font, read from src/game/ui/font.ts (the same glyphs the game draws)
+// ---- our pixel font, read from src/game/ui/glyphs.json (the same glyphs the game draws)
 
 export const GLYPHS = (() => {
-  const src = readFileSync(join(ROOT, 'src', 'game', 'ui', 'font.ts'), 'utf8');
-  const map = new Map();
-  // keys are bare (A, $, _), 'quoted' (with \\ escapes) or "quoted"; values are rows of . and #
-  for (const m of src.matchAll(/^\s+(?:'((?:\\.|[^'\\])+)'|"([^"]+)"|([A-Za-z0-9$_]))\s*:\s*'([.# ]+)',?$/gmu)) {
-    const ch = m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : (m[2] ?? m[3]);
-    map.set(ch, m[4].split(' '));
-  }
-  if (map.size < 60) throw new Error(`read only ${map.size} glyphs from font.ts`);
+  const data = JSON.parse(readFileSync(join(ROOT, 'src', 'game', 'ui', 'glyphs.json'), 'utf8'));
+  const map = new Map(Object.entries(data).map(([ch, rows]) => [ch, rows.split(' ')]));
+  if (map.size < 60) throw new Error(`read only ${map.size} glyphs from glyphs.json`);
   return map;
 })();
 

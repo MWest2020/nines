@@ -1,4 +1,4 @@
-// Turns the game's own pixel font (src/game/ui/font.ts, glyphs as rows of . and #) into a font
+// Turns the game's own pixel font (src/game/ui/glyphs.json, glyphs as rows of . and #) into a font
 // file for the website: a TrueType font wrapped as WOFF 1.0, built here with no dependency, so
 // the site self-hosts its pixel font and nothing is fetched from a font CDN.
 //
