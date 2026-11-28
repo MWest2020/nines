@@ -363,8 +363,11 @@ it is. The road back is the city's west edge, which leads to the spot next to th
 to Google Play free, with no paywall and no in-app purchases. If a paywall comes later, it sits at
 this gate: Junior Village stays free for everyone, the road to Medior City is what a new player
 would pay for. Everyone who played before the paywall existed is an **early player** (the save's
-`earlyPlayer`, ARCHITECTURE.md, Saves) and passes the gate for free, forever: the paywall checks
-`mayPassMediorGate` in `src/core/paywall.ts` and never asks an early player to pay.
+`earlyPlayer`, ARCHITECTURE.md, Saves) and passes the gate for free: the paywall checks
+`mayPassMediorGate` in `src/core/paywall.ts` and never asks an early player to pay. The marker
+lives in the save on the device, so it is only as durable as the save: a reinstall, a new phone
+or cleared app data loses it (backup is off). The paywall's pull request decides how to keep that
+promise more durably (ARCHITECTURE.md, Saves, lists what it must handle).
 
 **The career coach.** Petra introduces the six paths and opens her screen: one path per page,
 its title and pitch, "Choose this path", and a confirmation that says the mentor waits in town,

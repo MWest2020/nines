@@ -72,6 +72,8 @@ export function openDoc(doc: DocId, locale: string, t: Translate): Promise<void>
     };
     close.addEventListener('click', done);
     window.addEventListener('keydown', onKey, true);
+    // once the player has tapped into the page, keys go to the frame's document (same origin)
+    frame.addEventListener('load', () => frame.contentWindow?.addEventListener('keydown', onKey, true));
     unback = pushBack(done);
     close.focus();
   });

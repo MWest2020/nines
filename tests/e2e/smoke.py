@@ -1276,8 +1276,10 @@ def main() -> int:
         def on_failed(req) -> None:
             # Offline, the service worker first asks the network for the page itself (network
             # first for navigations) and answers from its cache when that fails: that one failure
-            # is the design, not a broken file. Any other failure counts.
-            if req.service_worker is not None and req.url == origin + BASE and "INTERNET_DISCONNECTED" in (req.failure or ""):
+            # is the design, not a broken file. The menu's two documents load in a frame, which is a
+            # navigation as well. Any other failure counts.
+            pages = {origin + BASE, origin + BASE + "licenses.html", origin + BASE + "privacy.html"}
+            if req.service_worker is not None and req.url in pages and "INTERNET_DISCONNECTED" in (req.failure or ""):
                 return
             failed.append(f"{req.url} ({req.failure})")
 

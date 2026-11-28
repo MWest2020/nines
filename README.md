@@ -6,7 +6,7 @@ pick a path (software, SRE, DevOps, platform, systems engineer or ethical hacker
 Senior. Hints come from an AI that costs tokens and takes a cut of your reward; a fixer behind the
 office pays well for shady jobs, and karma keeps score.
 
-It runs from static files, and offline on Android. What the app does with your data:
+It runs from static files, in the browser and as an Android app. What the app does with your data:
 [privacy.html](https://mwest2020.github.io/nines/privacy.html) (source: `site/privacy.html`).
 Play it in the browser: https://mwest2020.github.io/nines/ (every green push to main deploys; the MVP is still being built).
 

@@ -708,9 +708,14 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   free**: the pull request that adds it sets `PAYWALL_ENABLED` to true and asks
   `mayPassMediorGate(game, paid)` in `src/core/paywall.ts`, which passes `earlyPlayer` saves.
   It must not change `MIGRATIONS[4]` (a format-4 save opened later is still an early player's)
-  and must not reset the marker. The marker lives in `localStorage`, so a player could set it by
-  hand; for a game that is free today that is accepted (there is no account to check against).
-  `tests/core/paywall.test.ts` holds these rules.
+  and must not reset the marker. Limits it must handle: the marker lives in `localStorage`, so a
+  player could set it by hand (accepted for a game that is free today; there is no account to check
+  against), and it is lost with the save: a reinstall, a new phone or cleared data (backup is off),
+  and the recovered path, where an unreadable save starts a new game while the old one waits in
+  `nines.save.unreadable.<n>`. That paywall pull request should treat a readable pre-5 or
+  `earlyPlayer` save among those backups as proof, and choose a more durable proof for players
+  who reinstall (for example a free Play-side entitlement granted to everyone who installed before
+  the paywall) before it ships. `tests/core/paywall.test.ts` holds these rules.
 - **Robust loading.** After migration every field is checked and anything missing or of the
   wrong type falls back to a new game's value, so a hand-edited or partly broken save still
   loads. An unreadable save is copied to the next free `nines.save.unreadable.<n>` (never

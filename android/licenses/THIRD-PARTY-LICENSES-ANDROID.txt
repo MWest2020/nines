@@ -72,6 +72,18 @@ NOTICE from org.jetbrains.kotlin:kotlin-stdlib:2.0.21 (upstream NOTICE)
    Copyright 2010-2024 JetBrains s.r.o and respective authors and developers
 
 ------------------------------------------------------------------------
+NOTICE from org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1 (upstream NOTICE)
+------------------------------------------------------------------------
+=========================================================================
+==  NOTICE file corresponding to the section 4 d of                    ==
+==  the Apache License, Version 2.0,                                   ==
+==  in this case for the kotlinx.coroutines library.                   ==
+=========================================================================
+
+kotlinx.coroutines library.
+Copyright 2016-2024 JetBrains s.r.o and contributors
+
+------------------------------------------------------------------------
 NOTICE from org.apache.cordova:framework:14.0.1 (upstream NOTICE)
 ------------------------------------------------------------------------
 Apache Cordova

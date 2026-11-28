@@ -161,8 +161,8 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 - Why that is true: the save (progress, settings) is written to the WebView's `localStorage` inside
   the app's private storage and never leaves the device; Play counts data that is only processed on
   the device as not collected.
-- The app has **no permissions** at all: the manifest removes `android.permission.INTERNET`, so the
-  OS itself stops any network connection (`aapt2 dump badging` lists only AndroidX's app-internal
+- The app asks for **no Android permissions**: the manifest removes `android.permission.INTERNET`, so
+  the OS itself stops any network connection (`aapt2 dump badging` lists only AndroidX's app-internal
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which is not a user permission; CI checks this).
 - No account, no login, no analytics, no advertising ID, no crash reporting SDK. The bundled
   libraries (Capacitor's WebView shell, AndroidX, Kotlin, Cordova's framework) send nothing; their
@@ -202,9 +202,10 @@ answers to get a lower one.
 ## Steps for Mark: create the app and the first internal test
 
 Everything below happens in Play Console in a browser, signed in with the developer account. An
-agent never does these steps. The AAB is built by an agent on the agents' host at
-`~/.local/share/nines/android/` (the newest `nines-<version>-<code>-release-signed.aab`); copy it to
-the computer you use for Play Console first (for example with scp).
+agent never does these steps. The AAB is built by an agent on the agents' host:
+`~/.local/share/nines/android/nines-0.1.0-2-release-signed.aab` (version 0.1.0, version code 2).
+Copy it to the computer you use for Play Console first (for example with scp). Never upload
+`nines-0.1.0-1-release-signed.aab`: it predates the licence notices and the privacy page.
 
 **A. Create the app**
 
@@ -256,26 +257,32 @@ app" list on the Dashboard)
 19. Tab **Releases**: choose **Create new release**.
 20. App integrity / Play App Signing: accept the default, **Use Google-generated key**, the first
     time you are asked. Google keeps the app signing key; our key is only the upload key.
-21. App bundles: **Upload** the `.aab` named at the start of this section. Play shows the version code and
-    version name; they must match the file name.
+21. App bundles: **Upload** `nines-0.1.0-2-release-signed.aab` (named at the start of this
+    section). Play shows version code 2 and version name 0.1.0.
 22. Release name: leave Play's default (the version). Release notes: paste "Release notes for the
     first release" above. Choose **Next**.
 23. Read the errors and warnings page. Warnings about a missing deobfuscation file or native debug
     symbols are expected (the app has no minified Java and no native code). Errors must be fixed
     first: ask the coding session.
-24. Choose **Save and publish** (or **Start rollout to Internal testing**). Internal testing needs
-    no review and is usually ready within minutes.
+24. Choose **Save and publish** (or **Start rollout to Internal testing**). Internal testing skips
+    the full review; it is usually ready within minutes, but a new app's first release can take
+    longer (up to a few days) while Google checks it.
 25. Back on the Testers tab, copy the **Join on the web** link, open it on your phone with the
     tester's Google account, accept, and install Nines from the Play Store page it links to.
-26. Check the upload key once: Test and release > Setup > App signing > **Upload key certificate**
+26. Check the upload key once: Test and release > App integrity (older menus: Setup) > App signing
+    > **Upload key certificate**
     must show SHA-256 `AA:7C:07:9D:3C:9D:AE:65:D6:95:17:08:2D:12:C0:FC:7D:91:20:94:A7:28:1C:A5:C1:34:9D:7E:FA:35:70:D0`.
 
 **F. Later: production**
 
 27. If the developer account is a personal account created after 13 November 2023, Google first
-    requires a **closed test** with at least 12 testers who stay opted in for 14 days in a row
-    (Test and release > Testing > Closed testing: same steps as E with a new track, then **Apply for
-    production** on the Dashboard). An organisation account skips this.
+    requires a **closed test** with at least 12 testers who stay opted in for 14 days in a row.
+    Test and release > Testing > Closed testing: create the track, choose its countries or regions,
+    add testers (an email list or a Google Group), and roll out a release; unlike internal testing
+    it goes through Google's review. Testers must join through the closed track's own opt-in link;
+    internal testers do not count. After 14 days, **Apply for production** on the Dashboard: a
+    short questionnaire about the test, which Google reviews (allow a few days). An organisation
+    account skips this step.
 28. Production: Test and release > Production > **Countries / regions**: add the countries (all, or
     a list).
 29. **Create new release**: choose **Add from library** and pick the bundle already tested (or
@@ -321,8 +328,9 @@ build is unsigned and says so; with only some set, it stops. A signed build also
 6. **Only Mark** uploads the AAB in Play Console, first to Internal testing ("Steps for Mark"
    above). The first upload enrols the app in Play App Signing and registers this upload key.
 
-Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded), 2
-(28 Nov 2026, the first one for Play, with the early-player save and the licence screen).
+Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded; do not
+upload it), 2 (`nines-0.1.0-2-release-signed.aab`, built from main after #35 merged: the first one
+for Play, with the early-player save, the licence notices and the privacy page).
 
 CI (`.github/workflows/ci.yml`, job `android`) builds a debug APK and an unsigned release AAB on
 every pull request and push to `main` and keeps both as workflow artifacts for 30 days. The CI

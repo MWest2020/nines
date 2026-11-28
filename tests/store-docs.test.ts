@@ -29,7 +29,7 @@ describe('the privacy page', () => {
     expect(perms).toEqual(['<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />']);
     expect(manifest).toContain('android:allowBackup="false"');
     expect(read('android', 'app', 'src', 'main', 'res', 'xml', 'data_extraction_rules.xml')).toMatch(/<exclude/);
-    expect(html).toContain('no permissions at all');
+    expect(html).toContain('asks for no Android permissions');
     expect(html).toContain('turns backup off');
   });
 
