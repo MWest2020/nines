@@ -170,7 +170,8 @@ de app nabootsen richting terminal", so the parser now covers what a sysadmin ty
   reads nothing. A pipeline's status is its last command's.
 - **Lists**: `;`, `&&` and `||`, with bash's left-to-right rule and `$?`.
 - **Redirection**: `>`, `>>`, `<`, `2>`, `2>>`, `2>&1`, `&>`, `>&2`, into the virtual filesystem
-  (`src/sim/shell/files.ts`). Targets are opened before the command runs, as in bash: a missing
+  (`src/sim/shell/files.ts`), read left to right over the two streams as bash does (`2>&1 > f`
+  leaves errors on the screen, `> f 2>&1` puts both in f). Targets are opened before the command runs, as in bash: a missing
   folder or a folder as target stops the command with bash's error. `>` truncates at once. A write
   that does not fit on its mount fails with "No space left on device"; `/dev/null` swallows.
 - **History**: `!!` is the last line (`sudo !!`); the expanded line is shown first, like bash.
@@ -179,7 +180,10 @@ de app nabootsen richting terminal", so the parser now covers what a sysadmin ty
 - **Refused with a friendly message**: `$( )` and backticks, `&` (background), `<<` (here-documents),
   `( )` subshells and `|&`. Syntax errors read like bash's ("syntax error near unexpected token `&&'").
 - **Bounded**: a line of at most 2000 characters, 32 commands in a list, 16 in a pipeline; a file the
-  shell writes is at most 1 MiB; a step prints at most 5000 lines. Nothing is evaluated as code.
+  shell writes is at most 1 MiB; a step prints, and passes down a pipe, at most 5000 lines; an
+  exception inside a command becomes a shell error line, never a broken terminal. Patterns typed for
+  grep, rg, apt search and vim (`src/sim/regex.ts`) are capped at 256 characters and refused when a
+  repeated group repeats (`(a+)+`), which could backtrack for ages. Nothing is evaluated as code.
 - **Flags**: a getopt-style helper per command: clusters (`-rf`), values (`-n 20`, `-n20`),
   long options (`--no-pager`, `--tail=5`), `--` to end options. An unknown flag prints the
   real tool's style of error plus the usage line.
@@ -228,8 +232,9 @@ may change the working copy of the state.
 | `kubectl` | `get pods\|deploy\|svc\|cm\|ns\|events\|rs\|nodes\|all [name] [-n ns \| -A] [-o wide\|yaml\|name] [-l app=x]`, `describe pod\|deploy\|svc\|cm\|node`, `logs [-f] pod\|deployment/x [--tail N]`, `apply -f file\|dir`, `rollout restart\|status\|history\|undo` (status does not wait), `scale --replicas=N`, `edit` (the built-in editor), `delete pod` (its Deployment makes a new one, which starts like any fresh pod; also `delete cm\|svc`), `top pods\|nodes` (simulated), `version`, `config current-context` |
 | `git` | `status`, `add <paths> \| . \| -A`, `commit -m msg [-a]`, `log [--oneline] [-n N]`, `diff [--staged] [--name-only]`, `restore [--staged]`, `branch`, `-C <dir>`; outside the repository it names where the repository is |
 | `edit` | opens the friendly built-in editor (a UI action); saving calls `saveFile` |
-| `vim`, `vi`, `view` | where vim is installed (`vi` is busybox's on Alpine): the vim emulation (`src/terminal/vim.ts`): normal, insert and command-line modes; `i a I A o O`, Esc, `h j k l` and arrows, `w b e`, `0 ^ $`, `gg G` with counts, `x`, `dd yy cc`, `d`/`y`/`c` with `w b e $ 0`, `D C`, `p P`, `u` and Ctrl-R, `J`, `r`, `/` `?` `n N`; `:w`, `:w name`, `:q`, `:q!`, `:wq`, `:x`, `ZZ`, `ZQ`, `:N`, `:set number`/`nonumber`/`expandtab`, `:s` and `:%s`; the mode in the status line. A first-timer who cannot get out (three tries: Esc three times in a row, Ctrl-C, `:q` on a changed buffer, `:wq` typed in insert mode) gets a hint; leaving vim with a command the first time earns "Escaped vim" (a save flag, `achievement.escaped_vim`) |
-| `nano` | the nano emulation (`src/terminal/nano.ts`): arrows, Home/End, ^O (with its file name prompt), ^S, ^X (Save modified buffer? Y/N/^C), ^W (repeats on an empty answer), ^K/^U, ^C, ^G; the title bar and the two-line shortcut bar (buttons on a phone) |
+| `vim`, `vi`, `view` | where vim is installed (`vi` is busybox's on Alpine): the vim emulation (`src/terminal/vim.ts`): normal, insert and command-line modes; `i a I A o O`, Esc, `h j k l` and arrows, `w b e`, `0 ^ $`, `gg G` with counts, `x`, `dd yy cc`, `d`/`y`/`c` with `w b e $ 0`, `D C`, `p P`, `u` and Ctrl-R, `J`, `r`, `/` `?` `n N` (vim's magic patterns: `( ) | + ?` literal, `\(` `\|` `\+` operators, `\<` `\>`); `:w`, `:w name`, `:q`, `:q!`, `:wq`, `:x`, `ZZ`, `ZQ`, `:N`, `:set number`/`nonumber`/`expandtab`, `:s` and `:%s`; the mode in the status line. A first-timer who cannot get out (three tries: Esc three times in a row, Ctrl-C, `:q` on a changed buffer, `:wq` typed in insert mode) gets a hint; leaving vim with a command the first time earns "Escaped vim" (a save flag, `achievement.escaped_vim`) |
+| `nano` | the nano emulation (`src/terminal/nano.ts`): arrows, Home/End, ^O (with its file name prompt), ^S, ^X (Save modified buffer? Y/N/^C), ^W (repeats on an empty answer), ^K/^U, ^C, ^G, and F2/F3/F6 (a desktop browser closes the tab on Ctrl-W, so the page asks before leaving while an editor is open); the title bar and the two-line shortcut bar (buttons on a phone) |
+| `kubectl edit` | opens `$KUBE_EDITOR` or `$EDITOR` when that is vim or nano and installed, else the friendly editor |
 | `apt`, `apt-get`, `apt-cache`, `dpkg`, `apk` | see The package manager: `update`, `install [-y]`, `remove`, `purge`, `autoremove`, `search`, `show`, `list [--installed]`, `policy`; `dpkg -l [pattern] \| -L \| -s`; `apk update \| add \| del \| search [-v] \| info [-L] \| list` |
 | files and text | `touch`, `mkdir [-p]`, `rmdir`, `cp [-r]`, `tee [-a]`, `cut -d -f \| -c`, `export`, `unset`, `true`, `false`; `grep -q` |
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
