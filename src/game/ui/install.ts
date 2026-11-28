@@ -23,6 +23,7 @@ import { TrailScene } from './TrailScene';
 import { WardrobeScene } from './WardrobeScene';
 import { BoardScene } from './BoardScene';
 import { JukeboxScene } from './JukeboxScene';
+import { openTransfer } from './TransferOverlay';
 
 /** The UI scenes, in drawing order. They go after the world scenes in the game config. */
 export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene];
@@ -176,6 +177,15 @@ export class GameUi implements GameApi {
 
   openCareer(): Promise<void> {
     return this.openScreen('career');
+  }
+
+  async openTransfer(): Promise<void> {
+    const release = this.hold();
+    try {
+      await openTransfer(this.store, this.t);
+    } finally {
+      release();
+    }
   }
 
   toast(key: string, params?: Params): void {

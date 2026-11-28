@@ -4,4 +4,7 @@
     <string name="title_activity_main">Nines</string>
     <string name="package_name">work.westerweel.nines</string>
     <string name="custom_url_scheme">work.westerweel.nines</string>
+    <!-- "Export progress" (MainActivity.java): the toast after Android's save-as screen -->
+    <string name="export_saved">Progress saved.</string>
+    <string name="export_failed">The progress file could not be saved.</string>
 </resources>

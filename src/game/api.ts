@@ -59,6 +59,9 @@ export interface GameApi {
   openDoc(doc: DocId): Promise<void>;
   /** The career coach's screen: choose a path, or change it for a fee. */
   openCareer(): Promise<void>;
+  /** Transfer progress: the save to another device as a file, QR codes or text, and back
+   *  (TransferOverlay.ts). An import reloads the page. */
+  openTransfer(): Promise<void>;
   /** A short line over the world, such as "+€150". */
   toast(key: string, params?: Params): void;
 

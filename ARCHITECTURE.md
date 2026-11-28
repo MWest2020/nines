@@ -869,8 +869,12 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   player could set it by hand (accepted for a game that is free today; there is no account to check
   against), and it is lost with the save: a reinstall, a new phone or cleared data (backup is off),
   and the recovered path, where an unreadable save starts a new game while the old one waits in
-  `nines.save.unreadable.<n>`. That paywall pull request should treat a readable pre-5 or
-  `earlyPlayer` save among those backups as proof, and choose a more durable proof for players
+  `nines.save.unreadable.<n>`. Transfer progress (below) adds two more: a `.nines` file or QR
+  code is a documented format with a public checksum, so anyone can write one with
+  `earlyPlayer: true` (on Android, where the stored save is out of reach, this is a new way to edit
+  it), and a genuine file made while the game is free carries the marker to any device or person
+  who imports it. So a marker that came in by import is not proof on its own. That paywall pull
+  request should treat a readable pre-5 or `earlyPlayer` save among those backups as proof, and choose a more durable proof for players
   who reinstall (for example a free Play-side entitlement granted to everyone who installed before
   the paywall) before it ships. `tests/core/paywall.test.ts` holds these rules.
 - **Robust loading.** After migration every field is checked and anything missing or of the
@@ -882,6 +886,64 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   stable; a save that mentions a quest the content no longer has keeps the entry and ignores it.
 - **When.** After a quest completes, after a purchase, after a hint is paid for, after wearing something, after a taxi ride, on a locale change, when entering a map,
   and on `visibilitychange` to hidden (covers closing the tab and Android backgrounding).
+
+### Moving progress
+
+Mark, 28 Nov 2026: progress moves between devices the way Bazibo does it, with no server. The menu's
+"Transfer progress" (`src/game/ui/TransferOverlay.ts`) sends the save as a `.nines` file, as QR codes
+on the screen or as a code to copy, and receives it from a file, the camera (web only), a picture of
+the QR codes, or pasted text. The player carries the code over themselves; the game makes no request.
+
+- **The code** (`src/core/transfer.ts`, pure): `serialize(game)`, the versioned save document,
+  deflated (CompressionStream; where a browser has none, `fflate`, loaded only then), behind a
+  6-byte header (code format 1, a deflate flag, the CRC-32 of the JSON) and written in base45
+  (RFC 9285), the QR "alphanumeric" alphabet. A file and a pasted code are `NINES:` + that text.
+  QR codes carry it in parts of 600 characters: `N9` + a set id (4 hex, from the code's own bytes)
+  + part and count (2 digits each) + `:` + the slice. A part is a version-13 QR code at error
+  correction L, easy for a phone camera to read from another screen. A played save fits one or two
+  codes; at most 30 are accepted. The sender cycles through them every 1.6 s (Pause, Previous and
+  Next step by hand, for photos); the receiver collects them in any order and shows how many it
+  has. The approach and the base45, CRC-32 and part format follow Bazibo's `web/js/transfer.js`.
+- **Checks on everything that comes in**, before it can become a save: the text's length (at most
+  30 x 1200 characters) and alphabet; the code format; the deflate flag; unpacking stops at 256 kB
+  (a "zip bomb" is refused, with either inflater); the CRC-32; strict UTF-8 and `JSON.parse` only
+  (never `eval`); `format: nines-save` and a save version this game knows: newer is "update the
+  game first", older than 5 is refused (below); every key a short plain name (never `__proto__`,
+  `constructor` or another `Object.prototype` name), at most four levels, 1000 entries per list or
+  map, 20 000 values, strings of 200 characters and finite numbers up to 10^12; then
+  `MIGRATIONS` up to `SAVE_VERSION`; then every field a new game has must be present with the same
+  kind of value (fields of nested objects with fixed keys, like the player's position, too); then
+  `deserialize`'s repairs, as for any stored save. Unknown fields are dropped. The checksum finds
+  damage; it is not a signature: a player who edits the JSON and recomputes it gets their edit in.
+  On the web that is no more than editing `localStorage`; in the Android app (no devtools in a
+  release, backup off) it is a new way to edit the save. Accepted while the game is free; the
+  early-player limits above say what a paywall must do about it.
+- **The early-player marker stays the save's own.** Transfer codes exist since save format 5, so a
+  code with an older save was never made by the game and is refused: no import ever runs
+  `MIGRATIONS[4]`, which would make any save an early player. A format-5+ save keeps `earlyPlayer`
+  only when it says `true`, and nothing of the receiving device's save is mixed in (an import
+  replaces, it does not merge): importing a genuine save never mints the marker, and a device that
+  had it keeps it in the backup below. The marker travels with the save, though, to whoever
+  imports it (early-player limits, above). `tests/core/transfer.test.ts` holds these rules.
+- **Import = replace, after a confirmation, with a backup.** The confirmation shows the incoming
+  progress (quests done, money, XP) and, when this device has progress, this device's too and a
+  warning. On Import, the running game is saved first, then `SaveSlot.replace` (`core/persist.ts`)
+  copies the stored save to the next free `nines.save.before-import.<n>` (never overwritten), writes
+  the import and a new `nines.save.import` mark, and from then on writes nothing more, so the old
+  game cannot save over the import before the page reloads with it. Every slot checks that mark
+  before it writes: a second tab of the game, opened before the import, stops saving (the menu
+  says so) instead of writing its old state over the import. The backup can be restored by hand on
+  the web (devtools); in the Android app it is out of the player's reach (a restore button would
+  be a later addition). Backups are a few kilobytes each and are not pruned. A device whose save is from a newer version refuses the import
+  (that save is kept); a storage failure writes nothing.
+- **Platforms.** Web: all of the above; the camera (`getUserMedia`) only while the scan view is
+  open, stopped when it closes or the page is hidden; frames are read in memory (BarcodeDetector
+  where the browser has it, else `jsqr`, loaded only then) and never kept or sent. Android app: no
+  camera permission (Android, below); it shows QR codes, saves files through Android's own
+  save-as screen, reads `.nines` files, pictures of QR codes (a screenshot or photo from the other
+  device) and pasted codes. Live scanning in the app would need `android.permission.CAMERA`; that
+  is Mark's call (https://github.com/MWest2020/nines/issues/43), and until he decides the app stays
+  permission-free.
 
 ## i18n
 
@@ -1197,6 +1259,15 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   document-start script on any WebView that supports it (every Play-updated WebView); on an old
   one it falls back to an inline script, which our CSP blocks, and then the worker would
   register. Harmless (it only caches the app's own files, versioned per build), so accepted.
+- Transfer progress (Saves, Moving progress) needs no permission. Export: the WebView saves no
+  downloads by itself, so `MainActivity.java` sets a `DownloadListener` that accepts only the
+  game's own `data:application/x-nines;base64,...` URLs (at most 1 MB) and hands the bytes to
+  Android's save-as screen (`ActivityResultContracts.CreateDocument`, the Storage Access
+  Framework): the player picks the place, and the app sees no other file. Import: Capacitor's file
+  chooser (`BridgeWebChromeClient`, `ACTION_GET_CONTENT`) for `.nines` files and pictures. No
+  camera: without `android.permission.CAMERA` the scan button is hidden in the app
+  (`'Capacitor' in window`); a capture request would fall back to the file picker anyway.
+  Untested on a device yet (https://github.com/MWest2020/nines/issues/20).
 - No Capacitor plugins. Back button: `MainActivity.java` registers an `OnBackPressedCallback`
   that calls `window.ninesBack()` (`src/game/back.ts`): it closes the newest DOM overlay (the
   terminal, with the editor's Esc rule, or a battle, like Escape), else sends the on-screen back
@@ -1266,6 +1337,9 @@ Pinned exactly, each version published at least two weeks before it was added (c
 | @xterm/xterm | 6.0.0 | runtime | the terminal's output renderer (MIT); no addons; published 22 Dec 2025, the current release |
 | @capacitor/android | 8.6.0 | Android app only (in `dependencies` so its MIT notice ships in THIRD-PARTY-LICENSES.txt) | the native WebView shell that serves `dist/` inside the app; published 28 Oct 2026, the version Bazibo runs on the same toolchain |
 | @capacitor/cli, @capacitor/core | 8.6.0 | dev | `npx cap sync android`; core is what the CLI requires, the web code never imports it (Capacitor injects its bridge) |
+| qrcode-generator | 2.0.4 | runtime | draws the QR codes of Transfer progress (MIT, Kazuhiko Arase; no dependencies); its npm package has no licence file, so the text is in `tools/licenses/` for the notices; published 7 Aug 2025; Bazibo uses the same library |
+| jsqr | 1.4.0 | runtime, loaded only when the player scans or reads a picture | reads QR codes from camera frames and pictures where the browser has no BarcodeDetector (Apache-2.0, Cosmo Wolfe; no dependencies); the current release (2021); Bazibo uses it |
+| fflate | 0.8.3 | runtime, loaded only without CompressionStream | the deflate fallback for Transfer progress (MIT; no dependencies); published 16 May 2026 |
 | playwright (Python) | 1.65.1 | e2e only (CI and by hand), never shipped or in package.json | the browser smoke tests in `tests/e2e/`, hash-pinned in `tests/e2e/requirements.txt` |
 | Pillow (Python) | 11.0.0 | by hand only (`uv run --with`), never shipped, not in package.json | encodes the website's screenshots as WebP in `tools/site/shots.py` |
 | wrangler | 4.162.0 | CI only (`cloudflare` job, through `cloudflare/wrangler-action` and `npx`) | deploys `dist-site/` to Cloudflare Pages |
@@ -1325,3 +1399,11 @@ Pinned exactly, each version published at least two weeks before it was added (c
   hoodie's plum on the player in the world, rides Ctrl+Cab to Junior Village (the €5 fare, the
   arrival at the stand), walks into Café Localhost, opens the meme board and talks to Cora. It fails
   on any request outside the origin and on any page error. CI runs it after the Medior smoke test.
+- `tests/e2e/transfer_smoke.py` (Python Playwright, one browser with Chromium's fake camera and a
+  fresh context per device): exports a `.nines` file on a played device and imports it on a fresh
+  one (same progress, the early-player marker still false); refuses a file with one character
+  changed (the save unchanged); feeds the sender's QR codes, in reverse order, to the receiver as
+  fake camera frames (Y4M, as Bazibo's coop test does), which imports with a warning and keeps its
+  old save as `nines.save.before-import.1`, and checks that the camera is off afterwards; reads the
+  same codes as pictures (the Android route); pastes a copied code and cancels. It fails on any
+  request outside the origin and on any page error. CI runs it after the Medior smoke test.

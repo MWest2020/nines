@@ -175,6 +175,16 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 - No account, no login, no analytics, no advertising ID, no crash reporting SDK. The bundled
   libraries (Capacitor's WebView shell, AndroidX, Kotlin, Cordova's framework) send nothing; their
   licences are in the app under Open source licences.
+- Transfer progress (menu; ARCHITECTURE.md, Saves, Moving progress) does not change these answers:
+  the player exports the save to a file they save themselves (Android's save-as screen), shows QR
+  codes, or copies a code; the app sends nothing, and no developer or third party receives it.
+  Play counts data as collected only when it leaves the device to the developer or a third party,
+  and a transfer the user starts to a place they choose is neither. The app does **not** use the
+  camera and adds **no permission**: it reads `.nines` files, pictures of QR codes and pasted codes.
+  Live QR scanning in the app would need `android.permission.CAMERA`
+  (https://github.com/MWest2020/nines/issues/43, Mark's call); if it comes, that pull request
+  updates the manifest check, the privacy page and this section (camera frames processed on the
+  device only are still not "collected").
 - Backups: `android:allowBackup="false"`, and on Android 12+ the data extraction rules exclude
   everything from cloud backup and device-to-device transfer. Uninstalling removes the save.
 - Privacy policy: `site/privacy.html` (NL/EN), served at the Pages root and shown in the game's

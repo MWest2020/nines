@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- "Voortgang exporteren" (MainActivity.java): de melding na het opslaan-als-scherm van Android -->
+    <string name="export_saved">Voortgang opgeslagen.</string>
+    <string name="export_failed">Het voortgangsbestand kon niet worden opgeslagen.</string>
+</resources>

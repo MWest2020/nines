@@ -203,7 +203,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // ---- the menu: Career Trail, wardrobe, language, controls, keys, work, credits, licences, privacy
+  // ---- the menu: Career Trail, wardrobe, language, controls, keys, work, credits, licences, privacy, transfer
 
   /** The menu button, in the bar or among the touch controls. */
   toggleMenu(): void {
@@ -228,16 +228,21 @@ export class HudScene extends Phaser.Scene {
       [t('ui.credits.title'), () => this.fromMenu(() => this.ui.openCredits())],
       [t('ui.licenses.title'), () => this.fromMenu(() => this.ui.openDoc('licenses'))],
       [t('ui.privacy.title'), () => this.fromMenu(() => this.ui.openDoc('privacy'))],
+      // ARCHITECTURE.md, Saves, Moving progress: a file, QR codes or text; no server
+      [t('ui.transfer.title'), () => this.fromMenu(() => this.ui.openTransfer())],
       [t('ui.close'), () => this.closeMenu()],
     ];
     const note = store.slot.writable ? null : t('ui.save_off');
-    // the rows fit the 172 px canvas, with the save note too: 15 px a row, 14 when there are ten
-    const row = Math.min(15, Math.floor((CANVAS.height - 22 - (note ? 12 : 0)) / items.length));
-    const h = 20 + items.length * row + (note ? 12 : 0);
+    // the rows fit the 172 px canvas, with the save note too: 15 px a row, fewer when there are
+    // more rows, never under the buttons' 13 px; eleven rows with the note take the room from the
+    // gap under the title instead
+    const row = Math.max(13, Math.min(15, Math.floor((CANVAS.height - 22 - (note ? 12 : 0)) / items.length)));
+    const top = Math.min(18, CANVAS.height - 2 - items.length * row - (note ? 12 : 0));
+    const h = top + 2 + items.length * row + (note ? 12 : 0);
     const y = Math.round((CANVAS.height - h) / 2);
     const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, w, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
     const buttons = items.map(([label, fn], i) => {
-      const b = button(this, x + 8, y + 18 + i * row, label, fn, { w: w - 16 });
+      const b = button(this, x + 8, y + top + i * row, label, fn, { w: w - 16 });
       objects.push(...b.objects);
       return b;
     });
