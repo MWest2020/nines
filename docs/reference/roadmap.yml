@@ -4,7 +4,7 @@
 # Schema: project, goal, current (a phase id), phases [id, name, summary], and done_means for the
 # current phase [item, status done|open, evidence]. Later phases may carry their own done_means.
 project: nines
-goal: "A retro top-down RPG in the browser and on Android where you grow from Junior to Senior engineer along one of six career paths by fixing simulated machines in an in-game terminal, with karma that tracks which side of the law you work on; hints come from an AI that costs tokens; no ads or third-party tracking, any online feature opt-in; content as data."
+goal: "Nines, a terminal-powered RPG: a retro top-down game in the browser and on Android where you grow from Junior to Senior engineer along one of six career paths by fixing simulated machines in an in-game terminal, with karma that tracks which side of the law you work on; hints come from an AI that costs tokens; no ads or third-party tracking, any online feature opt-in; content as data."
 current: android
 phases:
   - id: architecture
