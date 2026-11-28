@@ -157,12 +157,16 @@ export class HudScene extends Phaser.Scene {
       const branch = store.content.roadmap.branches.find((b) => b.id === r.branch);
       this.toast(t('ui.toast.reward', { money: r.money, xp: r.xp, branch: branch ? t(branch.title) : r.branch }), C.gold);
       if (r.income > 0) this.toast(t('ui.toast.income', { amount: r.income }), C.leaf);
+      const piece = r.drip ? store.content.wardrobe.pieces.find((p) => p.id === r.drip) : undefined;
+      if (piece) this.toast(t('ui.toast.drip', { item: t(piece.title) }), C.lilac);
     } else if (change.kind === 'money') {
       this.toast(change.delta < 0 ? t('ui.toast.money_lost', { amount: -change.delta }) : t('ui.toast.money_gained', { amount: change.delta }), change.delta < 0 ? C.orange : C.gold);
     } else if (change.kind === 'purchase') {
       const item = store.content.shop.items.find((i) => i.id === change.item);
       if (item?.consumable) this.toast(t('ui.toast.tokens', { n: item.effects.tokens ?? 0 }), C.lilac);
       else this.toast(t('ui.toast.bought', { item: item ? t(item.title) : change.item }), C.leaf);
+    } else if (change.kind === 'taxi') {
+      if (change.fare > 0) this.toast(t('ui.toast.money_lost', { amount: change.fare }), C.orange);
     } else if (change.kind === 'caught') {
       this.toast(t(change.arrested ? 'ui.toast.arrested' : 'ui.toast.caught', { amount: change.fine }), C.orange);
     } else if (change.kind === 'contractor') {
@@ -199,7 +203,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // ---- the menu: Career Trail, language, controls, keys, work, credits, licences, privacy
+  // ---- the menu: Career Trail, wardrobe, language, controls, keys, work, credits, licences, privacy
 
   /** The menu button, in the bar or among the touch controls. */
   toggleMenu(): void {
@@ -214,6 +218,7 @@ export class HudScene extends Phaser.Scene {
     const x = (VIEW.width - w) / 2;
     const items: [string, () => void][] = [
       [t('ui.roadmap.title'), () => this.fromMenu(() => this.ui.openTrail())],
+      [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
       // the keys and the touch buttons: A = Enter or Space, B = Escape or Backspace
@@ -226,8 +231,8 @@ export class HudScene extends Phaser.Scene {
       [t('ui.close'), () => this.closeMenu()],
     ];
     const note = store.slot.writable ? null : t('ui.save_off');
-    // nine rows fit the 172 px canvas at 15 px a row, with the save note too
-    const row = 15;
+    // the rows fit the 172 px canvas, with the save note too: 15 px a row, 14 when there are ten
+    const row = Math.min(15, Math.floor((CANVAS.height - 22 - (note ? 12 : 0)) / items.length));
     const h = 20 + items.length * row + (note ? 12 : 0);
     const y = Math.round((CANVAS.height - h) / 2);
     const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, w, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];

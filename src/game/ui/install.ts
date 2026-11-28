@@ -20,9 +20,12 @@ import { openDoc } from './DocOverlay';
 import { HudScene } from './HudScene';
 import { ShopScene } from './ShopScene';
 import { TrailScene } from './TrailScene';
+import { WardrobeScene } from './WardrobeScene';
+import { BoardScene } from './BoardScene';
+import { JukeboxScene } from './JukeboxScene';
 
 /** The UI scenes, in drawing order. They go after the world scenes in the game config. */
-export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene];
+export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene];
 
 export class GameUi implements GameApi {
   private busy = 0;
@@ -109,13 +112,14 @@ export class GameUi implements GameApi {
 
   private open = new Map<string, Promise<void>>();
 
-  private openScreen(key: string): Promise<void> {
+  private openScreen(key: string, data: Record<string, unknown> = {}): Promise<void> {
     const pending = this.open.get(key);
     if (pending) return pending;
     const mgr = this.game.scene;
     const release = this.hold();
     const p = new Promise<void>((resolve) => {
       mgr.run(key, {
+        ...data,
         done: () => {
           this.open.delete(key);
           release();
@@ -128,8 +132,29 @@ export class GameUi implements GameApi {
     return p;
   }
 
-  openShop(): Promise<void> {
-    return this.openScreen('shop');
+  openShop(shop?: string): Promise<void> {
+    return this.openScreen('shop', shop ? { shop } : {});
+  }
+
+  openWardrobe(): Promise<void> {
+    return this.openScreen('wardrobe');
+  }
+
+  openBoard(): Promise<void> {
+    return this.openScreen('board');
+  }
+
+  openJukebox(): Promise<void> {
+    return this.openScreen('jukebox');
+  }
+
+  async choose(labels: readonly string[]): Promise<number> {
+    const release = this.hold();
+    try {
+      return await (await this.hud()).choose(labels);
+    } finally {
+      release();
+    }
   }
 
   openTrail(): Promise<void> {

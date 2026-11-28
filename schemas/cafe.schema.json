@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/cafe.schema.json",
+  "title": "content/cafe.yaml",
+  "description": "Caf\u00e9 Localhost (DESIGN.md, The meme caf\u00e9): the memes on the board and the tracks on the jukebox. Our own jokes as words and pixel icons drawn in code; our own melodies as note text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "memes",
+    "tracks"
+  ],
+  "properties": {
+    "schema": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "memes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "panels"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "panels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "icon",
+                "text"
+              ],
+              "properties": {
+                "icon": {
+                  "enum": [
+                    "rack",
+                    "fire",
+                    "coffee",
+                    "duck",
+                    "terminal",
+                    "cloud",
+                    "laptop",
+                    "pager",
+                    "bug",
+                    "check",
+                    "cross",
+                    "yaml",
+                    "clock",
+                    "cert"
+                  ]
+                },
+                "text": {
+                  "$ref": "common.schema.json#/$defs/localeKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tracks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "artist",
+          "tempo",
+          "notes"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "artist": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "tempo": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 240
+          },
+          "notes": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "pattern": "^((?:[A-G]#?[2-6]|-)(?: |$))+$",
+            "description": "notes such as C4 or F#5, a dash is a rest, separated by single spaces"
+          }
+        }
+      }
+    }
+  }
+}

@@ -41,7 +41,7 @@ import { type GameApi, getGameApi } from './api';
 import { PAD_EVENTS, padState } from './touch/pad';
 import { BAND, VIEW } from './ui/theme';
 import { freshKeys } from './ui/widgets';
-import { WORLD_EVENTS, type EnterEvent, type TalkEvent, type UseEvent, type WorldStart } from './world/events';
+import { isUsable, WORLD_EVENTS, type EnterEvent, type TalkEvent, type UseEvent, type WorldStart } from './world/events';
 import { PlaceholderDialogue } from './world/PlaceholderDialogue';
 import { allNpcs, type NpcEntry, PLAYER_KEY, standFrame, tilesetKey, walkAnim } from './world/sprites';
 
@@ -73,6 +73,8 @@ export class WorldScene extends Phaser.Scene {
   private gates = new Set<string>();
   private moving = false;
   private busy = false;
+  /** fading out to another map (the taxi): nothing moves until the scene restarts there */
+  private leaving = false;
   private turnedAt = 0;
   /** a walk from a tap: the steps still to take, then what to face and use at the end */
   private route: Facing[] = [];
@@ -98,6 +100,7 @@ export class WorldScene extends Phaser.Scene {
     this.npcs = [];
     this.moving = false;
     this.busy = false;
+    this.leaving = false;
     this.dialogue = null;
     this.route = [];
     this.routeEnd = null;
@@ -338,7 +341,7 @@ export class WorldScene extends Phaser.Scene {
 
   /** The world waits while it hands control to someone, or while a dialogue or screen is open. */
   private waiting(): boolean {
-    return this.busy || (this.dialogue === null && this.api.isBusy());
+    return this.busy || this.leaving || (this.dialogue === null && this.api.isBusy());
   }
 
   // ---- moving
@@ -471,6 +474,14 @@ export class WorldScene extends Phaser.Scene {
     return content.quests.find((q) => q.quest.start.map === this.world.id && q.quest.start.object === object);
   }
 
+  /** Leave for another map without a door (the taxi): fade out, then start there. */
+  private travel(to: WorldStart): void {
+    this.leaving = true;
+    this.player.sprite.stop();
+    this.cameras.main.fadeOut(250, 16, 24, 32);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(to));
+  }
+
   private use(obj: WorldObject): void {
     this.busy = true;
     const object = obj.name;
@@ -478,7 +489,7 @@ export class WorldScene extends Phaser.Scene {
     const quest = this.questAt(object);
     const rack = kind === 'terminal' ? rackOf(this.world, obj)?.props.rack : undefined;
     const sign = kind === 'sign' ? { ...obj.props } : undefined;
-    const ev: UseEvent = { map: this.world.id, object, kind, ...(quest ? { quest } : {}), ...(rack ? { rack } : {}), ...(sign ? { sign } : {}), done: this.release };
+    const ev: UseEvent = { map: this.world.id, object, kind, props: { ...obj.props }, ...(quest ? { quest } : {}), travel: (to) => this.travel(to), ...(rack ? { rack } : {}), ...(sign ? { sign } : {}), done: this.release };
     if (this.game.events.listenerCount(WORLD_EVENTS.use) > 0) {
       this.game.events.emit(WORLD_EVENTS.use, ev);
       return;

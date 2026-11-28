@@ -54,7 +54,8 @@
         "money": { "type": "integer", "minimum": 0, "maximum": 5000 },
         "xp": { "type": "integer", "minimum": 0, "maximum": 500 },
         "tech_debt": { "type": "integer", "minimum": 0, "maximum": 10, "description": "for meme side-quests: debt that later triggers extra incidents" },
-        "karma": { "type": "integer", "minimum": -50, "maximum": 50, "description": "karma when the quest is finished (DESIGN.md, Karma): hustles go down, pentests and community service go up" }
+        "karma": { "type": "integer", "minimum": -50, "maximum": 50, "description": "karma when the quest is finished (DESIGN.md, Karma): hustles go down, pentests and community service go up" },
+        "drip": { "$ref": "common.schema.json#/$defs/id", "description": "a wardrobe piece (content/wardrobe.yaml) given once with the reward: a cosmetic (DESIGN.md, Drip)" }
       }
     },
     "dialogue": {

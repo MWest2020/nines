@@ -1,6 +1,7 @@
 // AI tokens (core/tokens.ts): hints cost tokens and scale a quest's reward down, with a floor;
 // AI credits from the shop; the career path; the version-2 to version-3 save migration.
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_OUTFIT } from '../../src/core/drip';
 import { buy, CAREER_CHANGE_FEE, canBuy, changePath, choosePath, completeQuest, recordBattle, type Rules } from '../../src/core/game';
 import { memoryStorage, openSave } from '../../src/core/persist';
 import { deserialize, type GameState, MIGRATIONS, newGame, SAVE_KEY, SAVE_VERSION, serialize, START_TOKENS } from '../../src/core/save';
@@ -236,7 +237,7 @@ describe('save format 3', () => {
     expect(MIGRATIONS[2]!({ a: 1 })).toEqual({ a: 1, tokens: START_TOKENS, hints: {}, path: null });
     const out = deserialize(JSON.stringify(v2), 'en');
     // and on through version 4 (karma, tests/core/karma.test.ts) and 5 (early player, tests/core/paywall.test.ts)
-    expect(out).toEqual({ kind: 'ok', game: { ...v2.game, tokens: 3, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v2.game, tokens: 3, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, outfit: DEFAULT_OUTFIT } });
   });
   it('round-trips tokens, paid hints and the path', () => {
     const g = { ...hinted(fresh(), 'disk-full', 'hint.df'), path: 'platform' };

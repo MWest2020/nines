@@ -18,9 +18,16 @@ Kenney packs: record the pack name, its URL and the version you downloaded, and 
 | `assets/kenney/rpg-urban-pack/tilemap_packed.png` | RPG Urban Pack 1.0, https://kenney.nl/assets/rpg-urban-pack (`Tilemap/tilemap_packed.png` from the zip downloaded 26 Nov 2026, sha256 of the zip `4541d89d639fc7d1e905dd925e55b1c4977a41d983516228db1d57173bb9afaf`) | Kenney (kenney.nl) | CC0 1.0 | unmodified; Kenney's `License.txt` is next to it. Streets, buildings, doors, windows, lamps, benches, water. |
 | `assets/kenney/tiny-town/tilemap_packed.png` | Tiny Town 1.1, https://kenney.nl/assets/tiny-town (`Tilemap/tilemap_packed.png` from the zip downloaded 26 Nov 2026, sha256 of the zip `9768692dccff1d706408a5aedd6ca4f6cd1409506cbc84cb2f862919764be977`) | Kenney (kenney.nl) | CC0 1.0 | unmodified; `License.txt` next to it. Grass, trees, paths, a signpost. |
 | `assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png` | Roguelike Indoors (version not stated in the pack or its License.txt), https://kenney.nl/assets/roguelike-indoors (`Tilesheets/roguelikeIndoor_transparent.png` from the zip downloaded 26 Nov 2026, sha256 of the zip `578cfdb066c4a9de78a52535adaf953728889b2cf268441bd4d338844f7aa586`) | Kenney (kenney.nl) | CC0 1.0 | unmodified; `License.txt` next to it. Tables, chairs, cabinets, plants. 16 px tiles with 1 px spacing. |
-| `assets/tiles/nines-tiles.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | server racks (two LED states), laptop, raised floor, server-room wall, whiteboard, Raspberry Pi, exit mat, monitor, and the collision marker of the hidden collision layer |
+| `assets/tiles/nines-tiles.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | server racks (two LED states), laptop, raised floor, server-room wall, whiteboard, Raspberry Pi, exit mat, monitor, the collision marker of the hidden collision layer (8 x 4 tiles); since drip (28 Nov 2026) also the Ctrl+Cab taxi (two tiles), a taxi sign, a mirror, the jukebox, the meme board, the espresso counter and a plain counter, a clothes rail, the swag stall, the café sign and the café's Wi-Fi router |
 | `assets/tiles/nines-signs.png` | own work, drawn by `tools/art/draw-art.mjs` (layout in `tools/art/signs.mjs`) with the game's own pixel font | Nines team | CC0 1.0 | building name plates in English and Dutch (labels from `content/locales`, `sign.<id>.label`), rack labels A1-B8, a notice board and a poster |
-| `assets/sprites/player.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | the player: 3 x 4 frames of 16 x 16 |
+| `assets/sprites/player.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | the player's default look: 3 x 4 frames of 16 x 16; the same pixels as the default outfit composed from the drip layers below (a test checks), and the launcher icon's figure. In the game the player's sheet is composed from the layers |
+| `assets/sprites/drip/body.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: the bare figure, 3 x 4 frames of 16 x 16, in key colours the game swaps for a skin tone (DESIGN.md, Drip) |
+| `assets/sprites/drip/bottom.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: trousers, shorts, skirt, cargo trousers; one 48 x 64 sheet per shape, stacked, in key colours |
+| `assets/sprites/drip/shoes.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: sneakers, boots, socks in sandals; stacked sheets in key colours |
+| `assets/sprites/drip/top.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: longsleeve, tee, tee with a heart, hoodie, hoodie with a logo, sweater, blazer, dress; stacked sheets in key colours |
+| `assets/sprites/drip/hair.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: bald, buzz cut, short, curls, long, bun, ponytail, locs, headscarf; stacked sheets in key colours |
+| `assets/sprites/drip/face.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: clean-shaven (empty), stubble, beard, moustache; stacked sheets in key colours |
+| `assets/sprites/drip/accessory.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: none (empty), glasses, cap, beanie, headphones, lanyard, rubber duck, mug, sticker laptop; stacked sheets in key colours and a few fixed palette colours |
 | `assets/sprites/npc-placeholder.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | the placeholder NPC; its mist and grey clothes are recoloured with the `tint` of an `npc.yaml` that has no sheet |
 | `store/icon-512.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | the Google Play listing icon, 512 x 512, 32-bit PNG (PLAY_STORE.md); not shipped in the app or the site |
 | `store/feature-graphic-en.png` | own work, drawn by `tools/store/draw-store.mjs` | Nines team | CC0 1.0 | the Google Play feature graphic (English), 1024 x 500, 24-bit PNG: Junior Village rendered from its map with the Kenney CC0 tiles above, our characters and pixel font; not shipped in the app or the site |
@@ -71,13 +78,18 @@ Only the one sheet the maps use is kept from each pack, not the whole download. 
 Pack and Kenney Fonts are not used: the dialogue box is drawn in code in our own shape.
 
 The sheets of Femke, Ravi and Bas (`content/quests/*/<name>.png`) are own work by the same
-script and are recorded in their `npc.yaml` (source and `CC0-1.0`), as for any content sprite.
+script and are recorded in their `npc.yaml` (source and `CC0-1.0`), as for any content sprite. So are
+the café's people and Dewi and Tabitha (`content/npcs/{cora,joep,max,bert,ari,ilse}/`,
+`content/quests/captive-portal/dewi.png`, `content/quests/tabs-vs-spaces/tabitha.png`), dressed by the
+script from the drip layers.
 Run `node tools/art/draw-art.mjs --check` to confirm the committed PNGs match the script
 (`npm test` does).
 
 Drawn in code rather than shipped as files, all own work for Nines: the pixel font
 (`src/game/ui/font.ts`, glyphs as text rows), the UI panels, Career Trail stones and HUD icons
-(`src/game/ui/`), and the shop's Raspberry Pi icon (`src/game/ui/ShopScene.ts`). The pixel and
+(`src/game/ui/`), the shop's Raspberry Pi icon (`src/game/ui/ShopScene.ts`), the meme board's
+pixel icons (`src/game/ui/BoardScene.ts`) and the jukebox's bleeps, square waves generated at runtime
+from note text in `content/cafe.yaml` (`src/game/ui/chiptune.ts`): no sound file ships. The pixel and
 glyph data itself is released CC0 1.0; the code around it falls under `LICENSE` like all code. The real
 dialogue box (`src/game/ui/DialogueBox.ts`) replaces the world's placeholder once the game API
 answers the world's events.

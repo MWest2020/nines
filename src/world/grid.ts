@@ -113,13 +113,17 @@ export function objectsAt(w: WorldMap, x: number, y: number): WorldObject[] {
 }
 
 /**
- * What using the tile at (x, y) does: a terminal, battle or shop there first, else a sign that
+ * What using the tile at (x, y) does: a terminal, battle, shop, mirror (wardrobe), meme board, jukebox
+ * or taxi stand there first, else a sign that
  * covers it. A sign is read only from a solid tile (a plate, a board, a rack), never from a floor
  * or a door you could step on.
  */
+/** Objects that do something when used; a sign is read only when nothing of these is on the tile. */
+const USED: ReadonlySet<string> = new Set(['terminal', 'battle', 'shop', 'wardrobe', 'board', 'jukebox', 'taxi']);
+
 export function usableAt(w: WorldMap, x: number, y: number): WorldObject | undefined {
   const here = objectsAt(w, x, y);
-  return here.find((o) => o.type === 'terminal' || o.type === 'battle' || o.type === 'shop') ?? (isSolid(w, x, y) ? here.find((o) => o.type === 'sign') : undefined);
+  return here.find((o) => USED.has(o.type)) ?? (isSolid(w, x, y) ? here.find((o) => o.type === 'sign') : undefined);
 }
 
 /** The rack sign around a terminal, if it stands in a server rack (DESIGN.md, Racks and hosts). */
@@ -187,24 +191,31 @@ export function closedGates(w: WorldMap, open: (town: string) => boolean): Set<s
 }
 
 /**
- * The maps the player can walk to: from the map with `player-start`, through every door except
- * shut gates. A save that stands on a map outside this set (hand-edited, or from a newer game)
- * is put back at the start, so no save skips a gate.
+ * The maps the player can reach: from the map with `player-start`, through every door except
+ * shut gates, and by taxi (core/taxi.ts) to every other taxi stand whose town is open, the same
+ * rule as the road. A save that stands on a map outside this set (hand-edited, or from a newer
+ * game) is put back at the start, so no save skips a gate, on foot or by taxi.
  */
 export function openMaps(worlds: readonly WorldMap[], open: (town: string) => boolean): Set<string> {
   const start = worlds.find((w) => w.objects.some((o) => o.name === 'player-start'));
   const seen = new Set<string>(start ? [start.id] : []);
   const queue = start ? [start] : [];
+  const stands = worlds.flatMap((w) => w.objects.filter((o) => o.type === 'taxi' && own(o.props, 'town') !== undefined).map((o) => ({ map: w.id, town: own(o.props, 'town')! })));
+  const visit = (id: string | undefined) => {
+    const next = id !== undefined && !seen.has(id) ? worlds.find((x) => x.id === id) : undefined;
+    if (next) {
+      seen.add(next.id);
+      queue.push(next);
+    }
+  };
   while (queue.length > 0) {
     const w = queue.shift()!;
     const shut = closedGates(w, open);
     for (const o of w.objects) {
-      const to = o.type === 'door' && !shut.has(key(o.x, o.y)) ? own(o.props, 'to_map') : undefined;
-      const next = to !== undefined && !seen.has(to) ? worlds.find((x) => x.id === to) : undefined;
-      if (next) {
-        seen.add(next.id);
-        queue.push(next);
-      }
+      if (o.type === 'door' && !shut.has(key(o.x, o.y))) visit(own(o.props, 'to_map'));
+      // a taxi stand: a ride to every other stand whose town is open, from a town that is open
+      const here = o.type === 'taxi' ? own(o.props, 'town') : undefined;
+      if (here !== undefined && open(here)) for (const s of stands) if (s.map !== w.id && open(s.town)) visit(s.map);
     }
   }
   return seen;

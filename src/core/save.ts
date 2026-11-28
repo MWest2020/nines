@@ -3,13 +3,14 @@
 // whenever its terminal is opened again.
 
 import type { LocaleId } from '../content/types';
+import { DEFAULT_OUTFIT, type Outfit, repairOutfit } from './drip';
 import { clampKarma } from './karma';
 import { PAYWALL_ENABLED } from './paywall';
 
 export const SAVE_KEY = 'nines.save';
 /** Unreadable saves are kept as nines.save.unreadable.1, .2, ...: never overwritten. */
 export const BACKUP_PREFIX = 'nines.save.unreadable.';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -53,6 +54,8 @@ export interface GameState {
    *  Medior gate. True for every save from before format 5 and for every new game while
    *  PAYWALL_ENABLED is false; true only when stored as `true`. */
   earlyPlayer: boolean;
+  /** what the player wears (core/drip.ts, DESIGN.md, Drip): free looks and owned pieces */
+  outfit: Outfit;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
 
@@ -85,6 +88,7 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     probation: false,
     contractor: false,
     earlyPlayer: !paywall,
+    outfit: { ...DEFAULT_OUTFIT },
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
@@ -107,6 +111,9 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // gate for free (core/paywall.ts). Never change this step when a paywall comes: a version-4
   // save opened years later is still an early player's.
   4: (game) => ({ ...game, earlyPlayer: true }),
+  // 6 (drip, 28 Nov 2026): the player's outfit. An older save wears the default outfit, which is
+  // the player's look from before drip, pixel for pixel, so nobody changes clothes by updating.
+  5: (game) => ({ ...game, outfit: { ...DEFAULT_OUTFIT } }),
 };
 
 /** A seed derived from text (FNV-1a), for saves that predate the seed: pure and repeatable. */
@@ -200,6 +207,8 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       contractor: game['contractor'] === true,
       // only a stored `true` counts: a missing or broken value is no free pass
       earlyPlayer: game['earlyPlayer'] === true,
+      // shape only: which pieces the player owns is checked by the store (core/drip.ts fitOutfit)
+      outfit: repairOutfit(game['outfit']),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

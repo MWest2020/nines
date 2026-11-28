@@ -27,10 +27,14 @@ import {
   questKey,
   type RoadmapSpec,
   type ScenarioSpec,
+  HOMELAB_SHOP,
+  type CafeSpec,
   type ShopSpec,
   type Distro,
   type PackageCatalog,
+  shopsOf,
   type TiledMap,
+  type WardrobeSpec,
   type TiledTileLayer,
 } from '../../src/content/types';
 import { covers, GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap, tileLayer, usableAt, type WorldMap } from '../../src/world/grid';
@@ -48,6 +52,9 @@ import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../.
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
+import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
+import { parseNotes } from '../../src/core/chiptune';
+import { TAXI_ARRIVAL } from '../../src/core/taxi';
 
 // ajv is CommonJS; depending on the loader the class is the default export or its .default.
 type AjvClass = typeof Ajv2020Import;
@@ -158,7 +165,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -279,7 +286,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
-    /^(roadmap|shop|packages)\.yaml$/,
+    /^(roadmap|shop|packages|wardrobe|cafe)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/[a-z0-9-]+\.png$/,
@@ -350,6 +357,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
     }
   }
+  const wardrobe = read<WardrobeSpec>(join(contentDir, 'wardrobe.yaml'), 'wardrobe');
+  const cafe = read<CafeSpec>(join(contentDir, 'cafe.yaml'), 'cafe');
 
   const needGlobal = (file: string, key: string) => {
     if (global && !has(global.en, key)) err(file, `unknown locale key "${key}" (content/locales)`);
@@ -385,8 +394,61 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (i.consumable && (i.effects.tokens === undefined || kinds.length !== 1)) err(f, `item "${i.id}": a consumable has exactly one effect, tokens`);
       if (!i.consumable && i.effects.tokens !== undefined) err(f, `item "${i.id}": tokens are only for consumable items`);
       for (const other of shop.items) if (i.consumable && other.requires.includes(i.id)) err(f, `item "${other.id}" requires the consumable "${i.id}", which is never owned`);
+      for (const at of shopsOf(i)) if (!shop.shops.some((x) => x.id === at)) err(f, `item "${i.id}": no shop "${at}" in shops`);
+      // drip is cosmetic (DESIGN.md, Drip): a wardrobe piece, no effects, never used up
+      if (i.drip) {
+        const piece = wardrobe?.pieces.find((p) => p.id === i.id);
+        if (wardrobe && !piece) err(f, `item "${i.id}": drip items are wardrobe pieces; content/wardrobe.yaml has no piece "${i.id}"`);
+        if (piece?.free) err(f, `item "${i.id}": "${i.id}" is a free basic, it is not sold`);
+        if (piece && piece.title !== i.title) err(f, `item "${i.id}": its title must be the piece's title (${piece.title})`);
+        if (kinds.length > 0) err(f, `item "${i.id}": drip has no effects, it only changes how you look`);
+        if (i.consumable) err(f, `item "${i.id}": drip is owned, not consumed`);
+      } else if (wardrobe?.pieces.some((p) => p.id === i.id)) err(f, `item "${i.id}" is a wardrobe piece: mark it drip: true`);
+    }
+    const shopIds = shop.shops.map((x) => x.id);
+    if (new Set(shopIds).size !== shopIds.length) err(f, 'duplicate shop ids');
+    if (!shopIds.includes(HOMELAB_SHOP)) err(f, `needs the shop "${HOMELAB_SHOP}" (shop objects and items without a shop default to it)`);
+    for (const x of shop.shops) {
+      needGlobal(f, x.title);
+      if (!shop.items.some((i) => shopsOf(i).includes(x.id))) err(f, `shop "${x.id}" sells nothing`);
     }
   }
+  if (wardrobe) {
+    const f = join(contentDir, 'wardrobe.yaml');
+    const ids = wardrobe.pieces.map((p) => p.id);
+    for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `duplicate piece "${id}"`);
+    for (const p of wardrobe.pieces) {
+      needGlobal(f, p.title);
+      needGlobal(f, p.description);
+      if (p.hint_flavour) needGlobal(f, p.hint_flavour);
+      if (!SHAPES[p.slot].includes(p.shape) || p.shape === 'none') err(f, `piece "${p.id}": no shape "${p.shape}" for ${p.slot} (src/core/drip.ts SHAPES)`);
+    }
+    for (const slot of PIECE_SLOTS) if (!wardrobe.pieces.some((p) => p.slot === slot && p.free)) err(f, `needs at least one free basic for ${slot}, so everyone can dress from the start`);
+    for (const slot of PIECE_SLOTS) {
+      const id = DEFAULT_OUTFIT[slot];
+      const p = id === null ? undefined : wardrobe.pieces.find((x) => x.id === id);
+      if (id !== null && (!p || !p.free || p.slot !== slot)) err(f, `the default outfit wears "${id}" as its ${slot}: it must be a free ${slot} piece`);
+    }
+  }
+  if (cafe) {
+    const f = join(contentDir, 'cafe.yaml');
+    for (const [what, list] of [['meme', cafe.memes], ['track', cafe.tracks]] as const) {
+      const ids = list.map((x) => x.id);
+      for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `duplicate ${what} "${id}"`);
+    }
+    for (const m of cafe.memes) [m.title, ...m.panels.map((p) => p.text)].forEach((k) => needGlobal(f, k));
+    for (const t of cafe.tracks) {
+      needGlobal(f, t.title);
+      needGlobal(f, t.artist);
+      try {
+        if (parseNotes(t.notes).every((n) => n === null)) err(f, `track "${t.id}" is all rests`);
+      } catch (e) {
+        err(f, `track "${t.id}": ${(e as Error).message}`);
+      }
+    }
+  }
+
+
 
   // ---- maps: Tiled JSON, tilesets embedded, images in the repository and in ASSETS.md
   const mapsDir = join(contentDir, 'maps');
@@ -469,12 +531,24 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (at.x >= map.width || at.y >= map.height) err(file, `object "${o.name}" lies outside the map`);
       const props = new Map((o.properties ?? []).map((x) => [x.name, x.value]));
       const allowed =
-        o.type === 'spawn' ? ['facing'] : o.type === 'door' ? ['to_map', 'to_point', 'facing', 'town'] : o.type === 'terminal' ? ['host'] : o.type === 'sign' ? ['text', 'title', 'rack', 'hosts'] : [];
+        o.type === 'spawn'
+          ? ['facing']
+          : o.type === 'door'
+            ? ['to_map', 'to_point', 'facing', 'town']
+            : o.type === 'terminal'
+              ? ['host']
+              : o.type === 'sign'
+                ? ['text', 'title', 'rack', 'hosts']
+                : o.type === 'shop'
+                  ? ['shop']
+                  : o.type === 'taxi'
+                    ? ['town']
+                    : []; // battle, wardrobe (a mirror), board (the meme board), jukebox: no properties
       for (const k of props.keys()) if (!allowed.includes(k)) err(file, `object "${o.name}" (${o.type}) may not have the property "${k}"`);
       if (props.has('facing') && !isFacing(props.get('facing'))) err(file, `object "${o.name}": facing must be up, down, left or right`);
       if (o.type === 'door' && (!props.has('to_map') || !props.has('to_point'))) err(file, `door "${o.name}" needs the properties to_map and to_point`);
       // a gated door (town: medior) stays shut until the road to that town is open
-      if (props.has('town') && !(roadmap?.towns ?? []).some((t) => t.id === props.get('town'))) err(file, `door "${o.name}": town "${String(props.get('town'))}" is not a town in roadmap.yaml`);
+      if (o.type === 'door' && props.has('town') && !(roadmap?.towns ?? []).some((t) => t.id === props.get('town'))) err(file, `door "${o.name}": town "${String(props.get('town'))}" is not a town in roadmap.yaml`);
       // a terminal names its machine (DESIGN.md, Racks and hosts)
       if (o.type === 'terminal' && typeof props.get('host') !== 'string') err(file, `terminal "${o.name}" needs the property host: the machine's host name, the same as its scenario's host`);
       if (o.type === 'sign') {
@@ -498,6 +572,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         }
         for (const k of [text, title]) if (typeof k === 'string') needGlobal(file, k);
       }
+      if (o.type === 'shop' && props.has('shop') && shop && !shop.shops.some((x) => x.id === props.get('shop'))) err(file, `shop "${o.name}": no shop "${String(props.get('shop'))}" in shop.yaml`);
+      // a taxi stand belongs to the town whose map this is, so the ride follows that town's gate
+      if (o.type === 'taxi') {
+        const town = (roadmap?.towns ?? []).find((t) => t.id === props.get('town'));
+        if (!town) err(file, `taxi "${o.name}" needs the property town: a town in roadmap.yaml`);
+        else if (town.map !== id) err(file, `taxi "${o.name}": town ${town.id}'s map is ${town.map ?? 'not set'}, not ${id}; a stand stands in its own town`);
+      }
     }
     // tile properties: collides is a flag, nl names a tile of the same tileset, rack_label a rack
     for (const ts of map.tilesets) {
@@ -508,6 +589,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         }
       }
     }
+    const taxis = objects.filter((o) => o.type === 'taxi');
+    if (taxis.length > 1) err(file, 'one taxi stand per map');
+    if (taxis.length > 0 && !objects.some((o) => o.name === TAXI_ARRIVAL && o.type === 'spawn')) err(file, `a map with a taxi stand needs the spawn point "${TAXI_ARRIVAL}", where a ride arrives`);
     if (errors.length === before) {
       maps.push({ id, map });
       worlds.set(id, readMap(id, map));
@@ -552,7 +636,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         const y = Math.floor(i / map.width);
         if (signTiles.has(gid)) {
           const over = signs.filter((s) => covers(s, x, y));
-          if (over.length === 0) err(file, `the sign tile at (${x},${y}) on layer "${l.name}" has no sign object: every sign must be readable (a sign object over it with a text in content/locales)`);
+          // the café's meme board is read on its own screen (a board object), not in the dialogue box
+          const board = w.objects.some((o) => o.type === 'board' && o.x === x && o.y === y);
+          if (over.length === 0 && !board) err(file, `the sign tile at (${x},${y}) on layer "${l.name}" has no sign object: every sign must be readable (a sign object over it with a text in content/locales)`);
           for (const s of over) coveredSigns.add(s.name);
           const label = rackLabels.get(gid);
           if (label !== undefined && !over.some((s) => s.props.rack?.endsWith(`-${label}`))) {
@@ -1062,12 +1148,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
 
   // ---- progress conditions name real quests, items, branches and flags
-  const shopIds = shop?.items.map((i) => i.id) ?? [];
+  const shopIds = [...(shop?.items.map((i) => i.id) ?? []), ...(wardrobe?.pieces.map((p) => p.id) ?? [])];
   const branchIds = roadmap?.branches.map((b) => b.id as string) ?? [];
   for (const { file, src } of progressExprs) {
     checkNames(file, src, PROGRESS_FACTS, (name, arg) => {
       if (name === 'quest' && !questIds.includes(arg)) return 'no such quest';
-      if (name === 'has_item' && !shopIds.includes(arg)) return 'no such shop item';
+      if (name === 'has_item' && !shopIds.includes(arg)) return 'no such shop item or wardrobe piece';
       if (name === 'xp' && !branchIds.includes(arg)) return 'no such branch';
       if (name === 'career_path' && !(roadmap?.paths ?? []).some((p) => p.id === arg)) return 'no such career path';
       if (name === 'flag' && !progressFlags.has(arg)) return 'no event sets that flag';
@@ -1138,6 +1224,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     // where the player can appear: player-start and every spawn point a door leads to
     const arrivals = new Set<string>(w.objects.filter((o) => o.name === 'player-start').map((o) => o.name));
     for (const other of worlds.values()) for (const d of other.objects) if (d.type === 'door' && d.props.to_map === id && d.props.to_point) arrivals.add(d.props.to_point);
+    if (w.objects.some((o) => o.type === 'taxi')) arrivals.add(TAXI_ARRIVAL);
     const startTiles = w.objects.filter((o) => arrivals.has(o.name));
     if (startTiles.length === 0) {
       err(file, 'the player can never get here: no player-start and no door leads to this map');
@@ -1164,13 +1251,15 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (!ok) err(file, `${o.type} "${o.name}" at (${o.x},${o.y}) cannot be reached on foot`);
     }
   }
-  // a gated town's map is out of reach while every gate is shut: no door around the gate
+  // a gated town's map is out of reach while its gate is shut, even with every other town open: no
+  // door around the gate, and no taxi to it (a taxi follows the same rule, src/world/grid.ts openMaps)
   if (worlds.size > 0 && roadmap) {
-    const shut = openMaps([...worlds.values()], () => false);
     for (const q of quests) {
       const t = q.battle?.trigger;
       const town = t?.kind === 'gate' ? roadmap.towns.find((x) => x.id === t.town) : undefined;
-      if (town?.map && shut.has(town.map)) errors.push(`content/maps: ${town.map} can be reached without winning the gate to ${town.id} (a door into it has no town: ${town.id})`);
+      if (!town?.map) continue;
+      const shut = openMaps([...worlds.values()], (x) => x !== town.id);
+      if (shut.has(town.map)) errors.push(`content/maps: ${town.map} can be reached without winning the gate to ${town.id} (a door into it has no town: ${town.id}, or a taxi skips the gate)`);
     }
   }
   for (const q of quests) {
@@ -1180,7 +1269,21 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     }
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop || !packages) return { bundle: null, errors, sprites, tilesets };
+  // ---- drip: every piece that is not free can be had, from a swag counter or a quest
+  if (wardrobe && shop) {
+    const sold = new Set(shop.items.filter((i) => i.drip).map((i) => i.id));
+    const given = new Map<string, string>();
+    for (const q of quests) if (q.quest.reward.drip) given.set(q.quest.reward.drip, q.id);
+    for (const [piece, q] of given) {
+      const p = wardrobe.pieces.find((x) => x.id === piece);
+      if (!p) errors.push(`content/quests/${q}/quest.yaml: reward.drip "${piece}" is not a piece in content/wardrobe.yaml`);
+      else if (p.free) errors.push(`content/quests/${q}/quest.yaml: reward.drip "${piece}" is a free basic; give something new`);
+      else if (sold.has(piece)) errors.push(`content/quests/${q}/quest.yaml: reward.drip "${piece}" is also sold; a quest gives a piece of its own`);
+    }
+    for (const p of wardrobe.pieces) if (!p.free && !sold.has(p.id) && !given.has(p.id)) errors.push(`content/wardrobe.yaml: piece "${p.id}" is neither free, sold (a drip item in shop.yaml) nor a quest's reward.drip, so nobody can wear it`);
+  }
+
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe) return { bundle: null, errors, sprites, tilesets };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -1196,7 +1299,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,

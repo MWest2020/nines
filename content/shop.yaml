@@ -1,6 +1,13 @@
-# Homelab gear. Effects are the only levers; the engine knows these three. A consumable is
-# bought again and again and only adds tokens (core/tokens.ts: a hint costs one).
+# The counters in the world and what they sell (DESIGN.md, Homelab Store and Swag shop). Effects
+# are the only levers; the engine knows three. A consumable is bought again and again and only
+# adds tokens (core/tokens.ts: a hint costs one). Drip (`drip: true`) is cosmetic: its id is a
+# piece of wardrobe.yaml, it has no effects, and it is worn at the wardrobe (core/drip.ts).
+# A map object of type shop names its counter with the property `shop` (default homelab).
 schema: 1
+shops:
+  - {id: homelab, title: ui.shop.title}
+  - {id: swag, title: ui.shop.swag}
+  - {id: stand, title: ui.shop.stand}
 items:
   - id: raspberry-pi
     title: item.raspberry_pi
@@ -18,3 +25,19 @@ items:
     consumable: true
     effects:
       tokens: 3
+  # ---- the swag shop in Medior City and the stand in Junior Village. Prices: DESIGN.md, Swag
+  # shop (a Junior quest pays 125 to 300, AI credits are 40: a tee is about one credit pack, the
+  # dearest piece about half a Medior quest).
+  - {id: logo-socks, title: drip.logo_socks, description: drip.logo_socks.desc, price: 25, requires: [], at: [stand, swag], drip: true, effects: {}}
+  - {id: bakery-mug, title: drip.bakery_mug, description: drip.bakery_mug.desc, price: 20, requires: [], at: [stand], drip: true, effects: {}}
+  - {id: village-cap, title: drip.village_cap, description: drip.village_cap.desc, price: 30, requires: [], at: [stand], drip: true, effects: {}}
+  - {id: green-build-sweater, title: drip.green_build_sweater, description: drip.green_build_sweater.desc, price: 55, requires: [], at: [stand], drip: true, effects: {}}
+  - {id: yaml-tee, title: drip.yaml_tee, description: drip.yaml_tee.desc, price: 45, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: bitterbal-hoodie, title: drip.bitterbal_hoodie, description: drip.bitterbal_hoodie.desc, price: 110, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: hackathon-hoodie, title: drip.hackathon_hoodie, description: drip.hackathon_hoodie.desc, price: 95, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: rubber-duck, title: drip.rubber_duck, description: drip.rubber_duck.desc, price: 35, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: sticker-laptop, title: drip.sticker_laptop, description: drip.sticker_laptop.desc, price: 60, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: homelab-beanie, title: drip.homelab_beanie, description: drip.homelab_beanie.desc, price: 30, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: oncall-cargo, title: drip.oncall_cargo, description: drip.oncall_cargo.desc, price: 70, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: release-dress, title: drip.release_dress, description: drip.release_dress.desc, price: 120, requires: [], at: [swag], drip: true, effects: {}}
+  - {id: enterprise-blazer, title: drip.enterprise_blazer, description: drip.enterprise_blazer.desc, price: 150, requires: [], at: [swag], drip: true, effects: {}}

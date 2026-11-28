@@ -59,7 +59,7 @@ nothing to download or license.
 | Character frame | 16 x 16 (cameos may use 32 x 32) |
 | Character sheet | 3 columns (step, stand, step) x 4 rows (down, left, right, up): 48 x 64 px, or 96 x 128 px with 32 px frames. The validator enforces this. |
 | Walk | 4 frames per tile step at 8 fps (step, stand, step, stand); one tile per 250 ms |
-| Map | Junior Village 40 x 30 tiles; Medior City 44 x 34; The Stack 20 x 12; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery |
+| Map | Junior Village 40 x 30 tiles; Medior City 44 x 34; The Stack 20 x 12; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery, Café Localhost |
 | Canvas text | 8 px pixel font, 10 px line height |
 | Touch targets | at least 48 x 48 CSS px for every DOM control (the touch controls, the terminal and battle overlays); D-pad 144 x 144 (48 px arms), use 64, back 56, menu and Career Trail 48. Buttons drawn on the canvas (the menu, shop and trail) scale with the view and are smaller on a phone: the D-pad moves their focus and the use button presses them |
 | Dialogue box | 232 x 48 px at the bottom of the view, 4 px margin, 3 lines of text; paper `#f8f0d8` on ink `#101820` (contrast about 16:1), the name in gold (about 13:1) |
@@ -68,8 +68,8 @@ nothing to download or license.
 
 ## Palette
 
-26 colours. Every channel is a multiple of 8, so the palette fits 15-bit colour like the
-handhelds of the era. Own art uses only these; Kenney tiles keep their colours unless they
+32 colours (26 until drip added six skin tones, 28 Nov 2026). Every channel is a multiple of 8, so
+the palette fits 15-bit colour like the handhelds of the era. Own art uses only these; Kenney tiles keep their colours unless they
 clash, in which case the MVP build remaps them once and records "recoloured" in ASSETS.md.
 
 | Group | Colours |
@@ -79,6 +79,7 @@ clash, in which case the MVP build remaps them once and records "recoloured" in 
 | Water and sky | `#183048` night · `#2860a0` water · `#4880c8` sky · `#88b8e8` ice |
 | Warm | `#882828` brick · `#c86848` clay · `#e89858` orange · `#f8d070` gold |
 | Accent | `#683878` plum (tech debt, the PHP side-route) · `#a868a8` lilac |
+| Skin (drip) | `#f8d8c0` porcelain · `#e0b098` its shade · `#c08050` tan · `#985838` its shade · `#684030` deep · `#402820` its shade; with orange/clay, sand/wood and wood/bark above they make six skin tones |
 | Terminal | `#081008` screen · `#88e090` phosphor · errors in `#e89858`, prompts in `#88b8e8`, paths in `#f8d070` |
 
 Meaning is never colour alone: done/open/locked nodes also differ in shape, and errors in the
@@ -847,13 +848,126 @@ faked. Two options:
 **Recommendation: A first.** It is fun, private and needs no infrastructure. B only makes sense
 if leaderboards or prizes ever matter, and then it needs Mark's approval for the server.
 
+### Drip: your own character
+
+Mark, 28 Nov 2026: "drip moet ons character customisable maken". The player's sprite is layered and
+every layer is our own pixel art, drawn in code by `tools/art/drip.mjs` from the same 16 x 16 figure
+as everyone else (3 x 4 walk frames per shape, stacked in one sheet per layer, ASSETS.md). The sheets
+are drawn in key colours; the game swaps them for the outfit's palette colours and composes the
+player's sheet whenever the outfit changes (`src/core/drip.ts composeSheet`). The default outfit is
+the old player, pixel for pixel, so nobody changes clothes by updating.
+
+| Layer (drawing order) | Choices |
+| --------------------- | ------- |
+| body | six skin tones, named "Tone 1" to "Tone 6" (no value words) |
+| bottom | trousers, shorts, skirt, cargo trousers |
+| shoes | sneakers, boots, socks in sandals |
+| top | longsleeve, tee, tee with a heart, hoodie, hoodie with a logo, sweater with a stripe, blazer, dress |
+| hair | bald, buzz cut, short, curls, long, bun, ponytail, locs, headscarf; nine colours, from black to green |
+| face | clean-shaven, stubble, beard, moustache |
+| accessory (one) | glasses, cap, beanie, headphones, lanyard, rubber duck, mug, sticker laptop |
+
+**Inclusive by default.** Skin tones, hair styles, hair colours and facial hair are free from the
+first minute and none is tied to any other choice: no body type, no gender, no "for him / for her",
+no lock of any kind. The free basics include a dress and a skirt next to trousers and shorts, and
+anyone can wear anything they own. A headscarf is a hair style, so it takes the hair colour.
+
+**The wardrobe.** A mirror at both swag counters and "Wardrobe" in the menu open it: the player
+three times the size on the left (Turn shows each side), a row per choice on the right with ‹ ›.
+Each step is worn at once and saved, so the preview is live. Clothes are pieces
+(`content/wardrobe.yaml`): free basics (three or four per slot) and the pieces the player bought or
+earned. The outfit is in the save (`outfit`, save format 6); a piece the player does not own, in a
+hand-edited save, is swapped for a free basic when the game loads. The battle transcript shows the
+player's head, in the outfit, beside their answers (head only, like the attacker's).
+
+**Cosmetic only.** A piece changes how you look, nothing else: no money, XP, hints or anything a
+quest can test. The one exception is flavour: while the rubber duck sits on your shoulder, the hint
+card adds a line about rubber-duck debugging. It changes no price.
+
+### Swag shop
+
+The same shop screen and rules as the Homelab Store (`core/game.ts buy`), at two new counters
+(`shop.yaml` `shops`, an item's `at`, a map object's `shop` property):
+
+- **The Swag Shop** in Medior City, a shop front on the car park's east side, with a mirror on its
+  wall; and
+- **the Swag Stand** in Junior Village, a stall with a clothes rail and a mirror on the grass south
+  of the main street, by the café terrace.
+
+A drip card shows the player wearing the piece (a try-on, twice the size), "Looks only: no perks,
+no stats", and once owned a Wear button. Our own fictional brands only: Bitterbal Conf (a conference
+where every talk ends at the snack table), The Stack's hackathon, Byte Bakery, nines-ci, and the
+four companies on the logo socks (Polderbank, Grachtgarant, Byte Bakery, The Stack). No real logos,
+names or trademarks.
+
+| Piece | Where | Price |
+| ----- | ----- | ----- |
+| Byte Bakery mug | stand | €20 |
+| Logo socks (in sandals) | stand, shop | €25 |
+| Junior Village cap | stand | €30 |
+| Green build sweater (nines-ci) | stand | €55 |
+| Homelab beanie | shop | €30 |
+| Rubber duck (the hint-card line) | shop | €35 |
+| I ♥ YAML tee | shop | €45 |
+| Sticker laptop | shop | €60 |
+| On-call cargo trousers | shop | €70 |
+| The Stack hackathon hoodie | shop | €95 |
+| Bitterbal Conf hoodie | shop | €110 |
+| Release party dress | shop | €120 |
+| Enterprise blazer | shop | €150 |
+
+Why these prices: a Junior quest pays €125 to €300, AI credits are €40. The cheapest stand piece
+costs less than one pack of credits and the whole stand less than one good Junior quest, so a new
+player can treat themselves without going short on hints; the dearest piece costs about a third of a
+Medior quest (€350 to €500). Swag is a money sink for players who have plenty, never a gate.
+
+### The meme café
+
+**Café Localhost** ("there's no place like 127.0.0.1"), a small building on Junior Village's east
+corner with its own room (15 x 10), open from the start. Lighthearted, and about tropes, never about
+real people or companies.
+
+- **The regulars**, each with a few lines: Cora, the cert hunter (fourteen certificates, has never
+  touched prod); Joep, for whom it works on his machine; Max, the 10x engineer; Bert from the
+  helpdesk ("have you tried turning it off and on again?"); Ari, who uses Arch, by the way; and Ilse,
+  the senior who answers everything with "it depends". Some lines change once the café's quests are
+  done. Their sheets are dressed by the art script from the drip layers.
+- **The meme board** on the wall: one meme per page (`content/cafe.yaml`), our own jokes in words
+  laid out as panels with pixel icons drawn in code (a rack, a fire, a pager, a duck...). Well-known
+  shapes, our own words: expectation and reality, the order of blame (it was DNS), a starter pack, a
+  tier list. No meme images.
+- **The jukebox**: six tracks with our own names ("Lo-fi Logs to Grep To" by DJ Daemon, "Friday
+  Deploy Polka" by The Cron Jobs, ...) and our own short tunes, written as note text and played as
+  quiet square-wave bleeps generated in code. Nothing plays until the player picks a track; Stop or
+  closing the jukebox stops it. No sound file ships.
+- **Side quests.** *Café Wi-Fi* (Dewi the barista, the router by the window, terminal): the guest
+  Wi-Fi's captive portal sends everyone who accepts the terms back to the terms; fix two lines of its
+  config and restart it (€80, 20 XP and the Wi-Fi hero tee). *Tabs or spaces* (Tabitha, a short
+  battle, stakeholder): settle the debate the way the trade does, with the language's formatter, no
+  tabs in YAML and a reformat in one commit that git blame skips (€60, 20 XP and the formatter cap).
+
+### Taxi
+
+Mark, 28 Nov 2026: "en een taxi naar en van junior town". Ctrl+Cab, a gold car drawn in our tiles,
+waits at a stand in Junior Village (by the road east, next to the café) and one in Medior City (on
+the boulevard by the Career Office). The driver, Fenna, says a line and asks where to; the ride costs
+€5, and is free for a player with less than €5, so nobody is ever stuck in a town. A ride arrives at
+the other stand's `taxi-stand` spawn point.
+
+**Never past a gate.** A taxi goes only to a town whose road is open: the same rule as the road
+itself (`core/game.ts townOpen`), so before the rate-limiter interview is won Fenna says the road is
+shut. The validator checks that a stand stands in its own town and that no taxi reaches a gated
+town's map while its gate is shut (`src/world/grid.ts openMaps` counts taxi rides), and the tests
+cover both directions, the fare and the free ride. **A third stop** (Senior Summit, or the
+"Senior Metropolis" Mark is writing up) only needs a stand on its map: the driver then lists every
+town whose road is open.
+
 ### Later
 
-Not designed yet, kept in the roadmap so they are not lost: meme internet cafés (a place in
-each town with tech-meme side quests, tech debt and a jukebox), miniature games (small arcade
-cabinets: a log-grep race, packet Tetris, a YAML-indent rhythm game), and a swag shop (stickers,
-hoodies and mugs, in-game first; real merchandise only if Mark wants it). Tech, memes and fun
-lead (Mark, 27 Nov 2026).
+Not designed yet, kept in the roadmap so they are not lost: a meme café in Medior City too (the
+roadmap's "a place in each town"), tech-debt events in the cafés, and miniature games (small arcade
+cabinets: a log-grep race, packet Tetris, a YAML-indent rhythm game). Real merchandise only if Mark
+wants it. Tech, memes and fun lead (Mark, 27 Nov 2026).
 
 ### Battles: the war room
 

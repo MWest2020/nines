@@ -11,6 +11,9 @@ export interface HintGate {
   offer(key: string): HintOffer;
   /** pay and reveal; false when refused (no tokens) */
   ask(key: string): boolean;
+  /** a line of flavour from what the player wears (the rubber duck, DESIGN.md, Drip), or null;
+   *  flavour only: it changes no price */
+  flavour?(): string | null;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -45,7 +48,10 @@ export function hintCards(
     if (offer.kind === 'shown' || offer.kind === 'free') return el('p', opts.cls?.(key, i), opts.text(key));
     const card = el('div', offer.kind === 'broke' ? 'nh-card nh-broke' : 'nh-card');
     card.dataset['hint'] = key;
-    card.append(el('p', 'nh-ready', t('ui.hint.ready')), el('p', 'nh-cost', offerText(t, offer)));
+    card.append(el('p', 'nh-ready', t('ui.hint.ready')));
+    const duck = gate?.flavour?.() ?? null;
+    if (duck) card.append(el('p', 'nh-flavour', duck));
+    card.append(el('p', 'nh-cost', offerText(t, offer)));
     if (offer.kind === 'ask') {
       const b = el('button', 'nh-ask', t('ui.hint.ask'));
       b.type = 'button';

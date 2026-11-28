@@ -223,7 +223,8 @@
   margin: 0 0 8px;
 }
 
-.nb-them .nb-face {
+.nb-them .nb-face,
+.nb-you .nb-face {
   flex: none;
   width: 36px;
   height: 36px;
@@ -234,7 +235,8 @@
   justify-content: center;
 }
 
-.nb-them .nb-face canvas {
+.nb-them .nb-face canvas,
+.nb-you .nb-face canvas {
   width: 32px;
   height: 24px;
   image-rendering: pixelated;

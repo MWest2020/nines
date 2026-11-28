@@ -1,0 +1,4 @@
+npc.name: "Bert"
+idle.1: "Zesentwintig jaar helpdesk. Heb je hem al uit en weer aan gezet?"
+idle.2: "Nee, echt. Uit. Dan aan. Je zou versteld staan. Ik sta elke keer weer versteld."
+after.1: "De wifi? Ik had de router herstart. De config repareren werkt ook, denk ik. Duurt alleen langer om uit te leggen."

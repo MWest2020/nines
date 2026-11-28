@@ -41,6 +41,7 @@ describe('the world grid', () => {
   it('the maps are in the bundle at the sizes DESIGN.md gives', () => {
     expect(content().maps.map((m) => m.id).sort()).toEqual([
       'byte-bakery',
+      'cafe-localhost',
       'career-office',
       'grachtgarant-lobby',
       'homelab-store',
@@ -56,6 +57,7 @@ describe('the world grid', () => {
     expect([r.width, r.height]).toEqual([15, 10]);
     expect([world('medior-city').width, world('medior-city').height]).toEqual([44, 34]);
     expect([world('the-stack').width, world('the-stack').height]).toEqual([20, 12]);
+    expect([world('cafe-localhost').width, world('cafe-localhost').height]).toEqual([15, 10]);
   });
 
   it('the player starts on open ground in Junior Village, facing down', () => {
@@ -298,9 +300,12 @@ describe('the gate to Medior City', () => {
     expect(findPath(w, objectNamed(w, 'player-start')!, { x: 39, y: 15 }, new Set(), doorTiles(w))).not.toBeNull();
   });
   it('keeps Medior City and its interior out of reach while shut, and lets a save back in once open', () => {
-    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['homelab-store', 'junior-village', 'server-room', 'village-office']);
+    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'server-room', 'village-office']);
+    // Junior Village is open (it has no gate), Medior City not: neither the road nor the taxi goes there
+    expect([...openMaps(allWorlds(), (t) => t !== 'medior')].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'server-room', 'village-office']);
     expect([...openMaps(allWorlds(), () => true)].sort()).toEqual([
       'byte-bakery',
+      'cafe-localhost',
       'career-office',
       'grachtgarant-lobby',
       'homelab-store',

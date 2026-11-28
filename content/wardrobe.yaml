@@ -1,0 +1,41 @@
+# Drip: every piece the player can wear (DESIGN.md, Drip). A piece is a shape of its slot's layer
+# sheet (tools/art/drip.mjs) in palette colours: main, shade (default: main) and accent (default:
+# main). Free basics (`free: true`) are owned by everyone from the start, at least one per slot, and
+# the default outfit (src/core/drip.ts DEFAULT_OUTFIT) is made of them. Every other piece is sold at
+# a swag counter (a shop.yaml item with drip: true and the same id) or given by a quest
+# (reward.drip). Cosmetics only: a piece changes nothing in the game but how you look; the rubber
+# duck adds a line of flavour to the hint card, nothing more.
+schema: 1
+pieces:
+  # ---- free basics
+  - {id: longsleeve-grey, slot: top, shape: longsleeve, colours: {main: grey, shade: slate}, title: drip.longsleeve_grey, description: drip.longsleeve_grey.desc, free: true}
+  - {id: tee-sky, slot: top, shape: tee, colours: {main: sky, shade: water}, title: drip.tee_sky, description: drip.tee_sky.desc, free: true}
+  - {id: hoodie-clay, slot: top, shape: hoodie, colours: {main: clay, shade: brick}, title: drip.hoodie_clay, description: drip.hoodie_clay.desc, free: true}
+  - {id: dress-plum, slot: top, shape: dress, colours: {main: plum, shade: ink, accent: gold}, title: drip.dress_plum, description: drip.dress_plum.desc, free: true}
+  - {id: trousers-navy, slot: bottom, shape: trousers, colours: {main: night, shade: ink}, title: drip.trousers_navy, description: drip.trousers_navy.desc, free: true}
+  - {id: shorts-sand, slot: bottom, shape: shorts, colours: {main: sand, shade: wood}, title: drip.shorts_sand, description: drip.shorts_sand.desc, free: true}
+  - {id: skirt-slate, slot: bottom, shape: skirt, colours: {main: slate, shade: shadow, accent: mist}, title: drip.skirt_slate, description: drip.skirt_slate.desc, free: true}
+  - {id: sneakers-brick, slot: shoes, shape: sneakers, colours: {main: brick}, title: drip.sneakers_brick, description: drip.sneakers_brick.desc, free: true}
+  - {id: sneakers-paper, slot: shoes, shape: sneakers, colours: {main: paper, shade: mist, accent: sky}, title: drip.sneakers_paper, description: drip.sneakers_paper.desc, free: true}
+  - {id: boots-bark, slot: shoes, shape: boots, colours: {main: bark, shade: shadow}, title: drip.boots_bark, description: drip.boots_bark.desc, free: true}
+  - {id: headphones-gold, slot: accessory, shape: headphones, colours: {main: gold}, title: drip.headphones_gold, description: drip.headphones_gold.desc, free: true}
+  - {id: glasses-ink, slot: accessory, shape: glasses, colours: {main: ink}, title: drip.glasses_ink, description: drip.glasses_ink.desc, free: true}
+  - {id: cap-sky, slot: accessory, shape: cap, colours: {main: sky, shade: water}, title: drip.cap_sky, description: drip.cap_sky.desc, free: true}
+  # ---- the stand in Junior Village
+  - {id: logo-socks, slot: shoes, shape: socks, colours: {main: paper, shade: mist, accent: brick}, title: drip.logo_socks, description: drip.logo_socks.desc}
+  - {id: bakery-mug, slot: accessory, shape: mug, colours: {main: paper, accent: clay}, title: drip.bakery_mug, description: drip.bakery_mug.desc}
+  - {id: village-cap, slot: accessory, shape: cap, colours: {main: gold, shade: sand}, title: drip.village_cap, description: drip.village_cap.desc}
+  - {id: green-build-sweater, slot: top, shape: sweater, colours: {main: forest, shade: deepGreen, accent: phosphor}, title: drip.green_build_sweater, description: drip.green_build_sweater.desc}
+  # ---- the swag shop in Medior City
+  - {id: yaml-tee, slot: top, shape: tee-heart, colours: {main: paper, shade: mist, accent: brick}, title: drip.yaml_tee, description: drip.yaml_tee.desc}
+  - {id: bitterbal-hoodie, slot: top, shape: hoodie-logo, colours: {main: plum, shade: ink, accent: gold}, title: drip.bitterbal_hoodie, description: drip.bitterbal_hoodie.desc}
+  - {id: hackathon-hoodie, slot: top, shape: hoodie-logo, colours: {main: night, shade: ink, accent: orange}, title: drip.hackathon_hoodie, description: drip.hackathon_hoodie.desc}
+  - {id: rubber-duck, slot: accessory, shape: duck, colours: {main: gold}, title: drip.rubber_duck, description: drip.rubber_duck.desc, hint_flavour: drip.rubber_duck.hint}
+  - {id: sticker-laptop, slot: accessory, shape: laptop, colours: {main: grey, shade: slate, accent: orange}, title: drip.sticker_laptop, description: drip.sticker_laptop.desc}
+  - {id: homelab-beanie, slot: accessory, shape: beanie, colours: {main: grass, shade: forest, accent: paper}, title: drip.homelab_beanie, description: drip.homelab_beanie.desc}
+  - {id: oncall-cargo, slot: bottom, shape: cargo, colours: {main: forest, shade: deepGreen, accent: sand}, title: drip.oncall_cargo, description: drip.oncall_cargo.desc}
+  - {id: release-dress, slot: top, shape: dress, colours: {main: lilac, shade: plum, accent: gold}, title: drip.release_dress, description: drip.release_dress.desc}
+  - {id: enterprise-blazer, slot: top, shape: blazer, colours: {main: slate, shade: shadow, accent: paper}, title: drip.enterprise_blazer, description: drip.enterprise_blazer.desc}
+  # ---- earned in Café Localhost (quest rewards)
+  - {id: wifi-tee, slot: top, shape: tee-heart, colours: {main: ice, shade: sky, accent: night}, title: drip.wifi_tee, description: drip.wifi_tee.desc}
+  - {id: formatter-cap, slot: accessory, shape: cap, colours: {main: plum, shade: ink}, title: drip.formatter_cap, description: drip.formatter_cap.desc}

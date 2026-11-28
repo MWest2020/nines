@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_OUTFIT } from '../../src/core/drip';
 import { gateOpen } from '../../src/battle/triggers';
 import {
   applyEvent,
@@ -181,7 +182,7 @@ describe('the shop', () => {
   });
 
   it('refuses an item whose required item is not owned', () => {
-    const shop = { schema: 1 as const, items: [{ id: 'nas', title: 't', description: 'd', price: 1, requires: ['raspberry-pi'], effects: {} }] };
+    const shop = { schema: 1 as const, shops: [{ id: 'homelab', title: 't' }], items: [{ id: 'nas', title: 't', description: 'd', price: 1, requires: ['raspberry-pi'], effects: {} }] };
     expect(canBuy(fresh(999), { ...rules(), shop }, 'nas')).toEqual({ ok: false, reason: 'locked' });
   });
 
@@ -217,15 +218,15 @@ describe('saves', () => {
   });
 
   it('migrate a version-1 save to the current version', () => {
-    expect(SAVE_VERSION).toBe(5);
-    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2', '3', '4']);
+    expect(SAVE_VERSION).toBe(6);
+    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2', '3', '4', '5']);
     const v1 = {
       format: 'nines-save',
       version: 1,
       game: { locale: 'nl', money: 350, xp: { linux: 20 }, quests: { 'disk-full': 'done' }, items: [], flags: {}, tech_debt: 0, player: { map: 'junior-village', x: 3, y: 4, facing: 'up' } },
     };
     const out = deserialize(JSON.stringify(v1), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v1.game, seed: seedFrom(JSON.stringify(v1.game)), ticks: 0, claimed: [], tokens: START_TOKENS, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v1.game, seed: seedFrom(JSON.stringify(v1.game)), ticks: 0, claimed: [], tokens: START_TOKENS, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, outfit: DEFAULT_OUTFIT } });
     // each old save keeps its own seed
     const other = deserialize(JSON.stringify({ ...v1, game: { ...v1.game, money: 1 } }), 'en');
     expect(other.kind === 'ok' && out.kind === 'ok' && other.game.seed !== out.game.seed).toBe(true);

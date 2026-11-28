@@ -46,3 +46,10 @@
   outline: 2px solid #f8d070;
   outline-offset: 1px;
 }
+
+/* the rubber duck's line (DESIGN.md, Drip): flavour, not a price */
+.nh-flavour {
+  margin: 4px 0;
+  font-style: italic;
+  color: var(--gold, #f8d070);
+}

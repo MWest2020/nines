@@ -1,23 +1,36 @@
-// The Homelab Store (DESIGN.md, Homelab Store): the items in shop.yaml with their price, what
-// they do and a Buy button; one silhouette for the gear the next town will sell. Buying goes
-// through the pure rules (core/game.ts buy), so it can never spend money the player lacks.
-// AI credits are a consumable: never owned, bought again and again, each time adding tokens.
+// The shops (DESIGN.md, Homelab Store and Swag shop): the items a counter sells (shop.yaml, `at`)
+// with their price, what they do and a Buy button; in the Homelab Store one silhouette for the gear
+// the next town will sell. Buying goes through the pure rules (core/game.ts buy), so it can never
+// spend money the player lacks. AI credits are a consumable: never owned, bought again and again,
+// each time adding tokens. Drip is cosmetic: the card shows the player wearing the piece (a
+// try-on, drawn from the drip layers), and once owned a Wear button puts it on at once.
 
 import type Phaser from 'phaser';
+import { HOMELAB_SHOP, shopsOf, type ShopItem } from '../../content/types';
+import { type Outfit, pieceOf } from '../../core/drip';
+import { drawOutfit, standFrame } from '../world/sprites';
 import { ellipsize, measure, wrap } from './font';
 import { pixelText } from './pixelfont';
-import { Screen } from './Screen';
+import { Screen, type ScreenData } from './Screen';
 import { C, hex, panel } from './theme';
 import { button, buttonWidth } from './widgets';
 
 const P = { x: 8, y: 6, w: 224, h: 148 } as const;
 const CARD_H = 70;
 
+const TRYON_KEY = 'sprite:tryon';
+
 export class ShopScene extends Screen {
   private page = 0;
+  private shop = HOMELAB_SHOP;
 
   constructor() {
     super('shop');
+  }
+
+  override init(data: ScreenData): void {
+    super.init(data);
+    this.shop = data.shop ?? HOMELAB_SHOP;
   }
 
   override create(): void {
@@ -25,32 +38,48 @@ export class ShopScene extends Screen {
     super.create();
   }
 
+  /** What this counter sells. */
+  private stock(): ShopItem[] {
+    return this.api.store.content.shop.items.filter((i) => shopsOf(i).includes(this.shop));
+  }
+
   protected draw(): Phaser.GameObjects.GameObject[] {
     const { store, t } = this.api;
     const game = store.game;
     const out: Phaser.GameObjects.GameObject[] = [panel(this, P.x, P.y, P.w, P.h, 13)];
-    out.push(pixelText(this, P.x + 6, P.y + 2, t('ui.shop.title'), C.paper));
+    const shopSpec = store.content.shop.shops.find((x) => x.id === this.shop);
+    out.push(pixelText(this, P.x + 6, P.y + 2, t(shopSpec?.title ?? 'ui.shop.title'), C.paper));
     const money = t('ui.money', { amount: game.money });
     out.push(pixelText(this, P.x + P.w - 6 - measure(money), P.y + 2, money, C.gold));
     const tokens = t('ui.shop.tokens', { n: game.tokens });
     out.push(pixelText(this, P.x + P.w - 6 - measure(money) - 8 - measure(tokens), P.y + 2, tokens, C.lilac));
 
     // One item per page: a card and a silhouette fill the panel. More items page with ‹ ›.
-    const items = store.content.shop.items;
+    const items = this.stock();
     this.page = Math.max(0, Math.min(this.page, items.length - 1));
     let y = P.y + 18;
     for (const item of items.slice(this.page, this.page + 1)) {
       const owned = !item.consumable && game.items.includes(item.id);
-      out.push(art(this, P.x + 6, y, item.id));
-      const tx = P.x + 42;
+      const piece = item.drip ? pieceOf(store.content.wardrobe, item.id) : undefined;
+      out.push(...(piece ? this.tryOn(P.x + 6, y, { ...game.outfit, [piece.slot]: piece.id }) : [art(this, P.x + 6, y, item.id)]));
+      const tx = P.x + 44;
       const price = t('ui.shop.price', { price: item.price });
       out.push(pixelText(this, P.x + P.w - 6 - measure(price), y, price, C.gold));
       out.push(pixelText(this, tx, y, ellipsize(t(item.title), P.x + P.w - 12 - measure(price) - tx), C.paper));
-      const desc = wrap(t(item.description, { tokens: item.effects.tokens ?? 0 }), P.x + P.w - 8 - tx).slice(0, 4);
-      out.push(pixelText(this, tx, y + 11, desc.join('\n'), C.mist));
+      const lines = wrap(t(item.description, { tokens: item.effects.tokens ?? 0 }), P.x + P.w - 8 - tx).slice(0, piece ? 3 : 4);
+      out.push(pixelText(this, tx, y + 11, lines.join('\n'), C.mist));
+      if (piece) out.push(pixelText(this, tx, y + 11 + lines.length * 10, ellipsize(t('ui.shop.cosmetic'), P.x + P.w - 8 - tx), C.lilac));
       const check = store.canBuy(item.id);
       const rowY = y + CARD_H - 14;
-      if (owned) {
+      if (owned && piece) {
+        // owned drip: put it on here, or say it is on
+        const wearing = game.outfit[piece.slot] === piece.id;
+        if (wearing) out.push(pixelText(this, P.x + P.w - 8 - measure(t('ui.shop.wearing')), rowY + 2, t('ui.shop.wearing'), C.grass));
+        else {
+          const label = t('ui.shop.wear');
+          out.push(...this.addButton(button(this, P.x + P.w - 8 - buttonWidth(label), rowY, label, () => store.wear(piece.slot, piece.id))));
+        }
+      } else if (owned) {
         out.push(pixelText(this, P.x + P.w - 8 - measure(t('ui.shop.owned')), rowY + 2, t('ui.shop.owned'), C.grass));
       } else {
         const label = t('ui.shop.buy');
@@ -71,11 +100,11 @@ export class ShopScene extends Screen {
     }
 
     // what comes later: one silhouette and the town that will sell it
-    const next = store.trail().towns.find((tw) => !tw.open);
+    const next = this.shop === HOMELAB_SHOP ? store.trail().towns.find((tw) => !tw.open) : undefined;
     if (next && y + 30 < P.y + P.h - 16) {
       out.push(art(this, P.x + 6, y, null));
-      out.push(pixelText(this, P.x + 42, y, t('ui.shop.mystery'), C.grey));
-      out.push(pixelText(this, P.x + 42, y + 11, t('ui.shop.more', { town: t(next.title) }), C.grey));
+      out.push(pixelText(this, P.x + 44, y, t('ui.shop.mystery'), C.grey));
+      out.push(pixelText(this, P.x + 44, y + 11, t('ui.shop.more', { town: t(next.title) }), C.grey));
     }
 
     const footY = P.y + P.h - 17;
@@ -91,6 +120,15 @@ export class ShopScene extends Screen {
     const close = t('ui.close');
     out.push(...this.addButton(button(this, P.x + P.w - 8 - buttonWidth(close), footY, close, () => this.close())));
     return out;
+  }
+
+  /** The player wearing a piece, standing, at twice the size: the try-on of a drip card. */
+  private tryOn(x: number, y: number, outfit: Outfit): Phaser.GameObjects.GameObject[] {
+    const g = this.add.graphics();
+    g.fillStyle(hex(C.shadow), 1).fillRect(x, y, 34, 36);
+    g.lineStyle(1, hex(C.slate), 1).strokeRect(x + 0.5, y + 0.5, 33, 35);
+    if (!drawOutfit(this, TRYON_KEY, outfit, this.api.store.content.wardrobe)) return [g];
+    return [g, this.add.image(x + 1, y + 2, TRYON_KEY, standFrame('down')).setOrigin(0).setScale(2)];
   }
 }
 

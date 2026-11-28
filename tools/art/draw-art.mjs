@@ -9,7 +9,7 @@
 // A character sheet is 3 columns (step, stand, step) x 4 rows (down, left, right, up) of 16 x 16
 // frames: 48 x 64 px (DESIGN.md, Sizes; the content validator enforces it).
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePng, encodePng } from './png.mjs';
@@ -17,129 +17,11 @@ import { drawText, measure, SIGNS_FILE, signLayout } from './signs.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-// ---- the palette (DESIGN.md): every channel is a multiple of 8
-export const PALETTE = {
-  ink: '#101820', shadow: '#283840', slate: '#485860', grey: '#788890', mist: '#b0b8b8', paper: '#f8f0d8',
-  deepGreen: '#183020', forest: '#306838', grass: '#58a058', leaf: '#88c070', bark: '#604830', wood: '#987048', sand: '#d0a868',
-  night: '#183048', water: '#2860a0', sky: '#4880c8', ice: '#88b8e8',
-  brick: '#882828', clay: '#c86848', orange: '#e89858', gold: '#f8d070',
-  plum: '#683878', lilac: '#a868a8',
-  screen: '#081008', phosphor: '#88e090',
-};
+import { armSwing, BODY, image, LEGS, pattern, PALETTE, rect, ROWS, set } from './figure.mjs';
+import { composeOutfit, drawLayer, drawLayers, LAYER_ORDER } from './drip.mjs';
+
+export { PALETTE };
 const P = PALETTE;
-
-function rgba(hex, alpha = 255) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255, alpha];
-}
-
-function image(width, height) {
-  return { width, height, data: new Uint8Array(width * height * 4) };
-}
-
-function set(img, x, y, hex, alpha = 255) {
-  if (x < 0 || y < 0 || x >= img.width || y >= img.height) return;
-  img.data.set(rgba(hex, alpha), (y * img.width + x) * 4);
-}
-
-function rect(img, x, y, w, h, hex, alpha = 255) {
-  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(img, i, j, hex, alpha);
-}
-
-/** Draw a 16-row pattern at (ox, oy); each character picks a colour from `colours`, '.' is empty. */
-function pattern(img, ox, oy, rows, colours, mirror = false) {
-  rows.forEach((row, y) => {
-    [...row].forEach((ch, x) => {
-      if (ch === '.') return;
-      const c = colours[ch];
-      if (c === undefined) throw new Error(`no colour for "${ch}"`);
-      set(img, ox + (mirror ? row.length - 1 - x : x), oy + y, c);
-    });
-  });
-}
-
-// ---- characters
-//
-// O outline, H hair, h hair shade, S skin, s skin shade, E eye, C top, c top shade, A accent,
-// P trousers, p trousers shade, F shoes. Rows 0-12 are the head and body; rows 13-15 the legs,
-// which change per frame.
-
-const BODY = {
-  down: [
-    '................',
-    '.....OOOOOO.....',
-    '....OHHHHHHO....',
-    '...OHHHHHHHhO...',
-    '...OHHHHHHHhO...',
-    '...OHSSSSSShO...',
-    '...OSESSSSESO...',
-    '...OSESSSSESO...',
-    '....OSSSSssO....',
-    '...OcCCCCCCcO...',
-    '..OcOCCCCCCOcO..',
-    '..OcOCCCCCCOcO..',
-    '..OSOCCCCCCOSO..',
-  ],
-  left: [
-    '................',
-    '.....OOOOOO.....',
-    '....OHHHHHHO....',
-    '...OHHHHHHHhO...',
-    '...OHHHHHHHhO...',
-    '...OSSSHHHHhO...',
-    '..OSESSShHHhO...',
-    '..OSESSSShHhO...',
-    '...OOSSSSshO....',
-    '....OcCCCCcO....',
-    '....OCcCCCCO....',
-    '....OCcCCCCO....',
-    '....OCSCCCcO....',
-  ],
-  up: [
-    '................',
-    '.....OOOOOO.....',
-    '....OHHHHHHO....',
-    '...OHHHHHHHhO...',
-    '...OHHHHHHHhO...',
-    '...OHHHHHHHhO...',
-    '...OHHHHHHHhO...',
-    '...OhHHHHHHhO...',
-    '....OhhhhhhO....',
-    '...OcCCCCCCcO...',
-    '..OcOCCCCCCOcO..',
-    '..OcOCCCCCCOcO..',
-    '..OSOCCCCCCOSO..',
-  ],
-};
-
-// legs per direction: [step, stand, step]
-const LEGS = {
-  down: [
-    ['...OPPPPPPPpO...', '....OPPOOPpO....', '....OFFO.OOO....'],
-    ['...OPPPPPPPpO...', '....OPPOOPpO....', '....OFFOOFFO....'],
-    ['...OPPPPPPPpO...', '....OPPOOPpO....', '....OOO.OFFO....'],
-  ],
-  left: [
-    ['....OPPPPPpO....', '...OPPO.OPpO....', '...OFFO..OFFO...'],
-    ['....OPPPPPpO....', '.....OPPPpO.....', '.....OFFFFO.....'],
-    ['....OPPPPPpO....', '....OPPOPpO.....', '....OFFOFFO.....'],
-  ],
-  up: [
-    ['...OPPPPPPPpO...', '....OPPOOPpO....', '....OFFO.OOO....'],
-    ['...OPPPPPPPpO...', '....OPPOOPpO....', '....OFFOOFFO....'],
-    ['...OPPPPPPPpO...', '....OPPOOPpO....', '....OOO.OFFO....'],
-  ],
-};
-
-// In a step frame the arms swing: the hand of the leading side moves up one row.
-function armSwing(rows, dir, step) {
-  if (dir === 'left' || step === 1) return rows;
-  const r = rows.map((x) => [...x]);
-  const side = step === 0 ? 2 : 13; // which hand leads
-  r[12][side] = 'O';
-  r[11][side] = 'S';
-  return r.map((x) => x.join(''));
-}
 
 /**
  * Per-character changes on top of the body: hair styles, glasses, a beard, headphones.
@@ -242,8 +124,6 @@ export function drawBoard() {
   return img;
 }
 
-const ROWS = ['down', 'left', 'right', 'up'];
-
 function frameRows(dir, step, styles) {
   const base = dir === 'right' ? 'left' : dir;
   const body = BODY[base].map((r) => [...r]);
@@ -264,15 +144,20 @@ export function drawCharacter(spec) {
   return img;
 }
 
-// ---- our own tiles: 8 columns x 2 rows of 16 x 16 (assets/tiles/nines-tiles.png)
+// ---- our own tiles: 8 columns x 4 rows of 16 x 16 (assets/tiles/nines-tiles.png)
 //
 //  0 collision marker (hidden layer)  1 rack top, LEDs a  2 rack top, LEDs b  3 rack bottom, LEDs a
 //  4 rack bottom, LEDs b  5 laptop  6 raised floor  7 raised floor, vent  8 wall, upper
 //  9 wall, lower  10 whiteboard  11 dark edge  12 Raspberry Pi  13 exit mat  14 desk monitor
+//  16, 17 the taxi (Ctrl+Cab), seen from the side  18 taxi sign  19 mirror  20 jukebox  21 meme board
+//  22 espresso machine on the counter  23 clothes rail  24 swag table  25 café sign  26 Wi-Fi router
+//  27 counter (the drip and café tiles, DESIGN.md, Drip and The meme café)
 
 export const TILE_NAMES = [
   'collision', 'rack-top-a', 'rack-top-b', 'rack-bottom-a', 'rack-bottom-b', 'laptop', 'floor', 'floor-vent',
   'wall-upper', 'wall-lower', 'whiteboard', 'edge', 'raspberry-pi', 'exit-mat', 'monitor', 'empty',
+  'taxi-left', 'taxi-right', 'taxi-sign', 'mirror', 'jukebox', 'meme-board', 'espresso', 'clothes-rail',
+  'swag-table', 'cafe-sign', 'router', 'counter', 'empty', 'empty', 'empty', 'empty',
 ];
 
 function rackFront(img, ox, oy, fromRow, toRow, blink) {
@@ -311,7 +196,7 @@ function drawRackBottom(img, ox, oy, blink) {
 }
 
 export function drawTiles() {
-  const img = image(128, 32);
+  const img = image(128, 64);
   const at = (i) => [(i % 8) * 16, Math.floor(i / 8) * 16];
   let ox;
   let oy;
@@ -412,6 +297,131 @@ export function drawTiles() {
   rect(img, ox + 7, oy + 11, 2, 2, P.slate);
   rect(img, ox + 5, oy + 13, 6, 1, P.ink);
 
+
+  // 16, 17 the taxi: a gold car seen from the side, two tiles long, a roof light, ink windows
+  for (const [i, half] of [[16, 0], [17, 1]]) {
+    [ox, oy] = at(i);
+    const x0 = ox - half * 16; // draw the whole car in both tiles, clipped to each
+    const car = (x, y, w, h, c) => {
+      for (let j = y; j < y + h; j++) for (let k = x; k < x + w; k++) if (k >= ox && k < ox + 16) set(img, k, oy + j, c);
+    };
+    car(x0 + 1, 7, 30, 6, P.ink); // outline of the body
+    car(x0 + 2, 8, 28, 4, P.gold);
+    car(x0 + 2, 11, 28, 1, P.sand);
+    car(x0 + 7, 3, 17, 5, P.ink); // cabin
+    car(x0 + 8, 4, 15, 4, P.gold);
+    car(x0 + 9, 4, 6, 3, P.night); // windows
+    car(x0 + 16, 4, 6, 3, P.night);
+    car(x0 + 13, 1, 5, 2, P.ink); // roof light
+    car(x0 + 14, 1, 3, 1, P.paper);
+    for (let k = 0; k < 7; k++) car(x0 + 3 + k * 4, 9, 2, 1, P.ink); // the checker stripe
+    car(x0 + 4, 12, 6, 4, P.ink); // wheels
+    car(x0 + 22, 12, 6, 4, P.ink);
+    car(x0 + 6, 13, 2, 2, P.grey);
+    car(x0 + 24, 13, 2, 2, P.grey);
+    car(x0 + 29, 9, 2, 1, P.orange); // lights
+    car(x0 + 1, 9, 1, 1, P.brick);
+  }
+
+  // 18 taxi sign on a pole
+  [ox, oy] = at(18);
+  rect(img, ox + 7, oy + 6, 2, 10, P.slate);
+  rect(img, ox + 3, oy + 1, 10, 6, P.ink);
+  rect(img, ox + 4, oy + 2, 8, 4, P.gold);
+  for (let k = 0; k < 4; k++) set(img, ox + 4 + k * 2, oy + 4, P.ink);
+
+  // 19 a standing mirror in a wooden frame
+  [ox, oy] = at(19);
+  rect(img, ox + 3, oy + 1, 10, 14, P.bark);
+  rect(img, ox + 4, oy + 2, 8, 12, P.ice);
+  rect(img, ox + 5, oy + 3, 2, 6, P.paper);
+  rect(img, ox + 8, oy + 9, 3, 4, P.sky);
+  rect(img, ox + 2, oy + 15, 12, 1, P.ink);
+
+  // 20 the jukebox: a rounded top, a lit window with records, a grille
+  [ox, oy] = at(20);
+  rect(img, ox + 2, oy + 3, 12, 13, P.ink);
+  rect(img, ox + 4, oy + 1, 8, 2, P.ink);
+  rect(img, ox + 3, oy + 4, 10, 11, P.brick);
+  rect(img, ox + 5, oy + 2, 6, 2, P.clay);
+  rect(img, ox + 4, oy + 5, 8, 4, P.gold);
+  for (let k = 0; k < 3; k++) rect(img, ox + 5 + k * 2, oy + 6, 1, 2, P.ink);
+  for (let y = 10; y < 14; y += 2) rect(img, ox + 4, oy + y, 8, 1, P.shadow);
+  set(img, ox + 3, oy + 4, P.lilac);
+  set(img, ox + 12, oy + 4, P.lilac);
+
+  // 21 the meme board: a cork board on the wall with pinned notes
+  [ox, oy] = at(21);
+  rect(img, ox, oy, 16, 16, P.slate);
+  rect(img, ox + 1, oy + 2, 14, 11, P.bark);
+  rect(img, ox + 2, oy + 3, 12, 9, P.wood);
+  rect(img, ox + 3, oy + 4, 4, 3, P.paper);
+  rect(img, ox + 8, oy + 4, 5, 4, P.gold);
+  rect(img, ox + 4, oy + 8, 5, 3, P.ice);
+  rect(img, ox + 10, oy + 9, 3, 2, P.paper);
+  set(img, ox + 5, oy + 4, P.brick);
+  set(img, ox + 10, oy + 4, P.brick);
+  set(img, ox + 6, oy + 8, P.brick);
+  rect(img, ox, oy + 13, 16, 3, P.shadow);
+
+  // 22 the espresso machine on the counter; 27 the counter
+  for (const i of [22, 27]) {
+    [ox, oy] = at(i);
+    rect(img, ox, oy + 6, 16, 10, P.bark);
+    rect(img, ox, oy + 6, 16, 2, P.wood);
+    rect(img, ox, oy + 15, 16, 1, P.ink);
+    rect(img, ox + 2, oy + 9, 12, 1, P.wood);
+  }
+  [ox, oy] = at(22);
+  rect(img, ox + 3, oy + 0, 10, 7, P.ink);
+  rect(img, ox + 4, oy + 1, 8, 5, P.mist);
+  rect(img, ox + 5, oy + 2, 2, 1, P.phosphor);
+  rect(img, ox + 9, oy + 4, 2, 2, P.ink);
+  rect(img, ox + 9, oy + 6, 2, 1, P.paper); // a cup
+
+  // 23 a clothes rail with hoodies and tees
+  [ox, oy] = at(23);
+  rect(img, ox + 1, oy + 2, 14, 1, P.grey);
+  rect(img, ox + 1, oy + 2, 1, 14, P.grey);
+  rect(img, ox + 14, oy + 2, 1, 14, P.grey);
+  for (const [k, c, d] of [[2, P.plum, P.ink], [6, P.sky, P.water], [10, P.paper, P.mist]]) {
+    rect(img, ox + k, oy + 3, 3, 8, c);
+    rect(img, ox + k, oy + 10, 3, 1, d);
+  }
+  set(img, ox + 7, oy + 5, P.gold);
+  rect(img, ox + 3, oy + 5, 1, 1, P.gold);
+
+  // 24 the swag table: mugs and a stack of folded shirts on a stall
+  [ox, oy] = at(24);
+  rect(img, ox, oy + 6, 16, 8, P.ink);
+  rect(img, ox + 1, oy + 7, 14, 6, P.clay);
+  for (let k = 1; k < 15; k += 3) rect(img, ox + k, oy + 7, 2, 6, P.paper);
+  rect(img, ox + 1, oy + 14, 2, 2, P.ink);
+  rect(img, ox + 13, oy + 14, 2, 2, P.ink);
+  rect(img, ox + 2, oy + 2, 3, 4, P.paper); // a mug
+  set(img, ox + 5, oy + 3, P.paper);
+  set(img, ox + 3, oy + 3, P.clay);
+  rect(img, ox + 8, oy + 3, 6, 3, P.plum); // folded hoodies
+  rect(img, ox + 8, oy + 1, 6, 2, P.sky);
+
+  // 25 the café sign: an ink plate with a lit coffee cup and a cursor
+  [ox, oy] = at(25);
+  rect(img, ox + 1, oy + 3, 14, 10, P.ink);
+  rect(img, ox + 3, oy + 6, 5, 4, P.phosphor);
+  rect(img, ox + 8, oy + 7, 1, 2, P.phosphor);
+  rect(img, ox + 4, oy + 4, 1, 1, P.mist);
+  rect(img, ox + 6, oy + 4, 1, 1, P.mist);
+  rect(img, ox + 10, oy + 9, 3, 1, P.gold);
+
+  // 26 the café's Wi-Fi router: a box with two antennas and lights
+  [ox, oy] = at(26);
+  rect(img, ox + 3, oy + 2, 1, 6, P.slate);
+  rect(img, ox + 12, oy + 2, 1, 6, P.slate);
+  rect(img, ox + 2, oy + 8, 12, 5, P.ink);
+  rect(img, ox + 3, oy + 9, 10, 3, P.shadow);
+  set(img, ox + 4, oy + 10, P.phosphor);
+  set(img, ox + 6, oy + 10, P.phosphor);
+  set(img, ox + 8, oy + 10, P.orange);
   return img;
 }
 
@@ -540,9 +550,31 @@ export function drawIcons() {
   ];
 }
 
+// ---- the café's people and the barista, dressed from the drip layers (tools/art/drip.mjs) in
+// palette colours. Their sheets live in their content folders and are declared in their npc.yaml.
+
+const look = (skin, hair, shapes, colours) => ({ skin, hair, shapes, colours });
+export const DRESSED = {
+  dewi: ['content/quests/captive-portal/dewi.png', look(['wood', 'bark'], ['sky', 'water'], { hair: 'headscarf', top: 'tee', bottom: 'trousers', shoes: 'sneakers', accessory: 'mug' }, { top: { main: 'clay', shade: 'brick' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'paper', accent: 'clay' }, accessory: { accent: 'clay' } })],
+  tabitha: ['content/quests/tabs-vs-spaces/tabitha.png', look(['porcelain', 'porcelainShade'], ['gold', 'sand'], { hair: 'long', top: 'sweater', bottom: 'skirt', shoes: 'boots', accessory: 'glasses' }, { top: { main: 'sky', shade: 'water', accent: 'paper' }, bottom: { main: 'night', shade: 'ink', accent: 'gold' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'ink' } })],
+  cora: ['content/npcs/cora/cora.png', look(['tan', 'tanShade'], ['shadow', 'ink'], { hair: 'bun', top: 'blazer', bottom: 'trousers', shoes: 'sneakers', accessory: 'lanyard' }, { top: { main: 'slate', shade: 'shadow', accent: 'paper' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'ink', accent: 'ink' }, accessory: { main: 'gold', accent: 'paper' } })],
+  joep: ['content/npcs/joep/joep.png', look(['sand', 'wood'], ['clay', 'brick'], { hair: 'curls', top: 'hoodie', bottom: 'shorts', shoes: 'socks', accessory: 'laptop' }, { top: { main: 'grey', shade: 'slate' }, bottom: { main: 'sand', shade: 'wood' }, shoes: { main: 'paper', accent: 'brick' }, accessory: { main: 'grey', accent: 'orange' } })],
+  max: ['content/npcs/max/max.png', look(['orange', 'clay'], ['gold', 'sand'], { hair: 'buzz', top: 'hoodie-logo', bottom: 'cargo', shoes: 'sneakers', accessory: 'headphones' }, { top: { main: 'ink', shade: 'shadow', accent: 'gold' }, bottom: { main: 'forest', shade: 'deepGreen', accent: 'sand' }, shoes: { main: 'paper', accent: 'gold' }, accessory: { main: 'lilac' } })],
+  bert: ['content/npcs/bert/bert.png', look(['deep', 'deepShade'], ['mist', 'grey'], { hair: 'bald', face: 'beard', top: 'longsleeve', bottom: 'trousers', shoes: 'boots', accessory: 'glasses' }, { top: { main: 'water', shade: 'night' }, bottom: { main: 'slate', shade: 'shadow' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'ink' } })],
+  ari: ['content/npcs/ari/ari.png', look(['porcelain', 'porcelainShade'], ['shadow', 'ink'], { hair: 'long', top: 'hoodie', bottom: 'trousers', shoes: 'sneakers', accessory: 'beanie' }, { top: { main: 'sky', shade: 'water' }, bottom: { main: 'night', shade: 'ink' }, shoes: { main: 'ink', accent: 'paper' }, accessory: { main: 'shadow', shade: 'ink', accent: 'sky' } })],
+  ilse: ['content/npcs/ilse/ilse.png', look(['wood', 'bark'], ['mist', 'grey'], { hair: 'locs', top: 'sweater', bottom: 'trousers', shoes: 'sneakers', accessory: 'glasses' }, { top: { main: 'plum', shade: 'ink', accent: 'gold' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'bark', accent: 'bark' }, accessory: { main: 'gold' } })],
+};
+
+export function drawDressed() {
+  const layers = Object.fromEntries(LAYER_ORDER.map((l) => [l, drawLayer(l)]));
+  return Object.values(DRESSED).map(([file, outfit]) => [file, composeOutfit(layers, outfit)]);
+}
+
 export function allArt() {
   const out = Object.values(CHARACTERS).map((c) => [c.file, drawCharacter(c)]);
   for (const file of Object.values(BOARDS)) out.push([file, drawBoard()]);
+  out.push(...drawLayers());
+  out.push(...drawDressed());
   out.push([TILES_FILE, drawTiles()]);
   out.push([SIGNS_FILE, drawSigns()]);
   out.push(...drawIcons());
@@ -568,6 +600,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         bad++;
       }
     } else {
+      mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, encodePng(img));
       console.log(`wrote ${file}`);
     }

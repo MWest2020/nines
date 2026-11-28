@@ -1,0 +1,4 @@
+npc.name: "Ilse"
+idle.1: "Een database of een queue? Hangt ervan af. Microservices? Hangt ervan af. Lunch? Hangt er ook van af."
+idle.2: "Twintig jaar ervaring, en dit is mijn wijsheid: het hangt ervan af. Weten waarvan, dát is het vak."
+after.1: "Tabs of spaties? Je liet de formatter beslissen. Goed zo. Het hing ervan af, en jij wist waarvan."

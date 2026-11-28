@@ -19,6 +19,7 @@ import { questKey } from '../content/types';
 import type { DialogueLine, GameApi } from './api';
 import { battleOpen, gateLater, openBattle } from './battle/open';
 import { openQuestTerminal } from './terminal/wire';
+import { destinations, fareFor, TAXI_ARRIVAL } from '../core/taxi';
 import { type EnterEvent, type TalkEvent, type UseEvent, WORLD_EVENTS } from './world/events';
 
 /** What a sign says, as a dialogue line: a rack's id and hosts, or the sign's own text. */
@@ -56,8 +57,12 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
 
   game.events.on(WORLD_EVENTS.use, (e: UseEvent) => {
     const run = async (): Promise<void> => {
-      if (e.kind === 'shop') return api.openShop();
+      if (e.kind === 'shop') return api.openShop(e.props['shop']);
       if (e.kind === 'sign' && e.sign) return api.showDialogue([signLine(e.sign)]);
+      if (e.kind === 'wardrobe') return api.openWardrobe();
+      if (e.kind === 'board') return api.openBoard();
+      if (e.kind === 'jukebox') return api.openJukebox();
+      if (e.kind === 'taxi') return rideTaxi(api, e);
       if (e.kind === 'terminal' && e.quest?.scenario) return openQuestTerminal(api, e.quest, e.rack);
       if (e.quest) {
         const q = e.quest;
@@ -70,6 +75,33 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
       .catch(() => undefined)
       .finally(() => giveBack(e.done));
   });
+
+  /**
+   * A taxi stand (core/taxi.ts, DESIGN.md, Taxi): the driver's line, then where to; a town whose
+   * road is shut is refused with the gate's reason. The fare is paid (or waived when the player is
+   * short), then the world fades to the other town's stand.
+   */
+  async function rideTaxi(api: GameApi, e: UseEvent): Promise<void> {
+    const { store, t } = api;
+    const driver = 'ui.taxi.driver';
+    const town = (id: string) => t(store.content.roadmap.towns.find((x) => x.id === id)?.title ?? id);
+    await api.showDialogue([{ speaker: driver, text: `ui.taxi.hello.${1 + (store.game.ticks % 4)}` }]);
+    const all = destinations(store.game, store.content, store.taxiStands(), e.map);
+    const open = all.filter((d) => d.open);
+    const shut = all.find((d) => !d.open);
+    if (open.length === 0) {
+      if (shut) await api.showDialogue([{ speaker: driver, text: 'ui.taxi.closed', params: { town: town(shut.town) } }]);
+      return;
+    }
+    const fare = fareFor(store.game);
+    const pick = await api.choose([...open.map((d) => t(fare > 0 ? 'ui.taxi.to' : 'ui.taxi.to_free', { town: town(d.town), fare })), t('ui.taxi.stay')]);
+    const to = open[pick];
+    if (!to) return;
+    const r = store.rideTaxi(e.map, to.map);
+    if (!r.ok) return;
+    await api.showDialogue([{ speaker: driver, text: r.fare > 0 ? 'ui.taxi.ride' : 'ui.taxi.ride_free', params: { town: town(to.town), fare: r.fare } }]);
+    e.travel({ map: to.map, point: TAXI_ARRIVAL });
+  }
 
   game.events.on(WORLD_EVENTS.enter, (e: EnterEvent) => {
     const pager = api.enterMap({ map: e.map, x: e.x, y: e.y, facing: e.facing });

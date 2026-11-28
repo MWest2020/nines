@@ -1,0 +1,79 @@
+# cafe-gw: Café Localhost's little gateway. The guest Wi-Fi shows a captive portal (the terms page)
+# before a guest gets online. Since someone "tidied" its config this morning, accepting the terms
+# sends a guest back to the terms page, and every session ends after 0 minutes. Two lines to fix,
+# then a restart: a service reads its config when it starts.
+schema: 1
+host: cafe-gw
+user: dewi
+home: /home/dewi
+motd: motd
+mounts:
+  - {path: /, device: /dev/mmcblk0p2, size: 32G, base_used: 6G}
+dirs: [/tmp]
+files:
+  /home/dewi/NOTE.txt: |
+    The guest Wi-Fi broke this morning after "someone" tidied the portal config.
+    Guests tap Accept and land on the terms page again. Forever.
+    The portal is the wifi-portal service. Its config: /etc/wifi-portal/portal.conf
+    The pages it shows are in /srv/portal.
+    - Dewi
+  /etc/wifi-portal/portal.conf: |
+    # Cafe Localhost guest Wi-Fi: the page a guest sees before getting online
+    listen_port = 8080
+    terms_page = /srv/portal/terms.html
+    welcome_page = /srv/portal/welcome.html
+    # where a guest goes after accepting the terms
+    after_accept = /terms
+    # how long a guest stays online, in minutes
+    session_minutes = 0
+  /srv/portal/terms.html: |
+    <h1>Cafe Localhost guest Wi-Fi</h1>
+    <p>Be kind. No torrents. Memes welcome.</p>
+    <button>Accept</button>
+  /srv/portal/welcome.html: |
+    <h1>You're online!</h1>
+    <p>There's no place like 127.0.0.1, but this comes close.</p>
+services:
+  wifi-portal:
+    description: Cafe Localhost guest Wi-Fi portal
+    state: active
+    enabled: true
+    logs:
+      - "Nov 28 08:12:03 cafe-gw systemd[1]: Started wifi-portal.service - Cafe Localhost guest Wi-Fi portal."
+      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: 10.0.0.23 accepted the terms"
+      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: 10.0.0.23 sent to /terms (after_accept)"
+      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: session for 10.0.0.23 opened for 0 minutes"
+      - "Nov 28 09:30:11 cafe-gw wifi-portal[812]: session for 10.0.0.23 expired"
+      - "Nov 28 09:30:12 cafe-gw wifi-portal[812]: 10.0.0.23 shown the terms"
+      - "Nov 28 09:30:14 cafe-gw wifi-portal[812]: 10.0.0.23 accepted the terms"
+      - "Nov 28 09:30:14 cafe-gw wifi-portal[812]: 10.0.0.23 sent to /terms (after_accept)"
+    restart:
+      succeeds_if: '(file_contains("/etc/wifi-portal/portal.conf", "after_accept = /welcome") || file_contains("/etc/wifi-portal/portal.conf", "after_accept = /srv/portal/welcome.html")) && !file_contains("/etc/wifi-portal/portal.conf", "after_accept = /terms") && !file_contains("/etc/wifi-portal/portal.conf", "session_minutes = 0") && file_contains("/etc/wifi-portal/portal.conf", "session_minutes = ")'
+      logs_on_success:
+        - "Nov 28 10:02:40 cafe-gw systemd[1]: Started wifi-portal.service - Cafe Localhost guest Wi-Fi portal."
+        - "Nov 28 10:02:40 cafe-gw wifi-portal[1290]: listening on :8080; after the terms, guests go to the welcome page"
+      logs_on_failure:
+        - "Nov 28 10:02:40 cafe-gw wifi-portal[1290]: config check failed: after_accept must not lead back to the terms page, and session_minutes must be more than 0"
+        - "Nov 28 10:02:40 cafe-gw systemd[1]: wifi-portal.service: Main process exited, code=exited, status=1/FAILURE"
+quick:
+  - "cat ~/NOTE.txt"
+  - systemctl status wifi-portal
+  - cat /etc/wifi-portal/portal.conf
+  - ls /srv/portal
+  - edit /etc/wifi-portal/portal.conf
+  - help
+objectives:
+  - {id: loop, text: obj.loop, done_when: '(file_contains("/etc/wifi-portal/portal.conf", "after_accept = /welcome") || file_contains("/etc/wifi-portal/portal.conf", "after_accept = /srv/portal/welcome.html")) && !file_contains("/etc/wifi-portal/portal.conf", "after_accept = /terms")'}
+  - {id: session, text: obj.session, done_when: '!file_contains("/etc/wifi-portal/portal.conf", "session_minutes = 0") && file_contains("/etc/wifi-portal/portal.conf", "session_minutes = ")'}
+  - {id: running, text: obj.running, done_when: 'service("wifi-portal") == "active" && restarted("wifi-portal")'}
+hints:
+  - {id: note-hint, when: 'commands >= 3 && !opened("/home/dewi/NOTE.txt") && !touched("/etc/wifi-portal")', text: hint.note}
+  - {id: loop-hint, when: 'opened("/etc/wifi-portal/portal.conf") && commands >= 6 && file_contains("/etc/wifi-portal/portal.conf", "after_accept = /terms")', text: hint.loop}
+  - {id: session-hint, when: 'opened("/etc/wifi-portal/portal.conf") && commands >= 8 && file_contains("/etc/wifi-portal/portal.conf", "session_minutes = 0")', text: hint.session}
+  - {id: restart-hint, when: '!file_contains("/etc/wifi-portal/portal.conf", "after_accept = /terms") && !file_contains("/etc/wifi-portal/portal.conf", "session_minutes = 0") && !restarted("wifi-portal") && commands >= 4', text: hint.restart}
+events:
+  - id: config-gone
+    when: 'removed("/etc/wifi-portal/portal.conf")'
+    say: event.config_gone
+    money: -20
+    reset: true

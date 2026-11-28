@@ -10,6 +10,8 @@ import { BAND, dimmer, VIEW } from './theme';
 
 export interface ScreenData {
   done?: () => void;
+  /** the shop a counter opens (ShopScene) */
+  shop?: string;
 }
 
 export abstract class Screen extends Phaser.Scene {

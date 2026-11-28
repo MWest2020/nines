@@ -121,6 +121,8 @@ export interface Reward {
   agency: { fine: number } | null;
   /** paid as an independent contractor: CONTRACT_PERCENT of the money */
   contract: boolean;
+  /** a wardrobe piece given with the reward (reward.drip), or null when there is none */
+  drip: string | null;
 }
 
 /**
@@ -160,8 +162,11 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
   const percent = rewardPercent(hints);
   const money = scaled(scaled(q.reward.money, percent), contract ? CONTRACT_PERCENT : 100);
   const xp = again ? 0 : scaled(q.reward.xp, percent);
+  // a drip piece is given once and never scaled: it is a cosmetic (DESIGN.md, Drip)
+  const drip = q.reward.drip !== undefined && !game.items.includes(q.reward.drip) ? q.reward.drip : null;
   let next: GameState = {
     ...game,
+    ...(drip ? { items: [...game.items, drip] } : {}),
     money: game.money + money + income,
     ...(kind === 'service' && !again ? { claimed: [...game.claimed, serviceKey] } : {}),
     xp: { ...game.xp, [q.branch]: (own(game.xp, q.branch) ?? 0) + xp },
@@ -196,6 +201,7 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
       karma: next.karma - game.karma,
       agency: k.agency,
       contract,
+      drip,
     },
   };
 }
