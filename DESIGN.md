@@ -182,7 +182,9 @@ spaces. Save (Ctrl+S) writes the file and re-checks the objectives; Cancel disca
 A map, not a flowchart: the three towns sit on a road from left to right, and each branch is a
 side path with milestone stones. A done stone is gold and filled, an open one is an outline, a
 locked one is grey with a padlock notch. Selecting a stone shows its name, branch and the quest
-that lights it. The MVP shows Junior Village's paths with its three done nodes.
+that lights it. The MVP shows Junior Village's paths with its three done nodes. A town shows at
+most six rows of at most five stones; a branch may share another branch's row (Cloud branch,
+below: "CI/CD · Git", "Linux · Security").
 
 ```
 ┌─ Career Trail ──────────────────────────────────────── Junior · 3/10 ─┐
@@ -283,8 +285,8 @@ and a one-line pitch in both languages), and every quest lists the paths it coun
 | ---- | ---------- | ------------- |
 | Software Engineer (`swe`) | You build the product: clean code, sound designs, and features that survive real users. | design, git, cicd |
 | Site Reliability Engineer (`sre`) | You keep it up: SLOs, error budgets, on-call, and a quieter pager every month. | incident, observability, linux, kubernetes |
-| DevOps Engineer (`devops`) | You get changes to production safely and often: pipelines, releases, and teams that ship together. | cicd, iac, containers, incident |
-| Platform Engineer (`platform`) | You build the road other teams drive on: Kubernetes, golden paths, and self-service that just works. | kubernetes, containers, iac, observability |
+| DevOps Engineer (`devops`) | You get changes to production safely and often: pipelines, releases, and teams that ship together. | cicd, cloud (with IaC), containers, incident |
+| Platform Engineer (`platform`) | You build the road other teams drive on: Kubernetes, golden paths, and self-service that just works. | kubernetes, cloud, containers, observability |
 | Systems Engineer (`systems`) | You know the machine: Linux, networks, storage and hardware, all the way down to the cables. | linux, networking, incident |
 | Ethical Hacker (`ethical`) | You break in with permission: scoped pentests, CTFs, and findings written up so the hole gets fixed, not used. | linux, networking, incident (a `security` branch comes with its Medior content) |
 
@@ -331,10 +333,17 @@ same coach (https://github.com/MWest2020/nines/issues/24, default 2).
 | readiness-probe | terminal (Kubernetes, CKAD), Medior | platform, sre, devops |
 | insurer-cert | terminal (enterprise job, procedures), Medior | sre, systems, devops |
 | parking-garage | terminal (hustle), Medior | ethical, systems |
+| public-bucket | terminal (cloud), Junior | devops, platform, sre, ethical |
+| gpu-cost-leak | terminal (cloud), Junior | devops, platform, sre |
+| terra-drift | terminal (cloud, IaC), Medior | devops, platform, sre |
+| vpc-review | battle (design, cloud), Medior | systems, platform, devops, ethical |
+| dr-budget | battle (stakeholder, cloud), Senior (waits for its map) | sre, platform, devops |
+| service-selector, oom-killed | terminal (Kubernetes, CKAD), Medior | platform, sre, devops |
 
 **The sixth slot.** Ethical hacker takes the sixth path. Kubernetes stays a branch every path can
 walk, as the default of https://github.com/MWest2020/nines/issues/23 says. If Mark wants a
-Kubernetes path after all, it would be a seventh.
+Kubernetes path after all, it would be a seventh. Cloud (28 Nov 2026, below) is a learning branch
+like Kubernetes, not a path.
 
 ### Medior City
 
@@ -378,7 +387,10 @@ path's quest as a side quest, and the mentor greets their own path differently):
 | ethical | Esra, The Stack | Webshop staging assessment (terminal) | stay in scope, prove a debug page from config and logs, report don't fix |
 
 **Also in town.** Hugo asks the URL shortener interview at his whiteboard (it moved from Ingrid
-at the gate). Jesse's readiness probe is the CKAD start of the Kubernetes path. Marieke's
+at the gate). Jesse's readiness probe is the CKAD start of the Kubernetes path; his OOMKilled
+report worker and Kim's Service without endpoints follow it. Bram (The Stack's cloud desk) and
+Selin (on the boulevard) carry the Cloud branch, and a learning-branches board stands where the
+road from the village comes in (Cloud branch, below). Marieke's
 certificate renewal at Grachtgarant is the enterprise job: it needs a clean record (`karma >= 0
 && !probation`) and has procedures a contractor skips. Mo's car-park job is the city's side
 hustle, only for players at karma -20 or below.
@@ -426,7 +438,8 @@ point to its FAQ):
 | | `cks-runtime` | Monitoring, Logging and Runtime Security, 20% |
 
 The Junior nodes are in `content/roadmap.yaml` now (the Junior trail has six rows since then:
-TrailScene packs six branch rows 11 px apart). The CKAD, CKA and CKS nodes arrive with their
+TrailScene packs six branch rows 11 px apart). The CKAD nodes `ckad-config-security`,
+`ckad-observability` and `ckad-networking` are in; the rest of CKAD, CKA and CKS arrive with their
 first quests; CKS needs six stones on one row, which the trail fits once the stone spacing drops
 to 14 px for that row. Each node's quest is listed in docs/content-backlog.md.
 
@@ -434,6 +447,21 @@ to 14 px for that row. Each node's quest is listed in docs/content-backlog.md.
 battles (an interviewer on pods vs Deployments, Services, namespaces, the control plane) as
 well as short terminal quests. CKAD, CKA and CKS are hands-on, so they suit terminal quests;
 the simulator's kubectl grows with them (the backlog lists the commands each needs).
+
+**Medior, more CKAD (28 Nov 2026).** *Nobody home* (`content/quests/service-selector`, Kim, lights
+`ckad-networking`, Services and Networking): the shop team renamed `shop-web` to `storefront`;
+the pods carry `app=storefront`, the Service still selects `app=shop-web`, so it has no endpoints
+and the ingress answers 503. `kubectl get endpoints`, `describe svc` (the Selector) and `get pods
+--show-labels` find it; the fix is the Service's selector in the file, applied. A `kubectl edit`
+fixes the cluster but not the file, and the hint says so. The API server refuses what it would
+refuse: a changed Deployment selector (immutable) or one that no longer matches the template's
+labels. *Killed at month end* (`content/quests/oom-killed`, Jesse after *Not ready*, lights
+`ckad-config-security` with the golden path, Environment, Configuration and Security): the report
+worker crash-loops with `Last State: Terminated, Reason: OOMKilled, Exit Code: 137`; the release
+notes say the month-end run peaks at about 400Mi against a 256Mi limit. Raising CPU does not help
+(a CPU limit throttles, a memory limit kills); a limit of 448Mi to 2Gi with a request of at least
+384Mi does; the API server refuses a request above its limit; dropping the limit runs, and the game
+says why that is not the fix.
 
 **Medior, the first CKAD piece: Not ready** (`content/quests/readiness-probe`, lights
 `ckad-observability`). Jesse's invoice-api 2.0 moved its readiness endpoint to /readyz; the
@@ -453,6 +481,102 @@ from elsewhere counts too, and only the four values the log names win) and start
 The last hint says why: a container reads its environment when it starts; crash-looping ones
 would pick up the fix at their next restart attempt, but the back-off can take minutes, and a
 running pod would never pick it up.
+
+### Cloud branch
+
+Mark, 28 Nov 2026 ("ja top"), after finding that cloud and Kubernetes were hard to find: a
+Cloud branch for every player, like the Kubernetes branch, provider-agnostic, with stones per
+level, a simulated cloud CLI and a small IaC tool, and a sign in town that says where the learning
+branches are.
+
+**Sources** (read 28 Nov 2026). We follow the published domains of the well-known entry and
+associate certifications and never copy exam questions, dumps or official text; every question in
+the game is our own, and no real provider's name, CLI or logo appears in it.
+
+- AWS Certified Cloud Practitioner (CLF-C02): https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html. Cloud Concepts 24%, Security and Compliance 30%, Cloud Technology and Services 34%, Billing, Pricing, and Support 12%.
+- AWS Certified Solutions Architect Associate (SAA-C03): https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html. Design Secure Architectures 30%, Design Resilient Architectures 26%, Design High-Performing Architectures 24%, Design Cost-Optimized Architectures 20%.
+- Microsoft Azure Fundamentals (AZ-900), skills measured as of 20 July 2026: https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-900. Describe cloud concepts 25-30%, Describe Azure architecture and services 35-40%, Describe Azure management and governance 30-35%.
+- Google Cloud Digital Leader: https://cloud.google.com/learn/certification/cloud-digital-leader, exam guide https://services.google.com/fh/files/misc/cloud_digital_leader_exam_guide_english.pdf. Digital transformation ~18%, Data transformation ~18%, Innovating with AI ~18%, Modernize infrastructure and applications ~18%, Trust and security ~18%, Scaling with Google Cloud operations ~10%.
+- For IaC, HashiCorp Terraform Associate (004): https://developer.hashicorp.com/terraform/tutorials/certification-004/associate-review-004. Objectives: IaC with Terraform, Terraform fundamentals, Core Terraform workflow, Terraform configuration, Terraform modules, Terraform state management, Maintain infrastructure with Terraform, HCP Terraform.
+
+**Stones per level.** Junior is practitioner level (CLF-C02, AZ-900, Cloud Digital Leader), Medior
+associate level (SAA-C03, Terraform Associate), Senior the resilience and cost half of SAA-C03 and
+beyond.
+
+| Stage | Node | Quest | Domains |
+| ----- | ---- | ----- | ------- |
+| Junior | `cloud-security` "Public by accident" | *The bucket that went public* (`public-bucket`, Priya) | CLF-C02 Security and Compliance (shared responsibility, least privilege, access management); AZ-900 identity, access and security; CDL Trust and security |
+| Junior | `cloud-billing` "Every hour is billed" | *The €4,000 GPU nobody remembers* (`gpu-cost-leak`, Sem) | CLF-C02 Billing, Pricing, and Support; AZ-900 cost management (factors, budgets, tags); CDL Scaling with operations |
+| Medior | `cloud-iac` "The code is the truth" | *Drift* (`terra-drift`, Bram) | Terraform Associate core workflow, state management, maintain infrastructure; AZ-900 infrastructure as code; SAA-C03 Design Resilient Architectures |
+| Medior | `cloud-network` "Subnets and security groups" | *Network review* (`vpc-review`, Selin, battle) | SAA-C03 Design Secure Architectures (network security); AZ-900 virtual networking, public and private endpoints |
+| Senior | `cloud-resilience` "Recovery you can afford" | *Zero downtime, 30% cheaper* (`dr-budget`, Margriet the CFO, battle) | SAA-C03 Design Resilient and Design Cost-Optimized Architectures |
+
+Later stones and pieces are in docs/content-backlog.md (Cloud branch).
+
+**What each piece teaches.** *The bucket that went public*: a customer found her own order history
+through a forum link. `cloud buckets list` shows two public-read buckets; the notes say the product
+photos are public on purpose, `cloud audit` shows a colleague made the exports bucket public as a
+"quick fix" for a partner. Make it private (making the photos private costs sales), give the export
+job's role the security team's write-only policy instead of `admin-all` (`cloud iam attach /
+detach`, checked with `cloud iam can`), and write one line in the incident log (graded fairly:
+the bucket and the change). Deleting a bucket loses the data and resets. *The €4,000 GPU*: the bill
+went from €100 to €4,133 a month. `cloud bill` sees every project; the console list starts in
+another project, so the GPU VM an intern started in August for "a quick test" only shows with
+`--project ml-sandbox`. Stop it (its disk is still billed) or delete it, never the app, and set a
+budget alert (at most €300, or it never fires). *Drift*: last night's on-call resized `web-1` to
+m-4 in the console (keep it: write it into the code) and opened SSH to the world (revert it: apply
+the code); this morning's "cleanup" renamed `db/orders-db` to `db/orders-database` in the code. The
+name in the code is the name in the cloud, so the plan destroys production's database and creates
+an empty one: applying blindly costs €400 and resets. Plan, read, reconcile, apply, commit (a
+contractor may skip the commit). Lotte's debug VM is not in the state, so terra never sees it.
+*Network review*: what to ask first, tiers in public and private subnets, a database rule that
+names the app's security group instead of 0.0.0.0/0, stateful security groups against stateless
+network ACLs, the usable addresses of a /26 (59 with 5 reserved), NAT for private machines, the
+order of moving SSH to a session gateway, and overlapping CIDRs that cannot be peered. *Zero
+downtime, 30% cheaper*: RTO and RPO per system, warm standby for checkout (15 minutes, 1 minute),
+tested backups for the wiki, replication is not a backup, 99.95% is 21.9 minutes a month,
+commitments for the baseline only, why "rebuild from code when the region dies" fails a 15-minute
+RTO, and a game day in order.
+
+**The cloud CLI** (`cloud`, ours: generic nouns and verbs, no provider's command name or syntax).
+`cloud <noun> <verb> [name] [--flags]`: projects, regions and sizes; buckets with their ACL;
+VMs and databases with size, state and price; VPCs, subnets and security groups (`allow`/`revoke`
+rules such as `tcp 443 from 0.0.0.0/0` or `tcp 5432 from sg/web-sg`); IAM roles and policies
+(actions such as `bucket.write`, resources such as `bucket/customer-exports`, `*` and prefixes;
+default deny, an explicit deny wins; `cloud iam can` answers like a policy simulator); the
+monthly run rate (`cloud bill`, running machines at 730 hours, disks and buckets per GB; a stopped
+VM still pays for its disk); budgets with an alert percentage; the activity log (`cloud audit`).
+`--project` and `--all-projects` scope lists and changes, because "it was in another project" is
+half of every cost leak. Regions are our own (`nl-ams`, `de-fra`, ...). The model is pure and plain
+JSON (ARCHITECTURE.md, The terminal simulator).
+
+**The IaC tool** (`terra`, ours). It reads every `*.yaml` file with a `resources:` map in the
+working directory: `kind/name` keys whose attributes are the only ones it compares. `terra plan`
+shows `+` create, `~` change in place, `-/+` replace (a VM's subnet, a database's subnet or
+engine) and `-` destroy (in the state, not in the code), with a count line; `terra apply` first
+refreshes the state from the real cloud, then shows the plan and, with `--yes` (a real tool would
+ask you to type yes; this terminal cannot ask), applies it, refusing to create what already exists
+unmanaged (`terra import` first); `terra drift` compares the state with the real cloud, like a
+refresh-only plan; `terra state list|show`. YAML rather than an HCL look-alike: the parser is
+already in the bundle for the pipeline quest, and players meet YAML everywhere else.
+
+**The Career Trail keeps six rows.** Cloud needed a row in Junior Village and in Medior City, both
+already at six. Rather than shrink the rows or scroll, two branches now share a row with the
+branch they belong next to (`row` in roadmap.yaml; the row's label names both, its XP adds both,
+each branch keeps its own XP and stones): Git sits on the CI/CD row ("CI/CD · Git": its only stone,
+"Commit your work", has no quest yet, and Git is the first half of every pipeline), and Security
+sits on the Linux row in Medior City ("Linux · Security": the Junior pentest and hustle already
+light Linux stones, and the Medior engagements run on Linux machines). Kubernetes and Cloud keep
+rows of their own in every town, so a player sees both learning branches at a glance; the
+ethical hacker's branch keeps its XP and its stones, only the row is shared. If Mark prefers a
+denser screen (seven rows) instead, `row` comes out of roadmap.yaml and nothing else changes.
+
+**Finding the branches.** Mark could not find cloud or Kubernetes. Now: a learning-branches board
+(an NPC drawn as a notice board, `content/npcs/board-junior` and `board-medior`) stands on Junior
+Village's main street and where the road enters Medior City, naming who teaches each branch and
+where; Petra mentions both branches in her introduction and after the path choice; Priya points to
+Medior City's cloud people when her quest is done; and the Career Trail shows Kubernetes and Cloud
+as rows of their own.
 
 ### Karma, side hustles, the contractor and the ethical hacker
 
