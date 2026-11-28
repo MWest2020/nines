@@ -1,0 +1,5 @@
+npc.name: "Leertakken"
+lines.1: "LEERTAKKEN. Ze lopen door elk carrièrepad: kies het jouwe bij Petra bij het Career Office, en loop deze er ook. Het Career Trail toont ze als de rijen Kubernetes en Cloud."
+lines.2: "KUBERNETES (het CKAD-stuk): Jesse in The Stack (probes, dan geheugenlimieten) en Kim op het plein (een golden path, dan een Service die zijn pods kwijt is)."
+lines.3: "CLOUD: Bram aan het cloudbureau in The Stack houdt productie in code (drift), en Selin op de boulevard reviewt netwerken. Nieuw in de cloud? Bij Priya in Junior Village begint het."
+lines.4: "Later: CKA en CKS, en cloudveerkracht, op Senior Summit."

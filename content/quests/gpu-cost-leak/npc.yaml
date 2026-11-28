@@ -1,0 +1,14 @@
+# Sem, founder of a two-person startup, in the cloud corner of Junior Village (npc-10), staring at
+# his laptop. A tinted placeholder.
+schema: 1
+id: sem
+author: {name: "Nines team"}
+name: npc.name
+tint: "#c86848"
+spawn: {map: junior-village, slot: npc-10, facing: right}
+dialogue:
+  - when: 'quest("gpu-cost-leak") == "done"'
+    lines: [npc.after]
+  - when: 'quest("public-bucket") != "done"'
+    lines: [npc.wait]
+  - lines: [npc.idle]

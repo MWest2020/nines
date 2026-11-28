@@ -1,5 +1,5 @@
 // Draws Nines' own pixel art: the player, the three Junior Village NPCs, the tinted placeholder
-// NPC, our own tiles (server racks, laptop, raised floor, ...) and the Android launcher icons.
+// NPC, the learning-branches boards, our own tiles (server racks, laptop, raised floor, ...) and the Android launcher icons.
 // Everything is own work, released CC0, in the 26-colour palette of DESIGN.md. Re-running this
 // script rebuilds the same pixels, so the PNGs in the repository are reproducible from this file.
 //
@@ -206,6 +206,40 @@ export const CHARACTERS = {
     colours: { H: P.slate, h: P.shadow, S: P.sand, s: P.wood, C: P.mist, c: P.grey, A: P.mist, P: P.shadow, p: P.ink, F: P.ink },
   },
 };
+
+// ---- the learning-branches board (DESIGN.md, Cloud branch): a notice board on two posts, drawn as
+// an NPC sheet with the same frame in every cell, so the world shows it like any NPC and talking to
+// it reads it. W wood, w wood shade, B bark (posts), P paper notes, I ink (writing), G gold pin.
+const BOARD = [
+  '................',
+  '................',
+  '..wwwwwwwwwwww..',
+  '..wWWWWWWWWWWw..',
+  '..wWPPPPWPPPWw..',
+  '..wWPIIPWPIPWw..',
+  '..wWPPPPWPPPWw..',
+  '..wWPIIPWPIPWw..',
+  '..wWPPPPWPPPWw..',
+  '..wWWWWGWWWWWw..',
+  '..wwwwwwwwwwww..',
+  '....BB....BB....',
+  '....BB....BB....',
+  '....BB....BB....',
+  '....bb....bb....',
+  '................',
+];
+
+export const BOARDS = {
+  junior: 'content/npcs/board-junior/board.png',
+  medior: 'content/npcs/board-medior/board.png',
+};
+
+export function drawBoard() {
+  const img = image(48, 64);
+  const colours = { W: P.wood, w: P.bark, B: P.bark, b: P.shadow, P: P.paper, I: P.ink, G: P.gold };
+  for (let row = 0; row < 4; row++) for (let step = 0; step < 3; step++) pattern(img, step * 16, row * 16, BOARD, colours);
+  return img;
+}
 
 const ROWS = ['down', 'left', 'right', 'up'];
 
@@ -435,6 +469,7 @@ export function drawIcons() {
 
 export function allArt() {
   const out = Object.values(CHARACTERS).map((c) => [c.file, drawCharacter(c)]);
+  for (const file of Object.values(BOARDS)) out.push([file, drawBoard()]);
   out.push([TILES_FILE, drawTiles()]);
   out.push(...drawIcons());
   return out;

@@ -1,0 +1,23 @@
+# The Cloud branch's first stone (DESIGN.md, Cloud branch): Junior, practitioner level (AWS CLF-C02
+# "Security and Compliance", AZ-900 "identity, access and security", Cloud Digital Leader "Trust
+# and security"). A customer-export bucket was made public as a "quick fix" for a partner. The
+# player finds it with the cloud CLI, makes it private without breaking the public product photos,
+# gives the export job's role least privilege instead of admin-all, and writes the incident log
+# line. Priya stands in the cloud corner, east of the on-call table; her laptop is the terminal.
+schema: 1
+id: public-bucket
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: cloud
+paths: [devops, platform, sre, ethical]
+roadmap_node: cloud-security
+requires: []
+giver: priya
+start: {map: junior-village, object: cloud-laptop-bucket}
+reward: {money: 200, xp: 25}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1, done.2]

@@ -17,9 +17,11 @@ import { formatHuman, kblocks } from '../size';
 import { gitHash, signature, type SimState, writeFile } from '../state';
 import { isDir, listDir, mountFor, mountUsed, move, remove, sizeOf, subtree } from '../vfs';
 import { BASIC_COMMANDS, makeWhich } from './basic';
+import { cloud } from './cloud';
 import { kubectl } from './kubectl';
 import { nginx, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
+import { terra } from './terra';
 import { abs, clock, type Command, type Ctx, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 
 export { type CmdResult, type Command, type Ctx, type Ui, USAGE, VITAL_PATHS } from './util';
@@ -694,7 +696,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'edit',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'git', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -705,15 +707,24 @@ export const HELP_MORE = [
 /** nginx is a command only where nginx is installed. */
 export const hasNginx = (s: SimState): boolean => s.fs['/etc/nginx/nginx.conf'] !== undefined || has(s.services, 'nginx');
 
+/** Commands only some machines have: nginx where it is installed, cloud and terra where the
+ *  scenario has a cloud account (and terra a configuration). */
+export function installed(s: SimState, name: string): boolean {
+  if (name === 'nginx') return hasNginx(s);
+  if (name === 'cloud') return s.cloud !== null;
+  if (name === 'terra') return s.terra !== null && s.cloud !== null;
+  return true;
+}
+
 const help: Command = (ctx, args) => {
   const topic = args[0];
   if (topic !== undefined) {
     const name = own(ALIASES, topic) ?? topic;
     const usage = own(USAGE, name);
-    if (usage === undefined || (name === 'nginx' && !hasNginx(ctx.s))) return fail([ctx.t('sh.help_unknown', { cmd: topic })]);
+    if (usage === undefined || !installed(ctx.s, name)) return fail([ctx.t('sh.help_unknown', { cmd: topic })]);
     return ok([usage, `  ${ctx.t(`help.${name}`)}`]);
   }
-  const list = HELP_ORDER.filter((c) => c !== 'nginx' || hasNginx(ctx.s));
+  const list = HELP_ORDER.filter((c) => installed(ctx.s, c));
   return ok([ctx.t('help.intro'), ...list.map((c) => `  ${c.padEnd(11)} ${ctx.t(`help.${c}`)}`), '', ctx.t('help.more', { list: HELP_MORE.join(' ') })]);
 };
 
@@ -723,7 +734,7 @@ const man: Command = (ctx, args) => {
   if (topic === undefined) return fail(['What manual page do you want?', 'For example, try \'man man\'.']);
   const name = own(ALIASES, topic) ?? topic;
   const usage = name === 'man' ? USAGE['man'] : own(USAGE, name);
-  if (usage === undefined || (name === 'nginx' && !hasNginx(ctx.s))) return fail([`No manual entry for ${topic}`]);
+  if (usage === undefined || !installed(ctx.s, name)) return fail([`No manual entry for ${topic}`]);
   return ok([`${name.toUpperCase()}(1)`, '', 'NAME', `       ${name} - ${ctx.t(`help.${name}`)}`, '', 'SYNOPSIS', `       ${usage}`, '', ctx.t('sh.man_note')]);
 };
 
@@ -749,6 +760,8 @@ export const COMMANDS: Record<string, Command> = {
   systemctl,
   journalctl,
   kubectl,
+  cloud,
+  terra,
   nginx,
   git,
   man,
@@ -760,4 +773,4 @@ export const COMMANDS: Record<string, Command> = {
 COMMANDS['which'] = makeWhich((name) => has(COMMANDS, name));
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git']);
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra']);

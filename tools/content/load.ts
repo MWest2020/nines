@@ -35,6 +35,7 @@ import { GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
+import { parseRule, SIZES } from '../../src/sim/cloud';
 import { BATTLE_FACTS, PROGRESS_FACTS, SCENARIO_FACTS } from '../../src/rules/registries';
 import { normalize } from '../../src/sim/path';
 import { manifestId } from '../../src/sim/manifest';
@@ -107,7 +108,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active']);
+const NAME_ARGS = new Set(['service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -312,6 +313,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const f = join(contentDir, 'roadmap.yaml');
     const ids = new Set<string>();
     for (const x of [...roadmap.towns, ...roadmap.branches, ...roadmap.paths, ...roadmap.nodes]) needGlobal(f, x.title);
+    for (const b of roadmap.branches) {
+      if (b.row === undefined) continue;
+      const host = roadmap.branches.find((x) => x.id === b.row);
+      if (!host) err(f, `branch ${b.id}: row "${b.row}" is not a branch`);
+      else if (host.row !== undefined || b.row === b.id) err(f, `branch ${b.id}: row "${b.row}" must be a branch with its own row`);
+    }
     for (const p of roadmap.paths) needGlobal(f, p.pitch);
     if (new Set(roadmap.paths.map((p) => p.id)).size !== roadmap.paths.length) err(f, 'duplicate path ids');
     for (const n of roadmap.nodes) {
@@ -766,6 +773,31 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         const f = scenario.files?.[pf];
         if (f === undefined || (typeof f !== 'string' && f.content === undefined)) err(sFile, `pipeline file ${pf} must be listed under files with content`);
       }
+      // the cloud: projects, sizes, rules and references resolve (src/sim/cloud.ts)
+      const cloudIds = Object.keys(scenario.cloud?.resources ?? {});
+      if (scenario.cloud) {
+        const c = scenario.cloud;
+        if (!Object.hasOwn(c.projects, c.project)) err(sFile, `cloud.project "${c.project}" is not one of cloud.projects`);
+        for (const [rid, raw] of Object.entries(c.resources ?? {})) {
+          const kind = rid.split('/')[0]!;
+          const str = (k: string) => (typeof raw[k] === 'string' ? (raw[k] as string) : undefined);
+          if (str('project') !== undefined && !Object.hasOwn(c.projects, str('project')!)) err(sFile, `cloud ${rid}: no project "${str('project')}"`);
+          if ((kind === 'vm' || kind === 'db') && !(str('size') && Object.hasOwn(SIZES, str('size')!) && SIZES[str('size')!]!.kind === kind)) err(sFile, `cloud ${rid}: size must be a ${kind} size of the catalogue (${Object.keys(SIZES).filter((x) => SIZES[x]!.kind === kind).join(', ')})`);
+          if ((kind === 'vm' || kind === 'db') && raw['state'] !== undefined && !['running', 'stopped'].includes(String(raw['state']))) err(sFile, `cloud ${rid}: state is running or stopped`);
+          if (kind === 'bucket' && raw['acl'] !== undefined && !['private', 'public-read'].includes(String(raw['acl']))) err(sFile, `cloud ${rid}: acl is private or public-read`);
+          for (const k of ['size', 'disk', 'storage']) if (k !== 'size' || kind === 'bucket') { const v = str(k); if (v !== undefined && !/^\d+(\.\d+)?[KMGT]?$/.test(v)) err(sFile, `cloud ${rid}: ${k} is a size such as 40G`); }
+          if (kind === 'sg') for (const r of (raw['ingress'] as string[] | undefined) ?? []) if (!parseRule(r)) err(sFile, `cloud ${rid}: "${r}" is not a rule ("tcp 443 from 0.0.0.0/0")`);
+          if (kind === 'role') for (const pol of (raw['policies'] as string[] | undefined) ?? []) if (!cloudIds.includes(`policy/${pol}`)) err(sFile, `cloud ${rid}: no policy/${pol}`);
+          for (const g of (raw['security_groups'] as string[] | undefined) ?? []) if (!cloudIds.includes(`sg/${g}`)) err(sFile, `cloud ${rid}: no sg/${g}`);
+          if (kind === 'policy' && !Array.isArray(raw['statements'])) err(sFile, `cloud ${rid}: a policy needs statements`);
+        }
+      }
+      if (scenario.terra) {
+        if (!scenario.cloud) err(sFile, 'terra needs a cloud to work against');
+        if (normalize(scenario.terra.dir) !== scenario.terra.dir) err(sFile, `terra.dir "${scenario.terra.dir}" is not normalised`);
+        if (!Object.keys(scenario.files ?? {}).some((f) => dirnameOf(f) === scenario.terra!.dir && /\.ya?ml$/.test(f))) err(sFile, `terra.dir ${scenario.terra.dir} holds no .yaml configuration under files`);
+        for (const rid of Object.keys(scenario.terra.state)) if (!cloudIds.includes(rid)) err(sFile, `terra.state ${rid} is not in the cloud`);
+      }
       // names used in conditions must exist in this scenario
       const allExprs = [
         ...scenario.objectives.flatMap((o) => (o.done_when !== undefined ? [o.done_when] : [])),
@@ -789,9 +821,23 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (name === 'flag' && !flags.includes(arg)) return `no event in this scenario sets that flag, and the scenario does not carry it`;
           if (name === 'session_active' && !logins.includes(arg)) return `no such session in this scenario`;
           if (name === 'ran' && !has(COMMANDS, arg.split(' ')[0] ?? '')) return `not a command of this terminal`;
-          if ((name === 'applied_value' || name === 'applied_contains') && !/^[a-z]+\/[a-z0-9-]+\/[a-z0-9][a-z0-9.-]*$/.test(arg)) return `name an object as kind/namespace/name, e.g. configmap/shop/shop-api-config`;
+          if ((name === 'applied_value' || name === 'applied_contains' || name === 'applied_quantity' || name === 'endpoints') && !/^[a-z]+\/[a-z0-9-]+\/[a-z0-9][a-z0-9.-]*$/.test(arg)) return `name an object as kind/namespace/name, e.g. configmap/shop/shop-api-config`;
+          if (name.startsWith('cloud_') || name.startsWith('terra_')) {
+            if (!scenario.cloud) return `this scenario has no cloud`;
+            if (name.startsWith('terra_') && !scenario.terra) return `this scenario has no terra`;
+          }
+          // a resource the scenario starts with, or one the player may create (a policy) or terra may (in the configuration)
+          if ((name === 'cloud_value' || name === 'cloud_open') && !cloudIds.includes(arg) && !/^[a-z]+\/[a-z0-9-]+$/.test(arg)) return `name a resource as kind/name`;
+          if (name === 'cloud_attached' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
+          if (name === 'cloud_can' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
+          if ((name === 'cloud_exists' || name === 'cloud_destroyed' || name === 'cloud_value' || name === 'cloud_open') && !/^(bucket|vm|db|vpc|subnet|sg|role|policy)\/[a-z0-9][a-z0-9-]*$/.test(arg)) return `name a cloud resource as kind/name, e.g. bucket/customer-exports`;
           return null;
         });
+      }
+      // the cloud's variables (no argument to check above) need a cloud too
+      for (const src of allExprs) {
+        if (!scenario.cloud && /\b(cloud_bill|cloud_budget|terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no cloud`);
+        else if (!scenario.terra && /\b(terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no terra`);
       }
       // the machine must make sense: nothing below a file, home and cwd are directories
       const filePaths = new Set(Object.keys(scenario.files ?? {}));

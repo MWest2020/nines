@@ -32,7 +32,8 @@
         "required": ["id", "title"],
         "properties": {
           "id": { "$ref": "common.schema.json#/$defs/branch" },
-          "title": { "$ref": "common.schema.json#/$defs/localeKey" }
+          "title": { "$ref": "common.schema.json#/$defs/localeKey" },
+          "row": { "$ref": "common.schema.json#/$defs/branch", "description": "drawn on this other branch's row of the Career Trail, which holds six rows per town; the branch keeps its own XP and stones" }
         }
       }
     },

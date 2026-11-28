@@ -1,0 +1,11 @@
+# The learning-branches board on Junior Village's main street (npc-11, DESIGN.md Cloud branch:
+# discoverability). Mark could not find the cloud and Kubernetes content (28 Nov 2026), so a board
+# says where each learning branch starts. Drawn as an NPC sheet (tools/art/draw-art.mjs).
+schema: 1
+id: board-junior
+author: {name: "Nines team"}
+name: npc.name
+sprite: {file: board.png, frame: 16, source: "own work, Nines team: tools/art/draw-art.mjs", license: CC0-1.0}
+spawn: {map: junior-village, slot: npc-11, facing: down}
+dialogue:
+  - lines: [lines.1, lines.2, lines.3, lines.4]

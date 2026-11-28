@@ -10,15 +10,15 @@ role: coach
 spawn: {map: medior-city, slot: npc-1, facing: down}
 dialogue:
   - when: 'career_path("swe")'
-    lines: [mentor.swe, again]
+    lines: [mentor.swe, branches, again]
   - when: 'career_path("sre")'
-    lines: [mentor.sre, again]
+    lines: [mentor.sre, branches, again]
   - when: 'career_path("devops")'
-    lines: [mentor.devops, again]
+    lines: [mentor.devops, branches, again]
   - when: 'career_path("platform")'
-    lines: [mentor.platform, again]
+    lines: [mentor.platform, branches, again]
   - when: 'career_path("systems")'
-    lines: [mentor.systems, again]
+    lines: [mentor.systems, branches, again]
   - when: 'career_path("ethical")'
-    lines: [mentor.ethical, again]
-  - lines: [intro.1, intro.2]
+    lines: [mentor.ethical, branches, again]
+  - lines: [intro.1, intro.2, intro.3]

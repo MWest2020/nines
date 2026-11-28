@@ -1,0 +1,15 @@
+# Bram, cloud platform engineer, at the cloud desk in The Stack (npc-5). A tinted placeholder.
+schema: 1
+id: bram
+author: {name: "Nines team"}
+name: npc.name
+tint: "#2860a0"
+spawn: {map: the-stack, slot: npc-5, facing: left}
+dialogue:
+  - when: 'quest("terra-drift") == "done"'
+    lines: [npc.after]
+  - when: '!path_chosen'
+    lines: [npc.coach]
+  - when: 'quest("public-bucket") != "done"'
+    lines: [npc.junior]
+  - lines: [npc.idle]

@@ -48,10 +48,10 @@ describe('Medior City: who stands where, and what opens when', () => {
   it('Petra, the career coach, introduces the paths, then names the mentor of the one chosen', () => {
     const npc = content().npcs.find((n) => n.id === 'petra')!;
     expect(npc).toMatchObject({ role: 'coach', spawn: { map: 'medior-city', slot: 'npc-1' } });
-    expect(conversation(medior(), content(), 'petra')?.lines).toEqual(['npc.petra.intro.1', 'npc.petra.intro.2']);
+    expect(conversation(medior(), content(), 'petra')?.lines).toEqual(['npc.petra.intro.1', 'npc.petra.intro.2', 'npc.petra.intro.3']);
     for (const p of rules().roadmap.paths) {
       const lines = conversation(medior({ path: p.id }), content(), 'petra')!.lines;
-      expect(lines).toEqual([`npc.petra.mentor.${p.id}`, 'npc.petra.again']);
+      expect(lines).toEqual([`npc.petra.mentor.${p.id}`, 'npc.petra.branches', 'npc.petra.again']);
     }
     expect(content().npcs.filter((n) => n.role === 'coach')).toHaveLength(1);
   });

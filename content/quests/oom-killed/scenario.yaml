@@ -1,0 +1,120 @@
+# jump-04: billing's report-worker crash-loops on its month-end run. What it
+# teaches, at CKAD level: kubectl describe pod shows Last State: Terminated, Reason: OOMKilled,
+# Exit Code: 137 (128 + 9, SIGKILL): the kernel killed the container for using more memory than
+# its limit, so the log just stops, with no error of the app's own; the limit is enforced, the
+# request is what the scheduler reserves on a node; going over a memory limit kills, going over a
+# CPU limit only throttles, so raising CPU does not help; the fix is in the manifest's resources,
+# and applying a changed pod template rolls the Deployment out. The API server refuses a request
+# above its limit. Deleting the limit makes the pods run too, which the game says is not the fix:
+# one bad month and the worker eats the node's memory.
+schema: 1
+host: jump-04
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+dirs: [/tmp]
+files:
+  /home/dev/handover.txt: |
+    From: Jesse (billing team)
+    - report-worker builds the monthly invoice report in the namespace billing. Since this
+      morning's month-end run its pods keep restarting. Finance needs the report by 17:00.
+    - It ran fine all month. The month-end run is the big one.
+    - Manifests: ~/billing-k8s. Release notes: ~/billing-k8s/RELEASE-NOTES.md.
+    - Fix it in the manifest, then kubectl apply. No hand edits in the cluster, please.
+  /home/dev/billing-k8s/RELEASE-NOTES.md: |
+    # report-worker
+
+    ## 3.4.0
+    - The month-end report now includes credit notes: about a million more lines in memory.
+    - Memory: peaks at about 400Mi at month end (was 200Mi). Plan requests and limits for it:
+      request at least 384Mi, and leave headroom above the peak for the limit.
+
+    ## 3.3.2
+    - Faster PDF rendering.
+  /home/dev/billing-k8s/report-worker.yaml: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: report-worker
+      namespace: billing
+    spec:
+      replicas: 2
+      selector:
+        matchLabels:
+          app: report-worker
+      template:
+        metadata:
+          labels:
+            app: report-worker
+        spec:
+          containers:
+            - name: report-worker
+              image: registry.example.test/report-worker:3.4.0
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+cluster: [/home/dev/billing-k8s/report-worker.yaml]
+deployments:
+  report-worker:
+    namespace: billing
+    replicas: 2
+    status: CrashLoopBackOff
+    restarts: 7
+    image: registry.example.test/report-worker:3.4.0
+    last_state: {reason: OOMKilled, exit_code: 137}
+    usage: {cpu: 210m, memory: 251Mi}
+    logs:
+      - "2026-11-28T10:20:01Z INFO  report-worker 3.4.0 starting"
+      - "2026-11-28T10:20:01Z INFO  month-end run: building the November invoice report"
+      - "2026-11-28T10:20:02Z INFO  loading invoices and credit notes: 1,184,302 lines"
+      - "2026-11-28T10:20:09Z INFO  loaded 400,000 lines (heap 160 MiB)"
+      - "2026-11-28T10:20:14Z INFO  loaded 600,000 lines (heap 238 MiB)"
+    restart:
+      # the month-end peak is about 400Mi: a limit with headroom above it lets the run finish (and
+      # so does no limit at all, which the objectives refuse)
+      succeeds_if: >-
+        applied_quantity("deployment/billing/report-worker", "limits.memory") >= 448M
+        || applied_quantity("deployment/billing/report-worker", "limits.memory") == 0
+      status_on_failure: CrashLoopBackOff
+      logs_on_success:
+        - "2026-11-28T11:05:01Z INFO  report-worker 3.4.0 starting"
+        - "2026-11-28T11:05:02Z INFO  loading invoices and credit notes: 1,184,302 lines"
+        - "2026-11-28T11:05:20Z INFO  loaded 1,184,302 lines (heap 396 MiB)"
+        - "2026-11-28T11:06:41Z INFO  report written: november-2026.pdf (412 pages)"
+      logs_on_failure:
+        - "2026-11-28T11:05:01Z INFO  report-worker 3.4.0 starting"
+        - "2026-11-28T11:05:02Z INFO  loading invoices and credit notes: 1,184,302 lines"
+        - "2026-11-28T11:05:14Z INFO  loaded 800,000 lines (heap 302 MiB)"
+quick:
+  - "cat ~/handover.txt"
+  - kubectl get pods -n billing
+  - kubectl describe pods -n billing
+  - kubectl logs deployment/report-worker -n billing
+  - kubectl top pods -n billing
+  - "cat ~/billing-k8s/RELEASE-NOTES.md"
+objectives:
+  - {id: running, text: obj.running, done_when: 'pods_running("report-worker")'}
+  - id: limit
+    text: obj.limit
+    done_when: 'applied_quantity("deployment/billing/report-worker", "limits.memory") >= 448M && applied_quantity("deployment/billing/report-worker", "limits.memory") <= 2G'
+  - {id: request, text: obj.request, done_when: 'applied_quantity("deployment/billing/report-worker", "requests.memory") >= 384M'}
+hints:
+  - {id: start, when: 'commands >= 3 && !ran("kubectl")', text: hint.start}
+  - {id: oom, when: 'ran("kubectl get") && !ran("kubectl describe") && (fails >= 1 || commands >= 6)', text: hint.oom}
+  - {id: why, when: 'ran("kubectl describe") && !ran("edit") && (fails >= 2 || commands >= 9)', text: hint.why}
+  - {id: cpu, when: 'applied_quantity("deployment/billing/report-worker", "limits.cpu") > 0.5 && applied_quantity("deployment/billing/report-worker", "limits.memory") < 448M', text: hint.cpu}
+  - {id: apply, when: 'ran("edit") && !ran("kubectl apply") && commands >= 12', text: hint.apply}
+events:
+  - id: no-limit
+    when: 'applied_contains("deployment/billing/report-worker", "Deployment") && applied_quantity("deployment/billing/report-worker", "limits.memory") == 0'
+    say: event.no_limit
+  - id: manifest-gone
+    when: 'removed("/home/dev/billing-k8s/report-worker.yaml")'
+    say: event.manifest_gone
+    reset: true

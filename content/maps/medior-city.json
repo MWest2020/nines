@@ -459,6 +459,30 @@
     {
      "height": 0,
      "id": 15,
+     "name": "npc-8",
+     "point": true,
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 72,
+     "y": 200
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "npc-9",
+     "point": true,
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 584,
+     "y": 280
+    },
+    {
+     "height": 0,
+     "id": 17,
      "name": "garage-pay-station",
      "point": true,
      "rotation": 0,
@@ -477,7 +501,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 16,
+ "nextobjectid": 18,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

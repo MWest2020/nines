@@ -1,0 +1,105 @@
+# Design: Selin reviews the network for the shop's move to the cloud. Facts checked (generic, true
+# for the big providers unless the round says otherwise): a subnet is public when its route table
+# sends 0.0.0.0/0 to an internet gateway; a private subnet is not a firewall, so anything inside the
+# network (or peered with it, or on a VPN into it) reaches what its security group allows;
+# security groups are stateful (replies to allowed traffic return without a rule) and network ACLs
+# are stateless (the return traffic on ephemeral ports needs its own rule); a security group rule
+# may name another security group as its source; a NAT gateway lets private machines open
+# connections out but accepts none in, and bills per hour and per GB; the provider in this round
+# reserves 5 addresses per subnet (the big two do; another reserves 4), so a /26 (64 addresses) fits
+# 59 machines; overlapping CIDR ranges cannot be peered or routed; peering is not transitive.
+schema: 1
+kind: design
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: ask
+    type: clarify
+    prompt: [ask.prompt.1]
+    stakes: 15
+    pick: 2
+    options:
+      - {id: inbound, grade: best, text: ask.inbound.text, why: ask.inbound.why}
+      - {id: admin, grade: best, text: ask.admin.text, why: ask.admin.why}
+      - {id: zones, grade: fair, text: ask.zones.text, why: ask.zones.why}
+      - {id: cheapest, grade: weak, text: ask.cheapest.text, why: ask.cheapest.why}
+      - {id: public, grade: weak, text: ask.public.text, why: ask.public.why}
+  - id: layout
+    type: tradeoff
+    prompt: [layout.prompt.1, layout.prompt.2]
+    stakes: 15
+    options:
+      - {id: tiers, grade: best, text: layout.tiers.text, why: layout.tiers.why}
+      - {id: flat, grade: fair, text: layout.flat.text, why: layout.flat.why}
+      - {id: publicapp, grade: weak, text: layout.publicapp.text, why: layout.publicapp.why}
+      - {id: password, grade: weak, text: layout.password.text, why: layout.password.why}
+  - id: dbsg
+    type: flaw
+    prompt: [dbsg.prompt.1]
+    stakes: 15
+    proposal: [dbsg.proposal.1, dbsg.proposal.2, dbsg.proposal.3]
+    options:
+      - {id: inside, grade: best, text: dbsg.inside.text, why: dbsg.inside.why}
+      - {id: cidr, grade: fair, text: dbsg.cidr.text, why: dbsg.cidr.why}
+      - {id: port, grade: weak, text: dbsg.port.text, why: dbsg.port.why}
+      - {id: private, grade: weak, text: dbsg.private.text, why: dbsg.private.why}
+  - id: stateful
+    type: tradeoff
+    prompt: [stateful.prompt.1]
+    stakes: 15
+    options:
+      - {id: stateful, grade: best, text: stateful.stateful.text, why: stateful.stateful.why}
+      - {id: default, grade: fair, text: stateful.default.text, why: stateful.default.why}
+      - {id: out443, grade: weak, text: stateful.out443.text, why: stateful.out443.why}
+      - {id: allout, grade: weak, text: stateful.allout.text, why: stateful.allout.why}
+  - id: size
+    type: estimate
+    prompt: [size.prompt.1, size.prompt.2]
+    stakes: 15
+    value: 59
+    working: size.working
+    options:
+      - {id: small, grade: weak, min: 0, max: 32, text: size.small.text, why: size.small.why}
+      - {id: half, grade: weak, min: 32, max: 57, text: size.half.text, why: size.half.why}
+      - {id: right, grade: best, min: 57, max: 62, text: size.right.text, why: size.right.why}
+      - {id: all, grade: fair, min: 62, max: 65, text: size.all.text, why: size.all.why}
+      - {id: big, grade: weak, min: 65, text: size.big.text, why: size.big.why}
+  - id: nat
+    type: tradeoff
+    prompt: [nat.prompt.1]
+    stakes: 15
+    options:
+      - {id: nat, grade: best, text: nat.nat.text, why: nat.nat.why}
+      - {id: mirror, grade: fair, text: nat.mirror.text, why: nat.mirror.why}
+      - {id: publicip, grade: weak, text: nat.publicip.text, why: nat.publicip.why}
+      - {id: move, grade: weak, text: nat.move.text, why: nat.move.why}
+  - id: ssh
+    type: order
+    prompt: [ssh.prompt.1]
+    stakes: 15
+    items:
+      - {id: gateway, text: ssh.gateway.text, why: ssh.gateway.why, rank: 1}
+      - {id: team, text: ssh.team.text, why: ssh.team.why, rank: 2}
+      - {id: remove, text: ssh.remove.text, why: ssh.remove.why, rank: 3}
+      - {id: verify, text: ssh.verify.text, why: ssh.verify.why, rank: 4}
+  - id: peering
+    type: flaw
+    prompt: [peering.prompt.1]
+    stakes: 15
+    proposal: [peering.proposal.1, peering.proposal.2]
+    options:
+      - {id: overlap, grade: best, text: peering.overlap.text, why: peering.overlap.why}
+      - {id: never, grade: fair, text: peering.never.text, why: peering.never.why}
+      - {id: transitive, grade: weak, text: peering.transitive.text, why: peering.transitive.why}
+      - {id: big, grade: weak, text: peering.big.text, why: peering.big.why}
+hints:
+  - {id: ask, round: ask, when: 'attempts >= 1', text: hint.ask}
+  - {id: dbsg, round: dbsg, when: 'attempts >= 1', text: hint.dbsg}
+  - {id: stateful, round: stateful, when: 'attempts >= 1 || misses >= 2', text: hint.stateful}
+  - {id: size, round: size, when: 'attempts >= 1', text: hint.size}
+  - {id: peering, round: peering, when: 'attempts >= 1', text: hint.peering}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

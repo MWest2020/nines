@@ -1,0 +1,12 @@
+# Priya, the web shop's cloud engineer, in the cloud corner of Junior Village (npc-9). She gives the
+# Cloud branch's first quest and points on to Medior City. No sprite yet: a tinted placeholder.
+schema: 1
+id: priya
+author: {name: "Nines team"}
+name: npc.name
+tint: "#4880c8"
+spawn: {map: junior-village, slot: npc-9, facing: left}
+dialogue:
+  - when: 'quest("public-bucket") == "done"'
+    lines: [npc.after, npc.next]
+  - lines: [npc.idle]

@@ -1,8 +1,8 @@
 # Content backlog
 
 What still needs writing: the career paths' signature quests, karma's side jobs and contractor
-quests, the Kubernetes learning path, and (below those) the system-design battle briefs, all four
-of which are done. Write our own
+quests, the Kubernetes learning path, the Cloud branch, and (below those) the system-design battle
+briefs, all four of which are done. Write our own
 questions: these are topics, not text to copy from anywhere.
 
 ## Career paths: signature quests and battles
@@ -105,7 +105,13 @@ own scenarios and questions; never exam dumps or official question text. Done: C
 Done: *Not ready* (`content/quests/readiness-probe`, Observability and Maintenance: a readiness
 probe on a path the app no longer serves) and the golden-path battle (Environment, Configuration
 and Security). The simulator gained `kubectl get deployments`, `rollout status`, NotReady pods
-and rollouts on apply.
+and rollouts on apply. Also done (28 Nov 2026): *Nobody home* (`content/quests/service-selector`,
+Services and Networking: a Service whose selector matches nothing) and *Killed at month end*
+(`content/quests/oom-killed`, Environment, Configuration and Security: requests and limits, an
+OOMKilled pod). The simulator gained `kubectl get endpoints`, `--show-labels`, several kinds in
+one get, Limits and Requests and the last state's reason in `describe pod`, and the API server's
+refusals (a request above its limit, a changed Deployment selector, a selector that does not
+match the template's labels).
 
 Domains: Application Design and Build 20%, Application Deployment 20%, Application
 Observability and Maintenance 15%, Application Environment, Configuration and Security 25%,
@@ -117,10 +123,10 @@ Services and Networking 20%.
   upgrade that went wrong (`helm rollback`), a Kustomize overlay for staging.
 - Observability and Maintenance: a liveness probe that kills a slow-starting app (fix it with a
   startup probe), a deprecated API version in a manifest.
-- Environment, Configuration and Security: requests and limits (an OOMKilled pod), a Secret
-  mounted as a file, a ServiceAccount, a securityContext that runs as non-root.
-- Services and Networking: a Service whose selector matches nothing (no endpoints), an Ingress
-  rule with the wrong path, a NetworkPolicy that blocks the frontend.
+- Environment, Configuration and Security: a Secret mounted as a file (and the rolling update
+  that picks up a changed one), a ServiceAccount, a securityContext that runs as non-root.
+- Services and Networking: an Ingress rule with the wrong path, a NetworkPolicy that blocks the
+  frontend.
 - Simulator: `kubectl get svc|endpoints|deploy|cm|secret|events`, `describe` for more kinds,
   `create`, `expose`, `scale`, `set image`, `rollout undo`, `exec`, `top`, `logs -c`, a `helm`
   subset.
@@ -157,6 +163,36 @@ Monitoring, Logging and Runtime Security 20%. The two pages disagreed on 27 Nov 
 - Supply Chain: a base image with a known CVE, an unsigned image refused by policy, an SBOM.
 - Runtime Security: an audit log that shows who exec'd into a pod, a container writing to its
   root filesystem (make it read-only).
+
+## Cloud branch
+
+DESIGN.md, Cloud branch, with the certification domains and their sources (read 28 Nov 2026).
+Provider-agnostic, our own questions, our own `cloud` and `terra` tools; no real provider's name,
+CLI syntax or logo. Done: *The bucket that went public* and *The €4,000 GPU* (Junior),
+*Drift* and *Network review* (Medior), *Zero downtime, 30% cheaper* (Senior, waiting for the
+Senior Summit map). The IaC topic that issue #30 parked lives here now.
+
+- **Junior, Cloud Concepts** (CLF-C02 24%, AZ-900 cloud concepts): a battle with a founder who
+  wants to "move to the cloud": IaaS, PaaS and SaaS for her three apps, regions and availability
+  zones, the shared responsibility model per service type, consumption-based pricing. Traps: "the
+  provider backs up our database for us" on IaaS; "one availability zone is high availability".
+- **Junior, storage**: a bucket whose bill grows every month: storage tiers and a lifecycle rule
+  (move to cold storage after 30 days, delete after a year), versioning that keeps every
+  overwritten object. Needs `cloud buckets lifecycle` and a size history in the model.
+- **Medior, identity for workloads**: a leaked long-lived access key in a repository: revoke and
+  rotate it, give the workload a role instead (no keys at all), read the audit log for what the
+  key did. Needs keys as a resource kind and `cloud iam keys list|delete`.
+- **Medior, load balancing and scaling**: health checks that mark every instance unhealthy (the
+  wrong path, like *Not ready* in Kubernetes), an autoscaling group whose minimum is 0. Needs `lb`
+  and `groups` in the CLI.
+- **Medior, managed databases**: a dropped table at 14:02 and point-in-time recovery to 14:01 into
+  a new instance (never over the old one), then switch the app over. Needs snapshots and restores.
+- **Medior, terra modules**: two copies of the same network code drifting apart; a module with
+  inputs; `terra plan` across both environments.
+- **Senior, guardrails**: an organisation policy that refuses public buckets and regions outside
+  the EU, tested against a project that breaks it; tagging rules for cost allocation (FinOps).
+- **Senior, cost**: rightsizing from usage numbers, commitments against the baseline (the CFO
+  battle's sequel with real numbers in the CLI: `cloud bill --by tag`).
 
 ## System-design battles (all done)
 
