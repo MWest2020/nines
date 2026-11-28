@@ -10,7 +10,7 @@ done.2: "Certificates live shorter every year. One day this is automated, and I'
 npc.name: "Marieke"
 npc.idle: "Insurance is the business of things that probably won't happen. IT at an insurer is the business of making sure they don't."
 npc.no_clearance: "Our compliance department checks every contractor, and your record would not get past them. Come back with a clean one: the Repair Café in Junior Village does community service."
-npc.after: "The inventory says June. I've already put a reminder in for May. Old habits."
+npc.after: "The inventory has the new date now. I've already put a reminder in a month before it. Old habits."
 motd: "portal-01, Grachtgarant's internal portal (production). Its TLS certificate expires tonight. Approved change: ~/changes/CHG-2291.txt."
 obj.live: "nginx runs on the renewed certificate and its new key"
 obj.chain: "nginx sends the full chain: the certificate first, then the intermediate"

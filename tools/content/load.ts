@@ -35,7 +35,7 @@ import {
 } from '../../src/content/types';
 import { GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap, tileLayer, type WorldMap } from '../../src/world/grid';
 import { compile, type Node, type Registry } from '../../src/rules/expr';
-import { has } from '../../src/rules/own';
+import { has, own } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
 import { parseRule, SIZES } from '../../src/sim/cloud';
 import { BATTLE_FACTS, PROGRESS_FACTS, SCENARIO_FACTS } from '../../src/rules/registries';
@@ -43,7 +43,7 @@ import { normalize } from '../../src/sim/path';
 import { manifestId } from '../../src/sim/manifest';
 import { grade } from '../../src/sim/check';
 import { createSession, expandScenario, scenarioStrings } from '../../src/sim/session';
-import { absoluteDate, badTokens, FIXED_CLOCK, storyDay } from '../../src/sim/time';
+import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
@@ -259,6 +259,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   function checkTimes(file: string, v: unknown, at: string): void {
     if (typeof v === 'string') {
       for (const b of badTokens(v)) err(file, `${at}: ${b.token}: ${b.why}`);
+      // a log is the past: a time after now in one is a line from the future (a restart's
+      // logs_on_success are stamped when written, so +1s there is fine)
+      if (/\.logs\[\d+\]$/.test(at) || at.startsWith('files./var/log/')) {
+        for (const m of v.matchAll(TIME_TOKEN)) if (m[1]!.trim().startsWith('+')) err(file, `${at}: ${m[0]} lies after now; a log only holds the past`);
+      }
       const abs = absoluteDate(v);
       if (abs) err(file, `${at}: "${abs}" is a fixed date; write it relative to now (@{-1d 03:12}, @{-2h|%H:%M}, @{+30d|%Y-%m-%d}), or mark a date that really is absolute @{abs:${abs}}`);
     } else if (Array.isArray(v)) v.forEach((x, i) => checkTimes(file, x, `${at}[${i}]`));
@@ -755,6 +760,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (!scenario.mounts.some((m) => m.path === '/')) err(sFile, 'a mount for "/" is required');
       if (new Set(scenario.mounts.map((m) => m.path)).size !== scenario.mounts.length) err(sFile, 'mount paths must be unique');
       need(sFile, scenario.motd);
+      // the motd is shown in the terminal with the machine's times: the same rules as the scenario
+      for (const l of LOCALES) {
+        const text = own(loc[l], scenario.motd);
+        if (text !== undefined) checkTimes(join(dir, 'locales', `${l}.yaml`), text, scenario.motd);
+      }
       scenario.objectives.forEach((o, i) => {
         need(sFile, o.text);
         if (o.done_when !== undefined) checkExpr(sFile, `objectives[${i}].done_when`, o.done_when, SCENARIO_FACTS);

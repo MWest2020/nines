@@ -12,7 +12,7 @@ mounts:
 dirs: [/tmp, /var/log/invoice-api]
 files:
   /home/dev/migration.txt: |
-    Database move, 25 Nov (Yara)
+    Database move, @{-1d 12:00|%-d %b} (Yara)
     - 18:00 invoice database copied to db-02 (10.0.4.30)
     - 18:05 DNS record updated: db.internal -> 10.0.4.30
     - 18:06 checked from my laptop: db.internal answers 10.0.4.30. DNS is fine!

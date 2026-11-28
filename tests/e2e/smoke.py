@@ -393,8 +393,8 @@ def broken_pipeline(page: Page, shots: Path | None) -> None:
 def service_down(page: Page, shots: Path | None, reward: str | list[str] | None = None) -> None:
     # the machine's clock is the device's (Mark, 28 Nov 2026): today's date, and the crash in the
     # journal lies before it
-    from datetime import datetime
-    run(page, "date +%Y-%m-%d", datetime.now().strftime("%Y-%m-%d"))
+    today = page.evaluate("() => new Date().toLocaleDateString('sv-SE')")  # the browser's own date, YYYY-MM-DD
+    run(page, "date +%F", today)
     run(page, "systemctl status nginx", "failed")
     run(page, "journalctl -u nginx", 'unknown directive "listn"')
     # the web server's own test names the file and the line, before any restart

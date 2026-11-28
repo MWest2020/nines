@@ -260,11 +260,16 @@ scenario: logs, files, file names, conditions, checks.
 
 The story's day is today once the latest bare wall time in the scenario (`03:12`) has passed, and
 yesterday before that: a player at 01:00 sees last night's crash, never a log line from the future,
-and the lines keep their order. Use durations (`-1h`) for what happened just now, and an explicit
-day (`+0d 23:59:59`, "tonight") for anything later in the day. The default format is syslog's
+and the lines keep their order. Use durations (`-25m`, `-1h`) for what happened just before the
+player arrived, so one late-morning line does not push "last night" back a day; an explicit day
+(`+0d 23:59:59`, "tonight") for anything later today; and a month by name as `@{now|%B}`, never
+"November". A log (a service's `logs`, a file under `/var/log`) holds only the past: the
+validator refuses a `+` time there (a restart's `logs_on_success` may say `@{+1s}`: it is stamped
+when written). The default format is syslog's
 `%b %e %H:%M:%S` ("Nov 28 03:12:01"); others are strftime: `%Y-%m-%d`, `%Y/%m/%d %H:%M:%S` (nginx's
-error log), `%d/%b/%Y:%H:%M:%S %z` (an access log), `%a`, `%A`, `%B`, `%j`, `%z`, `%Z`, `%s`, and `%J`
-for a Dutch month name. A format that starts with `!` prints UTC (openssl's `notAfter=... GMT`).
+error log), `%d/%b/%Y:%H:%M:%S %z` (an access log), `%F`, `%T`, `%R`, `%a`, `%A`, `%B`, `%j`, `%z`,
+`%Z`, `%s`, and `%J` for a Dutch month name; `%-d` drops the leading zero ("Jun 3"). An unknown
+code is refused. A motd may carry tokens too; it is checked the same way. A format that starts with `!` prints UTC (openssl's `notAfter=... GMT`).
 A restart's `logs_on_success` and `logs_on_failure` are stamped when they are written: `@{now}`
 there is the moment of the restart. Logins (`login: -2m`, `logout: -48m`) and file times
 (`{content: ..., mtime: -30m}`, for `ls -l` and the `age()` fact) take a spec without `@{}`.

@@ -71,7 +71,7 @@ deployments:
     usage: {cpu: 210m, memory: 251Mi}
     logs:
       - "@{-39m59s|!%Y-%m-%dT%H:%M:%SZ} INFO  report-worker 3.4.0 starting"
-      - "@{-39m59s|!%Y-%m-%dT%H:%M:%SZ} INFO  month-end run: building the November invoice report"
+      - "@{-39m59s|!%Y-%m-%dT%H:%M:%SZ} INFO  month-end run: building the @{-39m59s|%B} invoice report"
       - "@{-39m58s|!%Y-%m-%dT%H:%M:%SZ} INFO  loading invoices and credit notes: 1,184,302 lines"
       - "@{-39m51s|!%Y-%m-%dT%H:%M:%SZ} INFO  loaded 400,000 lines (heap 160 MiB)"
       - "@{-39m46s|!%Y-%m-%dT%H:%M:%SZ} INFO  loaded 600,000 lines (heap 238 MiB)"
@@ -86,7 +86,7 @@ deployments:
         - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  report-worker 3.4.0 starting"
         - "@{+1s|!%Y-%m-%dT%H:%M:%SZ} INFO  loading invoices and credit notes: 1,184,302 lines"
         - "@{+19s|!%Y-%m-%dT%H:%M:%SZ} INFO  loaded 1,184,302 lines (heap 396 MiB)"
-        - "@{+1m40s|!%Y-%m-%dT%H:%M:%SZ} INFO  report written: november-2026.pdf (412 pages)"
+        - "@{+1m40s|!%Y-%m-%dT%H:%M:%SZ} INFO  report written: invoices-@{now|%Y-%m}.pdf (412 pages)"
       logs_on_failure:
         - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  report-worker 3.4.0 starting"
         - "@{+1s|!%Y-%m-%dT%H:%M:%SZ} INFO  loading invoices and credit notes: 1,184,302 lines"

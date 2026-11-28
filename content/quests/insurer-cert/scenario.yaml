@@ -50,7 +50,7 @@ files:
     # Certificate inventory, Grachtgarant IT. Update it in the same change as the renewal.
     # expires = notAfter, as YYYY-MM-DD
     # name                               host        expires     change
-    portal.grachtgarant.example.test     portal-01   @{+1d 00:59:59|!%Y-%m-%d}  CHG-1874
+    portal.grachtgarant.example.test     portal-01   @{+0d 23:59:59|%Y-%m-%d}  CHG-1874
     claims.grachtgarant.example.test     claims-02   @{+44d 12:00|%Y-%m-%d}  CHG-2203
     mail.grachtgarant.example.test       mail-01     @{+108d 12:00|%Y-%m-%d}  CHG-2010
   /home/ops/alerts/cert-expiry.txt: |
@@ -59,7 +59,7 @@ files:
 
     host:      portal-01:443
     subject:   CN = portal.grachtgarant.example.test
-    notAfter:  @{+1d 00:59:59|!%b %e %H:%M:%S %Y GMT}
+    notAfter:  @{+0d 23:59:59|!%b %e %H:%M:%S %Y GMT}
     days left: 0
   /etc/nginx/nginx.conf: |
     user www-data;
@@ -117,10 +117,10 @@ files:
 
     $ openssl x509 -in cert.pem -noout -startdate -enddate
     notBefore=@{-2d 01:00|!%b %e %H:%M:%S %Y GMT}
-    notAfter=@{+198d 00:59:59|!%b %e %H:%M:%S %Y GMT}
+    notAfter=@{+197d 23:59:59|!%b %e %H:%M:%S %Y GMT}
 
     $ openssl x509 -in /etc/nginx/tls/2025/fullchain.pem -noout -enddate
-    notAfter=@{+1d 00:59:59|!%b %e %H:%M:%S %Y GMT}
+    notAfter=@{+0d 23:59:59|!%b %e %H:%M:%S %Y GMT}
 
     Does a key belong to the certificate? Compare their public keys:
     $ openssl x509 -in cert.pem -noout -pubkey | openssl sha256
@@ -185,14 +185,16 @@ objectives:
   - id: inventory
     text: obj.inventory
     procedure: true
-    done_when: '(file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%Y-%m-%d}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%d-%m-%Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%b %d %Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%d %b %Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%d %J %Y}")) && !file_contains("/home/ops/inventory/certificates.txt", "@{+1d 00:59:59|!%Y-%m-%d}")'
+    # the new expiry in the forms people write it, without a leading zero on the day; as ISO also
+    # the GMT date openssl shows (it is the next day west of Greenwich)
+    done_when: '(file_contains("/home/ops/inventory/certificates.txt", "@{+197d 23:59:59|%F}") || file_contains("/home/ops/inventory/certificates.txt", "@{+197d 23:59:59|!%F}") || file_contains("/home/ops/inventory/certificates.txt", "@{+197d 23:59:59|%d-%m-%Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+197d 23:59:59|%b %-d %Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+197d 23:59:59|%-d %b %Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+197d 23:59:59|%-d %J %Y}")) && !file_contains("/home/ops/inventory/certificates.txt", "@{+0d 23:59:59|%F}")'
 hints:
   - {id: read-change, when: 'commands >= 3 && !touched("/home/ops/changes/CHG-2291.txt")', text: hint.change}
   - {id: delivery, when: 'touched("/home/ops/changes/CHG-2291.txt") && !touched("/etc/nginx/tls/2026") && commands >= 5', text: hint.delivery}
   - {id: config, when: 'touched("/etc/nginx/tls/2026") && !touched("/etc/nginx/sites-enabled/portal") && commands >= 7', text: hint.config}
   - {id: mismatch, when: 'restarted("nginx") && service("nginx") == "failed"', text: hint.mismatch}
   - {id: cert-only, when: 'restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/cert.pem;") && !file_contains("/etc/nginx/sites-enabled/portal", "2026/fullchain.pem;")', text: hint.chain}
-  - {id: paperwork, when: 'restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/fullchain.pem;") && (file_contains("/home/ops/changes/CHG-2291.txt", ": ?") || file_contains("/home/ops/inventory/certificates.txt", "@{+1d 00:59:59|!%Y-%m-%d}"))', text: hint.paperwork}
+  - {id: paperwork, when: 'restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/fullchain.pem;") && (file_contains("/home/ops/changes/CHG-2291.txt", ": ?") || file_contains("/home/ops/inventory/certificates.txt", "@{+0d 23:59:59|%Y-%m-%d}"))', text: hint.paperwork}
 events:
   - id: rollback-gone
     when: '(removed("/etc/nginx/tls/2025/fullchain.pem") || removed("/etc/nginx/tls/2025/privkey.pem")) && !(restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/privkey.pem;"))'

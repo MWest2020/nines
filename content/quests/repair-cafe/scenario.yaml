@@ -12,8 +12,8 @@ dirs: [/tmp]
 files:
   /home/volunteer/logbook.txt: |
     REPAIR CAFE LOGBOOK
-    Sat 22 Nov: fixed 3 toasters, 1 bike light. Booking page OK. (Henk)
-    Tue 25 Nov: power cut at 21:03. (Henk)
+    @{-4d 12:00|%a %-d %b}: fixed 3 toasters, 1 bike light. Booking page OK. (Henk)
+    @{-1d 12:00|%a %-d %b}: power cut at 21:03. (Henk)
     Today: what I did: ?
   /home/volunteer/README.txt: |
     The booking page is the booking-web service.

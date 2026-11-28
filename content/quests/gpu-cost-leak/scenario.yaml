@@ -16,7 +16,7 @@ dirs: [/tmp]
 files:
   /home/dev/mail.txt: |
     From: billing@cloud.example.test
-    Subject: Your estimated charges for November
+    Subject: Your estimated charges for @{now|%B}
 
     Month to date: €3,712.40. Projected for the whole month: €4,133.
 

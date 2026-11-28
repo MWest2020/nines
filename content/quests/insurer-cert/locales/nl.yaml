@@ -10,7 +10,7 @@ done.2: "Certificaten leven elk jaar korter. Ooit is dit geautomatiseerd, en dan
 npc.name: "Marieke"
 npc.idle: "Verzekeren is het vak van dingen die waarschijnlijk niet gebeuren. IT bij een verzekeraar is het vak van zorgen dat ze echt niet gebeuren."
 npc.no_clearance: "Onze complianceafdeling controleert elke externe kracht, en met jouw blazoen kom je daar niet langs. Kom terug met een schoon blazoen: het Repair Café in Junior Village doet taakstraffen."
-npc.after: "In de inventaris staat juni. Ik heb al een herinnering gezet voor mei. Oude gewoonte."
+npc.after: "In de inventaris staat nu de nieuwe datum. Ik heb al een herinnering gezet, een maand ervoor. Oude gewoonte."
 motd: "portal-01, het interne portaal van Grachtgarant (productie). Het TLS-certificaat verloopt vannacht. Goedgekeurde change: ~/changes/CHG-2291.txt."
 obj.live: "nginx draait op het vernieuwde certificaat en zijn nieuwe sleutel"
 obj.chain: "nginx stuurt de volledige keten: eerst het certificaat, dan het intermediate"

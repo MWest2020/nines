@@ -89,7 +89,7 @@ cloud:
     - "@{-1d 23:41:07|%Y-%m-%d %H:%M:%S}  lotte      resize vm/web-1 s-2 -> m-4 (INC-311)"
     - "@{-1d 23:44:30|%Y-%m-%d %H:%M:%S}  lotte      create vm/debug-lotte (s-1)"
     - "@{-1d 23:52:18|%Y-%m-%d %H:%M:%S}  lotte      allow sg/web-sg tcp 22 from 0.0.0.0/0"
-    - "@{08:30:02|%Y-%m-%d %H:%M:%S}  bram       merge \"infra: cleanup names (Tom)\""
+    - "@{-29m58s|%Y-%m-%d %H:%M:%S}  bram       merge \"infra: cleanup names (Tom)\""
 terra:
   dir: /home/dev/infra
   state:

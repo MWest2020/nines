@@ -179,3 +179,49 @@ describe('the validator\'s rule: no fixed dates in scenarios', () => {
     expect(parseWhen(c, c.now, 'lunchtime')).toBeNull();
   });
 });
+
+describe('after review (PR #42)', () => {
+  it('date knows %F %T %R and %-d', () => {
+    const s = open(FIXTURE, at(2026, 12, 3, 7, 5));
+    expect(sh(s, 'date "+%F %T|%R|%-d %b|%-H"')).toBe('2026-12-03 07:05:00|07:05|3 Dec|7');
+  });
+  it('no scenario shows a log line from the future, at any time of day, in any zone', () => {
+    const zones: [number, string][] = [[60, 'CET'], [-480, 'PST'], [780, '+13'], [0, 'UTC'], [330, 'IST']];
+    const hours = [0, 3, 8, 12, 23];
+    for (const q of content().quests.filter((x) => x.scenario)) {
+      for (const [offset, zone] of zones) {
+        for (const h of hours) {
+          const clock = at(2026, 12, 1, h, 30, offset, zone);
+          const s = open(q.scenario!, clock);
+          const now = clock.now + 60_000;
+          const lines = [
+            ...Object.values(s.state.services).flatMap((x) => x.logs),
+            ...Object.entries(s.state.fs).filter(([p, n]) => p.startsWith('/var/log/') && n.type === 'file').flatMap(([, n]) => ((n as { content?: string }).content ?? '').split('\n')),
+            ...s.state.pods.flatMap((p) => p.logs),
+          ];
+          for (const line of lines) {
+            const syslog = syslogTime(clock, clock.now, line);
+            const iso = /(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z/.exec(line);
+            const t = syslog ?? (iso ? Date.UTC(+iso[1]!, +iso[2]! - 1, +iso[3]!, +iso[4]!, +iso[5]!, +iso[6]!) : null);
+            if (t !== null) expect(t, `${q.id} at ${h}:30 ${zone}: ${line}`).toBeLessThanOrEqual(now);
+          }
+        }
+      }
+    }
+  });
+  it('insurer-cert accepts the new expiry without a leading zero (a one-digit day)', () => {
+    const clock = at(2026, 11, 18, 10, 0);
+    const s = open(content().quests.find((q) => q.id === 'insurer-cert')!.scenario!, clock);
+    expect(sh(s, 'grep notAfter /etc/nginx/tls/2026/checks.txt | head -1')).toMatch(/notAfter=Jun {2}3 \d\d:59:59 2027 GMT/);
+    const inv = '/home/ops/inventory/certificates.txt';
+    const text = (s.state.fs[inv] as { content: string }).content;
+    const today = formatTime(clock, clock.now, '%F');
+    for (const written of ['Jun 3 2027', '3 Jun 2027', '3 juni 2027', '03-06-2027', '2027-06-03']) {
+      const t = open(content().quests.find((q) => q.id === 'insurer-cert')!.scenario!, clock);
+      run(t, `echo 'portal-01 ${written} CHG-2291' > ${inv}`);
+      expect(fact(t, `!file_contains("${inv}", "${today}")`), written).toBe(true);
+      expect(t.compiled.objectives[3]!.when ? holds(t.compiled.objectives[3]!.when, scenarioEnv({ state: () => t.state, initial: t.initial, spec: t.spec, hintBoost: 0 })) : false, written).toBe(true);
+    }
+    expect(text).toMatch(new RegExp(today));
+  });
+});

@@ -105,6 +105,9 @@ function atWall(clock: SimClock, days: number, w: RegExpExecArray): number | nul
 
 const pad = (n: number, w = 2, c = '0'): string => String(n).padStart(w, c);
 
+/** The strftime codes formatTime knows; %-X drops the padding. */
+const FORMAT_CODE = /%(-?)([YymdeHIMSpbBJaAjzZsFTRDhukltn%])/g;
+
 /** The calendar fields of an epoch time, without Date (the pure core reads no clock): Howard
  *  Hinnant's days-to-civil algorithm, proleptic Gregorian, UTC. */
 export function civil(epoch: number): { year: number; month: number; day: number; hour: number; minute: number; second: number; weekday: number; yearDay: number } {
@@ -134,8 +137,18 @@ export function formatTime(clock: SimClock, epoch: number, formatIn = SYSLOG, ut
   const zone = utc ? 'UTC' : clock.zone;
   const sign = offset < 0 ? '-' : '+';
   const abs = Math.abs(offset);
-  return format.replace(/%([YymdeHIMSpbBJaAjzZs%])/g, (_m, c: string) => {
+  const field = (c: string): string => {
     switch (c) {
+      case 'F': return `${d.year}-${pad(d.month)}-${pad(d.day)}`;
+      case 'T': return `${pad(d.hour)}:${pad(d.minute)}:${pad(d.second)}`;
+      case 'R': return `${pad(d.hour)}:${pad(d.minute)}`;
+      case 'D': return `${pad(d.month)}/${pad(d.day)}/${pad(d.year % 100)}`;
+      case 'h': return MONTHS[d.month - 1]!;
+      case 'u': return String(d.weekday === 0 ? 7 : d.weekday);
+      case 'k': return pad(d.hour, 2, ' ');
+      case 'l': return pad(((d.hour + 11) % 12) + 1, 2, ' ');
+      case 'n': return '\n';
+      case 't': return '\t';
       case 'Y': return String(d.year);
       case 'y': return pad(d.year % 100);
       case 'm': return pad(d.month);
@@ -157,7 +170,9 @@ export function formatTime(clock: SimClock, epoch: number, formatIn = SYSLOG, ut
       case 's': return String(Math.floor(epoch / 1000));
       default: return '%';
     }
-  });
+  };
+  // %-d, %-e, %-H...: no padding, as GNU date does
+  return format.replace(FORMAT_CODE, (_m, dash: string, c: string) => (dash ? field(c).replace(/^[0 ]+(?=.)/, '') : field(c)));
 }
 
 /** Tokens in content: @{spec} or @{spec|format}; @{abs:text} is kept as written. */
@@ -185,6 +200,9 @@ export function badTokens(text: string): TokenError[] {
     const spec = m[1]!;
     if (spec.startsWith('abs:')) continue;
     if (resolveSpec(FIXED_CLOCK, spec) === null) out.push({ token: m[0], why: `"${spec}" is not a time: write now, -2h13m, +30d, -1d 03:12 or 03:12` });
+    const format = (m[2] ?? '').replace(/^!/, '');
+    const unknown = format.replace(FORMAT_CODE, '').match(/%-?./);
+    if (unknown) out.push({ token: m[0], why: `"${unknown[0]}" is not a format this game knows (src/sim/time.ts: %Y %m %d %e %H %M %S %b %B %a %F %T %z %Z...)` });
   }
   return out;
 }
@@ -197,7 +215,14 @@ const ABSOLUTE = new RegExp(
     '\\b(19|20)\\d{2}[-/](0[1-9]|1[0-2])[-/](0[1-9]|[12]\\d|3[01])(?!\\d)',
     '\\b\\d{1,2}/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/\\d{4}\\b',
     '\\b(0[1-9]|[12]\\d|3[01])-(0[1-9]|1[0-2])-(19|20)\\d{2}\\b',
+    // 26.11.2026, 11/26/2026, backup-20261126, 26 november 2026 (Dutch too), 26 Nov
+    '\\b(0?[1-9]|[12]\\d|3[01])\\.(0?[1-9]|1[0-2])\\.(19|20)\\d{2}\\b',
+    '\\b(0?[1-9]|1[0-2])/(0?[1-9]|[12]\\d|3[01])/(19|20)\\d{2}\\b',
+    '[-_](19|20)\\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\\d|3[01])(?!\\d)',
+    '\\b\\d{1,2}\\s+(januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december|january|february|march|june|july|august|october)\\s+\\d{4}\\b',
+    '\\b\\d{1,2}\\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\\b',
   ].join('|'),
+  'i',
 );
 
 /** The first absolute date in a text once its tokens are taken out, or null. */

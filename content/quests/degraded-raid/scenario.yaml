@@ -26,20 +26,20 @@ files:
 
     unused devices: <none>
   /var/log/kern.log: |
-    @{+2d 03:12:44} fs-02 kernel: ata2.00: exception Emask 0x0 SAct 0x0 SErr 0x0 action 0x0
-    @{+2d 03:12:44} fs-02 kernel: ata2.00: failed command: READ FPDMA QUEUED
-    @{+2d 03:12:45} fs-02 kernel: blk_update_request: I/O error, dev sdb, sector 1953520112 op 0x0:(READ)
-    @{+2d 03:12:47} fs-02 kernel: blk_update_request: I/O error, dev sdb, sector 1953520120 op 0x0:(READ)
-    @{+2d 03:12:47} fs-02 kernel: md/raid1:md0: Disk failure on sdb1, disabling device.
-    @{+2d 03:12:47} fs-02 kernel: md/raid1:md0: Operation continuing on 1 devices.
+    @{03:12:44} fs-02 kernel: ata2.00: exception Emask 0x0 SAct 0x0 SErr 0x0 action 0x0
+    @{03:12:44} fs-02 kernel: ata2.00: failed command: READ FPDMA QUEUED
+    @{03:12:45} fs-02 kernel: blk_update_request: I/O error, dev sdb, sector 1953520112 op 0x0:(READ)
+    @{03:12:47} fs-02 kernel: blk_update_request: I/O error, dev sdb, sector 1953520120 op 0x0:(READ)
+    @{03:12:47} fs-02 kernel: md/raid1:md0: Disk failure on sdb1, disabling device.
+    @{03:12:47} fs-02 kernel: md/raid1:md0: Operation continuing on 1 devices.
   /var/log/backup.log: |
+    @{-2d 01:00:02|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: started
+    @{-2d 01:41:17|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: OK, 384 GiB, 0 errors
+    @{-1d 01:00:01|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: started
+    @{-1d 01:39:55|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: OK, 385 GiB, 0 errors
     @{01:00:02|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: started
-    @{01:41:17|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: OK, 384 GiB, 0 errors
-    @{+1d 01:00:01|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: started
-    @{+1d 01:39:55|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: OK, 385 GiB, 0 errors
-    @{+2d 01:00:02|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: started
-    @{+2d 01:40:31|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: OK, 385 GiB, 0 errors
-    @{+2d 01:40:33|%Y-%m-%d %H:%M:%S} restore test: 50 random files restored from backup-01 and compared: OK
+    @{01:40:31|%Y-%m-%d %H:%M:%S} backup fs-02:/srv/share -> backup-01: OK, 385 GiB, 0 errors
+    @{01:40:33|%Y-%m-%d %H:%M:%S} restore test: 50 random files restored from backup-01 and compared: OK
   /home/dev/disks/bays.txt: |
     Chassis fs-02, front view. Bay numbers are printed on the trays.
     Bay 0: serial WD-WCC4E1A2B3C4

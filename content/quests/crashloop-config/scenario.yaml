@@ -66,9 +66,9 @@ deployments:
     image: registry.example.test/shop-api:1.8.0
     config_map: shop-api-config
     logs:
-      - "@{+1d 08:41|%Y-%m-%dT%H:%M}:09Z INFO  starting shop-api 1.8.0"
-      - "@{+1d 08:41|%Y-%m-%dT%H:%M}:09Z INFO  reading configuration from the environment"
-      - "@{+1d 08:41|%Y-%m-%dT%H:%M}:09Z FATAL invalid LOG_LEVEL \"verbose\": must be one of debug, info, warn, error"
+      - "@{-18m51s|!%Y-%m-%dT%H:%M:%SZ} INFO  starting shop-api 1.8.0"
+      - "@{-18m51s|!%Y-%m-%dT%H:%M:%SZ} INFO  reading configuration from the environment"
+      - "@{-18m51s|!%Y-%m-%dT%H:%M:%SZ} FATAL invalid LOG_LEVEL \"verbose\": must be one of debug, info, warn, error"
     restart:
       # New pods start healthy once the cluster's ConfigMap (from whichever file it was applied)
       # has one of the four values the log names; quotes and a trailing comment do not matter.
@@ -78,14 +78,14 @@ deployments:
         || applied_value("configmap/shop/shop-api-config", "LOG_LEVEL") == "warn"
         || applied_value("configmap/shop/shop-api-config", "LOG_LEVEL") == "error"
       logs_on_success:
-        - "@{+1d 09:02|%Y-%m-%dT%H:%M}:31Z INFO  starting shop-api 1.8.0"
-        - "@{+1d 09:02|%Y-%m-%dT%H:%M}:31Z INFO  reading configuration from the environment"
-        - "@{+1d 09:02|%Y-%m-%dT%H:%M}:31Z INFO  connected to postgres.shop.svc.cluster.local:5432"
-        - "@{+1d 09:02|%Y-%m-%dT%H:%M}:32Z INFO  listening on :8080"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  starting shop-api 1.8.0"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  reading configuration from the environment"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  connected to postgres.shop.svc.cluster.local:5432"
+        - "@{+1s|!%Y-%m-%dT%H:%M:%SZ} INFO  listening on :8080"
       logs_on_failure:
-        - "@{+1d 09:02|%Y-%m-%dT%H:%M}:31Z INFO  starting shop-api 1.8.0"
-        - "@{+1d 09:02|%Y-%m-%dT%H:%M}:31Z INFO  reading configuration from the environment"
-        - "@{+1d 09:02|%Y-%m-%dT%H:%M}:31Z FATAL invalid LOG_LEVEL \"verbose\": must be one of debug, info, warn, error"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  starting shop-api 1.8.0"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  reading configuration from the environment"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} FATAL invalid LOG_LEVEL \"verbose\": must be one of debug, info, warn, error"
 quick:
   - "cat ~/handover.txt"
   - kubectl get pods -n shop

@@ -32,7 +32,7 @@ files:
     Signed: J. Visser, CTO, Klompz B.V.
     Signed: E. Yilmaz, Duinwacht Security
     Tester: you, medior consultant, with Esra
-    Window: 26 Nov, 09:00 to 17:00
+    Window: @{now|%-d %b}, @{now|%H}:00 to @{+8h|%H}:00
 
     IN SCOPE
     - the STAGING webshop, staging.klompz.example.test, on
@@ -87,7 +87,7 @@ files:
         uwsgi_pass unix:/run/klompz/staging.sock;
       }
 
-      # diagnostics, office network only (Bas, 14 Oct)
+      # diagnostics, office network only (Bas, @{-43d 12:00|%-d %b})
       location /_debug/ {
         # allow 10.20.0.0/16;   # off for the payment demo, back on after
         # deny all;
@@ -104,7 +104,7 @@ files:
     ; Klompz webshop: staging
     [app]
     env = staging
-    ; on for the payment integration demo (Bas, 14 Oct). Off again after!
+    ; on for the payment integration demo (Bas, @{-43d 12:00|%-d %b}). Off again after!
     debug = true
     ; with debug on, the app serves diagnostics at /_debug/env:
     ; the request, the settings and the full process environment
