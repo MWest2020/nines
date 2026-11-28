@@ -37,17 +37,17 @@ services:
     description: Bakkerij De Korst web shop
     state: failed
     logs:
-      - "Nov 26 07:30:02 bakery-01 systemd[1]: Starting bakery-shop.service - Bakkerij De Korst web shop..."
-      - "Nov 26 07:30:02 bakery-01 bakery-shop[611]: error: /srv/bakery/prices.yaml line 3: price '1,80' for croissant is not a number (use a dot: 1.80)"
-      - "Nov 26 07:30:02 bakery-01 systemd[1]: bakery-shop.service: Main process exited, code=exited, status=1/FAILURE"
-      - "Nov 26 07:30:02 bakery-01 systemd[1]: bakery-shop.service: Failed with result 'exit-code'."
+      - "@{07:30:02} bakery-01 systemd[1]: Starting bakery-shop.service - Bakkerij De Korst web shop..."
+      - "@{07:30:02} bakery-01 bakery-shop[611]: error: /srv/bakery/prices.yaml line 3: price '1,80' for croissant is not a number (use a dot: 1.80)"
+      - "@{07:30:02} bakery-01 systemd[1]: bakery-shop.service: Main process exited, code=exited, status=1/FAILURE"
+      - "@{07:30:02} bakery-01 systemd[1]: bakery-shop.service: Failed with result 'exit-code'."
     restart:
       succeeds_if: 'file_contains("/srv/bakery/prices.yaml", "croissant: 1.80") && !file_contains("/srv/bakery/prices.yaml", "1,80") && exists("/srv/bakery/data/orders.db")'
       logs_on_success:
-        - "Nov 26 09:00:00 bakery-01 bakery-shop[902]: loaded 3 prices, 41 orders for today"
-        - "Nov 26 09:00:00 bakery-01 systemd[1]: Started bakery-shop.service - Bakkerij De Korst web shop."
+        - "@{now} bakery-01 bakery-shop[902]: loaded 3 prices, 41 orders for today"
+        - "@{now} bakery-01 systemd[1]: Started bakery-shop.service - Bakkerij De Korst web shop."
       logs_on_failure:
-        - "Nov 26 09:00:00 bakery-01 bakery-shop[902]: error: /srv/bakery/prices.yaml: a price is not a number (use a dot)"
+        - "@{now} bakery-01 bakery-shop[902]: error: /srv/bakery/prices.yaml: a price is not a number (use a dot)"
 quick:
   - systemctl status bakery-shop
   - "cat ~/rules.txt"

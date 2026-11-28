@@ -11,7 +11,8 @@
 //   -2h13m       a duration before (or +30d after) now: d h m s, combined, in that order
 //   -1d 03:12    a day offset and a wall-clock time on that day (03:12 or 03:12:07)
 //   03:12        today at that time
-// and the format is a strftime subset (%Y %y %m %d %e %H %I %M %S %p %b %B %a %A %j %z %Z %s %%),
+// and the format is a strftime subset (%Y %y %m %d %e %H %I %M %S %p %b %B %a %A %j %z %Z %s %%, and %J for a
+// Dutch month name),
 // syslog's "%b %e %H:%M:%S" by default. A date that really is absolute (a CVE from 2021) is
 // written @{abs:2021-12-10} and stays as it is; the validator refuses any other absolute date.
 
@@ -26,12 +27,15 @@ export interface SimClock {
   storyDay?: number;
 }
 
-/** For tests and content checks: Saturday 28 November 2026, 14:00 CET. */
-export const FIXED_CLOCK: SimClock = { now: Date.UTC(2026, 10, 28, 13, 0, 0), offset: 60, zone: 'CET' };
+/** For tests and the content validator: Thursday 26 November 2026, 09:00 CET, the moment the old
+ *  fixed clock stood at, so migrated content reads as it did. The game passes the device's now. */
+export const FIXED_CLOCK: SimClock = { now: 1_795_680_000_000, offset: 60, zone: 'CET' };
 
 const DAY = 86_400_000;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** Dutch month names, for %J ("11 juni 2027" in a Dutch player's notes). */
+const MONTHS_NL = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -130,7 +134,7 @@ export function formatTime(clock: SimClock, epoch: number, formatIn = SYSLOG, ut
   const zone = utc ? 'UTC' : clock.zone;
   const sign = offset < 0 ? '-' : '+';
   const abs = Math.abs(offset);
-  return format.replace(/%([YymdeHIMSpbBaAjzZs%])/g, (_m, c: string) => {
+  return format.replace(/%([YymdeHIMSpbBJaAjzZs%])/g, (_m, c: string) => {
     switch (c) {
       case 'Y': return String(d.year);
       case 'y': return pad(d.year % 100);
@@ -144,6 +148,7 @@ export function formatTime(clock: SimClock, epoch: number, formatIn = SYSLOG, ut
       case 'p': return d.hour < 12 ? 'AM' : 'PM';
       case 'b': return MONTHS[d.month - 1]!;
       case 'B': return MONTHS_LONG[d.month - 1]!;
+      case 'J': return MONTHS_NL[d.month - 1]!;
       case 'a': return DAYS[d.weekday]!;
       case 'A': return DAYS_LONG[d.weekday]!;
       case 'j': return pad(d.yearDay, 3);

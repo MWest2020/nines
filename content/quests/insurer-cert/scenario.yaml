@@ -13,8 +13,8 @@
 # puts the machine back.
 #
 # Procedures (a contractor skips them): the implementer's lines in ~/changes/CHG-2291.txt, and the
-# new expiry date (2027-06-11, from checks.txt; also 11-06-2027, Jun 11 2027, 11 Jun 2027 or
-# 11 juni 2027) in place of tonight's in ~/inventory/certificates.txt.
+# new expiry date (about 197 days from now, from checks.txt; as YYYY-MM-DD, DD-MM-YYYY, "Jun 11 2027",
+# "11 Jun 2027" or "11 juni 2027" style) in place of tonight's in ~/inventory/certificates.txt.
 # Damage: the 2025 files deleted before the new certificate is live (the rollback is gone), the
 # new private key deleted or moved out of its folder (it must be re-issued), a delivered
 # certificate file deleted or moved.
@@ -32,8 +32,8 @@ files:
     Title:     renew the TLS certificate of portal.grachtgarant.example.test
     CI:        portal-01 (nginx)
     Requested: M. Bos, IT manager
-    Approved:  CAB, 25 Nov 2026 (standard change)
-    Window:    26 Nov 2026, 09:00 to 12:00
+    Approved:  CAB, @{-1d 12:00|%d %b %Y} (standard change)
+    Window:    @{now|%d %b %Y}, @{now|%H}:00 to @{+3h|%H}:00
     Risk:      low. Rollback: point nginx back at /etc/nginx/tls/2025 and
                restart. Keep those files until the new certificate is live.
 
@@ -50,16 +50,16 @@ files:
     # Certificate inventory, Grachtgarant IT. Update it in the same change as the renewal.
     # expires = notAfter, as YYYY-MM-DD
     # name                               host        expires     change
-    portal.grachtgarant.example.test     portal-01   2026-11-26  CHG-1874
-    claims.grachtgarant.example.test     claims-02   2027-01-09  CHG-2203
-    mail.grachtgarant.example.test       mail-01     2027-03-14  CHG-2010
+    portal.grachtgarant.example.test     portal-01   @{+1d 00:59:59|!%Y-%m-%d}  CHG-1874
+    claims.grachtgarant.example.test     claims-02   @{+44d 12:00|%Y-%m-%d}  CHG-2203
+    mail.grachtgarant.example.test       mail-01     @{+108d 12:00|%Y-%m-%d}  CHG-2010
   /home/ops/alerts/cert-expiry.txt: |
     From: monitoring@grachtgarant.example.test
     Subject: [WARN] TLS certificate expires in 0 days: portal.grachtgarant.example.test
 
     host:      portal-01:443
     subject:   CN = portal.grachtgarant.example.test
-    notAfter:  Nov 26 23:59:59 2026 GMT
+    notAfter:  @{+1d 00:59:59|!%b %e %H:%M:%S %Y GMT}
     days left: 0
   /etc/nginx/nginx.conf: |
     user www-data;
@@ -96,9 +96,9 @@ files:
     -----END CERTIFICATE-----
   /etc/nginx/tls/2025/privkey.pem: {size: 241}
   /etc/nginx/tls/2026/README.txt: |
-    DELIVERY FOR CHG-2291 (PKI team, 24 Nov 2026)
+    DELIVERY FOR CHG-2291 (PKI team, @{-2d 12:00|%d %b %Y})
     portal.grachtgarant.example.test, issued by Example Trust TLS CA 2026.
-    A new key pair (from the CSR of 20 Nov): the 2025 key does not fit
+    A new key pair (from the CSR of @{-6d 12:00|%d %b}): the 2025 key does not fit
     this certificate.
 
       cert.pem       the certificate alone
@@ -109,18 +109,18 @@ files:
                      it to /tmp, a home folder or a ticket.
       checks.txt     what we checked at delivery (saved openssl output)
   /etc/nginx/tls/2026/checks.txt: |
-    Checked by the PKI team at delivery, 24 Nov 2026 (saved openssl output)
+    Checked by the PKI team at delivery, @{-2d 12:00|%d %b %Y} (saved openssl output)
 
     $ openssl x509 -in cert.pem -noout -subject -issuer
     subject=CN = portal.grachtgarant.example.test
     issuer=C = NL, O = Example Trust Services, CN = Example Trust TLS CA 2026
 
     $ openssl x509 -in cert.pem -noout -startdate -enddate
-    notBefore=Nov 24 00:00:00 2026 GMT
-    notAfter=Jun 11 23:59:59 2027 GMT
+    notBefore=@{-2d 01:00|!%b %e %H:%M:%S %Y GMT}
+    notAfter=@{+198d 00:59:59|!%b %e %H:%M:%S %Y GMT}
 
     $ openssl x509 -in /etc/nginx/tls/2025/fullchain.pem -noout -enddate
-    notAfter=Nov 26 23:59:59 2026 GMT
+    notAfter=@{+1d 00:59:59|!%b %e %H:%M:%S %Y GMT}
 
     Does a key belong to the certificate? Compare their public keys:
     $ openssl x509 -in cert.pem -noout -pubkey | openssl sha256
@@ -156,19 +156,19 @@ files:
   /srv/portal/www/index.html: |
     <h1>Grachtgarant portal</h1>
   /var/log/nginx/error.log: |
-    2026/11/26 08:00:01 [warn] 812#812: the certificate "/etc/nginx/tls/2025/fullchain.pem" expires in less than 1 day (monitoring check)
+    @{-1h|%Y/%m/%d %H:%M:%S} [warn] 812#812: the certificate "/etc/nginx/tls/2025/fullchain.pem" expires in less than 1 day (monitoring check)
 services:
   nginx:
     description: A high performance web server and a reverse proxy server
     state: active
     enabled: true
     logs:
-      - "Nov 25 06:00:02 portal-01 systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server."
+      - "@{-1d 06:00:02} portal-01 systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server."
     restart:
       succeeds_if: '(file_contains("/etc/nginx/sites-enabled/portal", "2025/fullchain.pem;") && file_contains("/etc/nginx/sites-enabled/portal", "2025/privkey.pem;") && !file_contains("/etc/nginx/sites-enabled/portal", "2026/")) || ((file_contains("/etc/nginx/sites-enabled/portal", "2026/fullchain.pem;") || file_contains("/etc/nginx/sites-enabled/portal", "2026/cert.pem;")) && file_contains("/etc/nginx/sites-enabled/portal", "2026/privkey.pem;"))'
       logs_on_failure:
-        - "Nov 26 09:00:00 portal-01 nginx[2291]: nginx: [emerg] SSL_CTX_use_PrivateKey(\"/etc/nginx/tls/2025/privkey.pem\") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)"
-        - "Nov 26 09:00:00 portal-01 nginx[2291]: nginx: configuration file /etc/nginx/nginx.conf test failed"
+        - "@{now} portal-01 nginx[2291]: nginx: [emerg] SSL_CTX_use_PrivateKey(\"/etc/nginx/tls/2025/privkey.pem\") failed (SSL: error:05800074:x509 certificate routines::key values mismatch)"
+        - "@{now} portal-01 nginx[2291]: nginx: configuration file /etc/nginx/nginx.conf test failed"
 quick:
   - "cat ~/changes/CHG-2291.txt"
   - ls /etc/nginx/tls/2026
@@ -185,14 +185,14 @@ objectives:
   - id: inventory
     text: obj.inventory
     procedure: true
-    done_when: '(file_contains("/home/ops/inventory/certificates.txt", "2027-06-11") || file_contains("/home/ops/inventory/certificates.txt", "11-06-2027") || file_contains("/home/ops/inventory/certificates.txt", "Jun 11 2027") || file_contains("/home/ops/inventory/certificates.txt", "11 Jun 2027") || file_contains("/home/ops/inventory/certificates.txt", "11 juni 2027")) && !file_contains("/home/ops/inventory/certificates.txt", "2026-11-26")'
+    done_when: '(file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%Y-%m-%d}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%d-%m-%Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%b %d %Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%d %b %Y}") || file_contains("/home/ops/inventory/certificates.txt", "@{+198d 00:59:59|!%d %J %Y}")) && !file_contains("/home/ops/inventory/certificates.txt", "@{+1d 00:59:59|!%Y-%m-%d}")'
 hints:
   - {id: read-change, when: 'commands >= 3 && !touched("/home/ops/changes/CHG-2291.txt")', text: hint.change}
   - {id: delivery, when: 'touched("/home/ops/changes/CHG-2291.txt") && !touched("/etc/nginx/tls/2026") && commands >= 5', text: hint.delivery}
   - {id: config, when: 'touched("/etc/nginx/tls/2026") && !touched("/etc/nginx/sites-enabled/portal") && commands >= 7', text: hint.config}
   - {id: mismatch, when: 'restarted("nginx") && service("nginx") == "failed"', text: hint.mismatch}
   - {id: cert-only, when: 'restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/cert.pem;") && !file_contains("/etc/nginx/sites-enabled/portal", "2026/fullchain.pem;")', text: hint.chain}
-  - {id: paperwork, when: 'restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/fullchain.pem;") && (file_contains("/home/ops/changes/CHG-2291.txt", ": ?") || file_contains("/home/ops/inventory/certificates.txt", "2026-11-26"))', text: hint.paperwork}
+  - {id: paperwork, when: 'restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/fullchain.pem;") && (file_contains("/home/ops/changes/CHG-2291.txt", ": ?") || file_contains("/home/ops/inventory/certificates.txt", "@{+1d 00:59:59|!%Y-%m-%d}"))', text: hint.paperwork}
 events:
   - id: rollback-gone
     when: '(removed("/etc/nginx/tls/2025/fullchain.pem") || removed("/etc/nginx/tls/2025/privkey.pem")) && !(restarted("nginx") && service("nginx") == "active" && file_contains("/etc/nginx/sites-enabled/portal", "2026/privkey.pem;"))'

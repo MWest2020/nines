@@ -30,30 +30,30 @@ files:
   /var/www/shop/index.html: |
     <h1>Shop</h1>
   /var/log/nginx/error.log: |
-    2026/11/26 03:12:01 [emerg] 812#812: unknown directive "listn" in /etc/nginx/conf.d/shop.conf:2
+    @{03:12:01|%Y/%m/%d %H:%M:%S} [emerg] 812#812: unknown directive "listn" in /etc/nginx/conf.d/shop.conf:2
 services:
   nginx:
     description: A high performance web server and a reverse proxy server
     state: failed
     logs:
-      - "Nov 26 03:12:01 app-01 systemd[1]: Starting nginx.service - A high performance web server and a reverse proxy server..."
-      - "Nov 26 03:12:01 app-01 nginx[812]: nginx: [emerg] unknown directive \"listn\" in /etc/nginx/conf.d/shop.conf:2"
-      - "Nov 26 03:12:01 app-01 nginx[812]: nginx: configuration file /etc/nginx/nginx.conf test failed"
-      - "Nov 26 03:12:01 app-01 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE"
-      - "Nov 26 03:12:01 app-01 systemd[1]: nginx.service: Failed with result 'exit-code'."
-      - "Nov 26 03:12:01 app-01 systemd[1]: Failed to start nginx.service - A high performance web server and a reverse proxy server."
+      - "@{03:12:01} app-01 systemd[1]: Starting nginx.service - A high performance web server and a reverse proxy server..."
+      - "@{03:12:01} app-01 nginx[812]: nginx: [emerg] unknown directive \"listn\" in /etc/nginx/conf.d/shop.conf:2"
+      - "@{03:12:01} app-01 nginx[812]: nginx: configuration file /etc/nginx/nginx.conf test failed"
+      - "@{03:12:01} app-01 systemd[1]: nginx.service: Control process exited, code=exited, status=1/FAILURE"
+      - "@{03:12:01} app-01 systemd[1]: nginx.service: Failed with result 'exit-code'."
+      - "@{03:12:01} app-01 systemd[1]: Failed to start nginx.service - A high performance web server and a reverse proxy server."
     restart:
       # systemd tests the config first (nginx -t): a broken one fails with nginx's own error, file and
       # line (src/sim/shell/nginx.ts). A config that passes but does not serve the shop on port 80 (an
       # empty file, server {}, listen 8080) starts nothing the shop's users can reach.
       succeeds_if: 'nginx_config_ok && file_contains("/etc/nginx/conf.d/shop.conf", "listen 80;")'
       logs_on_failure:
-        - "Nov 26 09:00:00 app-01 nginx[1204]: nginx: [warn] no server block listens on port 80 for shop.example.test (/etc/nginx/conf.d/shop.conf)"
+        - "@{now} app-01 nginx[1204]: nginx: [warn] no server block listens on port 80 for shop.example.test (/etc/nginx/conf.d/shop.conf)"
   shop-api:
     description: Shop API
     state: active
     logs:
-      - "Nov 26 06:00:03 app-01 systemd[1]: Started shop-api.service - Shop API."
+      - "@{06:00:03} app-01 systemd[1]: Started shop-api.service - Shop API."
 # Suggestions for the terminal's quick-command strip: a tap fills the input line.
 quick:
   - systemctl status nginx

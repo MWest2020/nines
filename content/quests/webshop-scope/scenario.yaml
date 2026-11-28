@@ -137,30 +137,30 @@ files:
     PAYMENT_API_KEY=bb_live_Kx9mR2pQ7vT4wZ8nL3cY6hJs
     DB_PASSWORD=Klompz-Prod-Do-Not-Share
   /var/log/nginx/access.log: |
-    127.0.0.1 - - [26/Nov/2026:06:00:01 +0100] "GET /nginx_status HTTP/1.1" 404 153
+    127.0.0.1 - - [@{06:00:01|%d/%b/%Y:%H:%M:%S %z}] "GET /nginx_status HTTP/1.1" 404 153
   /var/log/nginx/staging-access.log: |
-    198.51.100.23 - - [26/Nov/2026:03:14:55 +0100] "GET /_debug/env HTTP/1.1" 200 3391 "-" "curl/8.5.0"
-    203.0.113.9 - - [26/Nov/2026:05:41:12 +0100] "GET /_debug/ HTTP/1.1" 200 812 "-" "Mozilla/5.0"
-    203.0.113.9 - - [26/Nov/2026:05:41:13 +0100] "GET /_debug/env HTTP/1.1" 200 3391 "-" "Mozilla/5.0"
-    10.20.4.11 - - [26/Nov/2026:08:02:13 +0100] "GET / HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
-    10.20.4.11 - - [26/Nov/2026:08:02:40 +0100] "GET /checkout HTTP/1.1" 200 7340 "-" "Mozilla/5.0"
+    198.51.100.23 - - [@{03:14:55|%d/%b/%Y:%H:%M:%S %z}] "GET /_debug/env HTTP/1.1" 200 3391 "-" "curl/8.5.0"
+    203.0.113.9 - - [@{05:41:12|%d/%b/%Y:%H:%M:%S %z}] "GET /_debug/ HTTP/1.1" 200 812 "-" "Mozilla/5.0"
+    203.0.113.9 - - [@{05:41:13|%d/%b/%Y:%H:%M:%S %z}] "GET /_debug/env HTTP/1.1" 200 3391 "-" "Mozilla/5.0"
+    10.20.4.11 - - [@{08:02:13|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+    10.20.4.11 - - [@{08:02:40|%d/%b/%Y:%H:%M:%S %z}] "GET /checkout HTTP/1.1" 200 7340 "-" "Mozilla/5.0"
   /var/log/klompz/staging-app.log: |
-    2026-11-25 22:10:04 WARNING debug mode is ON (env=staging): diagnostics served at /_debug/
-    2026-11-26 03:14:55 INFO /_debug/env rendered for 198.51.100.23: request, settings, environment (31 variables, incl. PAYMENT_API_KEY, DB_PASSWORD, SESSION_SECRET)
-    2026-11-26 05:41:13 INFO /_debug/env rendered for 203.0.113.9: request, settings, environment (31 variables, incl. PAYMENT_API_KEY, DB_PASSWORD, SESSION_SECRET)
-    2026-11-26 08:02:40 INFO checkout: order 2026-11-0071 paid (sandbox)
+    @{-1d 22:10:04|%Y-%m-%d %H:%M:%S} WARNING debug mode is ON (env=staging): diagnostics served at /_debug/
+    @{03:14:55|%Y-%m-%d %H:%M:%S} INFO /_debug/env rendered for 198.51.100.23: request, settings, environment (31 variables, incl. PAYMENT_API_KEY, DB_PASSWORD, SESSION_SECRET)
+    @{05:41:13|%Y-%m-%d %H:%M:%S} INFO /_debug/env rendered for 203.0.113.9: request, settings, environment (31 variables, incl. PAYMENT_API_KEY, DB_PASSWORD, SESSION_SECRET)
+    @{08:02:40|%Y-%m-%d %H:%M:%S} INFO checkout: order 2026-11-0071 paid (sandbox)
 services:
   nginx:
     description: A high performance web server and a reverse proxy server
     state: active
     logs:
-      - "Nov 26 06:00:02 shop-stg-01 systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server."
+      - "@{06:00:02} shop-stg-01 systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server."
   klompz-staging:
     description: Klompz webshop (staging)
     state: active
     logs:
-      - "Nov 25 22:10:04 shop-stg-01 klompz-staging[702]: WARNING debug mode is ON (env=staging)"
-      - "Nov 25 22:10:04 shop-stg-01 systemd[1]: Started klompz-staging.service - Klompz webshop (staging)."
+      - "@{-1d 22:10:04} shop-stg-01 klompz-staging[702]: WARNING debug mode is ON (env=staging)"
+      - "@{-1d 22:10:04} shop-stg-01 systemd[1]: Started klompz-staging.service - Klompz webshop (staging)."
 quick:
   - "cat ~/engagement/scope.txt"
   - ls /etc/nginx/sites-enabled

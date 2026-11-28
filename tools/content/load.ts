@@ -42,7 +42,8 @@ import { BATTLE_FACTS, PROGRESS_FACTS, SCENARIO_FACTS } from '../../src/rules/re
 import { normalize } from '../../src/sim/path';
 import { manifestId } from '../../src/sim/manifest';
 import { grade } from '../../src/sim/check';
-import { createSession } from '../../src/sim/session';
+import { createSession, expandScenario, scenarioStrings } from '../../src/sim/session';
+import { absoluteDate, badTokens, FIXED_CLOCK, storyDay } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
@@ -219,7 +220,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     ajv.addSchema(JSON.parse(readFileSync(join(schemaDir, `${name}.schema.json`), 'utf8')) as object);
   }
 
-  function read<T>(file: string, schema: string): T | null {
+  /** `prepare`: turns the parsed data into what the schema and the checks see (scenarios: their
+   *  time tokens resolved against the fixed clock). */
+  function read<T>(file: string, schema: string, prepare?: (data: unknown) => unknown): T | null {
     if (!existsSync(file)) {
       err(file, 'missing');
       return null;
@@ -243,12 +246,28 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     };
     collect(data);
     if (strings.some((x) => CONTROL.test(x))) err(file, 'contains control characters (escape sequences are not allowed in content)');
+    if (prepare) data = prepare(data);
     const validate = ajv.getSchema(`${SCHEMA_BASE}${schema}.schema.json`)!;
     if (!validate(data)) {
       for (const e of validate.errors ?? []) err(file, `${e.instancePath || '/'} ${e.message ?? 'is invalid'}`);
       return null;
     }
     return data as T;
+  }
+
+  /** Times in a scenario: tokens that resolve, and no fixed date outside a token. */
+  function checkTimes(file: string, v: unknown, at: string): void {
+    if (typeof v === 'string') {
+      for (const b of badTokens(v)) err(file, `${at}: ${b.token}: ${b.why}`);
+      const abs = absoluteDate(v);
+      if (abs) err(file, `${at}: "${abs}" is a fixed date; write it relative to now (@{-1d 03:12}, @{-2h|%H:%M}, @{+30d|%Y-%m-%d}), or mark a date that really is absolute @{abs:${abs}}`);
+    } else if (Array.isArray(v)) v.forEach((x, i) => checkTimes(file, x, `${at}[${i}]`));
+    else if (v !== null && typeof v === 'object') {
+      for (const [k, x] of Object.entries(v)) {
+        checkTimes(file, k, `${at}${at ? '.' : ''}(key)`);
+        checkTimes(file, x, `${at}${at ? '.' : ''}${k}`);
+      }
+    }
   }
 
   // ---- the content folder holds data only
@@ -671,7 +690,17 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const hasScenario = existsSync(sFile);
     const hasBattle = existsSync(bFile);
     if (hasScenario && hasBattle) err(bFile, 'a quest folder has scenario.yaml (a terminal quest) or battle.yaml (a battle), not both');
-    const scenario = hasScenario || !hasBattle ? read<ScenarioSpec>(sFile, 'scenario') : null;
+    // a scenario's times are relative to the player's now (src/sim/time.ts): the checks below see
+    // it resolved against the fixed clock; the bundle keeps the tokens for the game to resolve
+    let rawScenario: ScenarioSpec | null = null;
+    const scenario =
+      hasScenario || !hasBattle
+        ? read<ScenarioSpec>(sFile, 'scenario', (data) => {
+            rawScenario = data as ScenarioSpec;
+            checkTimes(sFile, data, '');
+            return data !== null && typeof data === 'object' ? expandScenario(data as ScenarioSpec, storyDay(FIXED_CLOCK, scenarioStrings(data))) : data;
+          })
+        : null;
     const battle = hasBattle && !hasScenario ? read<BattleSpec>(bFile, 'battle') : null;
     const npc = existsSync(join(dir, 'npc.yaml')) ? read<NpcSpec>(join(dir, 'npc.yaml'), 'npc') : null;
     const loc = readLocales(join(dir, 'locales'));
@@ -899,7 +928,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
 
     for (const k of Object.keys(loc.en)) if (!used.has(k)) err(join(dir, 'locales', 'en.yaml'), `unused key "${k}"`);
     for (const l of LOCALES) for (const [k, v] of Object.entries(loc[l])) questLocales[l][questKey(id, k)] = v;
-    quests.push({ id, quest, ...(scenario ? { scenario } : {}), ...(battle ? { battle } : {}), ...(npc ? { npc } : {}) });
+    quests.push({ id, quest, ...(scenario && rawScenario ? { scenario: rawScenario } : {}), ...(battle ? { battle } : {}), ...(npc ? { npc } : {}) });
   }
 
   // ---- every PNG is a sprite some npc.yaml declares (with its source and licence)

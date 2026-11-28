@@ -96,13 +96,13 @@ deployments:
     image: registry.example.test/invoice-api:2.0.0
     readiness_failure: "HTTP probe failed with statuscode: 404"
     logs:
-      - "2026-11-28T10:12:03Z INFO  invoice-api 2.0.0 starting"
-      - "2026-11-28T10:12:03Z INFO  health: liveness on /livez, readiness on /readyz"
-      - "2026-11-28T10:12:04Z INFO  database billing-db.billing.svc.cluster.local:5432 reachable"
-      - "2026-11-28T10:12:04Z INFO  listening on :8080"
-      - "2026-11-28T10:12:09Z WARN  GET /healthz 404 not found (kube-probe/1.37)"
-      - "2026-11-28T10:12:14Z INFO  GET /livez 200 (kube-probe/1.37)"
-      - "2026-11-28T10:12:14Z WARN  GET /healthz 404 not found (kube-probe/1.37)"
+      - "@{+2d 10:12|%Y-%m-%dT%H:%M}:03Z INFO  invoice-api 2.0.0 starting"
+      - "@{+2d 10:12|%Y-%m-%dT%H:%M}:03Z INFO  health: liveness on /livez, readiness on /readyz"
+      - "@{+2d 10:12|%Y-%m-%dT%H:%M}:04Z INFO  database billing-db.billing.svc.cluster.local:5432 reachable"
+      - "@{+2d 10:12|%Y-%m-%dT%H:%M}:04Z INFO  listening on :8080"
+      - "@{+2d 10:12|%Y-%m-%dT%H:%M}:09Z WARN  GET /healthz 404 not found (kube-probe/1.37)"
+      - "@{+2d 10:12|%Y-%m-%dT%H:%M}:14Z INFO  GET /livez 200 (kube-probe/1.37)"
+      - "@{+2d 10:12|%Y-%m-%dT%H:%M}:14Z WARN  GET /healthz 404 not found (kube-probe/1.37)"
     restart:
       # The readiness probe is the first path in the container (the manifest lists it first). New
       # pods are Ready when it asks an endpoint 2.0 serves, or when there is no readiness probe.
@@ -112,15 +112,15 @@ deployments:
         || !applied_contains("deployment/billing/invoice-api", "readinessProbe")
       status_on_failure: NotReady
       logs_on_success:
-        - "2026-11-28T11:02:31Z INFO  invoice-api 2.0.0 starting"
-        - "2026-11-28T11:02:31Z INFO  health: liveness on /livez, readiness on /readyz"
-        - "2026-11-28T11:02:32Z INFO  listening on :8080"
-        - "2026-11-28T11:02:37Z INFO  GET /readyz 200 (kube-probe/1.37)"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:31Z INFO  invoice-api 2.0.0 starting"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:31Z INFO  health: liveness on /livez, readiness on /readyz"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:32Z INFO  listening on :8080"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:37Z INFO  GET /readyz 200 (kube-probe/1.37)"
       logs_on_failure:
-        - "2026-11-28T11:02:31Z INFO  invoice-api 2.0.0 starting"
-        - "2026-11-28T11:02:31Z INFO  health: liveness on /livez, readiness on /readyz"
-        - "2026-11-28T11:02:32Z INFO  listening on :8080"
-        - "2026-11-28T11:02:37Z WARN  GET /health 404 not found (kube-probe/1.37)"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:31Z INFO  invoice-api 2.0.0 starting"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:31Z INFO  health: liveness on /livez, readiness on /readyz"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:32Z INFO  listening on :8080"
+        - "@{+2d 11:02|%Y-%m-%dT%H:%M}:37Z WARN  GET /health 404 not found (kube-probe/1.37)"
 quick:
   - "cat ~/handover.txt"
   - kubectl get pods -n billing

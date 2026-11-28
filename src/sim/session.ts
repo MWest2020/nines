@@ -144,7 +144,7 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
 }
 
 /** Every string of a scenario (and its keys), for finding the story's day. */
-function* scenarioStrings(v: unknown): Generator<string> {
+export function* scenarioStrings(v: unknown): Generator<string> {
   if (typeof v === 'string') yield v;
   else if (Array.isArray(v)) for (const x of v) yield* scenarioStrings(x);
   else if (v !== null && typeof v === 'object') {
