@@ -26,8 +26,9 @@ import { terra } from './terra';
 import { EXTRA_COMMANDS } from './extras';
 import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
-import { abs, clock, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
+import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
+import { parseWhen, syslogTime } from '../time';
 import type { PackageCatalog } from '../../content/types';
 
 export { type CmdResult, type Command, type Ctx, type EditorMode, type Ui, USAGE, VITAL_PATHS } from './util';
@@ -47,7 +48,10 @@ const ls: Command = (ctx, args) => {
     if (!f['l']) return shown;
     const size = n.type === 'dir' ? 4096 : n.size;
     const sizeText = f['h'] ? formatHuman(size) : String(size);
-    return `${n.type === 'dir' ? 'drwxr-xr-x' : '-rw-r--r--'} root root ${sizeText.padStart(f['h'] ? 5 : 10)} ${shown}`;
+    // ls's date: month, day and time within half a year, the year instead for older files
+    const at = mtimeOf(ctx.s, p);
+    const date = Math.abs(nowOf(ctx.s) - at) < 182 * 86_400_000 ? timeOf(ctx.s, '%b %e %H:%M', at) : timeOf(ctx.s, '%b %e  %Y', at);
+    return `${n.type === 'dir' ? 'drwxr-xr-x' : '-rw-r--r--'} ${n.type === 'dir' ? 2 : 1} root root ${sizeText.padStart(f['h'] ? 5 : 10)} ${date} ${shown}`;
   };
   const files = targets.filter((a) => ctx.s.fs[abs(ctx, a)]?.type === 'file');
   const dirs = targets.filter((a) => isDir(ctx.s, abs(ctx, a)));
@@ -416,7 +420,7 @@ const systemctl: Command = (ctx, args) => {
       if (rule === undefined || test(rule, ctx.env)) {
         svc.state = 'active';
         svc.logs.push(
-          ...(spec?.logs_on_success ?? [
+          ...(spec?.logs_on_success?.map((l) => stamp(ctx.s, l)) ?? [
             `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
             `${now} ${ctx.s.host} systemd[1]: Started ${unit}.service - ${svc.description}.`,
           ]),
@@ -426,7 +430,7 @@ const systemctl: Command = (ctx, args) => {
       svc.state = 'failed';
       svc.logs.push(
         `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
-        ...(spec?.logs_on_failure ?? []),
+        ...(spec?.logs_on_failure?.map((l) => stamp(ctx.s, l)) ?? []),
         `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`,
         `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
         `${now} ${ctx.s.host} systemd[1]: Failed to start ${unit}.service - ${svc.description}.`,
@@ -464,8 +468,8 @@ const systemctl: Command = (ctx, args) => {
 const journalctl: Command = (ctx, args) => {
   const r = flags(ctx, 'journalctl', args, {
     bool: 'xefqr',
-    value: 'un',
-    long: { unit: 'value', lines: 'value', 'no-pager': 'bool', follow: 'bool' },
+    value: 'unSU',
+    long: { unit: 'value', lines: 'value', 'no-pager': 'bool', follow: 'bool', since: 'value', until: 'value' },
   });
   if (isResult(r)) return r;
   const { f } = r;
@@ -476,6 +480,19 @@ const journalctl: Command = (ctx, args) => {
   if (!svc || svc.logs.length === 0) return ok([ctx.t('sh.no_entries')]);
   const nRaw = f['n'] ?? f['lines'];
   let logs = svc.logs;
+  // --since / --until, read at the machine's clock (src/sim/time.ts)
+  const now = nowOf(ctx.s);
+  for (const [key, short, after] of [['since', 'S', true], ['until', 'U', false]] as const) {
+    const raw = f[key] ?? f[short];
+    if (typeof raw !== 'string') continue;
+    const at = parseWhen(ctx.s.clock, now, raw);
+    if (at === null) return fail([`Failed to parse timestamp: ${raw}`]);
+    logs = logs.filter((l) => {
+      const t = syslogTime(ctx.s.clock, now, l);
+      return t === null || (after ? t >= at : t <= at);
+    });
+  }
+  if (logs.length === 0) return ok([ctx.t('sh.no_entries')]);
   if (nRaw !== undefined) {
     const n = Number(nRaw);
     if (!Number.isInteger(n) || n < 0) return fail([ctx.t('sh.bad_number', { cmd: 'journalctl', value: String(nRaw) })]);
@@ -550,7 +567,7 @@ const git: Command = (ctx, argsIn) => {
       return ok(shown.flatMap((c, i) => [
         `commit ${c.hash}${'0'.repeat(33)}${i === 0 ? ` (HEAD -> ${g.branch})` : ''}`,
         `Author: ${ctx.s.user} <${ctx.s.user}@${ctx.s.host}>`,
-        `Date:   Thu Nov 26 ${i === shown.length - 1 && c.msg === 'Initial import' ? '06:00:00' : clock(ctx.s).slice(7)} 2026 +0100`,
+        `Date:   ${timeOf(ctx.s, '%a %b %e %H:%M:%S %Y %z', c.at).replace(/  +/, ' ')}`,
         '',
         `    ${c.msg}`,
         '',
@@ -673,7 +690,7 @@ const git: Command = (ctx, argsIn) => {
       g.head = { ...g.index };
       g.commits++;
       const hash = gitHash(`${msg}#${g.commits}`);
-      g.log.push({ hash, msg });
+      g.log.push({ hash, msg, at: nowOf(ctx.s) });
       const out = [`[${g.branch} ${hash}] ${msg}`, ctx.t('sh.git_files_changed', { n: c.staged.length })];
       const pf = pipelineFile(ctx.spec, ctx.s);
       if (pf) {

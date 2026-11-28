@@ -34,6 +34,9 @@ export const SCENARIO_FACTS: Registry = {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },
     size: { args: ['string'], returns: 'number', pathArgs: [0] },
     exists: { args: ['string'], returns: 'boolean', pathArgs: [0] },
+    /** seconds since the file last changed, at the machine's clock (-1 when it does not exist):
+     *  "rotated within the last hour" is age("/var/log/app.log") < 3600 */
+    age: { args: ['string'], returns: 'number', pathArgs: [0] },
     removed: { args: ['string'], returns: 'boolean', pathArgs: [0] },
     file_contains: { args: ['string', 'string'], returns: 'boolean', pathArgs: [0] },
     /** the cluster's copy of an object ("configmap/shop/shop-api-config") contains the text */

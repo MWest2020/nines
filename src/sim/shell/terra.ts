@@ -31,8 +31,7 @@ import {
 import { join } from '../path';
 import type { SimState } from '../state';
 import { listDir } from '../vfs';
-import { clockTime } from '../base';
-import { type CmdResult, type Command, type Ctx, fail, flags, isResult, ok, USAGE } from './util';
+import { type CmdResult, type Command, type Ctx, fail, flags, isResult, ok, timeOf, USAGE } from './util';
 
 const isMap = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -163,7 +162,7 @@ export const terra: Command = (ctx, args) => {
         applyAction(n.c, n.t, n.config, a);
         const verb = a.op === 'create' ? 'created' : a.op === 'destroy' ? 'destroyed' : a.op === 'replace' ? 'replaced (destroyed and created anew)' : 'changed';
         out.push(`${a.id}: ${verb}`);
-        n.c.audit.push(`2026-11-28 ${clockTime(ctx.s.counters.commands)}  terra      ${a.op} ${a.id}`);
+        n.c.audit.push(`${timeOf(ctx.s, '%Y-%m-%d %H:%M:%S')}  terra      ${a.op} ${a.id}`);
       }
       const count = (ops: string[]) => actions.filter((a) => ops.includes(a.op)).length;
       out.push('', `Applied: ${count(['create', 'replace'])} created, ${count(['update'])} changed, ${count(['destroy', 'replace'])} destroyed.`);

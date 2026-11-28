@@ -5,7 +5,7 @@
 import type { Translate } from '../core/i18n';
 import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
 import { type Compiled, compile, test } from '../rules/expr';
-import { own } from '../rules/own';
+import { own, setOwn } from '../rules/own';
 import { SCENARIO_FACTS } from '../rules/registries';
 import { type CheckNote, grade } from './check';
 import { scenarioEnv } from './facts';
@@ -16,6 +16,7 @@ import { environment } from './shell/basic';
 import { asText, setVar, writable, writeText } from './shell/files';
 import { expandWord, literal, parseLine, type Pipeline, type Step, type Word } from './shell/parse';
 import { alpineHint, EMPTY_CATALOG, notFoundLines } from './pkg';
+import { expandTimes, FIXED_CLOCK, machineNow, type SimClock, storyDay } from './time';
 import { createState, type SimState, writeFile } from './state';
 import { expandGlob } from './vfs';
 
@@ -122,9 +123,12 @@ export function compileScenario(spec: ScenarioSpec): CompiledScenario {
 /** `flags`: the save's progress flags; the machine starts with those its scenario `carry`s. */
 /** `packages`: the catalogue (content/packages.yaml); without it there is no package manager and
  *  every command is there. */
-export function createSession(spec: ScenarioSpec, opts: { t: Translate; hintBoost?: number; skipProcedures?: boolean; flags?: Record<string, boolean>; packages?: PackageCatalog }): Session {
+export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost?: number; skipProcedures?: boolean; flags?: Record<string, boolean>; packages?: PackageCatalog; clock?: SimClock }): Session {
   const catalog = opts.packages ?? EMPTY_CATALOG;
-  const initial = createState(spec, opts.flags ?? {}, catalog);
+  // times in content are relative to the player's now (src/sim/time.ts): resolved once, here
+  const clock = storyDay(opts.clock ?? FIXED_CLOCK, scenarioStrings(raw));
+  const spec = expandScenario(raw, clock);
+  const initial = createState(spec, opts.flags ?? {}, catalog, clock);
   return {
     spec,
     t: opts.t,
@@ -137,6 +141,37 @@ export function createSession(spec: ScenarioSpec, opts: { t: Translate; hintBoos
     catalog,
     pending: null,
   };
+}
+
+/** Every string of a scenario (and its keys), for finding the story's day. */
+export function* scenarioStrings(v: unknown): Generator<string> {
+  if (typeof v === 'string') yield v;
+  else if (Array.isArray(v)) for (const x of v) yield* scenarioStrings(x);
+  else if (v !== null && typeof v === 'object') {
+    for (const [k, x] of Object.entries(v)) {
+      yield k;
+      yield* scenarioStrings(x);
+    }
+  }
+}
+
+/**
+ * The scenario with its time tokens resolved against the clock: file names and contents, logs,
+ * conditions, checks. Lines written later (a restart's logs_on_success and logs_on_failure) keep
+ * their tokens and are stamped when they are written (shell/util.ts stamp()).
+ */
+export function expandScenario(spec: ScenarioSpec, clock: SimClock): ScenarioSpec {
+  const walk = (v: unknown, key: string): unknown => {
+    if (typeof v === 'string') return expandTimes(v, clock);
+    if (Array.isArray(v)) return key === 'logs_on_success' || key === 'logs_on_failure' ? v : v.map((x) => walk(x, ''));
+    if (v !== null && typeof v === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const [k, x] of Object.entries(v)) setOwn(out, expandTimes(k, clock), walk(x, k));
+      return out;
+    }
+    return v;
+  };
+  return walk(spec, '') as ScenarioSpec;
 }
 
 /** The prompt, e.g. "dev@web-01:~/shop$ "; root's ends in "#". */
@@ -880,7 +915,7 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
 export function saveFile(session: Session, path: string, content: string): RunResult {
   const work = structuredClone(session.state);
   const p = normalize(path);
-  writeFile(work.fs, p, stripControl(content.replace(/\r\n?/g, '\n')));
+  writeFile(work.fs, p, stripControl(content.replace(/\r\n?/g, '\n')), undefined, machineNow(work.clock, work.counters.commands));
   const out: string[] = [];
   let exit = 0;
   let ui: Ui | undefined;

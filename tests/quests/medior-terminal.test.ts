@@ -202,7 +202,7 @@ describe('insurer-cert: the enterprise job at Grachtgarant', () => {
     );
   const renew = (s: Session) => {
     expect(sh(s, 'cat /etc/nginx/tls/2026/README.txt')).toMatch(/fullchain\.pem\s+cert\.pem followed by chain\.pem/);
-    expect(sh(s, 'grep notAfter /etc/nginx/tls/2026/checks.txt')).toMatch(/notAfter=Jun 11 23:59:59 2027 GMT/);
+    expect(sh(s, 'grep notAfter /etc/nginx/tls/2026/checks.txt')).toMatch(/notAfter=Jun 11 22:59:59 2027 GMT/);
     expect(sh(s, `grep ssl_ ${SITE}`)).toMatch(/2025\/privkey\.pem/);
     pointAt(s, '/etc/nginx/tls/2026/fullchain.pem', '/etc/nginx/tls/2026/privkey.pem');
     return run(s, 'systemctl restart nginx');

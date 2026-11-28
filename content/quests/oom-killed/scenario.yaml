@@ -70,11 +70,11 @@ deployments:
     last_state: {reason: OOMKilled, exit_code: 137}
     usage: {cpu: 210m, memory: 251Mi}
     logs:
-      - "2026-11-28T10:20:01Z INFO  report-worker 3.4.0 starting"
-      - "2026-11-28T10:20:01Z INFO  month-end run: building the November invoice report"
-      - "2026-11-28T10:20:02Z INFO  loading invoices and credit notes: 1,184,302 lines"
-      - "2026-11-28T10:20:09Z INFO  loaded 400,000 lines (heap 160 MiB)"
-      - "2026-11-28T10:20:14Z INFO  loaded 600,000 lines (heap 238 MiB)"
+      - "@{-39m59s|!%Y-%m-%dT%H:%M:%SZ} INFO  report-worker 3.4.0 starting"
+      - "@{-39m59s|!%Y-%m-%dT%H:%M:%SZ} INFO  month-end run: building the @{-39m59s|%B} invoice report"
+      - "@{-39m58s|!%Y-%m-%dT%H:%M:%SZ} INFO  loading invoices and credit notes: 1,184,302 lines"
+      - "@{-39m51s|!%Y-%m-%dT%H:%M:%SZ} INFO  loaded 400,000 lines (heap 160 MiB)"
+      - "@{-39m46s|!%Y-%m-%dT%H:%M:%SZ} INFO  loaded 600,000 lines (heap 238 MiB)"
     restart:
       # the month-end peak is about 400Mi: a limit with headroom above it lets the run finish (and
       # so does no limit at all, which the objectives refuse)
@@ -83,14 +83,14 @@ deployments:
         || applied_quantity("deployment/billing/report-worker", "limits.memory") == 0
       status_on_failure: CrashLoopBackOff
       logs_on_success:
-        - "2026-11-28T11:05:01Z INFO  report-worker 3.4.0 starting"
-        - "2026-11-28T11:05:02Z INFO  loading invoices and credit notes: 1,184,302 lines"
-        - "2026-11-28T11:05:20Z INFO  loaded 1,184,302 lines (heap 396 MiB)"
-        - "2026-11-28T11:06:41Z INFO  report written: november-2026.pdf (412 pages)"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  report-worker 3.4.0 starting"
+        - "@{+1s|!%Y-%m-%dT%H:%M:%SZ} INFO  loading invoices and credit notes: 1,184,302 lines"
+        - "@{+19s|!%Y-%m-%dT%H:%M:%SZ} INFO  loaded 1,184,302 lines (heap 396 MiB)"
+        - "@{+1m40s|!%Y-%m-%dT%H:%M:%SZ} INFO  report written: invoices-@{now|%Y-%m}.pdf (412 pages)"
       logs_on_failure:
-        - "2026-11-28T11:05:01Z INFO  report-worker 3.4.0 starting"
-        - "2026-11-28T11:05:02Z INFO  loading invoices and credit notes: 1,184,302 lines"
-        - "2026-11-28T11:05:14Z INFO  loaded 800,000 lines (heap 302 MiB)"
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  report-worker 3.4.0 starting"
+        - "@{+1s|!%Y-%m-%dT%H:%M:%SZ} INFO  loading invoices and credit notes: 1,184,302 lines"
+        - "@{+13s|!%Y-%m-%dT%H:%M:%SZ} INFO  loaded 800,000 lines (heap 302 MiB)"
 quick:
   - "cat ~/handover.txt"
   - kubectl get pods -n billing

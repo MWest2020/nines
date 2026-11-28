@@ -8,11 +8,15 @@
 // numbers (df, disk_usage) do not move.
 
 import type { ScenarioSpec } from '../content/types';
+import { resolveSpec, type SimClock } from './time';
 
 export const BASE_DIRS = ['/bin', '/etc', '/home', '/root', '/tmp', '/usr/bin', '/usr/sbin', '/var/log'];
 
 /** The kernel every machine runs, for uname and os-release. */
-export const KERNEL = { release: '6.8.0-nines', version: '#1 SMP PREEMPT_DYNAMIC Thu Nov 26 06:00:00 UTC 2026', machine: 'x86_64' } as const;
+export const KERNEL = { release: '6.8.0-nines', version: '#1 SMP PREEMPT_DYNAMIC Thu Nov 19 06:00:00 UTC 2026', machine: 'x86_64' } as const;
+
+/** How long every machine has been up when the terminal opens: 3 days, 12:53. */
+export const UPTIME_MS = ((3 * 24 + 12) * 60 + 53) * 60_000;
 
 /** A login session: who, w and last show it; kill, pkill and logout end it. */
 export interface Login {
@@ -22,14 +26,14 @@ export interface Login {
   tty: string;
   /** where from: an address, a desk, "library card 4417" */
   from: string;
-  /** HH:MM on the machine's day */
-  login: string;
+  /** epoch ms (src/sim/time.ts) */
+  login: number;
   pid: number;
   /** the player's own shell */
   self: boolean;
   active: boolean;
-  /** HH:MM when it ended, for last */
-  logout?: string;
+  /** epoch ms when it ended, for last */
+  logout?: number;
   /** a kiosk logs you straight back in, anonymously, when you log out: the shell stays */
   relogin?: string;
 }
@@ -101,14 +105,10 @@ const NGINX_PACKAGE_FILES: Record<string, string> = {
   '/etc/nginx/proxy_params': 'proxy_set_header Host $http_host;\nproxy_set_header X-Real-IP $remote_addr;\nproxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n',
 };
 
-/** HH:MM:SS of the machine's fake clock: 09:00 plus seven seconds per command. */
-export function clockTime(commands: number): string {
-  const secs = 9 * 3600 + commands * 7;
-  return [Math.floor(secs / 3600) % 24, Math.floor(secs / 60) % 60, secs % 60].map((n) => String(n).padStart(2, '0')).join(':');
-}
-
-/** The logins at the start: the scenario's sessions, or the player's own shell. */
-export function baseLogins(spec: ScenarioSpec, flags: Record<string, boolean>): Login[] {
+/** The logins at the start: the scenario's sessions, or the player's own shell. Their times are
+ *  relative to now (`login: -2m`, `logout: -1h12m`; a bare 08:12 is on the story's day). */
+export function baseLogins(spec: ScenarioSpec, flags: Record<string, boolean>, clock: SimClock): Login[] {
+  const at = (s: string | undefined, fallback: number): number => (s === undefined ? fallback : (resolveSpec(clock, s) ?? fallback));
   const listed = spec.sessions ?? [];
   const logins: Login[] = listed.map((s, i) => {
     const covered = s.cover !== undefined && flags[s.cover.flag] === true;
@@ -117,16 +117,16 @@ export function baseLogins(spec: ScenarioSpec, flags: Record<string, boolean>): 
       user: s.user ?? spec.user,
       tty: s.tty,
       from: covered ? s.cover!.from : s.from,
-      login: s.login ?? '08:57',
+      login: at(s.login, clock.now - 3 * 60_000),
       pid: 2101 + i * 37,
       self: s.self === true,
       active: s.logout === undefined,
-      ...(s.logout !== undefined ? { logout: s.logout } : {}),
+      ...(s.logout !== undefined ? { logout: at(s.logout, clock.now - 60_000) } : {}),
       ...(s.relogin !== undefined ? { relogin: s.relogin } : {}),
     };
   });
   if (!logins.some((l) => l.self)) {
-    logins.push({ id: 'you', user: spec.user, tty: 'pts/0', from: '10.20.0.7', login: '08:57', pid: 2101 + logins.length * 37, self: true, active: true });
+    logins.push({ id: 'you', user: spec.user, tty: 'pts/0', from: '10.20.0.7', login: clock.now - 3 * 60_000, pid: 2101 + logins.length * 37, self: true, active: true });
   }
   return logins;
 }

@@ -59,11 +59,11 @@ cloud:
       description: "write the nightly export and nothing else (security team, October)"
       statements: [{allow: [bucket.write], on: [bucket/customer-exports]}]
   audit:
-    - "2026-11-26 02:00:12  export-job write bucket/customer-exports (2026-11-26.csv)"
-    - "2026-11-27 02:00:09  export-job write bucket/customer-exports (2026-11-27.csv)"
-    - "2026-11-27 16:02:40  j.devries  set-acl bucket/customer-exports public-read"
-    - "2026-11-27 16:03:05  j.devries  note: \"partner needs the November export, quick fix\""
-    - "2026-11-28 02:00:10  export-job write bucket/customer-exports (2026-11-28.csv)"
+    - "@{-2d 02:00:12|%Y-%m-%d %H:%M:%S}  export-job write bucket/customer-exports (@{-2d 02:00:12|%Y-%m-%d}.csv)"
+    - "@{-1d 02:00:09|%Y-%m-%d %H:%M:%S}  export-job write bucket/customer-exports (@{-1d 02:00:09|%Y-%m-%d}.csv)"
+    - "@{-1d 16:02:40|%Y-%m-%d %H:%M:%S}  j.devries  set-acl bucket/customer-exports public-read"
+    - "@{-1d 16:03:05|%Y-%m-%d %H:%M:%S}  j.devries  note: \"partner needs the @{-1d 16:03:05|%B} export, quick fix\""
+    - "@{02:00:10|%Y-%m-%d %H:%M:%S}  export-job write bucket/customer-exports (@{02:00:10|%Y-%m-%d}.csv)"
 quick:
   - "cat ~/handover.txt"
   - cloud buckets list

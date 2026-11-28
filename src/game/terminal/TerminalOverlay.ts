@@ -17,6 +17,8 @@ import type { PackageCatalog } from '../../content/types';
 import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, stripControl } from '../../sim/session';
 import { resolve } from '../../sim/path';
 import { ModalEditor, type ModalMode } from './ModalEditor';
+import { deviceClock } from './clock';
+import { expandTimes, type SimClock } from '../../sim/time';
 import { complete } from '../../terminal/complete';
 import { noteUnknown } from '../../sim/unknown';
 import { gutter, INDENT, insertIndent, isDirty, lineCol, lineCount, normalizeText, tabLines } from '../../terminal/editor';
@@ -46,6 +48,8 @@ export interface TerminalHost {
   achieve?(id: string): boolean;
   /** has the player got this achievement already? */
   achieved?(id: string): boolean;
+  /** the device's now, read when a machine starts (src/game/terminal/clock.ts); tests pass a fixed one */
+  clock?(): SimClock;
   /** apply money, karma and flags from fired events; returns what actually changed */
   applyEvents(events: readonly FiredEvent[]): EventsApplied;
   /** the last objective was met: pay the reward (a hustle rolls its `risk` first). Null when it
@@ -364,12 +368,13 @@ export class TerminalOverlay {
 
   private newSession(): Session {
     const host = this.host;
-    return createSession(this.quest.scenario!, { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}) });
+    return createSession(this.quest.scenario!, { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}), clock: host.clock ? host.clock() : deviceClock() });
   }
 
   /** The machine's motd, and on a practice run the line that says so; then the first objectives. */
   private greet(): void {
-    this.print([this.t(questKey(this.quest.id, this.quest.scenario!.motd)), ''], SGR.dim);
+    // a motd may say when something happened: its times follow the machine's clock too
+    this.print([expandTimes(this.t(questKey(this.quest.id, this.quest.scenario!.motd)), this.session.state.clock), ''], SGR.dim);
     if (this.practicing) this.print([this.t('ui.terminal.practice'), ''], SGR.prompt);
     this.handle(run(this.session, ''));
   }

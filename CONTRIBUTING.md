@@ -222,8 +222,8 @@ services:
     state: failed                       # active | inactive | failed
     enabled: true
     logs:                               # the journal, as journalctl prints it
-      - "Nov 25 18:12:30 api-02 invoice-api[2210]: check-db: db.internal resolved to 10.0.4.12"
-      - "Nov 25 18:12:30 api-02 invoice-api[2210]: check-db: connect to 10.0.4.12:5432 failed: Connection refused"
+      - "@{-1d 18:12:30} api-02 invoice-api[2210]: check-db: db.internal resolved to 10.0.4.12"
+      - "@{-1d 18:12:30} api-02 invoice-api[2210]: check-db: connect to 10.0.4.12:5432 failed: Connection refused"
       ...
     restart:
       succeeds_if: '!file_contains("/etc/hosts", "\n10.0.4.12 ") && (!file_contains("/etc/hosts", "\n10.0.4.") || file_contains("/etc/hosts", "\n10.0.4.30 "))'
@@ -246,11 +246,37 @@ the base with `packages: {installed: [curl], missing: [nano]}`; a condition can 
 it; without one sudo asks nothing. A new package is a few lines of data in
 `content/packages.yaml` (its commands must be ones the simulator has).
 
-**Dates in logs.** The terminal has a fake clock: it starts at Nov 26 09:00:00 and moves 7
-seconds per command, and systemd's own lines on a restart use it. Date what happened before the
-player arrived earlier than that (the sample's incident is Nov 25 18:12), so the journal never
-runs backwards. `logs_on_success` and `logs_on_failure` are fixed text; by convention they say
-Nov 26 09:00:00.
+**Times are relative to now.** The game reads the player's real clock when a terminal opens,
+and every time in a scenario is written relative to that moment (Mark, 28 Nov 2026: "het is nu 28
+nov en in game is het voor de opdracht 26 nov"). Write `@{spec}` or `@{spec|format}` anywhere in a
+scenario: logs, files, file names, conditions, checks.
+
+| spec | means |
+| ---- | ----- |
+| `now` | the moment the terminal opened |
+| `-2h13m`, `+30d` | that long before or after now (`d h m s`) |
+| `03:12`, `03:12:01` | that time on the story's day |
+| `-1d 22:40`, `+0d 23:59:59` | that time a day before or after the story's day |
+
+The story's day is today once the latest bare wall time in the scenario (`03:12`) has passed, and
+yesterday before that: a player at 01:00 sees last night's crash, never a log line from the future,
+and the lines keep their order. Use durations (`-25m`, `-1h`) for what happened just before the
+player arrived, so one late-morning line does not push "last night" back a day; an explicit day
+(`+0d 23:59:59`, "tonight") for anything later today; and a month by name as `@{now|%B}`, never
+"November". A log (a service's `logs`, a file under `/var/log`) holds only the past: the
+validator refuses a `+` time there (a restart's `logs_on_success` may say `@{+1s}`: it is stamped
+when written). The default format is syslog's
+`%b %e %H:%M:%S` ("Nov 28 03:12:01"); others are strftime: `%Y-%m-%d`, `%Y/%m/%d %H:%M:%S` (nginx's
+error log), `%d/%b/%Y:%H:%M:%S %z` (an access log), `%F`, `%T`, `%R`, `%a`, `%A`, `%B`, `%j`, `%z`,
+`%Z`, `%s`, and `%J` for a Dutch month name; `%-d` drops the leading zero ("Jun 3"). An unknown
+code is refused. A motd may carry tokens too; it is checked the same way. A format that starts with `!` prints UTC (openssl's `notAfter=... GMT`).
+A restart's `logs_on_success` and `logs_on_failure` are stamped when they are written: `@{now}`
+there is the moment of the restart. Logins (`login: -2m`, `logout: -48m`) and file times
+(`{content: ..., mtime: -30m}`, for `ls -l` and the `age()` fact) take a spec without `@{}`.
+
+The validator refuses a fixed date ("Nov 26", "2026-11-26", "26/Nov/2026") in a scenario. A date
+that really is absolute, such as when a CVE was published, is written `@{abs:2021-12-10}` and stays
+as it is. Tests and the validator use a fixed clock: Thursday 26 November 2026, 09:00 CET.
 
 **Objectives, hints, events.** All three are conditions in the condition language
 (ARCHITECTURE.md): parsed and type-checked by the validator, never run as code.

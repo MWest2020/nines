@@ -8,6 +8,7 @@ import type { Compiled, Env } from '../../rules/expr';
 import { own } from '../../rules/own';
 import { resolve } from '../path';
 import { formatHuman } from '../size';
+import { expandTimes, formatTime, machineNow } from '../time';
 import type { SimState } from '../state';
 import { type FlagSpec, type Flags, parseFlags } from './parse';
 
@@ -77,7 +78,7 @@ export const USAGE: Record<string, string> = {
   mv: 'mv <source...> <destination>',
   edit: 'edit <file>',
   systemctl: 'systemctl status|restart|start|stop|reload|is-active <unit>',
-  journalctl: 'journalctl -u <unit> [-n N]',
+  journalctl: 'journalctl -u <unit> [-n N] [--since TIME] [--until TIME]',
   kubectl: 'kubectl get pods|deploy|svc|ep|cm|ns|events|rs|nodes|all [-n ns | -A] [-o wide|yaml|name] | describe pod|deploy|svc|cm|node [name] | logs <pod> | apply -f <file> | rollout restart|status|history|undo deployment/<name> | scale deployment/<name> --replicas=N | edit cm/<name> | delete pod <pod> | top pods|nodes',
   git: 'git status | add <path...> | commit -m "message" | log [--oneline] | diff [--staged] | restore <path> | -C <dir> <command>',
   clear: 'clear',
@@ -160,14 +161,26 @@ export function lines(content: string | undefined): string[] {
   return content.replace(/\n$/, '').split('\n');
 }
 
-/** A fake clock for log lines: it moves 7 seconds per command, so output is deterministic. */
-export function clock(s: SimState): string {
-  const secs = 9 * 3600 + s.counters.commands * 7;
-  const hh = String(Math.floor(secs / 3600) % 24).padStart(2, '0');
-  const mm = String(Math.floor(secs / 60) % 60).padStart(2, '0');
-  const ss = String(secs % 60).padStart(2, '0');
-  return `Nov 26 ${hh}:${mm}:${ss}`;
+/** The machine's clock now, in epoch ms: the player's now when the terminal opened, plus 7
+ *  seconds per command, so output is deterministic for a given start (src/sim/time.ts). */
+export const nowOf = (s: SimState): number => machineNow(s.clock, s.counters.commands);
+
+/** The machine's time in a format (strftime subset), syslog's "Nov 28 14:03:07" by default. */
+export const timeOf = (s: SimState, format?: string, epoch: number = nowOf(s)): string => formatTime(s.clock, epoch, format);
+
+/** When a path last changed: its mtime, or the machine's boot for base files and folders. */
+export function mtimeOf(s: SimState, p: string): number {
+  const n = s.fs[p];
+  return n?.type === 'file' && n.mtime !== undefined ? n.mtime : s.clock.now - BOOT_AGO;
 }
+/** The machine has been up 3 days, 12:53 when the terminal opens (base.ts UPTIME_MS). */
+const BOOT_AGO = ((3 * 24 + 12) * 60 + 53) * 60_000;
+
+/** A log line's timestamp now, as journald prints it. */
+export const clock = (s: SimState): string => timeOf(s);
+
+/** A line content wrote for later (logs_on_success): its @{now} and other times, as of now. */
+export const stamp = (s: SimState, line: string): string => expandTimes(line, { ...s.clock, now: nowOf(s) });
 
 export function fileLines(ctx: Ctx, cmd: string, arg: string): { lines: string[] } | { error: string } {
   const p = abs(ctx, arg);

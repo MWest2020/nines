@@ -7,7 +7,7 @@ done.1: "Hij draait! Eén letter. Eén letter legde de webshop zes uur plat. Ik 
 npc.name: "Bas"
 npc.idle: "Regel één van piketdienst: lees de logs voordat je iets aanraakt."
 npc.after: "Ik heb nginx -t op mijn checklist gezet. Test de config voordat je herstart."
-motd: "app-01. De webshop ligt plat: nginx kon om 03:12 niet starten. Zoek uit waarom, herstel het en herstart."
+motd: "app-01. De webshop ligt plat: nginx kon om @{03:12:01|%H:%M} niet starten. Zoek uit waarom, herstel het en herstart."
 obj.web: "nginx draait"
 hint.status: "systemctl status nginx toont de service en zijn laatste logregels."
 hint.journal: "Nog eens herstarten helpt niet. Lees waarom het misging: journalctl -u nginx"

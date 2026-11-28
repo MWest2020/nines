@@ -14,7 +14,7 @@ import { formatHuman } from '../size';
 import { isDir, listDir, sizeOf, subtree } from '../vfs';
 import { processes } from './procs';
 import { asText, writeText } from './files';
-import { abs, type Command, type Ctx, fail, fileLines, flags, isResult, ok } from './util';
+import { abs, type Command, type Ctx, fail, fileLines, flags, isResult, ok, timeOf } from './util';
 
 // ------------------------------------------------------------------ tree
 
@@ -236,7 +236,7 @@ const curl: Command = (ctx, args) => {
   if (!got.ok) return { out: silent && !r.f['S'] ? [] : [`curl: (${got.code}) ${got.error}`], exit: got.code, fail: true };
   const res = got.res;
   if ((r.f['f'] || r.f['fail']) && res.status >= 400) return { out: silent && !r.f['S'] ? [] : [`curl: (22) The requested URL returned error: ${res.status}`], exit: 22, fail: true };
-  const headers = [`HTTP/1.1 ${res.status} ${res.reason}`, 'Server: nginx/1.24.0', 'Date: Thu, 26 Nov 2026 09:00:00 GMT', `Content-Type: ${res.type}`, `Content-Length: ${asText(res.body).length}`, 'Connection: keep-alive', ''];
+  const headers = [`HTTP/1.1 ${res.status} ${res.reason}`, 'Server: nginx/1.24.0', `Date: ${timeOf(ctx.s, '!%a, %d %b %Y %H:%M:%S GMT')}`, `Content-Type: ${res.type}`, `Content-Length: ${asText(res.body).length}`, 'Connection: keep-alive', ''];
   if (r.f['I'] || r.f['head']) return ok(headers);
   const body = r.f['i'] || r.f['include'] ? [...headers, ...res.body] : res.body;
   const outFile = (r.f['o'] ?? r.f['output']) as string | undefined;
@@ -255,18 +255,19 @@ const wget: Command = (ctx, args) => {
   if (!url) return fail(['wget: missing URL', 'Usage: wget [OPTION]... [URL]...'], 1);
   const got = fetchLocal(ctx, url);
   const host = /^(?:https?:\/\/)?([^/:]+)/.exec(url)?.[1] ?? url;
-  const head = [`--2026-11-26 09:00:00--  ${url}`];
+  const stampNow = timeOf(ctx.s, '%Y-%m-%d %H:%M:%S');
+  const head = [`--${stampNow}--  ${url}`];
   if (!got.ok) {
     if (got.code === 6) return { out: [...head, `Resolving ${host} (${host})... failed: Temporary failure in name resolution.`, `wget: unable to resolve host address '${host}'`], exit: 4, fail: true };
     return { out: [...head, `Connecting to ${host} (${host})|127.0.0.1|... failed: Connection refused.`], exit: 4, fail: true };
   }
   const name = (r.f['O'] as string | undefined) ?? (basename(/^(?:https?:\/\/)?[^/]+(\/[^?#]*)?/.exec(url)?.[1] ?? '/') || 'index.html');
   const out = [...head, `Connecting to ${host} (${host})|127.0.0.1|:80... connected.`, `HTTP request sent, awaiting response... ${got.res.status} ${got.res.reason}`];
-  if (got.res.status >= 400) return { out: [...out, `2026-11-26 09:00:00 ERROR ${got.res.status}: ${got.res.reason}.`], exit: 8, fail: true };
+  if (got.res.status >= 400) return { out: [...out, `${stampNow} ERROR ${got.res.status}: ${got.res.reason}.`], exit: 8, fail: true };
   const e = name === '-' ? null : writeText(ctx.s, abs(ctx, name), name, asText(got.res.body), false, 'wget');
   if (e) return fail([...out, e.replace(/^wget: /, '')], 3);
   if (name === '-') return ok(got.res.body);
-  return ok(r.f['q'] || r.f['quiet'] ? [] : [...out, `Length: ${asText(got.res.body).length} [${got.res.type}]`, `Saving to: '${name}'`, '', `${name}          100%[===================>]  ${asText(got.res.body).length}  --.-KB/s    in 0s`, '', `2026-11-26 09:00:00 (812 KB/s) - '${name}' saved [${asText(got.res.body).length}/${asText(got.res.body).length}]`]);
+  return ok(r.f['q'] || r.f['quiet'] ? [] : [...out, `Length: ${asText(got.res.body).length} [${got.res.type}]`, `Saving to: '${name}'`, '', `${name}          100%[===================>]  ${asText(got.res.body).length}  --.-KB/s    in 0s`, '', `${stampNow} (812 KB/s) - '${name}' saved [${asText(got.res.body).length}/${asText(got.res.body).length}]`]);
 };
 
 const ADDR = '10.20.0.15';

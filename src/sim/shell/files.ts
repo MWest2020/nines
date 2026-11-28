@@ -10,7 +10,7 @@ import { utf8Length } from '../size';
 import { ensureDir, type SimState, writeFile } from '../state';
 import { isDir, listDir, mountFor, mountUsed, subtree } from '../vfs';
 import { environment } from './basic';
-import { abs, type Command, fail, fileLines, flags, isResult, ok } from './util';
+import { abs, type Command, fail, nowOf, fileLines, flags, isResult, ok } from './util';
 
 /** The largest file the shell writes (redirection, tee, cp): 1 MiB. */
 export const MAX_FILE = 1024 * 1024;
@@ -37,7 +37,7 @@ export function writeText(s: SimState, p: string, shown: string, text: string, a
   const m = mountFor(s, p);
   const grow = size - (before?.size ?? 0);
   if (grow > 0 && mountUsed(s, m) + grow > m.size) return `${who}: ${shown}: No space left on device`;
-  writeFile(s.fs, p, content, size);
+  writeFile(s.fs, p, content, size, nowOf(s));
   return null;
 }
 
@@ -50,12 +50,17 @@ const touch: Command = (ctx, args) => {
   const out: string[] = [];
   for (const a of r.rest) {
     const p = abs(ctx, a);
-    if (ctx.s.fs[p]) continue;
+    const node = ctx.s.fs[p];
+    if (node) {
+      // touch an existing file: only its time changes
+      if (node.type === 'file') node.mtime = nowOf(ctx.s);
+      continue;
+    }
     if (!isDir(ctx.s, dirname(p))) {
       out.push(`touch: cannot touch '${a}': No such file or directory`);
       continue;
     }
-    writeFile(ctx.s.fs, p, '');
+    writeFile(ctx.s.fs, p, '', 0, nowOf(ctx.s));
   }
   return out.length > 0 ? fail(out) : ok();
 };
@@ -158,7 +163,8 @@ const cp: Command = (ctx, args) => {
       out.push(`cp: error writing '${dest}': No space left on device`);
       continue;
     }
-    ctx.s.fs[target] = { ...n };
+    // a copy is a new file (cp -p and -a keep the time)
+    ctx.s.fs[target] = r.f['p'] || r.f['a'] ? { ...n } : { ...n, mtime: nowOf(ctx.s) };
     if (r.f['v']) out.push(`'${a}' -> '${dest}'`);
   }
   return out.some((l) => l.startsWith('cp:')) ? fail(out) : ok(out);

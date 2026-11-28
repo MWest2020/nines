@@ -4,11 +4,13 @@
 // The logins and processes (who, w, last, ps, kill, pkill, logout) are in procs.ts.
 
 import { own } from '../../rules/own';
-import { KERNEL, clockTime, uidOf } from '../base';
+import { KERNEL, uidOf } from '../base';
+import { uptimeLine } from './procs';
 import { basename, isUnder, join, relativeTo } from '../path';
 import { formatHuman, parseSize } from '../size';
 import { subtree } from '../vfs';
-import { abs, type Command, fail, fileLines, flags, isResult, ok, USAGE } from './util';
+import { formatTime } from '../time';
+import { abs, type Command, fail, fileLines, flags, isResult, nowOf, ok, USAGE } from './util';
 
 /** Built into the shell: `which` says so instead of naming a file. */
 export const BUILTINS = new Set(['cd', 'pwd', 'echo', 'history', 'exit', 'logout', 'help', 'kill', 'export', 'unset', 'true', 'false']);
@@ -82,11 +84,24 @@ const echo: Command = (_ctx, args) => {
   return ok(words.length === 0 && !newline ? [] : [words.join(' ')]);
 };
 
-const date: Command = (ctx) => ok([`Thu Nov 26 ${clockTime(ctx.s.counters.commands)} UTC 2026`]);
+/** date [-u] [-R] [-I] [+FORMAT]: the machine's clock, in its zone or in UTC. */
+const date: Command = (ctx, args) => {
+  let utc = false;
+  let format = '%a %b %e %H:%M:%S %Z %Y';
+  for (const a of args) {
+    if (a === '-u' || a === '--utc' || a === '--universal') utc = true;
+    else if (a === '-R' || a === '--rfc-email') format = '%a, %d %b %Y %H:%M:%S %z';
+    else if (a === '-I' || a === '--iso-8601') format = '%Y-%m-%d';
+    else if (a.startsWith('+')) format = a.slice(1).slice(0, 200);
+    else if (a === '-s' || a.startsWith('--set')) return fail(['date: cannot set date: Operation not permitted']);
+    else return fail([`date: invalid date '${a}'`]);
+  }
+  return ok([formatTime(ctx.s.clock, nowOf(ctx.s), format, utc)]);
+};
 
 const uptime: Command = (ctx) => {
   const users = ctx.s.logins.filter((l) => l.active).length;
-  return ok([` ${clockTime(ctx.s.counters.commands)} up 3 days, 12:53,  ${users} user${users === 1 ? '' : 's'},  load average: 0.08, 0.05, 0.01`]);
+  return ok([uptimeLine(ctx, users)]);
 };
 
 /** Lines from files or stdin, for head, wc, sort and uniq. */
