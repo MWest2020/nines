@@ -8,7 +8,7 @@ import { has, own, setOwn } from '../../rules/own';
 import { basename, dirname, isUnder, join } from '../path';
 import { utf8Length } from '../size';
 import { ensureDir, type SimState, writeFile } from '../state';
-import { isDir, mountFor, mountUsed, subtree } from '../vfs';
+import { isDir, listDir, mountFor, mountUsed, subtree } from '../vfs';
 import { environment } from './basic';
 import { abs, type Command, fail, fileLines, flags, isResult, ok } from './util';
 
@@ -92,7 +92,7 @@ const rmdir: Command = (ctx, args) => {
     const p = abs(ctx, a);
     if (!ctx.s.fs[p]) out.push(`rmdir: failed to remove '${a}': No such file or directory`);
     else if (!isDir(ctx.s, p)) out.push(`rmdir: failed to remove '${a}': Not a directory`);
-    else if (subtree(ctx.s, p).length > 0) out.push(`rmdir: failed to remove '${a}': Directory not empty`);
+    else if (listDir(ctx.s, p).length > 0) out.push(`rmdir: failed to remove '${a}': Directory not empty`);
     else if (p === ctx.s.cwd || p === '/') out.push(`rmdir: failed to remove '${a}': Device or resource busy`);
     else delete ctx.s.fs[p];
   }

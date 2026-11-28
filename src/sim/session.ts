@@ -592,7 +592,8 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
   for (let idx = 0; idx < pipeline.length; idx++) {
     const sc = pipeline[idx]!;
     const last = idx === pipeline.length - 1;
-    const fromPipe = stdin;
+    // a stage after a pipe reads what came through it: nothing, when the stage before failed
+    const fromPipe = idx === 0 ? null : (stdin ?? []);
     stdin = null;
     const { args: expanded, assignable } = expandArgs(work, sc.words);
     let n = 0;

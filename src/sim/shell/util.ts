@@ -70,7 +70,7 @@ export const USAGE: Record<string, string> = {
   cat: 'cat <file...>',
   less: 'less <file>',
   tail: 'tail [-n N] <file...>',
-  grep: 'grep [-i] [-v] [-n] [-c] [-r] [-F] <pattern> [file...]',
+  grep: 'grep [-i] [-v] [-n] [-c] [-q] [-r] [-F] <pattern> [file...]',
   df: 'df [-h] [path...]',
   du: 'du [-s] [-h] [-c] [path...]',
   rm: 'rm [-r] [-f] <path...>',

@@ -38,8 +38,18 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/disk-full/quest.yaml', (s) => s + 'script: "alert(1)"\n')).toMatch(/must NOT have additional properties/);
     expect(errorsAfter('quests/disk-full/quest.yaml', (s) => s.replace('money: 150', 'money: lots'))).toMatch(/money must be integer/);
   });
+  it('packages: scenario names, installed() and the catalogue are checked', () => {
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('host: ', 'packages: {installed: [vimm]}\nhost: '))).toMatch(/packages\.installed: "vimm" is not a package on debian/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('host: ', 'packages: {missing: [coreutils]}\nhost: '))).toMatch(/"coreutils" is essential/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('host: ', 'distro: alpine\npackages: {installed: [sl]}\nhost: '))).toMatch(/"sl" is not a package on alpine/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('!ran("df")', '!installed("vimm")'))).toMatch(/no such package on debian/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('!ran("df")', '!installed("vim")'))).toBe('');
+    expect(errorsAfter('packages.yaml', (s) => s.replace('commands: [tree]', 'commands: [treee]'))).toMatch(/"treee" is not a command of this terminal/);
+    expect(errorsAfter('packages.yaml', (s) => s.replace('mirror: "http://deb.nines.invalid/debian"', 'mirror: "http://deb.debian.org/debian"'))).toMatch(/mirror/);
+    expect(errorsAfter('packages.yaml', (s) => s.replace('base: [nano, git', 'base: [nope, git'))).toMatch(/"nope" is not a package on debian/);
+  });
   it('quick commands must start with a command of the terminal and parse', () => {
-    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - btop\n'))).toMatch(/quick\[0\]: "btop" must parse, and every stage/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - btop\n'))).toMatch(/quick\[0\]: "btop" must parse as one pipeline .*every stage/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df -h | btop"\n'))).toMatch(/quick\[0\]/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df -h && rm -rf /"\n'))).toMatch(/quick\[0\]/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('  - df -h\n', '  - "df\\e[31m"\n'))).toMatch(/quick|control/);

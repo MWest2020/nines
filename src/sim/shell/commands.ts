@@ -136,7 +136,7 @@ const tail: Command = (ctx, args, stdin) => {
 };
 
 const grep: Command = (ctx, args, stdin) => {
-  const r = flags(ctx, 'grep', args, { bool: 'ivncrRFEl', long: { 'ignore-case': 'bool' } });
+  const r = flags(ctx, 'grep', args, { bool: 'ivncrRFElqs', long: { 'ignore-case': 'bool', quiet: 'bool', silent: 'bool' } });
   if (isResult(r)) return r;
   const { f, rest } = r;
   const pattern = rest[0];
@@ -194,8 +194,9 @@ const grep: Command = (ctx, args, stdin) => {
     if (f['c']) out.push(`${prefixed ? `${src.label}:` : ''}${count}`);
     else if (f['l'] && count > 0) out.push(src.label);
   }
-  if (errors && !matched) return fail(out, 2);
-  return { out, exit: matched ? 0 : 1, fail: false };
+  if (errors && !matched) return fail(f['s'] ? [] : out, 2);
+  // -q: only the exit status says whether something matched
+  return { out: f['q'] || f['quiet'] || f['silent'] ? [] : out, exit: matched ? 0 : 1, fail: false };
 };
 
 const du: Command = (ctx, args) => {
