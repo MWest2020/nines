@@ -38,10 +38,10 @@ cloud:
     vm/gpu-train-7: {project: ml-sandbox, size: gpu-1, state: running, disk: 200G, owner: kevin}
     bucket/ml-datasets: {project: ml-sandbox, acl: private, size: 300G, objects: 12}
   audit:
-    - "2026-11-01 10:12:03  kevin      create vm/gpu-train-7 (gpu-1) note: \"quick test, will delete after\""
-    - "2026-11-01 10:40:51  kevin      write bucket/ml-datasets (cats-vs-dogs.tar)"
-    - "2026-11-07 17:00:00  sem        disable user kevin (internship ended)"
-    - "2026-11-27 09:14:22  sem        deploy app 1.8.2 to vm/app-1, vm/app-2"
+    - "@{-27d 10:12:03|%Y-%m-%d %H:%M:%S}  kevin      create vm/gpu-train-7 (gpu-1) note: \"quick test, will delete after\""
+    - "@{-27d 10:40:51|%Y-%m-%d %H:%M:%S}  kevin      write bucket/ml-datasets (cats-vs-dogs.tar)"
+    - "@{-21d 17:00:00|%Y-%m-%d %H:%M:%S}  sem        disable user kevin (internship ended)"
+    - "@{-1d 09:14:22|%Y-%m-%d %H:%M:%S}  sem        deploy app 1.8.2 to vm/app-1, vm/app-2"
 quick:
   - "cat ~/mail.txt"
   - cloud bill

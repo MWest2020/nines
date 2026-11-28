@@ -20,8 +20,7 @@ import {
   billLines, billTotal, buildResource, can, type CloudResource, type CloudState, HOURS_PER_MONTH, parseRule,
   PRICES, REGIONS, ruleText, SIZES, stmtText,
 } from '../cloud';
-import { clockTime } from '../base';
-import { type CmdResult, type Command, type Ctx, fail, flags, isResult, ok, USAGE } from './util';
+import { type CmdResult, type Command, type Ctx, fail, flags, isResult, ok, timeOf, USAGE } from './util';
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,40}$/;
 
@@ -33,7 +32,7 @@ function table(rows: string[][]): string[] {
 const euro = (n: number): string => `€${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function log(c: CloudState, ctx: Ctx, what: string): void {
-  c.audit.push(`2026-11-28 ${clockTime(ctx.s.counters.commands)}  you        ${what}`);
+  c.audit.push(`${timeOf(ctx.s, '%Y-%m-%d %H:%M:%S')}  you        ${what}`);
 }
 
 function of(c: CloudState, kind: string, project: string | null): CloudResource[] {

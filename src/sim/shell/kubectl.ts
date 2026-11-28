@@ -18,7 +18,7 @@ import { makePods, podSuffix, type Pod, type SimState } from '../state';
 import { listDir } from '../vfs';
 import { utf8Length } from '../size';
 import { pidOf } from '../base';
-import { abs, type CmdResult, type Command, type Ctx, type EditorMode, fail, flags, isResult, ok, USAGE } from './util';
+import { abs, type CmdResult, type Command, type Ctx, type EditorMode, fail, flags, isResult, ok, stamp, USAGE } from './util';
 import { commandInstalled } from '../pkg';
 
 type Kind = 'pods' | 'deployments' | 'services' | 'endpoints' | 'namespaces' | 'events' | 'configmaps' | 'replicasets' | 'nodes' | 'all';
@@ -591,8 +591,8 @@ function health(ctx: Ctx, name: string, spec: DeploymentSpec): { status: Pod['st
   const rule = own(ctx.deploymentRules, name);
   const healthy = rule === undefined || test(rule, ctx.env);
   return healthy
-    ? { status: 'Running', logs: spec.restart?.logs_on_success ?? [] }
-    : { status: spec.restart?.status_on_failure ?? spec.status, logs: spec.restart?.logs_on_failure ?? spec.logs ?? [] };
+    ? { status: 'Running', logs: (spec.restart?.logs_on_success ?? []).map((l) => stamp(ctx.s, l)) }
+    : { status: spec.restart?.status_on_failure ?? spec.status, logs: spec.restart?.logs_on_failure?.map((l) => stamp(ctx.s, l)) ?? spec.logs ?? [] };
 }
 
 /** "deployment/x", "deploy x", "deployments x": the Deployment's name, or undefined. */

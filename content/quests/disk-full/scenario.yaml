@@ -26,7 +26,7 @@ files:
     content: |
       10.0.4.21 - - [@{08:59:58|%d/%b/%Y:%H:%M:%S %z}] "GET /shop/cart HTTP/1.1" 200 5120
       10.0.4.22 - - [@{08:59:59|%d/%b/%Y:%H:%M:%S %z}] "POST /shop/checkout HTTP/1.1" 500 312
-      10.0.4.21 - - [@{+0d 09:00:01|%d/%b/%Y:%H:%M:%S %z}] "GET /shop/ HTTP/1.1" 200 20480
+      10.0.4.21 - - [@{now|%d/%b/%Y:%H:%M:%S %z}] "GET /shop/ HTTP/1.1" 200 20480
   /var/log/nginx/access.log.1:
     size: 900M
     content: |
@@ -43,7 +43,7 @@ files:
     size: 2M
     content: |
       @{08:59:59|%Y/%m/%d %H:%M:%S} [crit] 812#812: *4411 pwrite() "/var/cache/nginx/client_temp/0000000042" failed (28: No space left on device)
-      @{+0d 09:00:02|%Y/%m/%d %H:%M:%S} [crit] 812#812: *4415 pwrite() "/var/cache/nginx/client_temp/0000000043" failed (28: No space left on device)
+      @{now|%Y/%m/%d %H:%M:%S} [crit] 812#812: *4415 pwrite() "/var/cache/nginx/client_temp/0000000043" failed (28: No space left on device)
   /var/log/shop/app.log:
     size: 50M
     content: |

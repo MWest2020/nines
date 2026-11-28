@@ -85,11 +85,11 @@ cloud:
     vm/debug-lotte: {size: s-1, state: running, disk: 20G, subnet: web-a, security_groups: [web-sg], owner: lotte}
     db/orders-db: {size: db-m, state: running, storage: 200G, subnet: data-a, security_groups: [db-sg]}
   audit:
-    - "2026-11-21 14:02:11  terra      apply (12 resources, no changes)"
-    - "2026-11-27 23:41:07  lotte      resize vm/web-1 s-2 -> m-4 (INC-311)"
-    - "2026-11-27 23:44:30  lotte      create vm/debug-lotte (s-1)"
-    - "2026-11-27 23:52:18  lotte      allow sg/web-sg tcp 22 from 0.0.0.0/0"
-    - "2026-11-28 08:30:02  bram       merge \"infra: cleanup names (Tom)\""
+    - "@{-7d 14:02:11|%Y-%m-%d %H:%M:%S}  terra      apply (12 resources, no changes)"
+    - "@{-1d 23:41:07|%Y-%m-%d %H:%M:%S}  lotte      resize vm/web-1 s-2 -> m-4 (INC-311)"
+    - "@{-1d 23:44:30|%Y-%m-%d %H:%M:%S}  lotte      create vm/debug-lotte (s-1)"
+    - "@{-1d 23:52:18|%Y-%m-%d %H:%M:%S}  lotte      allow sg/web-sg tcp 22 from 0.0.0.0/0"
+    - "@{08:30:02|%Y-%m-%d %H:%M:%S}  bram       merge \"infra: cleanup names (Tom)\""
 terra:
   dir: /home/dev/infra
   state:

@@ -71,7 +71,7 @@ services:
         - "@{now} api-02 systemd[1]: Starting invoice-api.service - Invoice API..."
         - "@{now} api-02 invoice-api[3107]: check-db: db.internal resolved to 10.0.4.30"
         - "@{now} api-02 invoice-api[3107]: check-db: connected to invoices on 10.0.4.30:5432"
-        - "@{+0d 09:00:01} api-02 systemd[1]: Started invoice-api.service - Invoice API."
+        - "@{now} api-02 systemd[1]: Started invoice-api.service - Invoice API."
       logs_on_failure:
         - "@{now} api-02 invoice-api[3107]: check-db: cannot reach the database at db.internal:5432"
   ssh:
