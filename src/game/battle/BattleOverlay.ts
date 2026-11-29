@@ -257,6 +257,10 @@ class BattleOverlay {
         case 'announce':
           this.log.append(el('p', 'nb-announce', t(e.text)));
           break;
+        case 'encounter':
+          // read by screen readers, and shown where the war room has no caption (landscape phones)
+          this.log.append(el('p', 'nb-enc-line', this.encounter()));
+          break;
         case 'narration':
           this.log.append(el('p', 'nb-narr', t(e.text)));
           break;
@@ -362,7 +366,7 @@ class BattleOverlay {
 
   /** The opponent's meter label: the battle's own ("Scope", "Error rate") or the kind's. */
   private hpLabel(): string {
-    return this.t(F.opponentOf(this.s.quest, this.s.battle.spec).hp);
+    return this.t(F.opponentOf(this.s.quest, this.s.battle.spec).meter);
   }
 
   /** The opponent's name on its plate: the battle's own, else the giver's name. */
@@ -814,7 +818,9 @@ class BattleOverlay {
       const li = el('li');
       li.append(el('p', 'nb-q', t(row.question)));
       const yours = el('p', 'nb-yours');
-      yours.append(this.mark(row.grade), ` · ${t('ui.battle.you')}: ${row.answer.map((k) => t(k)).join(row.ordered ? ' → ' : t('ui.list_sep'))}`);
+      yours.append(this.mark(row.grade));
+      if (row.crit) yours.append(' ', el('span', 'nb-crit-word', `· ${t('ui.battle.crit')}`));
+      yours.append(` · ${t('ui.battle.you')}: ${row.answer.map((k) => t(k)).join(row.ordered ? ' → ' : t('ui.list_sep'))}`);
       li.append(yours);
       const why = el('div', 'nb-why');
       for (const k of row.explanations) why.append(el('p', undefined, t(k)));

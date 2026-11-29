@@ -15,7 +15,7 @@ kind: stakeholder
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
-opponent: {hp: opponent.hp, encounter: opponent.encounter}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: ask
     type: clarify

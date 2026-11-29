@@ -58,7 +58,7 @@ export interface OpponentKeys {
   /** full locale key of the name on the plate, or null for the giver's own name (the game knows it) */
   name: string | null;
   /** full locale key of the opponent's meter label */
-  hp: string;
+  meter: string;
   /** full locale key of the opening line; a default takes {name} */
   encounter: string;
 }
@@ -68,7 +68,7 @@ export function opponentOf(quest: string, spec: BattleSpec): OpponentKeys {
   const o = spec.opponent ?? {};
   return {
     name: o.name !== undefined ? questKey(quest, o.name) : spec.kind === 'incident' ? questKey(quest, spec.attacker) : null,
-    hp: o.hp !== undefined ? questKey(quest, o.hp) : `ui.battle.pressure.${spec.kind}`,
+    meter: o.meter !== undefined ? questKey(quest, o.meter) : `ui.battle.pressure.${spec.kind}`,
     encounter: o.encounter !== undefined ? questKey(quest, o.encounter) : `ui.battle.encounter.${spec.kind}`,
   };
 }

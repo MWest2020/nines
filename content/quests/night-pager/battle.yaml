@@ -6,7 +6,7 @@ kind: incident
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: pager, when: 'quest("service-down") == "done" && quest("broken-pipeline") == "done"', chance: 20}
-opponent: {name: opponent.name, hp: opponent.hp, encounter: opponent.encounter}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: first
     type: tradeoff

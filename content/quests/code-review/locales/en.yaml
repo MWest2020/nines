@@ -97,7 +97,7 @@ hint.land: "Changes that alter no behaviour go first; the feature lands on top o
 hint.kind: "Lars is not the enemy; he has a demo. Look for the yes that doesn't need a rubber stamp."
 won.1: "Lars grins. \"Three small PRs, two real blockers, one nit, and a demo from the branch. You'd be surprised how few people find that.\""
 lost.1: "Lars merges it with someone else's approval, and you both know what that means. Let's replay that review; the explanations show where it slipped."
-opponent.hp: "Risk"
+opponent.meter: "Risk"
 opponent.encounter: "A pull request lands on your desk. +870 -34, and a demo tomorrow."
 ask.attack: "\"Can you approve it today?\""
 split.attack: "\"Splitting is busywork.\""

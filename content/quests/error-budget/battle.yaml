@@ -10,7 +10,7 @@ kind: incident
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
-opponent: {name: opponent.name, hp: opponent.hp, encounter: opponent.encounter}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: budget
     type: estimate

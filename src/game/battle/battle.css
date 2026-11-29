@@ -213,7 +213,7 @@
 
 .nb-log {
   flex: 1;
-  min-height: 120px;
+  min-height: 72px;
   overflow-y: auto;
   padding: 12px 14px 8px;
 }
@@ -325,7 +325,9 @@
 /* ---- answers */
 
 .nb-answer {
-  flex: none;
+  /* shrinks before it pushes Send out of the window: the cards scroll instead */
+  flex: 0 1 auto;
+  min-height: 0;
   max-height: 66%;
   display: flex;
   flex-direction: column;
@@ -682,7 +684,7 @@
 }
 
 .nb-foe canvas {
-  height: 80px;
+  height: 64px;
   width: auto;
   image-rendering: pixelated;
 }
@@ -918,7 +920,8 @@
   display: inline-block;
   margin-right: 2px;
   padding: 0 5px;
-  border: 1px solid currentColor;
+  border: 1px solid var(--mist);
+  color: var(--mist);
   font: 700 11px/1.5 var(--mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -926,17 +929,17 @@
   white-space: nowrap;
 }
 
-.nb-move-diagnose { color: var(--ice); }
-.nb-move-mitigate { color: var(--leaf); }
-.nb-move-escalate { color: var(--orange); }
-.nb-move-communicate { color: var(--sky); }
-.nb-move-negotiate { color: var(--gold); }
-.nb-move-document { color: var(--mist); }
-.nb-move-design { color: var(--lilac); }
-.nb-move-ask { color: var(--ice); }
-.nb-move-estimate { color: var(--sand); }
-.nb-move-review { color: var(--clay); }
-.nb-move-plan { color: var(--leaf); }
+
+/* the opening line in the transcript: for screen readers, and on screen only where the war room
+   has no caption (landscape phones, below) */
+.nb-enc-line {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 
 .nb-attack-line {
   display: block;
@@ -1078,7 +1081,7 @@
     bottom: 6px;
   }
   .nb-foe canvas {
-    height: 56px;
+    height: 64px;
   }
   .nb-table {
     height: 10px;
@@ -1199,6 +1202,17 @@
   .nb-caption {
     display: none;
   }
+  .nb-log .nb-enc-line {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    margin: 0 0 10px;
+    color: var(--gold);
+    font: 700 13px/1.35 var(--mono);
+  }
   .nb-stage {
     height: 76px;
     border-right: 0;
@@ -1236,7 +1250,7 @@
     bottom: 6px;
   }
   .nb-foe canvas {
-    height: 52px;
+    height: 64px;
   }
   .nb-table {
     height: 10px;

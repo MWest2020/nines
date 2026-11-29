@@ -213,21 +213,28 @@ describe('the validator rejects broken content', () => {
     const f = 'quests/night-pager/battle.yaml';
     // every fight word is a locale key in both languages
     expect(errorsAfter(f, (s) => s.replace('attack: first.attack', 'attack: first.atack'))).toMatch(/unknown locale key "first.atack"/);
-    expect(errorsAfter('quests/night-pager/locales/nl.yaml', (s) => s.replace(/^opponent\.hp: .*$/m, ''))).toMatch(/missing key "opponent.hp"/);
+    expect(errorsAfter('quests/night-pager/locales/nl.yaml', (s) => s.replace(/^opponent\.meter: .*$/m, ''))).toMatch(/missing key "opponent.meter"/);
     expect(errorsAfter(f, (s) => s.replace('opponent: {name: opponent.name,', 'opponent: {name: opponent.name, look: dragon,'))).toMatch(/additional properties/);
     // moves come from a fixed list, and a round labels every card or none
     expect(errorsAfter(f, (s) => s.replace('move: diagnose', 'move: tackle'))).toMatch(/must be equal to one of the allowed values/);
     expect(errorsAfter(f, (s) => s.replace('{id: ack, grade: best,', '{id: ack, move: escalate, grade: best,'))).toMatch(/round "first": give every card a move or none \(1 of 4/);
+    expect(errorsAfter(f, (s) => s.replace('{id: ack, grade: best, text: first.ack.text, why: first.ack.why}', '{id: ack, move: escalate, grade: best, text: first.ack.text, why: first.ack.why}').replace(/\{id: (code|restart|wait), grade: weak,/g, '{id: $1, move: diagnose, grade: weak,'))).toMatch(/round "first": only the best answer is labelled "escalate"/);
+    // an incident names the system it fights
+    expect(errorsAfter(f, (s) => s.replace('opponent: {name: opponent.name, ', 'opponent: {'))).toMatch(/an incident names its opponent/);
     // only a best option can be a critical hit
     expect(errorsAfter(f, (s) => s.replace('{id: fine, grade: weak, text: blame.fine.text, why: blame.fine.why}', '{id: fine, grade: weak, text: blame.fine.text, why: blame.fine.why, crit: true}'))).toMatch(/option "fine" is marked crit but graded weak/);
     // the fight's own lines pass the same IP check as everything else
-    expect(errorsAfter('quests/night-pager/locales/en.yaml', (s) => s.replace('INCIDENT ENCOUNTERED: checkout-api is on fire.', 'A wild checkout-api appeared!'))).toMatch(/IP rule/);
+    expect(errorsAfter('quests/night-pager/locales/en.yaml', (s) => s.replace('PAGE: checkout-api is on fire.', 'A wild checkout-api appeared!'))).toMatch(/IP rule/);
+    expect(errorsAfter('quests/friday-scope/locales/en.yaml', (s) => s.replace(/^opponent\.encounter: .*$/m, 'opponent.encounter: "A wild PRODUCT MANAGER blocks your path."'))).toMatch(/IP rule/);
+    expect(errorsAfter('quests/friday-scope/locales/nl.yaml', (s) => s.replace(/^opponent\.encounter: .*$/m, 'opponent.encounter: "Een wilde PRODUCTMANAGER verspert je de weg."'))).toMatch(/IP rule/);
   });
   it('battles as fights: a battle without any fight fields still loads', () => {
-    expect(errorsAfter('quests/night-pager/battle.yaml', (s) => s.replace(/^opponent: .*\n/m, '').replace(/^    (attack|move|crit): .*\n/gm, ''))).toMatch(/unused key "opponent.name"/);
+    // (an incident must name its system; any other kind may leave out every fight field)
+    const strip = (s: string) => s.replace(/^opponent: .*\n/m, '').replace(/^    (attack|move|crit): .*\n/gm, '').replace(/, crit: true\}/g, '}');
+    expect(errorsAfter('quests/friday-scope/battle.yaml', strip)).toMatch(/unused key "opponent.encounter"/);
     copy();
-    edit('quests/night-pager/battle.yaml', (s) => s.replace(/^opponent: .*\n/m, '').replace(/^    (attack|move|crit): .*\n/gm, '').replace(/, crit: true\}/g, '}'));
-    for (const l of ['en', 'nl']) edit(`quests/night-pager/locales/${l}.yaml`, (s) => s.replace(/^(opponent\.[a-z]+|[a-z]+\.attack): .*\n/gm, ''));
+    edit('quests/friday-scope/battle.yaml', strip);
+    for (const l of ['en', 'nl']) edit(`quests/friday-scope/locales/${l}.yaml`, (s) => s.replace(/^(opponent\.[a-z]+|[a-z]+\.attack): .*\n/gm, ''));
     expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors).toEqual([]);
   });
   it('battles: a perfect play must win and the worst play must lose', () => {

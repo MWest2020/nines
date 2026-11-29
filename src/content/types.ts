@@ -425,10 +425,10 @@ export type BattleTrigger =
   | { kind: 'gate'; town: string };
 
 export interface BattleOpponent {
-  /** the name on the opponent's plate (default: the giver's name; for an incident, the attacker) */
+  /** the name on the opponent's plate (default: the giver's name; an incident must name its system) */
   name?: string;
   /** the label of the opponent's meter, e.g. "Scope" or "Error rate" (default: by kind) */
-  hp?: string;
+  meter?: string;
   /** the line that opens the fight (default: by kind, with the opponent's name) */
   encounter?: string;
 }

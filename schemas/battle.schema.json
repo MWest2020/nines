@@ -63,7 +63,7 @@
       "description": "who or what the player is up against, as the fight shows it (DESIGN.md, Battles); every field is optional and has a default",
       "properties": {
         "name": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the name on the opponent's plate, e.g. checkout-api (default: the giver's name; for an incident, the attacker)" },
-        "hp": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the label of the opponent's meter, e.g. Scope or Error rate (default: by kind: Doubt, Impact, Pressure)" },
+        "meter": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the word on the opponent's meter, e.g. Scope or Error rate (default: by kind: Doubt, Impact, Pressure)" },
         "encounter": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the line that opens the fight, in our own words (default: by kind)" }
       }
     },

@@ -1051,12 +1051,15 @@ only the presentation is a fight. The engine is unchanged; `src/battle/fight.ts`
   for an incident the failing system itself on a big wall monitor, its name on top and a graph
   of its meter after every answer. One figure, facing the player; never two sprites facing
   each other on a field.
-- **Opening line.** Ours, never the catchphrase: `INCIDENT ENCOUNTERED: checkout-api is on
-  fire.`, `A wild PRODUCT MANAGER blocks your path.`, `A meeting invite appears. Ten minutes,
-  the CFO, no agenda.` A battle sets its own (`opponent.encounter`); without one the kind's
-  default takes the opponent's name. The validator still refuses "wild" near "appear(ed)".
+- **Opening line.** Ours, never the catchphrase or its shape: `PAGE: checkout-api is on
+  fire.`, `Daan pulls up a chair. "Quick one before the weekend."`, `A meeting invite appears.
+  Ten minutes, the CFO, no agenda.` No "A wild ..." with any verb, no "encountered", no name in
+  capitals as the subject. A battle sets its own (`opponent.encounter`); without one the kind's
+  default takes the opponent's name. The validator refuses "wild" near "appear(ed)" and any line
+  that opens with "A wild" / "Een wilde". The line shows in the caption and is in the
+  transcript for screen readers (and on screen in landscape, where there is no caption).
 - **Plates, not HP boxes.** Two square ink plates under the scene: the opponent's name, its
-  meter's word and number (the battle's own word, `opponent.hp`: Scope, Error rate, Risk,
+  meter's word and number (the battle's own word, `opponent.meter`: Scope, Error rate, Risk,
   Attack surface; else Doubt, Impact or Pressure by kind), and **You · Confidence**. Each
   gauge is twenty square cells in clay (the opponent) or grass/orange (you), with the number
   always written. No rounded white boxes, no "HP", no levels.
@@ -1064,14 +1067,15 @@ only the presentation is a fight. The engine is unchanged; `src/battle/fight.ts`
   (`"Can we also add dark mode?"`, `Error rate: 18% and climbing.`), shown big in the caption
   beside the opponent and as the first line of the round in the transcript (an incident's as
   an alert line from its screen). Without one, the question itself is the move.
-- **Your move.** The answer cards are moves. A move label in a square tag says what kind
+- **Your move.** The answer cards are moves. A move label in a square tag, one colour for every
+  kind (mist on ink: the word carries the meaning, never a colour per type), says what kind
   (Diagnose, Mitigate, Escalate, Communicate, Negotiate, Document, Design, Ask, Estimate,
   Review, Plan): one label shared by every card is said once before the instruction, mixed
   labels sit on the cards. Content may set them; otherwise a clarify round is Ask, an estimate
   Estimate, a flaw Review, an order Plan, a trade-off Design (interview) or Negotiate
   (meeting), and an incident trade-off stays unlabelled rather than mislabelled. A label says
-  what the move does, never whether it is right: a round labels every card or none, and a test
-  checks that no label belongs to the best answer alone.
+  what the move does, never whether it is right: a round labels every card or none, and the
+  validator refuses a label that only the best answer carries.
 - **Hits.** The best answer hits (the opponent's meter drops by the round's stakes), a half-right
   one lands partly and costs some Confidence, a wrong one misses, costs Confidence and still
   shows its explanation. Where content marks a best answer `crit` (or an order round), playing
@@ -1134,7 +1138,7 @@ side panel holds only hints (it goes when there are none):
 
 ```
 ┌─ Incident · PAGER · checkout-api ──────────────────────────── Round 1/7 ✕ ─┐
-│ ┌ checkout-api ─── ● LIVE ┐ │ INCIDENT ENCOUNTERED: checkout-api is on fire.│
+│ ┌ checkout-api ─── ● LIVE ┐ │ PAGE: checkout-api is on fire.                │
 │ │ █                       │ │ Error rate: 18% and climbing.                 │
 │ │ █  █                    │ │                                               │
 │ └─────────────────────────┘ │                                               │

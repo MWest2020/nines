@@ -322,6 +322,9 @@ def play_interview(browser, origin: str, outside: list) -> list[str]:
         if "multiply" in ids:
             check("proposal" in page.locator(".nb-board").inner_text().lower(), "the flaw round puts the proposal on the whiteboard")
             phone_layout(page, "interview, spot the flaw")
+            win = page.locator(".nb-window").bounding_box()
+            send = page.locator("[data-action='send']").bounding_box()
+            check(send["y"] + send["height"] <= win["y"] + win["height"] + 0.5, "Send stays inside the window with the war room, the proposal and four cards")
             shots.append(shot(page, "battle-interview-whiteboard.png"))
         send_by_keys(page)
         check("Spot on" in page.locator(".nb-note").last.inner_text(), f"round {n}: marked Spot on")
@@ -466,7 +469,7 @@ def check_dutch(browser, origin: str, outside: list) -> None:
     plates = page.locator(".nb-plates").inner_text()
     check("Zelfvertrouwen" in plates and "Scope" in plates, "meters: Zelfvertrouwen and Scope")
     if PHONE != "landscape":
-        check("PRODUCTMANAGER" in page.locator(".nb-caption").inner_text(), "the opening line in Dutch")
+        check("Daan schuift een stoel aan" in page.locator(".nb-caption").inner_text(), "the opening line in Dutch")
     check(page.locator("[data-action='send']").inner_text() == "Versturen", "Send is Versturen")
     check("Hint" not in side, "no hint on a first try")
     for a in answer_for(card_ids(page), FRIDAY_WORST):
@@ -499,6 +502,8 @@ def press(page: Page, selector: str) -> None:
 def fight_round(page: Page, table: dict, order: list[str]) -> list[str]:
     """Answer the round on screen from a table (or an order round in the given order); returns the cards."""
     ids = card_ids(page)
+    meters = lambda: (page.locator(".nb-foe-meter").get_attribute("aria-valuenow"), page.locator(".nb-my-meter").get_attribute("aria-valuenow"))  # noqa: E731
+    before = meters()
     if "postmortem" in ids:
         order_by_keys(page, order)
     else:
@@ -506,6 +511,9 @@ def fight_round(page: Page, table: dict, order: list[str]) -> list[str]:
             press(page, f".nb-answer [data-id='{a}']")
     press(page, "[data-action='send']")
     page.wait_for_selector("[data-action='continue']")
+    after = meters()
+    moved = sum(1 for a, b in zip(before, after) if a != b)
+    check(page.locator(".nb-scene .nb-pop").count() == moved, f"one number pops per meter that moved ({moved}), none left from before")
     return ids
 
 
@@ -529,9 +537,12 @@ def play_fight(browser, origin: str, outside: list) -> list[str]:
     check(page.locator(".nb-foe-meter").get_attribute("role") == "meter" and page.locator(".nb-my-meter").get_attribute("aria-valuenow") == "100", "both plates are meters for screen readers")
     if PHONE != "landscape":
         cap = page.locator(".nb-caption").inner_text()
-        check("INCIDENT ENCOUNTERED: checkout-api is on fire." in cap, "the opening line, in our own words")
+        check("PAGE: checkout-api is on fire." in cap, "the opening line, in our own words")
         check("Error rate: 18% and climbing." in cap, "the opponent's first move in the caption")
     check(page.locator(".nb-log .nb-alert").first.inner_text() == "Error rate: 18% and climbing.", "the move is in the transcript too, for screen readers")
+    check(page.locator(".nb-log .nb-enc-line").text_content() == "PAGE: checkout-api is on fire.", "the opening line is in the transcript, for screen readers")
+    if PHONE == "landscape":
+        check(page.locator(".nb-log .nb-enc-line").is_visible(), "landscape (no caption): the opening line shows in the transcript")
     phone_layout(page, "fight")
     shots.append(shot(page, "fight-open.png"))
 

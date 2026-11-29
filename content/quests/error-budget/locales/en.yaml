@@ -101,7 +101,7 @@ hint.calm: "It's burning, not on fire: you have hours, not minutes. Think in bud
 won.1: "Amara nods. \"43.2 minutes, a burn rate of 14.4, fifty hours of runway, and a policy we can live with. You're on the rotation from Monday.\""
 lost.1: "Amara closes the laptop gently. \"Not yet. Let's go through it again; the explanations show where the numbers slipped.\""
 opponent.name: "payments-api"
-opponent.hp: "Budget burn"
+opponent.meter: "Budget burn"
 opponent.encounter: "A slow burn on payments-api. Nobody got paged."
 budget.attack: "Three nines. Show your arithmetic."
 burn.attack: "1.44% of payments fail. Every minute."

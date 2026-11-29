@@ -99,14 +99,14 @@ describe('move labels', () => {
 
 describe('the opponent', () => {
   it('defaults by kind: the giver for a person, the attacker for an incident', () => {
-    expect(F.opponentOf('q', { ...SPEC, kind: 'stakeholder' })).toEqual({ name: null, hp: 'ui.battle.pressure.stakeholder', encounter: 'ui.battle.encounter.stakeholder' });
+    expect(F.opponentOf('q', { ...SPEC, kind: 'stakeholder' })).toEqual({ name: null, meter: 'ui.battle.pressure.stakeholder', encounter: 'ui.battle.encounter.stakeholder' });
     expect(F.opponentOf('q', SPEC).name).toBe('quest.q.attacker');
     expect(F.lookOf('incident')).toBe('screen');
     expect(F.lookOf('design')).toBe('person');
   });
   it('takes the battle\'s own name, meter label and opening line', () => {
-    const spec = { ...SPEC, opponent: { name: 'opponent.name', hp: 'opponent.hp', encounter: 'opponent.encounter' } };
-    expect(F.opponentOf('q', spec)).toEqual({ name: 'quest.q.opponent.name', hp: 'quest.q.opponent.hp', encounter: 'quest.q.opponent.encounter' });
+    const spec = { ...SPEC, opponent: { name: 'opponent.name', meter: 'opponent.meter', encounter: 'opponent.encounter' } };
+    expect(F.opponentOf('q', spec)).toEqual({ name: 'quest.q.opponent.name', meter: 'quest.q.opponent.meter', encounter: 'quest.q.opponent.encounter' });
   });
   it('attacks with the round\'s attack line, else with its question', () => {
     expect(F.attackOf('q', round('first'))).toBe('quest.q.first.attack');
@@ -139,7 +139,7 @@ describe('every battle in content, as a fight', () => {
   it('has an opponent with words in both languages, defaults included', () => {
     for (const q of battles) {
       const o = F.opponentOf(q.id, q.battle!);
-      for (const key of [o.hp, o.encounter, ...(o.name ? [o.name] : [])]) {
+      for (const key of [o.meter, o.encounter, ...(o.name ? [o.name] : [])]) {
         expect(en[key], `${q.id}: ${key}`).toBeTruthy();
         expect(nl[key], `${q.id}: ${key}`).toBeTruthy();
       }

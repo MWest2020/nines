@@ -68,6 +68,7 @@ describe('the battle screen', () => {
     expect(s.phase).toBe('answer');
     expect(s.transcript).toEqual([
       { kind: 'announce', text: k('intro.1') },
+      { kind: 'encounter' },
       { kind: 'narration', text: k('intro.2') },
       { kind: 'attacker', text: k('ask.p'), round: 'ask' },
     ]);
@@ -237,6 +238,7 @@ describe('every battle in content, played through the screen', () => {
         }
         expect(s.state.status).toBe(pick === perfectAnswer ? 'won' : 'lost');
         for (const e of s.transcript) {
+          if (e.kind === 'encounter') continue; // its words come from the opponent (tests/battle/fight.test.ts)
           const keys = 'text' in e ? [e.text] : 'texts' in e ? e.texts : e.explanations;
           for (const key of keys) expect(locales.en[key], key).toBeTruthy();
         }

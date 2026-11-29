@@ -414,7 +414,7 @@ enums, each with a default so every battle written before works unchanged:
 
 | Field | Where | Default |
 | ----- | ----- | ------- |
-| `opponent: {name, hp, encounter}` | battle | name: the giver's (an incident: the attacker); hp: the kind's meter word; encounter: `ui.battle.encounter.<kind>` with `{name}` |
+| `opponent: {name, meter, encounter}` | battle | name: the giver's (an incident must set it: the failing system); meter: the kind's meter word; encounter: `ui.battle.encounter.<kind>` with `{name}` |
 | `attack` | round | none: the question is the opponent's move |
 | `move` | round, option, order item | the card's own, else the round's, else derived: clarify Ask, estimate Estimate, flaw Review, order Plan, trade-off Design (design) or Negotiate (stakeholder), none for an incident trade-off |
 | `crit: true` | a `best` option; an order round | none |
@@ -442,9 +442,10 @@ best one; hint rounds exist and hint conditions type-check against `BATTLE_FACTS
 condition type-checks against `PROGRESS_FACTS` and names real quests; a gate's town exists.
 Finally the validator **plays the battle twice**: the perfect answers must win and the worst
 answers must lose. The fight's fields: their locale keys exist in both languages; a round gives
-every card a `move` or none (so a label never singles out an answer); `crit` only on an option
-graded `best`; the schema allows only the listed moves. A test (tests/battle/fight.test.ts)
-checks that in content no move label belongs to a round's best answer alone and that the
+every card a `move` or none, and no label is carried only by a round's best answer (so a label
+never singles out an answer); `crit` only on an option graded `best`; an incident sets
+`opponent.name`; the schema allows only the listed moves; the denylist also refuses any line
+that opens with "A wild" / "Een wilde". A test (tests/battle/fight.test.ts) checks that the
 worst play never lands a critical hit.
 
 ## The condition language

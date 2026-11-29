@@ -97,7 +97,7 @@ hint.land: "Wijzigingen die geen gedrag veranderen gaan eerst; de feature komt d
 hint.kind: "Lars is de vijand niet; hij heeft een demo. Zoek het ja waar geen stempel van niks voor nodig is."
 won.1: "Lars grijnst. \"Drie kleine PR's, twee echte blockers, één nit, en een demo vanaf de branch. Je zou versteld staan hoe weinig mensen dat vinden.\""
 lost.1: "Lars merget het met de goedkeuring van iemand anders, en jullie weten allebei wat dat betekent. Laten we die review nog eens doen; de uitleg laat zien waar het misging."
-opponent.hp: "Risico"
+opponent.meter: "Risico"
 opponent.encounter: "Er landt een pull request op je bureau. +870 -34, en morgen een demo."
 ask.attack: "\"Kun je hem vandaag goedkeuren?\""
 split.attack: "\"Opsplitsen is bezigheidstherapie.\""
