@@ -596,6 +596,39 @@
 .nb-prop-design i:nth-child(2) { width: 45%; background: var(--clay); }
 .nb-prop-design i:nth-child(3) { width: 85%; }
 
+/* an exam (a certificate's, DESIGN.md, Certificates and the library): the exam sheet pinned to a
+   cork board, three questions with their tick boxes */
+.nb-prop-exam {
+  width: 132px;
+  height: 70px;
+  background: var(--sand);
+  border: 4px solid var(--bark);
+  padding: 8px 18px;
+}
+
+.nb-prop-exam i {
+  display: block;
+  height: 3px;
+  margin: 0 0 12px 12px;
+  background: var(--slate);
+  position: relative;
+}
+
+.nb-prop-exam i::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.nb-prop-exam i:nth-child(1) { width: 75%; }
+.nb-prop-exam i:nth-child(2) { width: 55%; }
+.nb-prop-exam i:nth-child(3) { width: 85%; }
+
 /* a meeting-room screen with a slide: three bars of a chart that goes the wrong way */
 .nb-prop-stakeholder {
   width: 132px;
@@ -1050,13 +1083,15 @@
     top: 8px;
   }
   .nb-prop-design,
-  .nb-prop-stakeholder {
+  .nb-prop-stakeholder,
+  .nb-prop-exam {
     width: 60px;
     height: 40px;
     padding: 5px 6px;
     gap: 4px;
   }
-  .nb-prop-design i {
+  .nb-prop-design i,
+  .nb-prop-exam i {
     margin-bottom: 6px;
     height: 2px;
   }
@@ -1222,13 +1257,15 @@
     top: 8px;
   }
   .nb-prop-design,
-  .nb-prop-stakeholder {
+  .nb-prop-stakeholder,
+  .nb-prop-exam {
     width: 72px;
     height: 42px;
     padding: 5px 8px;
     gap: 5px;
   }
-  .nb-prop-design i {
+  .nb-prop-design i,
+  .nb-prop-exam i {
     margin-bottom: 6px;
     height: 2px;
   }
