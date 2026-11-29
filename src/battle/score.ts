@@ -85,6 +85,17 @@ export function quality(round: BattleRound, ids: readonly string[]): number {
   return best === 0 ? 0 : got / best;
 }
 
+/**
+ * Does this answer land as a critical hit? Only a perfect answer can, and only where content
+ * marks one: a picked option with `crit`, or an order round with `crit`. Looks only: the meters
+ * move exactly as for any perfect answer (DESIGN.md, Battles: Hits).
+ */
+export function isCrit(round: BattleRound, ids: readonly string[]): boolean {
+  if (quality(round, ids) < 1) return false;
+  if (round.type === 'order') return round.crit === true;
+  return ids.some((id) => round.options.find((o) => o.id === id)?.crit === true);
+}
+
 /** The grade an answer of this quality earns, for the debrief and for counting misses. */
 export const gradeOf = (q: number): Grade => (q >= 1 ? 'best' : q >= 0.5 ? 'fair' : 'weak');
 

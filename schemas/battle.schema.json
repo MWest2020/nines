@@ -57,6 +57,16 @@
         "pressure": { "type": "integer", "minimum": 10, "maximum": 200 }
       }
     },
+    "opponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "who or what the player is up against, as the fight shows it (DESIGN.md, Battles); every field is optional and has a default",
+      "properties": {
+        "name": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the name on the opponent's plate, e.g. checkout-api (default: the giver's name; for an incident, the attacker)" },
+        "hp": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the label of the opponent's meter, e.g. Scope or Error rate (default: by kind: Doubt, Impact, Pressure)" },
+        "encounter": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the line that opens the fight, in our own words (default: by kind)" }
+      }
+    },
     "rounds": {
       "type": "array",
       "minItems": 3,
@@ -98,7 +108,9 @@
         "id": { "$ref": "common.schema.json#/$defs/id" },
         "text": { "$ref": "common.schema.json#/$defs/localeKey" },
         "grade": { "$ref": "#/$defs/grade" },
-        "why": { "$ref": "common.schema.json#/$defs/localeKey", "description": "shown after every answer: why this is right, half right or wrong" }
+        "why": { "$ref": "common.schema.json#/$defs/localeKey", "description": "shown after every answer: why this is right, half right or wrong" },
+        "move": { "$ref": "#/$defs/move" },
+        "crit": { "$ref": "#/$defs/crit" }
       }
     },
     "options": {
@@ -122,6 +134,8 @@
             "id": { "$ref": "common.schema.json#/$defs/id" },
             "type": { "const": "tradeoff" },
             "prompt": { "$ref": "common.schema.json#/$defs/lines" },
+            "attack": { "$ref": "#/$defs/attack" },
+            "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
             "cost": { "$ref": "#/$defs/cost" },
             "options": { "$ref": "#/$defs/options" }
@@ -136,6 +150,8 @@
             "id": { "$ref": "common.schema.json#/$defs/id" },
             "type": { "const": "flaw" },
             "prompt": { "$ref": "common.schema.json#/$defs/lines" },
+            "attack": { "$ref": "#/$defs/attack" },
+            "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
             "cost": { "$ref": "#/$defs/cost" },
             "proposal": { "$ref": "common.schema.json#/$defs/lines" },
@@ -151,6 +167,8 @@
             "id": { "$ref": "common.schema.json#/$defs/id" },
             "type": { "const": "clarify" },
             "prompt": { "$ref": "common.schema.json#/$defs/lines" },
+            "attack": { "$ref": "#/$defs/attack" },
+            "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
             "cost": { "$ref": "#/$defs/cost" },
             "pick": { "type": "integer", "minimum": 1, "maximum": 3, "description": "how many questions the player may ask (default 1)" },
@@ -166,6 +184,8 @@
             "id": { "$ref": "common.schema.json#/$defs/id" },
             "type": { "const": "order" },
             "prompt": { "$ref": "common.schema.json#/$defs/lines" },
+            "attack": { "$ref": "#/$defs/attack" },
+            "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
             "cost": { "$ref": "#/$defs/cost" },
             "items": {
@@ -180,10 +200,12 @@
                   "id": { "$ref": "common.schema.json#/$defs/id" },
                   "text": { "$ref": "common.schema.json#/$defs/localeKey" },
                   "why": { "$ref": "common.schema.json#/$defs/localeKey" },
-                  "rank": { "type": "integer", "minimum": 1, "maximum": 8, "description": "default: its position; give two steps the same rank when either may come first" }
+                  "rank": { "type": "integer", "minimum": 1, "maximum": 8, "description": "default: its position; give two steps the same rank when either may come first" },
+                  "move": { "$ref": "#/$defs/move" }
                 }
               }
-            }
+            },
+            "crit": { "type": "boolean", "description": "a perfect order lands as a critical hit (looks only: the meters are the same)" }
           }
         },
         {
@@ -195,6 +217,8 @@
             "id": { "$ref": "common.schema.json#/$defs/id" },
             "type": { "const": "estimate" },
             "prompt": { "$ref": "common.schema.json#/$defs/lines" },
+            "attack": { "$ref": "#/$defs/attack" },
+            "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
             "cost": { "$ref": "#/$defs/cost" },
             "value": { "type": "number", "minimum": 0, "description": "the reference estimate; it must lie in the range graded best" },
@@ -213,7 +237,9 @@
                   "grade": { "$ref": "#/$defs/grade" },
                   "why": { "$ref": "common.schema.json#/$defs/localeKey" },
                   "min": { "type": "number", "minimum": 0, "description": "inclusive" },
-                  "max": { "type": "number", "minimum": 0, "description": "exclusive; only the last range may leave it out" }
+                  "max": { "type": "number", "minimum": 0, "description": "exclusive; only the last range may leave it out" },
+                  "move": { "$ref": "#/$defs/move" },
+                  "crit": { "$ref": "#/$defs/crit" }
                 }
               }
             }
@@ -221,6 +247,12 @@
         }
       ]
     },
+    "attack": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the opponent's move this turn: a short line shown above the question, e.g. Error rate climbs to 31%! (default: none; the question stands alone)" },
+    "move": {
+      "enum": ["diagnose", "mitigate", "escalate", "communicate", "negotiate", "document", "design", "ask", "estimate", "review", "plan"],
+      "description": "the label on an answer card: what kind of move it is, never whether it is right. On a round: every card's, unless a card sets its own. Default: derived from the round (src/battle/fight.ts)"
+    },
+    "crit": { "type": "boolean", "description": "only on a best option: picking it lands as a critical hit (looks only: the meters are the same)" },
     "stakes": { "type": "integer", "minimum": 1, "maximum": 100, "description": "pressure a perfect answer removes" },
     "cost": { "type": "integer", "minimum": 0, "maximum": 100, "description": "confidence a fully wrong answer costs (default: stakes)" }
   }

@@ -209,6 +209,27 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter(f, (s) => s.replace('min: 1000, max: 10000', 'min: 1200, max: 10000'))).toMatch(/must end where "thousands" starts/);
     expect(errorsAfter('quests/night-pager/battle.yaml', (s) => s.replace('why: steps.declare.why, rank: 1}', 'why: steps.declare.why, rank: 3}'))).toMatch(/ranks must not go down/);
   });
+  it('battles as fights: opponent, attack lines, moves and crit marks are checked', () => {
+    const f = 'quests/night-pager/battle.yaml';
+    // every fight word is a locale key in both languages
+    expect(errorsAfter(f, (s) => s.replace('attack: first.attack', 'attack: first.atack'))).toMatch(/unknown locale key "first.atack"/);
+    expect(errorsAfter('quests/night-pager/locales/nl.yaml', (s) => s.replace(/^opponent\.hp: .*$/m, ''))).toMatch(/missing key "opponent.hp"/);
+    expect(errorsAfter(f, (s) => s.replace('opponent: {name: opponent.name,', 'opponent: {name: opponent.name, look: dragon,'))).toMatch(/additional properties/);
+    // moves come from a fixed list, and a round labels every card or none
+    expect(errorsAfter(f, (s) => s.replace('move: diagnose', 'move: tackle'))).toMatch(/must be equal to one of the allowed values/);
+    expect(errorsAfter(f, (s) => s.replace('{id: ack, grade: best,', '{id: ack, move: escalate, grade: best,'))).toMatch(/round "first": give every card a move or none \(1 of 4/);
+    // only a best option can be a critical hit
+    expect(errorsAfter(f, (s) => s.replace('{id: fine, grade: weak, text: blame.fine.text, why: blame.fine.why}', '{id: fine, grade: weak, text: blame.fine.text, why: blame.fine.why, crit: true}'))).toMatch(/option "fine" is marked crit but graded weak/);
+    // the fight's own lines pass the same IP check as everything else
+    expect(errorsAfter('quests/night-pager/locales/en.yaml', (s) => s.replace('INCIDENT ENCOUNTERED: checkout-api is on fire.', 'A wild checkout-api appeared!'))).toMatch(/IP rule/);
+  });
+  it('battles as fights: a battle without any fight fields still loads', () => {
+    expect(errorsAfter('quests/night-pager/battle.yaml', (s) => s.replace(/^opponent: .*\n/m, '').replace(/^    (attack|move|crit): .*\n/gm, ''))).toMatch(/unused key "opponent.name"/);
+    copy();
+    edit('quests/night-pager/battle.yaml', (s) => s.replace(/^opponent: .*\n/m, '').replace(/^    (attack|move|crit): .*\n/gm, '').replace(/, crit: true\}/g, '}'));
+    for (const l of ['en', 'nl']) edit(`quests/night-pager/locales/${l}.yaml`, (s) => s.replace(/^(opponent\.[a-z]+|[a-z]+\.attack): .*\n/gm, ''));
+    expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors).toEqual([]);
+  });
   it('battles: a perfect play must win and the worst play must lose', () => {
     expect(errorsAfter('quests/friday-scope/battle.yaml', (s) => s.replaceAll('stakes: 20', 'stakes: 10'))).toMatch(/a perfect play ends lost/);
   });
