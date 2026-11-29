@@ -15,9 +15,11 @@ kind: stakeholder
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: ask
     type: clarify
+    attack: ask.attack
     prompt: [ask.prompt.1]
     stakes: 15
     pick: 2
@@ -29,6 +31,7 @@ rounds:
       - {id: promise, grade: weak, text: ask.promise.text, why: ask.promise.why}
   - id: checkout
     type: tradeoff
+    attack: checkout.attack
     prompt: [checkout.prompt.1, checkout.prompt.2]
     stakes: 15
     options:
@@ -38,6 +41,7 @@ rounds:
       - {id: active, grade: weak, text: checkout.active.text, why: checkout.active.why}
   - id: wiki
     type: tradeoff
+    attack: wiki.attack
     prompt: [wiki.prompt.1]
     stakes: 15
     options:
@@ -47,6 +51,7 @@ rounds:
       - {id: nothing, grade: weak, text: wiki.nothing.text, why: wiki.nothing.why}
   - id: replica
     type: flaw
+    attack: replica.attack
     prompt: [replica.prompt.1]
     stakes: 15
     proposal: [replica.proposal.1, replica.proposal.2]
@@ -57,6 +62,7 @@ rounds:
       - {id: latency, grade: weak, text: replica.latency.text, why: replica.latency.why}
   - id: sla
     type: estimate
+    attack: sla.attack
     prompt: [sla.prompt.1]
     stakes: 15
     value: 21.9
@@ -68,15 +74,17 @@ rounds:
       - {id: hours, grade: weak, min: 60, text: sla.hours.text, why: sla.hours.why}
   - id: commit
     type: tradeoff
+    attack: commit.attack
     prompt: [commit.prompt.1]
     stakes: 15
     options:
-      - {id: baseline, grade: best, text: commit.baseline.text, why: commit.baseline.why}
+      - {id: baseline, grade: best, text: commit.baseline.text, why: commit.baseline.why, crit: true}
       - {id: everything, grade: weak, text: commit.everything.text, why: commit.everything.why}
       - {id: spot, grade: weak, text: commit.spot.text, why: commit.spot.why}
       - {id: none, grade: fair, text: commit.none.text, why: commit.none.why}
   - id: rebuild
     type: flaw
+    attack: rebuild.attack
     prompt: [rebuild.prompt.1]
     stakes: 15
     proposal: [rebuild.proposal.1, rebuild.proposal.2]
@@ -87,6 +95,8 @@ rounds:
       - {id: dns, grade: weak, text: rebuild.dns.text, why: rebuild.dns.why}
   - id: gameday
     type: order
+    attack: gameday.attack
+    crit: true
     prompt: [gameday.prompt.1]
     stakes: 15
     items:

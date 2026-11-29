@@ -338,17 +338,43 @@ export type BattleKind = 'design' | 'incident' | 'stakeholder';
 /** best = full credit, fair = half, weak = none. */
 export type Grade = 'best' | 'fair' | 'weak';
 
+/**
+ * What kind of move an answer card is, shown as a label on the card (DESIGN.md, Battles: Moves).
+ * Content may set it per card or per round; without it the screen derives one from the round
+ * (src/battle/fight.ts). A label says what the move does, never whether it is right.
+ */
+export type MoveType =
+  | 'diagnose'
+  | 'mitigate'
+  | 'escalate'
+  | 'communicate'
+  | 'negotiate'
+  | 'document'
+  | 'design'
+  | 'ask'
+  | 'estimate'
+  | 'review'
+  | 'plan';
+
 export interface BattleOption {
   id: string;
   text: string;
   grade: Grade;
   why: string;
+  /** the move's label; every option of a round sets one or none does */
+  move?: MoveType;
+  /** a best option that lands as a critical hit when picked (looks only: the meters are the same) */
+  crit?: boolean;
 }
 
 interface RoundBase {
   id: string;
   /** what the attacker says before the question: context, then the question */
   prompt: string[];
+  /** the opponent's move this turn, a short line shown above the question ("Error rate climbs to 31%!") */
+  attack?: string;
+  /** the move label of every card in this round, unless a card sets its own */
+  move?: MoveType;
   /** pressure a perfect answer removes */
   stakes: number;
   /** confidence a fully wrong answer costs (default: stakes) */
@@ -378,7 +404,9 @@ export interface ClarifyRound extends RoundBase {
 /** Put steps in order. Listed order is correct; equal ranks may come in either order. */
 export interface OrderRound extends RoundBase {
   type: 'order';
-  items: { id: string; text: string; why: string; rank?: number }[];
+  items: { id: string; text: string; why: string; rank?: number; move?: MoveType }[];
+  /** a perfect order lands as a critical hit (looks only) */
+  crit?: boolean;
 }
 
 /** Back-of-envelope: pick the range that holds the estimate. Ranges ascend and touch. */
@@ -396,6 +424,15 @@ export type BattleTrigger =
   | { kind: 'pager'; when: string; chance: number }
   | { kind: 'gate'; town: string };
 
+export interface BattleOpponent {
+  /** the name on the opponent's plate (default: the giver's name; an incident must name its system) */
+  name?: string;
+  /** the label of the opponent's meter, e.g. "Scope" or "Error rate" (default: by kind) */
+  meter?: string;
+  /** the line that opens the fight (default: by kind, with the opponent's name) */
+  encounter?: string;
+}
+
 export interface BattleSpec {
   schema: 1;
   kind: BattleKind;
@@ -403,6 +440,8 @@ export interface BattleSpec {
   intro: string[];
   trigger: BattleTrigger;
   meters?: { confidence?: number; pressure?: number };
+  /** who or what the player is up against, as the fight shows it; every field has a default */
+  opponent?: BattleOpponent;
   rounds: BattleRound[];
   hints?: { id: string; round?: string; when: string; text: string }[];
   outro: { won: string[]; lost: string[] };

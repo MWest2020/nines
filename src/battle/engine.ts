@@ -14,7 +14,7 @@
 import type { BattleRound, BattleSpec, Grade } from '../content/types';
 import { compile, type Compiled, type Env, test } from '../rules/expr';
 import { BATTLE_FACTS } from '../rules/registries';
-import { answerProblem, explanations, gradeOf, perfectAnswer, pickCount, quality } from './score';
+import { answerProblem, explanations, gradeOf, isCrit, perfectAnswer, pickCount, quality } from './score';
 import { shuffle } from './seed';
 
 export const DEFAULT_METERS = { confidence: 100, pressure: 100 } as const;
@@ -66,6 +66,8 @@ export interface RoundResult {
   round: string;
   quality: number;
   grade: Grade;
+  /** a perfect answer that content marks as a critical hit (looks only: the meters are the same) */
+  crit: boolean;
   /** change to the meters, after clamping (zero or negative) */
   confidence: number;
   pressure: number;
@@ -198,6 +200,7 @@ export function answerRound(b: CompiledBattle, s: BattleState, ids: readonly str
       round: round.id,
       quality: q,
       grade: gradeOf(q),
+      crit: isCrit(round, ids),
       confidence: confidence - s.confidence,
       pressure: pressure - s.pressure,
       explanations: explanations(round, ids),

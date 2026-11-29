@@ -15,14 +15,19 @@ It serves dist/ itself on 127.0.0.1 for the length of the run (no dev server) an
   3. the 3 AM pager going off on entering the map (a seed chosen so the roll fires), a few
      rounds in, for a screenshot;
   4. the screen in Dutch, left half-way with Escape (nothing recorded), and opened again by
-     talking to Daan: the hint for a second try shows.
+     talking to Daan: the hint for a second try shows;
+  5. a full fight (DESIGN.md, Battles: the fight) on the 3 AM pager: the war room with the
+     incident's wall screen, its opening line and attack lines, move labels; lost on wrong
+     answers (Confidence pops, the player's plate shakes), then Try again and won on the best
+     answers (a critical hit with its flash, the "Resolved" stamp), the win with
+     prefers-reduced-motion (nothing moves). Taps instead of clicks on a phone.
 
 It fails when any request leaves the origin.
 
 PHONE=portrait or PHONE=landscape plays the same on an emulated Pixel 7 (its mobile viewport;
 the plays still use keys and mouse clicks, so this proves the layout, not touch input) and
-checks the phone layouts (DESIGN.md, Battles, Phone): transcript, cards and both meters on
-screen, every button at least 48 CSS px, nothing wider than the screen; in portrait the hints
+checks the phone layouts (DESIGN.md, Battles, Phone): the war room, transcript, cards and both
+meters on screen, every button at least 48 CSS px, nothing wider than the screen; in portrait the hints
 open from the count in the header. Screenshots get the mode as a prefix.
 """
 
@@ -222,6 +227,7 @@ def phone_layout(page: Page, what: str) -> None:
       return {
         vw: innerWidth, vh: innerHeight, win: box(win), wide: win.scrollWidth > win.clientWidth + 1,
         log: box(document.querySelector('.nb-log')),
+        scene: box(document.querySelector('.nb-scene')),
         meters: [...document.querySelectorAll('.nb-meter')].filter(shown).map(box),
         cards: [...document.querySelectorAll('.nb-answer [data-id]')].filter(shown).map(box),
         small: [...document.querySelectorAll('.nb-battle button')].filter(shown).map((b) => ({ c: b.className, ...box(b) })).filter((b) => b.w < 48 || b.h < 48),
@@ -232,6 +238,7 @@ def phone_layout(page: Page, what: str) -> None:
     check(inside(r["win"]) and not r["wide"], f"{what}: the war room fits the {r['vw']}x{r['vh']} screen")
     check(r["log"]["h"] >= 60 and inside(r["log"]), f"{what}: the transcript is on screen ({r['log']['h']:.0f} px high)")
     check(len(r["meters"]) == 2 and all(inside(m) for m in r["meters"]), f"{what}: both meters are on screen")
+    check(r["scene"]["h"] >= 60 and inside(r["scene"]), f"{what}: the war room is on screen ({r['scene']['h']:.0f} px high)")
     check(not r["small"], f"{what}: every button is at least 48 CSS px {r['small']}")
     if r["cards"]:
         first = r["cards"][0]
@@ -239,7 +246,7 @@ def phone_layout(page: Page, what: str) -> None:
 
 
 def side_text(page: Page) -> str:
-    """The meters and hints; in portrait on a phone the hints open from the count in the header."""
+    """The hints; in portrait on a phone they open from the count in the header."""
     count = page.locator(".nb-hintcount")
     if PHONE == "portrait" and count.is_visible():
         count.click()
@@ -295,7 +302,8 @@ def play_interview(browser, origin: str, outside: list) -> list[str]:
     shots = []
     check("Whiteboard interview · Ingrid" in page.locator(".nb-title").inner_text(), "header: Whiteboard interview · Ingrid")
     check(page.locator(".nb-announce").inner_text().startswith("Whiteboard interview · Topic"), "opening line: Whiteboard interview · ...")
-    check(page.locator(".nb-board").is_visible(), "the whiteboard is up")
+    check(page.locator(".nb-prop-design").is_visible(), "the war room has its whiteboard")
+    check(not page.locator(".nb-board").is_visible(), "the whiteboard panel waits until something is written on it")
     check(page.locator(".nb-them canvas").count() >= 1, "the interviewer has a head-only portrait")
     phone_layout(page, "interview")
     n = 0
@@ -314,6 +322,9 @@ def play_interview(browser, origin: str, outside: list) -> list[str]:
         if "multiply" in ids:
             check("proposal" in page.locator(".nb-board").inner_text().lower(), "the flaw round puts the proposal on the whiteboard")
             phone_layout(page, "interview, spot the flaw")
+            win = page.locator(".nb-window").bounding_box()
+            send = page.locator("[data-action='send']").bounding_box()
+            check(send["y"] + send["height"] <= win["y"] + win["height"] + 0.5, "Send stays inside the window with the war room, the proposal and four cards")
             shots.append(shot(page, "battle-interview-whiteboard.png"))
         send_by_keys(page)
         check("Spot on" in page.locator(".nb-note").last.inner_text(), f"round {n}: marked Spot on")
@@ -372,7 +383,7 @@ def play_friday(browser, origin: str, outside: list) -> list[str]:
     shots = [shot(page, "battle-end-lost.png")]
     page.keyboard.press("Enter")  # Try again
     page.wait_for_selector(".nb-answer [data-id]")
-    check(page.locator(".nb-value").first.inner_text() == "100", "confidence refilled")
+    check(page.locator(".nb-my-meter .nb-value").inner_text() == "100", "confidence refilled")
     check("Hint" in side_text(page), "a hint shows on the second try")
     # the hint asks first: one AI token, and 20% off this quest's reward (DESIGN.md, AI tokens)
     if PHONE == "portrait":
@@ -432,7 +443,7 @@ def play_pager(browser, origin: str, outside: list) -> list[str]:
     page.wait_for_selector(".nb-battle", timeout=5000)
     check(page.locator(".nb-title").inner_text().startswith("Incident · PAGER · checkout-api"), "header: Incident · PAGER · checkout-api")
     check(page.locator(".nb-announce").inner_text().startswith("PAGER 03:07"), "opening line: PAGER 03:07 · ...")
-    check("Impact" in page.locator(".nb-side").inner_text(), "the attacker's meter is Impact")
+    check("Error rate" in page.locator(".nb-foe-meter").inner_text(), "the opponent's meter is Error rate (the battle's own label)")
     phone_layout(page, "incident")
     # two answers in, one of them weak, so both meters have moved
     for target in ("ack", "social"):
@@ -455,7 +466,10 @@ def check_dutch(browser, origin: str, outside: list) -> None:
     press_until_overlay(page)
     check(page.locator(".nb-title").inner_text().startswith("Overleg · Daan"), "header: Overleg · Daan")
     side = side_text(page)
-    check("Zelfvertrouwen" in side and "Druk" in side, "meters: Zelfvertrouwen and Druk")
+    plates = page.locator(".nb-plates").inner_text()
+    check("Zelfvertrouwen" in plates and "Scope" in plates, "meters: Zelfvertrouwen and Scope")
+    if PHONE != "landscape":
+        check("Daan schuift een stoel aan" in page.locator(".nb-caption").inner_text(), "the opening line in Dutch")
     check(page.locator("[data-action='send']").inner_text() == "Versturen", "Send is Versturen")
     check("Hint" not in side, "no hint on a first try")
     for a in answer_for(card_ids(page), FRIDAY_WORST):
@@ -468,6 +482,124 @@ def check_dutch(browser, origin: str, outside: list) -> None:
     press_until_overlay(page)  # talk to Daan again
     check("Hint" in side_text(page), "opened again after leaving half-way: the hint shows")
     page.context.close()
+
+
+PAGER_PERFECT = {"restart": ["ack"], "social": ["deploys"], "untested": ["untested"], "blown": ["some"], "quiet": ["watch"], "blameless": ["blameless"]}
+PAGER_WORST = {"restart": ["wait"], "social": ["social"], "untested": ["branch"], "blown": ["blown"], "quiet": ["quiet"], "blameless": ["reviewer"]}
+PAGER_ORDER = ["declare", "rollback", "support", "verify", "cause", "postmortem"]
+
+
+def press(page: Page, selector: str) -> None:
+    """A tap on a phone (touch), a click on a desktop."""
+    loc = page.locator(selector)
+    if PHONE:
+        loc.scroll_into_view_if_needed()
+        loc.tap()
+    else:
+        loc.click()
+
+
+def fight_round(page: Page, table: dict, order: list[str]) -> list[str]:
+    """Answer the round on screen from a table (or an order round in the given order); returns the cards."""
+    ids = card_ids(page)
+    meters = lambda: (page.locator(".nb-foe-meter").get_attribute("aria-valuenow"), page.locator(".nb-my-meter").get_attribute("aria-valuenow"))  # noqa: E731
+    before = meters()
+    if "postmortem" in ids:
+        order_by_keys(page, order)
+    else:
+        for a in answer_for(ids, table):
+            press(page, f".nb-answer [data-id='{a}']")
+    press(page, "[data-action='send']")
+    page.wait_for_selector("[data-action='continue']")
+    after = meters()
+    moved = sum(1 for a, b in zip(before, after) if a != b)
+    check(page.locator(".nb-scene .nb-pop").count() == moved, f"one number pops per meter that moved ({moved}), none left from before")
+    return ids
+
+
+def anim(page: Page, selector: str) -> str:
+    return page.evaluate(f"() => getComputedStyle(document.querySelector({json.dumps(selector)})).animationName")
+
+
+def play_fight(browser, origin: str, outside: list) -> list[str]:
+    print("fight: the 3 AM pager as a fight, lost, then won")
+    ticks = 3
+    seed = next(s for s in range(1, 10000) if roll(f"night-pager/{s}/pager/{ticks + 1}") < 20)
+    page = open_game(browser, origin, save(dict(BASE_DONE), 19, 15, "down", seed=seed, ticks=ticks), outside)
+    page.wait_for_selector(".nb-battle", timeout=5000)
+    shots = []
+    scene = page.locator(".nb-scene")
+    check(scene.is_visible() and page.locator(".nb-scene.nb-look-screen").count() == 1, "the war room shows the incident on a wall screen")
+    check(page.locator(".nb-mon-name").inner_text() == "checkout-api", "the screen names the opponent: checkout-api")
+    foe = page.locator(".nb-foe-meter").inner_text()
+    check("Error rate" in foe and "100" in foe, "the opponent's plate: Error rate 100")
+    check("Confidence" in page.locator(".nb-my-meter").inner_text(), "the player's plate: Confidence")
+    check(page.locator(".nb-foe-meter").get_attribute("role") == "meter" and page.locator(".nb-my-meter").get_attribute("aria-valuenow") == "100", "both plates are meters for screen readers")
+    if PHONE != "landscape":
+        cap = page.locator(".nb-caption").inner_text()
+        check("PAGE: checkout-api is on fire." in cap, "the opening line, in our own words")
+        check("Error rate: 18% and climbing." in cap, "the opponent's first move in the caption")
+    check(page.locator(".nb-log .nb-alert").first.inner_text() == "Error rate: 18% and climbing.", "the move is in the transcript too, for screen readers")
+    check(page.locator(".nb-log .nb-enc-line").text_content() == "PAGE: checkout-api is on fire.", "the opening line is in the transcript, for screen readers")
+    if PHONE == "landscape":
+        check(page.locator(".nb-log .nb-enc-line").is_visible(), "landscape (no caption): the opening line shows in the transcript")
+    phone_layout(page, "fight")
+    shots.append(shot(page, "fight-open.png"))
+
+    # a loss: wrong answers until Confidence runs out
+    n = 0
+    while page.locator(".nb-answer [data-id]").count() > 0:
+        n += 1
+        ids = card_ids(page)
+        if "social" in ids:
+            check(page.locator(".nb-instr .nb-move").inner_text().lower().startswith("diagnose"), "the round's move label: Diagnose")
+        fight_round(page, PAGER_WORST, list(reversed(PAGER_ORDER)))
+        if n == 1:
+            check(page.locator(".nb-scene.nb-fx-miss").count() == 1, "a miss shakes the player's plate")
+            check(anim(page, ".nb-my-meter") == "nb-shake", "the shake runs (motion allowed)")
+            pop = page.locator(".nb-my-meter .nb-pop")
+            check(pop.count() == 1 and pop.inner_text().startswith("−"), f"the Confidence lost pops over the plate ({pop.inner_text()})")
+            check("Not quite" in page.locator(".nb-note").last.inner_text(), "the explanation still shows")
+            shots.append(shot(page, "fight-miss.png"))
+        cont(page)
+    page.wait_for_selector(".nb-end:not([hidden])")
+    check("Not this time" in page.locator(".nb-end").inner_text(), f"lost after {n} wrong answers")
+    check(page.locator(".nb-my-meter").get_attribute("aria-valuenow") == "0", "Confidence is 0")
+    check(not page.locator(".nb-stamp").is_visible(), "no stamp on a loss")
+    shots.append(shot(page, "fight-lost.png"))
+    check(game_save(page)["quests"].get("night-pager") == "active", "a loss costs nothing and keeps the quest active")
+
+    # Try again, and win, with reduced motion from here on
+    press(page, "[data-action='retry']")
+    page.wait_for_selector(".nb-answer [data-id]")
+    page.emulate_media(reduced_motion="reduce")
+    check(page.locator(".nb-my-meter .nb-value").inner_text() == "100", "Confidence refilled for the retry")
+    crit = False
+    n = 0
+    while page.locator(".nb-answer [data-id]").count() > 0:
+        n += 1
+        ids = fight_round(page, PAGER_PERFECT, PAGER_ORDER)
+        check(page.locator(".nb-scene.nb-fx-hit, .nb-scene.nb-fx-crit").count() == 1, f"round {n}: a hit")
+        check(anim(page, ".nb-prop-incident") == "none", f"round {n}: with reduced motion nothing shakes")
+        if "postmortem" in ids:
+            crit = True
+            check(page.locator(".nb-scene.nb-fx-crit").count() == 1, "the marked order round lands as a critical hit")
+            check("critical hit" in page.locator(".nb-note").last.inner_text().lower(), "the transcript says Critical hit")
+            pop = page.locator(".nb-foe-meter .nb-pop-crit")
+            check(pop.count() == 1 and pop.inner_text() == "−20", "the damage still pops, in place (−20)")
+            shots.append(shot(page, "fight-crit.png"))
+        cont(page)
+    check(crit, "a critical hit was played")
+    page.wait_for_selector(".nb-end:not([hidden])")
+    end = page.locator(".nb-end").inner_text()
+    check("You held your ground." in end, "won on the retry")
+    check(page.locator(".nb-stamp").inner_text().lower() == "resolved", "the incident is stamped Resolved (nobody faints)")
+    check(page.locator(".nb-foe-meter").get_attribute("aria-valuenow") == "0", "Error rate at 0")
+    check(game_save(page)["quests"].get("night-pager") == "done", "the save has the win")
+    shots.append(shot(page, "fight-won.png"))
+    check(not page.errors, f"no page errors {page.errors}")  # type: ignore[attr-defined]
+    page.context.close()
+    return shots
 
 
 def main() -> None:
@@ -488,6 +620,7 @@ def main() -> None:
                 shots += play_friday(browser, origin, outside)
                 shots += play_pager(browser, origin, outside)
                 check_dutch(browser, origin, outside)
+                shots += play_fight(browser, origin, outside)
             finally:
                 browser.close()
     finally:

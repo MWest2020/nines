@@ -12,9 +12,11 @@ kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {encounter: opponent.encounter}
 rounds:
   - id: ask
     type: clarify
+    attack: ask.attack
     prompt: [ask.prompt.1]
     stakes: 15
     pick: 2
@@ -26,6 +28,7 @@ rounds:
       - {id: worst, grade: weak, text: ask.worst.text, why: ask.worst.why}
   - id: quota
     type: flaw
+    attack: quota.attack
     prompt: [quota.prompt.1]
     stakes: 15
     proposal: [quota.proposal.1, quota.proposal.2, quota.proposal.3]
@@ -36,6 +39,7 @@ rounds:
       - {id: cluster, grade: weak, text: quota.cluster.text, why: quota.cluster.why}
   - id: limits
     type: tradeoff
+    attack: limits.attack
     prompt: [limits.prompt.1, limits.prompt.2]
     stakes: 15
     options:
@@ -45,6 +49,7 @@ rounds:
       - {id: both, grade: fair, text: limits.both.text, why: limits.both.why}
   - id: security
     type: tradeoff
+    attack: security.attack
     prompt: [security.prompt.1]
     stakes: 15
     options:
@@ -54,25 +59,28 @@ rounds:
       - {id: teams, grade: weak, text: security.teams.text, why: security.teams.why}
   - id: network
     type: tradeoff
+    attack: network.attack
     prompt: [network.prompt.1, network.prompt.2]
     stakes: 15
     options:
-      - {id: deny, grade: best, text: network.deny.text, why: network.deny.why}
+      - {id: deny, grade: best, text: network.deny.text, why: network.deny.why, crit: true}
       - {id: namespaces, grade: weak, text: network.namespaces.text, why: network.namespaces.why}
       - {id: tickets, grade: fair, text: network.tickets.text, why: network.tickets.why}
       - {id: inside, grade: weak, text: network.inside.text, why: network.inside.why}
   - id: secrets
     type: flaw
+    attack: secrets.attack
     prompt: [secrets.prompt.1]
     stakes: 15
     proposal: [secrets.proposal.1, secrets.proposal.2, secrets.proposal.3]
     options:
-      - {id: base64, grade: best, text: secrets.base64.text, why: secrets.base64.why}
+      - {id: base64, grade: best, text: secrets.base64.text, why: secrets.base64.why, crit: true}
       - {id: etcd, grade: fair, text: secrets.etcd.text, why: secrets.etcd.why}
       - {id: env, grade: weak, text: secrets.env.text, why: secrets.env.why}
       - {id: private, grade: weak, text: secrets.private.text, why: secrets.private.why}
   - id: road
     type: tradeoff
+    attack: road.attack
     prompt: [road.prompt.1, road.prompt.2]
     stakes: 15
     options:
@@ -82,6 +90,7 @@ rounds:
       - {id: loose, grade: weak, text: road.loose.text, why: road.loose.why}
   - id: apply
     type: order
+    attack: apply.attack
     prompt: [apply.prompt.1]
     stakes: 15
     items:

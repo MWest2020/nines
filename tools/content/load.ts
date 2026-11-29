@@ -51,6 +51,7 @@ import { createSession, expandScenario, scenarioStrings } from '../../src/sim/se
 import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
+import { moveOf } from '../../src/battle/fight';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
 import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
 import { parseNotes } from '../../src/core/chiptune';
@@ -171,13 +172,13 @@ const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 /**
  * Words that would point at someone else's IP. Content must never need them. The second half
  * is the franchise's battle language, in English and Dutch: its "a wild ... appeared!"
- * catchphrase, its effectiveness and fainting lines, its town leaders and its battle menu.
+ * catchphrase (also any line that opens with "A wild ...", whatever the verb), its effectiveness and fainting lines, its town leaders and its battle menu.
  * Battles say "PAGER: ..." or "Incoming: ..." instead (DESIGN.md, Battles).
  */
 const DENIED = new RegExp(
   [
     'pok[eé]\\s?mon', 'pikachu', 'pok[eé]\\s?dex', 'pok[eé]\\s?ball', 'nintendo', 'game\\s?freak', 'game\\s?boy',
-    '\\bwilde?\\b[^!?\\n]{0,40}\\b(appear|versch(ijnt|een|enen))', '\\bversch(ijnt|een|enen)\\b[^!?\\n]{0,20}\\bwilde?\\b',
+    '\\bwilde?\\b[^!?\\n]{0,40}\\b(appear|versch(ijnt|een|enen))', '^\\s*(an?|een)\\s+wilde?\\b', '\\bversch(ijnt|een|enen)\\b[^!?\\n]{0,20}\\bwilde?\\b',
     "\\bit'?s\\s+(super[\\s-]?effective|not\\s+very\\s+effective)", '\\bhet\\s+is\\s+(super[\\s-]?effectief|niet\\s+erg\\s+effectief)',
     '\\bfainted\\b', 'flauwgevallen', '\\bgym\\s?leader', '\\belite\\s?four\\b', '\\btrainer\\s+battle',
     '\\bfight\\b[^\\n]{0,40}\\bbag\\b[^\\n]{0,40}\\brun\\b',
@@ -815,11 +816,30 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const gates = new Map<string, string>();
   const checkBattle = (file: string, id: string, quest: QuestSpec, b: BattleSpec, need: (file: string, key: string) => void): void => {
     [b.attacker, ...b.intro, ...b.outro.won, ...b.outro.lost].forEach((k) => need(file, k));
+    // the fight's words (DESIGN.md, Battles: the fight): all optional, all locale keys
+    for (const k of [b.opponent?.name, b.opponent?.meter, b.opponent?.encounter]) if (k !== undefined) need(file, k);
+    // an incident's opponent is the failing system, which the attacker line (a person, a pager) does not name
+    if (b.kind === 'incident' && b.opponent?.name === undefined) err(file, 'an incident names its opponent: opponent.name, the failing system (e.g. checkout-api)');
     const roundIds = b.rounds.map((r) => r.id);
     if (new Set(roundIds).size !== roundIds.length) err(file, 'round ids must be unique');
     for (const r of b.rounds) {
       const at = `round "${r.id}"`;
       r.prompt.forEach((k) => need(file, k));
+      if (r.attack !== undefined) need(file, r.attack);
+      // A move label tells what a card does, never which card is right: so a round labels every
+      // card or none of them (the round's own `move` or the derived one covers the rest).
+      const cards: { move?: string }[] = r.type === 'order' ? r.items : r.options;
+      const labelled = cards.filter((c) => c.move !== undefined).length;
+      if (labelled > 0 && labelled < cards.length) err(file, `${at}: give every card a move or none (${labelled} of ${cards.length} have one), so a label never singles out an answer`);
+      if (r.type !== 'order') {
+        // mixed labels: a label on a best card must also be on a card that is not best
+        const best = perfectAnswer(r);
+        const others = new Set(r.options.filter((o) => !best.includes(o.id)).map((o) => moveOf(b.kind, r, o.id)));
+        for (const id of best) {
+          const m = moveOf(b.kind, r, id);
+          if (!others.has(m)) err(file, `${at}: only the best answer is labelled "${m}"; a label says what a move does, never which one is right`);
+        }
+      }
       if (r.type === 'order') {
         const ids = r.items.map((i) => i.id);
         if (new Set(ids).size !== ids.length) err(file, `${at}: item ids must be unique`);
@@ -834,6 +854,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       r.options.forEach((o) => (need(file, o.text), need(file, o.why)));
       const bests = r.options.filter((o) => o.grade === 'best').length;
       if (bests === 0) err(file, `${at}: needs an option graded best`);
+      for (const o of r.options) if (o.crit && o.grade !== 'best') err(file, `${at}: option "${o.id}" is marked crit but graded ${o.grade}; only a best option can be a critical hit`);
       if (r.type === 'flaw') r.proposal.forEach((k) => need(file, k));
       if (r.type === 'clarify' && (r.pick ?? 1) >= r.options.length) err(file, `${at}: pick must be smaller than the number of options`);
       if (r.type === 'estimate') {

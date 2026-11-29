@@ -18,14 +18,19 @@ import { answerRound, type BattleState, type CompiledBattle, presentRound, retry
 export type Entry =
   /** how the battle reached the player: the first intro line (PAGER 03:07 · ..., Incoming: ...) */
   | { kind: 'announce'; text: string }
+  /** the fight's opening line (the battle's own or the kind's default, with the opponent's name);
+   *  the screen fills in the words, since the default needs the giver's name */
+  | { kind: 'encounter' }
   /** the rest of the intro and the outro: narration, no speaker */
   | { kind: 'narration'; text: string }
+  /** the opponent's move this turn (a round's `attack`), said before the question */
+  | { kind: 'attack'; text: string; round: string }
   /** the attacker speaks; `round` is the round the line belongs to */
   | { kind: 'attacker'; text: string; round: string }
   /** the player's answer: the cards sent, in order (numbered for an order round) */
   | { kind: 'answer'; round: string; texts: string[]; ordered: boolean }
   /** under the answer: the mark, the meter changes and the explanations */
-  | { kind: 'note'; round: string; grade: Grade; confidence: number; pressure: number; explanations: string[] };
+  | { kind: 'note'; round: string; grade: Grade; crit: boolean; confidence: number; pressure: number; explanations: string[] };
 
 export type Phase = 'answer' | 'review' | 'end';
 
@@ -37,6 +42,7 @@ export interface DebriefRow {
   answer: string[];
   ordered: boolean;
   grade: Grade;
+  crit: boolean;
   explanations: string[];
 }
 
@@ -98,8 +104,15 @@ export function cardText(round: BattleRound, id: string): string {
   return card ? card.text : id;
 }
 
-const promptEntries = (quest: string, view: RoundView | null): Entry[] =>
-  view ? view.round.prompt.map((p) => ({ kind: 'attacker' as const, text: questKey(quest, p), round: view.round.id })) : [];
+/** A round's lines in the transcript: the opponent's move (when the round has one), then the prompt. */
+const promptEntries = (quest: string, view: RoundView | null): Entry[] => {
+  if (!view) return [];
+  const r = view.round;
+  return [
+    ...(r.attack !== undefined ? [{ kind: 'attack' as const, text: questKey(quest, r.attack), round: r.id }] : []),
+    ...r.prompt.map((p) => ({ kind: 'attacker' as const, text: questKey(quest, p), round: r.id })),
+  ];
+};
 
 /** Selection a round starts with: nothing picked, or the cards in display order for an order round. */
 const freshSelection = (view: RoundView | null): string[] => (view && view.round.type === 'order' ? [...view.cards] : []);
@@ -109,6 +122,7 @@ function begin(b: CompiledBattle, quest: string, state: BattleState): Screen {
   const [first, ...rest] = b.spec.intro;
   const transcript: Entry[] = [
     ...(first !== undefined ? [{ kind: 'announce' as const, text: questKey(quest, first) }] : []),
+    { kind: 'encounter' as const },
     ...rest.map((k) => ({ kind: 'narration' as const, text: questKey(quest, k) })),
     ...promptEntries(quest, view),
   ];
@@ -179,9 +193,9 @@ export function send(s: Screen): Screen {
     transcript: [
       ...s.transcript,
       { kind: 'answer', round: round.id, texts, ordered },
-      { kind: 'note', round: round.id, grade: result.grade, confidence: result.confidence, pressure: result.pressure, explanations },
+      { kind: 'note', round: round.id, grade: result.grade, crit: result.crit, confidence: result.confidence, pressure: result.pressure, explanations },
     ],
-    debrief: [...s.debrief, { round: round.id, question: questKey(s.quest, question), answer: texts, ordered, grade: result.grade, explanations }],
+    debrief: [...s.debrief, { round: round.id, question: questKey(s.quest, question), answer: texts, ordered, grade: result.grade, crit: result.crit, explanations }],
   };
 }
 

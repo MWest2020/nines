@@ -3,10 +3,20 @@
 // buttons for keyboard, mouse and touch. It renders a Screen (src/battle/screen.ts, pure and
 // tested) and turns input into the calls there; it holds no rules of its own.
 //
-// What it is not, on purpose (AGENTS.md, rule 1): no announcement catchphrase, no two figures
-// facing each other, no bars over sprites, no four-item command menu, no cursor triangle, no
-// letters on buttons. A chat transcript with a head-only portrait, a whiteboard, two labelled
-// gauges in a side panel and answer cards that span the width.
+// Since 28 Nov 2026 (Mark) a battle is presented as a turn-based fight: a war-room scene with
+// the opponent in view (a person, or for an incident the wall screen with the failing system),
+// the opponent's meter and the player's Confidence as labelled plates, the opponent's move as a
+// caption each turn, answer cards with move labels, and short hit effects. The rules and meters
+// are the engine's, unchanged (src/battle/fight.ts names things; it decides nothing).
+//
+// What it is not, on purpose (AGENTS.md, rule 1): no "wild ... appeared" catchphrase, no two
+// figures facing each other on a field, no rounded white HP boxes, no four-item command menu, no
+// cursor triangle, no letters on buttons, no effectiveness or fainting lines. One opponent in a
+// room, a chat transcript beside it, square ink plates with words and numbers.
+//
+// Motion. A hit shakes the opponent and pops the damage over its plate; a critical hit adds a
+// short flash; a miss shakes the player's plate and pops the Confidence lost. With
+// prefers-reduced-motion nothing moves or flashes: the numbers still show, in place.
 //
 // Keys. Tab and Shift+Tab move through the controls (they stay inside the overlay); arrows move
 // between cards; Enter or Space picks a card or presses a button; in an order round Space picks
@@ -17,6 +27,7 @@
 import './battle.css';
 import { type BattleRound, type Grade, questKey } from '../../content/types';
 import type { Translate } from '../../core/i18n';
+import * as F from '../../battle/fight';
 import * as S from '../../battle/screen';
 import { pushBack } from '../back';
 import { type HintGate, hintCards } from '../ui/hintcard';
@@ -32,6 +43,8 @@ export interface OverlayOptions {
   portrait: () => HTMLCanvasElement | null;
   /** the player's own head-only portrait, in their outfit (DESIGN.md, Drip), beside their answers */
   myPortrait?: () => HTMLCanvasElement | null;
+  /** the opponent standing in the war room: the giver's whole standing frame, or null for none */
+  figure?: () => HTMLCanvasElement | null;
   /** AI tokens: an unlocked hint shows its price and is revealed once paid. Without a gate,
    *  hints show at once. */
   hints?: HintGate;
@@ -74,6 +87,8 @@ class BattleOverlay {
   private readonly answer: El;
   private readonly end: El;
   private readonly side: El;
+  private readonly body: El;
+  private readonly scene: Scene;
   /** phones: the hints fold into a count in the header that opens them over the transcript */
   private readonly hintToggle: HTMLButtonElement;
   private readonly sr: El;
@@ -118,6 +133,8 @@ class BattleOverlay {
     head.append(this.title, this.hintToggle, this.round, leave);
 
     const body = el('div', 'nb-body');
+    this.body = body;
+    this.scene = this.buildScene();
     const main = el('div', 'nb-main');
     this.board = el('section', 'nb-board');
     this.board.setAttribute('aria-label', this.t('ui.battle.whiteboard'));
@@ -131,8 +148,8 @@ class BattleOverlay {
     this.end = el('section', 'nb-end');
     main.append(this.board, this.log, this.answer, this.end);
     this.side = el('aside', 'nb-side');
-    this.side.setAttribute('aria-label', this.t('ui.battle.meters'));
-    body.append(main, this.side);
+    this.side.setAttribute('aria-label', this.t('ui.battle.hint'));
+    body.append(this.scene.root, main, this.side);
     this.sr = el('div', 'nb-sr');
     this.sr.setAttribute('aria-live', 'assertive');
     win.append(head, body);
@@ -163,9 +180,11 @@ class BattleOverlay {
 
   private set(next: S.Screen): void {
     const ended = !S.finished(this.s) && S.finished(next);
+    const answered = this.s.phase === 'answer' && next.phase === 'review' && next.last !== null;
     this.s = next;
     if (ended) this.lines.splice(0, this.lines.length, ...this.opts.record(next.state.status === 'won' ? 'won' : 'lost'));
     this.render();
+    if (answered) this.hitEffects(next.last!);
   }
 
   private say(text: string): void {
@@ -185,6 +204,7 @@ class BattleOverlay {
     this.round.textContent = v ? t('ui.battle.round', { n: v.number, of: v.of }) : '';
     this.renderBoard();
     this.renderLog();
+    this.renderScene();
     this.renderSide();
     const atEnd = s.phase === 'end';
     this.log.hidden = atEnd;
@@ -199,19 +219,17 @@ class BattleOverlay {
     const { t } = this;
     const design = this.s.battle.spec.kind === 'design';
     const { notes, proposal } = S.whiteboard(this.s);
-    // Other kinds show a proposal to judge on the board too; only interviews keep it up.
-    this.board.hidden = !design && proposal.length === 0;
+    // Other kinds show a proposal to judge on the board too; only interviews keep it up, and
+    // only once something is written on it (the war room's own whiteboard stands in until then).
+    this.board.hidden = proposal.length === 0 && (!design || notes.length === 0);
     this.board.replaceChildren();
     if (this.board.hidden) return;
     // While a proposal is judged it has the board to itself; the requirements come back after.
     if (design && proposal.length === 0) {
       this.board.append(el('h3', undefined, t('ui.battle.whiteboard')));
-      if (notes.length === 0) this.board.append(el('p', 'nb-empty', t('ui.battle.board_empty')));
-      else {
-        const ul = el('ul');
-        for (const k of notes) ul.append(el('li', undefined, S.boardText(t(k))));
-        this.board.append(ul);
-      }
+      const ul = el('ul');
+      for (const k of notes) ul.append(el('li', undefined, S.boardText(t(k))));
+      this.board.append(ul);
     }
     if (proposal.length > 0) {
       const box = el('div', 'nb-proposal');
@@ -239,11 +257,32 @@ class BattleOverlay {
         case 'announce':
           this.log.append(el('p', 'nb-announce', t(e.text)));
           break;
+        case 'encounter':
+          // read by screen readers, and shown where the war room has no caption (landscape phones)
+          this.log.append(el('p', 'nb-enc-line', this.encounter()));
+          break;
         case 'narration':
           this.log.append(el('p', 'nb-narr', t(e.text)));
           break;
+        case 'attack': {
+          // the opponent's move: an alert line from the incident's screen, or the person's own words
+          if (F.lookOf(this.s.battle.spec.kind) === 'screen') {
+            this.log.append(el('p', 'nb-alert', t(e.text)));
+            break;
+          }
+          const row = el('div', 'nb-msg nb-them nb-attack');
+          const face = el('div', 'nb-face');
+          face.setAttribute('aria-hidden', 'true');
+          const pic = this.opts.portrait();
+          if (pic) face.append(pic);
+          const bubble = el('div', 'nb-bubble');
+          bubble.append(el('span', 'nb-who', this.opts.speaker), el('strong', 'nb-attack-line', t(e.text)));
+          row.append(face, bubble);
+          this.log.append(row);
+          break;
+        }
         case 'attacker': {
-          const first = prev?.kind !== 'attacker';
+          const first = prev?.kind !== 'attacker' && !(prev?.kind === 'attack' && F.lookOf(this.s.battle.spec.kind) === 'person');
           const row = el('div', 'nb-msg nb-them');
           const face = el('div', first ? 'nb-face' : 'nb-face nb-blank');
           face.setAttribute('aria-hidden', 'true');
@@ -284,6 +323,7 @@ class BattleOverlay {
           const note = el('div', 'nb-note');
           const head = el('p');
           head.append(this.mark(e.grade));
+          if (e.crit) head.append(' ', el('span', 'nb-crit-word', `· ${t('ui.battle.crit')}`));
           const deltas = this.deltas(e.confidence, e.pressure);
           if (deltas) head.append(' ', el('span', 'nb-delta', `· ${deltas}`));
           note.append(head);
@@ -298,9 +338,16 @@ class BattleOverlay {
       this.shown = entries.length;
       // Show what is new from its top (the answer and its explanation, or the next question),
       // so nothing new starts above the fold. Runs after layout, once the cards have their size.
+      // While a question waits for an answer, the question itself (the last line) stays in view
+      // even when the intro above it does not fit.
       const target = firstNew;
+      const asking = this.s.phase === 'answer';
       requestAnimationFrame(() => {
-        if (target) this.log.scrollTop = Math.max(0, target.offsetTop - this.log.offsetTop - 8);
+        if (!target) return;
+        let top = target.offsetTop - this.log.offsetTop - 8;
+        const last = this.log.lastElementChild as HTMLElement | null;
+        if (asking && last) top = Math.max(top, last.offsetTop + last.offsetHeight - this.log.offsetTop - this.log.clientHeight + 8);
+        this.log.scrollTop = Math.max(0, top);
       });
     }
   }
@@ -311,43 +358,184 @@ class BattleOverlay {
 
   private deltas(confidence: number, pressure: number): string {
     const { t } = this;
-    const kind = this.s.battle.spec.kind;
     const parts: string[] = [];
-    if (pressure !== 0) parts.push(t('ui.battle.delta', { label: t(S.PRESSURE_KEY[kind]), value: pressure }));
+    if (pressure !== 0) parts.push(t('ui.battle.delta', { label: this.hpLabel(), value: pressure }));
     if (confidence !== 0) parts.push(t('ui.battle.delta', { label: t('ui.battle.confidence'), value: confidence }));
     return parts.join(' · ');
   }
 
-  private meter(label: string, value: number, max: number, fill: string): El {
-    const m = el('div', 'nb-meter');
-    m.setAttribute('role', 'meter');
-    m.setAttribute('aria-label', label);
-    m.setAttribute('aria-valuemin', '0');
-    m.setAttribute('aria-valuemax', String(max));
-    m.setAttribute('aria-valuenow', String(value));
+  /** The opponent's meter label: the battle's own ("Scope", "Error rate") or the kind's. */
+  private hpLabel(): string {
+    return this.t(F.opponentOf(this.s.quest, this.s.battle.spec).meter);
+  }
+
+  /** The opponent's name on its plate: the battle's own, else the giver's name. */
+  private foeName(): string {
+    const key = F.opponentOf(this.s.quest, this.s.battle.spec).name;
+    return key ? this.t(key) : this.opts.speaker;
+  }
+
+  /** A plate in the war room: a name, a meter label and number, and a square segmented gauge. */
+  private plate(cls: string): Plate {
+    const root = el('div', `nb-meter ${cls}`);
+    root.setAttribute('role', 'meter');
+    root.setAttribute('aria-valuemin', '0');
     const head = el('div', 'nb-meter-head');
-    head.append(el('span', undefined, label), el('span', 'nb-value', String(value)));
+    const who = el('span', 'nb-plate-who');
+    const label = el('span', 'nb-plate-label');
+    const value = el('span', 'nb-value');
+    head.append(who, label, value);
     const gauge = el('div', 'nb-gauge');
     gauge.setAttribute('aria-hidden', 'true');
-    const bar = el('div', `nb-fill ${fill}`);
-    bar.style.width = `${max > 0 ? Math.round((value / max) * 100) : 0}%`;
-    gauge.append(bar);
-    m.append(head, gauge);
-    return m;
+    const fill = el('div', 'nb-fill');
+    gauge.append(fill);
+    root.append(head, gauge);
+    return { root, who, label, value, fill };
+  }
+
+  private setPlate(p: Plate, who: string, label: string, value: number, max: number, tone: string): void {
+    p.root.setAttribute('aria-label', `${who}: ${label}`);
+    p.root.setAttribute('aria-valuemax', String(max));
+    p.root.setAttribute('aria-valuenow', String(value));
+    p.who.textContent = who;
+    p.label.textContent = label;
+    p.value.textContent = String(value);
+    p.fill.className = `nb-fill ${tone}`;
+    p.fill.style.width = `${max > 0 ? Math.round((value / max) * 100) : 0}%`;
+  }
+
+  // ---- the war room
+
+  private buildScene(): Scene {
+    const kind = this.s.battle.spec.kind;
+    const look = F.lookOf(kind);
+    const root = el('section', `nb-scene nb-look-${look} nb-kind-${kind}`);
+    root.setAttribute('aria-label', this.t('ui.battle.scene'));
+    // the room itself is decoration: what it says is in the transcript and on the plates
+    const stage = el('div', 'nb-stage');
+    stage.setAttribute('aria-hidden', 'true');
+    const wall = el('div', 'nb-wall');
+    // the prop on the wall behind the opponent: a whiteboard, a meeting screen, or the incident's monitor
+    const prop = el('div', `nb-prop nb-prop-${kind}`);
+    const monName = el('span', 'nb-mon-name');
+    const graph = el('div', 'nb-graph');
+    if (look === 'screen') {
+      const bar = el('div', 'nb-mon-bar');
+      bar.append(monName, el('span', 'nb-mon-live', '● LIVE'));
+      prop.append(bar, graph);
+    } else {
+      for (let i = 0; i < 3; i++) prop.append(el('i'));
+    }
+    const foe = el('div', 'nb-foe');
+    const pic = look === 'person' ? (this.opts.figure?.() ?? null) : null;
+    if (pic) foe.append(pic);
+    const table = el('div', 'nb-table');
+    const stamp = el('span', 'nb-stamp');
+    stamp.hidden = true;
+    wall.append(prop);
+    stage.append(wall, foe, table, stamp);
+    const caption = el('div', 'nb-caption');
+    caption.setAttribute('aria-hidden', 'true');
+    const plates = el('div', 'nb-plates');
+    const foePlate = this.plate('nb-foe-meter');
+    const myPlate = this.plate('nb-my-meter');
+    plates.append(foePlate.root, myPlate.root);
+    root.append(stage, caption, plates);
+    return { root, stage, foe, caption, graph, monName, stamp, foePlate, myPlate };
+  }
+
+  private renderScene(): void {
+    const { t, s } = this;
+    const sc = this.scene;
+    const kind = s.battle.spec.kind;
+    const max = s.battle.max;
+    const name = this.foeName();
+    this.setPlate(sc.foePlate, name, this.hpLabel(), s.state.pressure, max.pressure, 'nb-them');
+    this.setPlate(sc.myPlate, t('ui.battle.you'), t('ui.battle.confidence'), s.state.confidence, max.confidence, `nb-${S.confidenceTone(s.state.confidence, max.confidence)}`);
+    sc.monName.textContent = name;
+
+    // the incident's monitor draws the opponent's meter after every answer of this try
+    if (F.lookOf(kind) === 'screen') {
+      const deltas = s.transcript.flatMap((e) => (e.kind === 'note' ? [e.pressure] : []));
+      const points = F.trail(max.pressure, deltas);
+      sc.graph.replaceChildren(
+        ...points.map((v, i) => {
+          const b = el('i', i === points.length - 1 ? 'nb-now' : undefined);
+          b.style.height = `${Math.max(4, Math.round((v / max.pressure) * 100))}%`;
+          return b;
+        }),
+      );
+    }
+
+    // the caption: the opening line on a fresh try, the opponent's move each turn, the hit after an answer
+    const cap = sc.caption;
+    cap.replaceChildren();
+    cap.className = 'nb-caption';
+    if (s.phase === 'answer' && s.view) {
+      if (s.state.log.length === 0) cap.append(el('p', 'nb-encounter', this.encounter()));
+      cap.append(el('p', 'nb-move-line', t(F.attackOf(s.quest, s.view.round))));
+    } else if (s.phase === 'review' && s.last) {
+      const hit = F.hitOf(s.last);
+      cap.classList.add(`nb-cap-${hit}`);
+      const head = el('p', 'nb-hit-line');
+      head.append(this.mark(s.last.grade));
+      if (s.last.crit) head.append(' ', el('span', 'nb-crit-word', `· ${t('ui.battle.crit')}`));
+      cap.append(head);
+      const deltas = this.deltas(s.last.confidence, s.last.pressure);
+      if (deltas) cap.append(el('p', 'nb-hit-deltas', deltas));
+    } else if (s.phase === 'end') {
+      const won = s.state.status === 'won';
+      cap.append(el('p', won ? 'nb-hit-line nb-g-best' : 'nb-hit-line nb-g-weak', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : 'ui.battle.lost')}`));
+    }
+    const won = s.phase === 'end' && s.state.status === 'won';
+    sc.stamp.hidden = !won;
+    sc.stamp.textContent = won ? t(F.stampKey(kind)) : '';
+    sc.root.classList.toggle('nb-won', won);
+  }
+
+  /** The line that opens the fight: the battle's own, or the kind's with the opponent's name. */
+  private encounter(): string {
+    return this.t(F.opponentOf(this.s.quest, this.s.battle.spec).encounter, { name: this.foeName() });
+  }
+
+  /** Short effects after an answer (never with reduced motion: CSS turns them off, the numbers stay). */
+  private hitEffects(r: S.Screen['last'] & object): void {
+    const sc = this.scene;
+    const hit = F.hitOf(r);
+    const replay = (node: HTMLElement, cls: string) => {
+      node.classList.remove(cls);
+      void node.offsetWidth; // restart the animation
+      node.classList.add(cls);
+    };
+    this.clearFx();
+    if (hit === 'crit' || hit === 'hit' || hit === 'partial') replay(sc.root, hit === 'crit' ? 'nb-fx-crit' : 'nb-fx-hit');
+    if (hit === 'miss' || hit === 'partial') replay(sc.root, 'nb-fx-miss');
+    if (r.pressure !== 0) this.pop(sc.foePlate.root, r.pressure, hit === 'crit' ? 'nb-pop nb-pop-crit' : 'nb-pop');
+    if (r.confidence !== 0) this.pop(sc.myPlate.root, r.confidence, 'nb-pop nb-pop-hurt');
+  }
+
+  /** Drop the last answer's effects: a quick next answer or a retry starts clean. */
+  private clearFx(): void {
+    const root = this.scene.root;
+    for (const c of ['nb-fx-hit', 'nb-fx-crit', 'nb-fx-miss']) root.classList.remove(c);
+    for (const p of root.querySelectorAll('.nb-pop')) p.remove();
+  }
+
+  private pop(plate: HTMLElement, value: number, cls: string): void {
+    const p = el('span', cls, `−${Math.abs(value)}`);
+    p.setAttribute('aria-hidden', 'true');
+    plate.append(p);
+    setTimeout(() => p.remove(), 1400);
   }
 
   private renderSide(): void {
     const { t, s } = this;
-    const max = s.battle.max;
-    const kind = s.battle.spec.kind;
-    this.side.replaceChildren(
-      this.meter(t('ui.battle.confidence'), s.state.confidence, max.confidence, `nb-${S.confidenceTone(s.state.confidence, max.confidence)}`),
-      this.meter(t(S.PRESSURE_KEY[kind]), s.state.pressure, max.pressure, 'nb-them'),
-    );
     const hints = s.phase === 'answer' && s.view ? s.view.hints : [];
     this.hintToggle.hidden = hints.length === 0;
     this.hintToggle.textContent = `? ${hints.length}`;
     this.hintToggle.setAttribute('aria-label', t('ui.battle.hints_count', { n: hints.length }));
+    this.body.classList.toggle('nb-nohints', hints.length === 0);
+    this.side.replaceChildren();
     if (hints.length > 0) {
       const box = el('section', 'nb-hints');
       box.append(
@@ -389,8 +577,12 @@ class BattleOverlay {
     const v = s.view;
     if (!v) return;
     const ins = S.instructionOf(v);
-    const instr = el('p', 'nb-instr', t(ins.key, ins.params));
+    const instr = el('p', 'nb-instr');
     instr.id = 'nb-instr';
+    // one move for every card: said once, before the instruction; else each card wears its own
+    const shared = this.sharedMove(v.round, v.cards);
+    if (shared) instr.append(this.chip(shared), ' ');
+    instr.append(t(ins.key, ins.params));
     this.answer.append(instr);
     const mode = S.interactionOf(v.round);
     if (mode === 'order') this.answer.append(this.orderList(v.round));
@@ -415,6 +607,21 @@ class BattleOverlay {
     else item.focus();
   }
 
+  /** A move label: the word in a square tag, its colour only a second cue. */
+  private chip(move: NonNullable<ReturnType<typeof F.moveOf>>): El {
+    const c = el('span', `nb-move nb-move-${move}`, this.t(F.moveKey(move)));
+    // read as "Diagnose: check what changed", not run together
+    c.append(el('span', 'nb-sr', ':'));
+    return c;
+  }
+
+  /** The move every card of this round shares, if they all share one. */
+  private sharedMove(round: BattleRound, cards: readonly string[]): ReturnType<typeof F.moveOf> {
+    const kind = this.s.battle.spec.kind;
+    const moves = new Set(cards.map((id) => F.moveOf(kind, round, id)));
+    return moves.size === 1 ? [...moves][0]! : null;
+  }
+
   private focusStep(id: string): void {
     const li = this.answer.querySelector<HTMLElement>(`li[data-id="${CSS.escape(id)}"]`);
     if (!li) return;
@@ -437,6 +644,7 @@ class BattleOverlay {
     const q = this.questionId();
     if (q) list.setAttribute('aria-describedby', q);
     const full = S.full(s);
+    const shared = this.sharedMove(v.round, v.cards);
     v.cards.forEach((id, i) => {
       const picked = s.selection.includes(id);
       const card = el('button', 'nb-card');
@@ -449,7 +657,14 @@ class BattleOverlay {
       const anchor = s.selection[0] ?? v.cards[0];
       card.tabIndex = id === anchor ? 0 : -1;
       const tick = mode === 'one' ? (picked ? '(•)' : '( )') : picked ? '[✓]' : '[ ]';
-      card.append(el('span', 'nb-tick', tick), el('span', undefined, t(questKey(s.quest, S.cardText(v.round, id)))));
+      const tickEl = el('span', 'nb-tick', tick);
+      tickEl.setAttribute('aria-hidden', 'true');
+      card.append(tickEl);
+      const text = el('span', 'nb-card-text');
+      const move = shared ? null : F.moveOf(s.battle.spec.kind, v.round, id);
+      if (move) text.append(this.chip(move), ' ');
+      text.append(t(questKey(s.quest, S.cardText(v.round, id))));
+      card.append(text);
       card.setAttribute('aria-posinset', String(i + 1));
       card.setAttribute('aria-setsize', String(v.cards.length));
       card.addEventListener('click', () => {
@@ -498,7 +713,11 @@ class BattleOverlay {
       down.disabled = i === n - 1;
       down.setAttribute('aria-label', t('ui.battle.move_down'));
       down.addEventListener('click', () => this.moveBy(id, 1, false));
-      li.append(handle, el('span', 'nb-pos', `${i + 1}.`), el('span', 'nb-step-text', text));
+      const stepText = el('span', 'nb-step-text');
+      const move = this.sharedMove(round, s.selection) ? null : F.moveOf(s.battle.spec.kind, round, id);
+      if (move) stepText.append(this.chip(move), ' ');
+      stepText.append(text);
+      li.append(handle, el('span', 'nb-pos', `${i + 1}.`), stepText);
       if (this.grabbed === id) li.append(el('span', 'nb-moving', t('ui.battle.moving')));
       li.append(up, down);
       ol.append(li);
@@ -579,6 +798,7 @@ class BattleOverlay {
     const actions = el('div', 'nb-actions');
     // a win can be practised again (no second reward); a loss is tried again
     const again = this.button(t(won ? 'ui.battle.practice' : 'ui.battle.retry'), () => {
+      this.clearFx();
       this.set(S.retry(this.s));
       this.focusFirst();
     }, !won);
@@ -598,7 +818,9 @@ class BattleOverlay {
       const li = el('li');
       li.append(el('p', 'nb-q', t(row.question)));
       const yours = el('p', 'nb-yours');
-      yours.append(this.mark(row.grade), ` · ${t('ui.battle.you')}: ${row.answer.map((k) => t(k)).join(row.ordered ? ' → ' : t('ui.list_sep'))}`);
+      yours.append(this.mark(row.grade));
+      if (row.crit) yours.append(' ', el('span', 'nb-crit-word', `· ${t('ui.battle.crit')}`));
+      yours.append(` · ${t('ui.battle.you')}: ${row.answer.map((k) => t(k)).join(row.ordered ? ' → ' : t('ui.list_sep'))}`);
       li.append(yours);
       const why = el('div', 'nb-why');
       for (const k of row.explanations) why.append(el('p', undefined, t(k)));
@@ -729,4 +951,24 @@ class BattleOverlay {
     const at = this.s.selection.indexOf(id);
     this.say(this.t('ui.battle.dropped', { n: at + 1, of: this.s.selection.length }));
   }
+}
+
+interface Plate {
+  root: El;
+  who: El;
+  label: El;
+  value: El;
+  fill: El;
+}
+
+interface Scene {
+  root: El;
+  stage: El;
+  foe: El;
+  caption: El;
+  graph: El;
+  monName: El;
+  stamp: El;
+  foePlate: Plate;
+  myPlate: Plate;
 }

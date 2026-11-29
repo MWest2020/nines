@@ -67,7 +67,7 @@ export const COPY = {
           id: 'battle',
           title: 'Interviews and incidents',
           text: 'Some fights are conversations. A system-design interview at the whiteboard: rate limiters, URL shorteners, ticket booking. An incident call where everyone talks at once. A Friday afternoon where the scope grows faster than the sprint. Pick your answers, put the steps in order, and keep your Confidence out of the orange.',
-          alt: 'A battle in the war room: the rate-limiter interview, with the interviewer’s question, answer cards and the Confidence meter.',
+          alt: 'A battle in the war room: Ingrid, the interviewer, across the table by her whiteboard, with her opening move, the Doubt and Confidence meters and the answer cards.',
         },
         {
           id: 'paths',
@@ -235,7 +235,7 @@ export const COPY = {
           id: 'battle',
           title: 'Interviews en incidenten',
           text: 'Sommige gevechten zijn gesprekken. Een system-design-interview aan het whiteboard: rate limiters, URL-shorteners, kaartverkoop. Een incidentcall waarin iedereen tegelijk praat. Een vrijdagmiddag waarop de scope harder groeit dan de sprint. Kies je antwoorden, zet de stappen op volgorde en houd je zelfvertrouwen uit het oranje.',
-          alt: 'Een gesprek in de war room: het rate-limiter-interview, met de vraag, antwoordkaarten en de meter voor zelfvertrouwen.',
+          alt: 'Een gevecht in de war room: interviewer Ingrid aan de overkant van de tafel bij haar whiteboard, met haar openingszet, de meters voor twijfel en zelfvertrouwen en de antwoordkaarten.',
         },
         {
           id: 'paths',

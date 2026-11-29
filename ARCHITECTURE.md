@@ -64,6 +64,8 @@ src/
     seed.ts         seeded hash, PRNG and shuffle (no Math.random)
     triggers.ts     pager rolls and town gates; whether a gate's town has a map yet
     screen.ts       what the battle screen shows: phases, picks, transcript, whiteboard, debrief
+    fight.ts        the fight's names: opponent (name, meter label, opening line) with defaults,
+                    attack lines, move labels, hit kinds, the incident screen's graph
   core/           game rules without rendering (pure)
     i18n.ts         t(key, params), locale choice
     save.ts         save format, versioning, migrations
@@ -406,6 +408,25 @@ solved. Estimate ranges stay ascending.
 - `gate`: the boss between career stages. The road to `town` stays closed until the battle is
   won; the quest must be of the stage before that town, and a town has at most one gate.
 
+**The fight** (Mark, 28 Nov 2026; DESIGN.md, The fight). The screen presents a battle as a
+turn-based fight; nothing above changes. Optional fields in battle.yaml, all locale keys or
+enums, each with a default so every battle written before works unchanged:
+
+| Field | Where | Default |
+| ----- | ----- | ------- |
+| `opponent: {name, meter, encounter}` | battle | name: the giver's (an incident must set it: the failing system); meter: the kind's meter word; encounter: `ui.battle.encounter.<kind>` with `{name}` |
+| `attack` | round | none: the question is the opponent's move |
+| `move` | round, option, order item | the card's own, else the round's, else derived: clarify Ask, estimate Estimate, flaw Review, order Plan, trade-off Design (design) or Negotiate (stakeholder), none for an incident trade-off |
+| `crit: true` | a `best` option; an order round | none |
+
+A critical hit (`RoundResult.crit`, `isCrit` in score.ts) is a perfect answer that picks a
+`crit` option, or a perfect order in a `crit` order round. It is looks only: the meters, the
+win rule and the reward are those of any perfect answer, so the validator's two plays and the
+balance of every battle are unchanged. The transcript gains an `attack` entry before a round's
+prompt, and notes and debrief rows carry `crit`. `src/battle/fight.ts` turns a spec into what
+the war room shows (`opponentOf`, `attackOf`, `moveOf`, `hitOf`, `lookOf`, `trail`); the overlay
+draws it.
+
 **API** (`src/battle/engine.ts`, all pure): `compileBattle(id, spec)`, `startBattle(b, {seed,
 hintBoost})`, `presentRound(b, s)` → round, cards in display order, how many to pick, hints;
 `answerRound(b, s, ids)` → new state and a `RoundResult` (quality, grade, meter changes,
@@ -420,7 +441,12 @@ ranks; an estimate has exactly one best range, ranges ascend and touch, and `val
 best one; hint rounds exist and hint conditions type-check against `BATTLE_FACTS`; a pager's
 condition type-checks against `PROGRESS_FACTS` and names real quests; a gate's town exists.
 Finally the validator **plays the battle twice**: the perfect answers must win and the worst
-answers must lose.
+answers must lose. The fight's fields: their locale keys exist in both languages; a round gives
+every card a `move` or none, and no label is carried only by a round's best answer (so a label
+never singles out an answer); `crit` only on an option graded `best`; an incident sets
+`opponent.name`; the schema allows only the listed moves; the denylist also refuses any line
+that opens with "A wild" / "Een wilde". A test (tests/battle/fight.test.ts) checks that the
+worst play never lands a critical hit.
 
 ## The condition language
 

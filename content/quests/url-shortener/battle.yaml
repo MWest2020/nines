@@ -9,9 +9,11 @@ kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {encounter: opponent.encounter}
 rounds:
   - id: clarify
     type: clarify
+    attack: clarify.attack
     prompt: [clarify.prompt.1]
     stakes: 15
     pick: 2
@@ -23,6 +25,7 @@ rounds:
       - {id: framework, grade: weak, text: clarify.framework.text, why: clarify.framework.why}
   - id: storage
     type: estimate
+    attack: storage.attack
     prompt: [storage.prompt.1, storage.prompt.2]
     stakes: 15
     value: 3
@@ -35,6 +38,7 @@ rounds:
       - {id: huge, grade: weak, min: 100, text: storage.huge.text, why: storage.huge.why}
   - id: ids
     type: tradeoff
+    attack: ids.attack
     prompt: [ids.prompt.1]
     stakes: 15
     options:
@@ -46,16 +50,18 @@ rounds:
       - {id: uuid, grade: weak, text: ids.uuid.text, why: ids.uuid.why}
   - id: counters
     type: flaw
+    attack: counters.attack
     prompt: [counters.prompt.1]
     stakes: 15
     proposal: [counters.proposal.1, counters.proposal.2, counters.proposal.3]
     options:
-      - {id: duplicates, grade: best, text: counters.duplicates.text, why: counters.duplicates.why}
+      - {id: duplicates, grade: best, text: counters.duplicates.text, why: counters.duplicates.why, crit: true}
       - {id: guessable, grade: fair, text: counters.guessable.text, why: counters.guessable.why}
       - {id: slow, grade: weak, text: counters.slow.text, why: counters.slow.why}
       - {id: case, grade: weak, text: counters.case.text, why: counters.case.why}
   - id: redirect
     type: tradeoff
+    attack: redirect.attack
     prompt: [redirect.prompt.1]
     stakes: 15
     options:
@@ -65,15 +71,17 @@ rounds:
       - {id: page, grade: weak, text: redirect.page.text, why: redirect.page.why}
   - id: cache
     type: tradeoff
+    attack: cache.attack
     prompt: [cache.prompt.1, cache.prompt.2]
     stakes: 15
     options:
-      - {id: aside, grade: best, text: cache.aside.text, why: cache.aside.why}
+      - {id: aside, grade: best, text: cache.aside.text, why: cache.aside.why, crit: true}
       - {id: everything, grade: weak, text: cache.everything.text, why: cache.everything.why}
       - {id: cdn, grade: fair, text: cache.cdn.text, why: cache.cdn.why}
       - {id: none, grade: weak, text: cache.none.text, why: cache.none.why}
   - id: create
     type: order
+    attack: create.attack
     prompt: [create.prompt.1]
     stakes: 15
     items:
@@ -85,6 +93,7 @@ rounds:
       - {id: reply, text: create.reply.text, why: create.reply.why}
   - id: abuse
     type: tradeoff
+    attack: abuse.attack
     prompt: [abuse.prompt.1, abuse.prompt.2]
     stakes: 15
     options:

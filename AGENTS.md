@@ -12,7 +12,10 @@ that breaks one.
    CC0 assets (for example Kenney.nl). The content validator refuses a denylist of names; that
    is a floor, not the check.
    Battles (Mark, 26 Nov 2026) are engineering conversations, not creature fights, and follow
-   this rule in full: our own announcement, layout and meter names (DESIGN.md, Battles).
+   this rule in full: our own announcement, layout and meter names (DESIGN.md, Battles). Since
+   28 Nov 2026 they are presented as turn-based fights (a war room with the opponent in view,
+   attack lines, move labels, critical hits) in our own words and layout, never the
+   franchise's catchphrase, HP boxes, effectiveness or fainting lines (DESIGN.md, The fight).
 2. **Every asset is recorded.** A row in ASSETS.md (path, source, author, licence) in the same
    commit that adds the file. `npm test` fails on an unlisted binary outside `content/`. A
    quest sprite records its source and licence in its `npc.yaml` (licence `CC0-1.0`).

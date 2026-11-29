@@ -10,9 +10,11 @@ kind: incident
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: budget
     type: estimate
+    attack: budget.attack
     prompt: [budget.prompt.1, budget.prompt.2]
     stakes: 15
     value: 43.2
@@ -25,6 +27,8 @@ rounds:
       - {id: day, grade: weak, min: 600, text: budget.day.text, why: budget.day.why}
   - id: burn
     type: tradeoff
+    attack: burn.attack
+    move: estimate
     prompt: [burn.prompt.1, burn.prompt.2]
     stakes: 15
     options:
@@ -34,6 +38,7 @@ rounds:
       - {id: hours, grade: fair, text: burn.hours.text, why: burn.hours.why}
   - id: runway
     type: estimate
+    attack: runway.attack
     prompt: [runway.prompt.1, runway.prompt.2]
     stakes: 15
     value: 50
@@ -46,15 +51,18 @@ rounds:
       - {id: month, grade: weak, min: 240, text: runway.month.text, why: runway.month.why}
   - id: alert
     type: tradeoff
+    attack: alert.attack
+    move: design
     prompt: [alert.prompt.1, alert.prompt.2]
     stakes: 20
     options:
-      - {id: windows, grade: best, text: alert.windows.text, why: alert.windows.why}
+      - {id: windows, grade: best, text: alert.windows.text, why: alert.windows.why, crit: true}
       - {id: every, grade: weak, text: alert.every.text, why: alert.every.why}
       - {id: threshold, grade: fair, text: alert.threshold.text, why: alert.threshold.why}
       - {id: spent, grade: weak, text: alert.spent.text, why: alert.spent.why}
   - id: noise
     type: flaw
+    attack: noise.attack
     prompt: [noise.prompt.1, noise.prompt.2]
     stakes: 15
     proposal: [noise.proposal.1, noise.proposal.2, noise.proposal.3]
@@ -65,15 +73,18 @@ rounds:
       - {id: client, grade: weak, text: noise.client.text, why: noise.client.why}
   - id: policy
     type: tradeoff
+    attack: policy.attack
+    move: negotiate
     prompt: [policy.prompt.1, policy.prompt.2]
     stakes: 20
     options:
-      - {id: agreed, grade: best, text: policy.agreed.text, why: policy.agreed.why}
+      - {id: agreed, grade: best, text: policy.agreed.text, why: policy.agreed.why, crit: true}
       - {id: freeze, grade: weak, text: policy.freeze.text, why: policy.freeze.why}
       - {id: days, grade: fair, text: policy.days.text, why: policy.days.why}
       - {id: lower, grade: weak, text: policy.lower.text, why: policy.lower.why}
   - id: setup
     type: order
+    attack: setup.attack
     prompt: [setup.prompt.1]
     stakes: 20
     items:

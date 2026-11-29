@@ -9,9 +9,11 @@ kind: stakeholder
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: ask
     type: clarify
+    attack: ask.attack
     prompt: [ask.prompt.1]
     stakes: 15
     pick: 2
@@ -23,6 +25,7 @@ rounds:
       - {id: lint, grade: weak, text: ask.lint.text, why: ask.lint.why}
   - id: split
     type: tradeoff
+    attack: split.attack
     prompt: [split.prompt.1, split.prompt.2]
     stakes: 20
     options:
@@ -32,15 +35,18 @@ rounds:
       - {id: folders, grade: weak, text: split.folders.text, why: split.folders.why}
   - id: block
     type: tradeoff
+    attack: block.attack
+    move: review
     prompt: [block.prompt.1, block.prompt.2]
     stakes: 15
     options:
-      - {id: both, grade: best, text: block.both.text, why: block.both.why}
+      - {id: both, grade: best, text: block.both.text, why: block.both.why, crit: true}
       - {id: all, grade: weak, text: block.all.text, why: block.all.why}
       - {id: sql, grade: fair, text: block.sql.text, why: block.sql.why}
       - {id: approve, grade: weak, text: block.approve.text, why: block.approve.why}
   - id: flag
     type: flaw
+    attack: flag.attack
     prompt: [flag.prompt.1, flag.prompt.2]
     stakes: 15
     proposal: [flag.proposal.1, flag.proposal.2]
@@ -51,6 +57,7 @@ rounds:
       - {id: bigger, grade: weak, text: flag.bigger.text, why: flag.bigger.why}
   - id: land
     type: order
+    attack: land.attack
     prompt: [land.prompt.1]
     stakes: 20
     items:
@@ -61,6 +68,7 @@ rounds:
       - {id: cleanup, text: land.cleanup.text, why: land.cleanup.why, rank: 4}
   - id: time
     type: estimate
+    attack: time.attack
     prompt: [time.prompt.1, time.prompt.2]
     stakes: 15
     value: 3
@@ -73,10 +81,11 @@ rounds:
       - {id: week, grade: weak, min: 16, text: time.week.text, why: time.week.why}
   - id: demo
     type: tradeoff
+    attack: demo.attack
     prompt: [demo.prompt.1, demo.prompt.2]
     stakes: 20
     options:
-      - {id: branch, grade: best, text: demo.branch.text, why: demo.branch.why}
+      - {id: branch, grade: best, text: demo.branch.text, why: demo.branch.why, crit: true}
       - {id: skim, grade: weak, text: demo.skim.text, why: demo.skim.why}
       - {id: wall, grade: fair, text: demo.wall.text, why: demo.wall.why}
       - {id: favour, grade: weak, text: demo.favour.text, why: demo.favour.why}

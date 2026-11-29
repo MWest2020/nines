@@ -6,9 +6,11 @@ kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: gate, town: medior}
+opponent: {encounter: opponent.encounter}
 rounds:
   - id: clarify
     type: clarify
+    attack: clarify.attack
     prompt: [clarify.prompt.1]
     stakes: 15
     pick: 2
@@ -20,15 +22,17 @@ rounds:
       - {id: redis, grade: weak, text: clarify.redis.text, why: clarify.redis.why}
   - id: algorithm
     type: tradeoff
+    attack: algorithm.attack
     prompt: [algorithm.prompt.1, algorithm.prompt.2]
     stakes: 15
     options:
-      - {id: bucket, grade: best, text: algorithm.bucket.text, why: algorithm.bucket.why}
+      - {id: bucket, grade: best, text: algorithm.bucket.text, why: algorithm.bucket.why, crit: true}
       - {id: smooth, grade: weak, text: algorithm.smooth.text, why: algorithm.smooth.why}
       - {id: fixed, grade: fair, text: algorithm.fixed.text, why: algorithm.fixed.why}
       - {id: log, grade: fair, text: algorithm.log.text, why: algorithm.log.why}
   - id: burst
     type: tradeoff
+    attack: burst.attack
     prompt: [burst.prompt.1, burst.prompt.2]
     stakes: 15
     options:
@@ -38,16 +42,18 @@ rounds:
       - {id: window, grade: weak, text: burst.window.text, why: burst.window.why}
   - id: local
     type: flaw
+    attack: local.attack
     prompt: [local.prompt.1]
     stakes: 15
     proposal: [local.proposal.1, local.proposal.2, local.proposal.3]
     options:
-      - {id: multiply, grade: best, text: local.multiply.text, why: local.multiply.why}
+      - {id: multiply, grade: best, text: local.multiply.text, why: local.multiply.why, crit: true}
       - {id: slow, grade: weak, text: local.slow.text, why: local.slow.why}
       - {id: restart, grade: fair, text: local.restart.text, why: local.restart.why}
       - {id: roundrobin, grade: weak, text: local.roundrobin.text, why: local.roundrobin.why}
   - id: store
     type: tradeoff
+    attack: store.attack
     prompt: [store.prompt.1]
     stakes: 15
     options:
@@ -57,6 +63,7 @@ rounds:
       - {id: readwrite, grade: weak, text: store.readwrite.text, why: store.readwrite.why}
   - id: estimate
     type: estimate
+    attack: estimate.attack
     prompt: [estimate.prompt.1, estimate.prompt.2]
     stakes: 15
     value: 1736
@@ -69,6 +76,7 @@ rounds:
       - {id: huge, grade: weak, min: 100000, text: estimate.huge.text, why: estimate.huge.why}
   - id: response
     type: tradeoff
+    attack: response.attack
     prompt: [response.prompt.1]
     stakes: 15
     options:
@@ -78,6 +86,7 @@ rounds:
       - {id: delay, grade: fair, text: response.delay.text, why: response.delay.why}
   - id: outage
     type: tradeoff
+    attack: outage.attack
     prompt: [outage.prompt.1]
     stakes: 15
     options:
