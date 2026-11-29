@@ -9,9 +9,11 @@ kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {encounter: opponent.encounter}
 rounds:
   - id: clarify
     type: clarify
+    attack: clarify.attack
     prompt: [clarify.prompt.1]
     stakes: 15
     pick: 2
@@ -23,16 +25,18 @@ rounds:
       - {id: floats, grade: weak, text: clarify.floats.text, why: clarify.floats.why}
   - id: btree
     type: flaw
+    attack: btree.attack
     prompt: [btree.prompt.1, btree.prompt.2]
     stakes: 15
     proposal: [btree.proposal.1, btree.proposal.2, btree.proposal.3]
     options:
-      - {id: band, grade: best, text: btree.band.text, why: btree.band.why}
+      - {id: band, grade: best, text: btree.band.text, why: btree.band.why, crit: true}
       - {id: cos, grade: weak, text: btree.cos.text, why: btree.cos.why}
       - {id: corners, grade: weak, text: btree.corners.text, why: btree.corners.why}
       - {id: floats, grade: weak, text: btree.floats.text, why: btree.floats.why}
   - id: index
     type: tradeoff
+    attack: index.attack
     prompt: [index.prompt.1]
     stakes: 15
     options:
@@ -43,6 +47,7 @@ rounds:
       - {id: prefix, grade: weak, text: index.prefix.text, why: index.prefix.why}
   - id: precision
     type: tradeoff
+    attack: precision.attack
     prompt: [precision.prompt.1, precision.prompt.2]
     stakes: 20
     options:
@@ -53,16 +58,18 @@ rounds:
       - {id: seven, grade: weak, text: precision.seven.text, why: precision.seven.why}
   - id: ranking
     type: flaw
+    attack: ranking.attack
     prompt: [ranking.prompt.1]
     stakes: 20
     proposal: [ranking.proposal.1, ranking.proposal.2, ranking.proposal.3]
     options:
-      - {id: prefix, grade: best, text: ranking.prefix.text, why: ranking.prefix.why}
+      - {id: prefix, grade: best, text: ranking.prefix.text, why: ranking.prefix.why, crit: true}
       - {id: cutoff, grade: fair, text: ranking.cutoff.text, why: ranking.cutoff.why}
       - {id: slow, grade: weak, text: ranking.slow.text, why: ranking.slow.why}
       - {id: twelve, grade: weak, text: ranking.twelve.text, why: ranking.twelve.why}
   - id: steps
     type: order
+    attack: steps.attack
     prompt: [steps.prompt.1]
     stakes: 15
     items:
@@ -74,6 +81,7 @@ rounds:
       - {id: details, text: steps.details.text, why: steps.details.why}
   - id: touch
     type: estimate
+    attack: touch.attack
     prompt: [touch.prompt.1, touch.prompt.2]
     stakes: 20
     value: 65000

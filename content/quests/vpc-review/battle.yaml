@@ -13,9 +13,11 @@ kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {hp: opponent.hp, encounter: opponent.encounter}
 rounds:
   - id: ask
     type: clarify
+    attack: ask.attack
     prompt: [ask.prompt.1]
     stakes: 15
     pick: 2
@@ -27,6 +29,7 @@ rounds:
       - {id: public, grade: weak, text: ask.public.text, why: ask.public.why}
   - id: layout
     type: tradeoff
+    attack: layout.attack
     prompt: [layout.prompt.1, layout.prompt.2]
     stakes: 15
     options:
@@ -36,16 +39,18 @@ rounds:
       - {id: password, grade: weak, text: layout.password.text, why: layout.password.why}
   - id: dbsg
     type: flaw
+    attack: dbsg.attack
     prompt: [dbsg.prompt.1]
     stakes: 15
     proposal: [dbsg.proposal.1, dbsg.proposal.2, dbsg.proposal.3]
     options:
-      - {id: inside, grade: best, text: dbsg.inside.text, why: dbsg.inside.why}
+      - {id: inside, grade: best, text: dbsg.inside.text, why: dbsg.inside.why, crit: true}
       - {id: cidr, grade: fair, text: dbsg.cidr.text, why: dbsg.cidr.why}
       - {id: port, grade: weak, text: dbsg.port.text, why: dbsg.port.why}
       - {id: private, grade: weak, text: dbsg.private.text, why: dbsg.private.why}
   - id: stateful
     type: tradeoff
+    attack: stateful.attack
     prompt: [stateful.prompt.1]
     stakes: 15
     options:
@@ -55,6 +60,7 @@ rounds:
       - {id: allout, grade: weak, text: stateful.allout.text, why: stateful.allout.why}
   - id: size
     type: estimate
+    attack: size.attack
     prompt: [size.prompt.1, size.prompt.2]
     stakes: 15
     value: 59
@@ -67,6 +73,7 @@ rounds:
       - {id: big, grade: weak, min: 65, text: size.big.text, why: size.big.why}
   - id: nat
     type: tradeoff
+    attack: nat.attack
     prompt: [nat.prompt.1]
     stakes: 15
     options:
@@ -76,6 +83,7 @@ rounds:
       - {id: move, grade: weak, text: nat.move.text, why: nat.move.why}
   - id: ssh
     type: order
+    attack: ssh.attack
     prompt: [ssh.prompt.1]
     stakes: 15
     items:
@@ -85,11 +93,12 @@ rounds:
       - {id: verify, text: ssh.verify.text, why: ssh.verify.why, rank: 4}
   - id: peering
     type: flaw
+    attack: peering.attack
     prompt: [peering.prompt.1]
     stakes: 15
     proposal: [peering.proposal.1, peering.proposal.2]
     options:
-      - {id: overlap, grade: best, text: peering.overlap.text, why: peering.overlap.why}
+      - {id: overlap, grade: best, text: peering.overlap.text, why: peering.overlap.why, crit: true}
       - {id: never, grade: fair, text: peering.never.text, why: peering.never.why}
       - {id: transitive, grade: weak, text: peering.transitive.text, why: peering.transitive.why}
       - {id: big, grade: weak, text: peering.big.text, why: peering.big.why}

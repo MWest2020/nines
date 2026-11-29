@@ -4,9 +4,11 @@ kind: stakeholder
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+opponent: {hp: opponent.hp, encounter: opponent.encounter}
 rounds:
   - id: ask
     type: clarify
+    attack: ask.attack
     prompt: [ask.prompt.1]
     stakes: 20
     pick: 2
@@ -18,15 +20,17 @@ rounds:
       - {id: followers, grade: weak, text: ask.followers.text, why: ask.followers.why}
   - id: rule
     type: tradeoff
+    attack: rule.attack
     prompt: [rule.prompt.1, rule.prompt.2]
     stakes: 20
     options:
-      - {id: tools, grade: best, text: rule.tools.text, why: rule.tools.why}
+      - {id: tools, grade: best, text: rule.tools.text, why: rule.tools.why, crit: true}
       - {id: spaces, grade: fair, text: rule.spaces.text, why: rule.spaces.why}
       - {id: tabs, grade: weak, text: rule.tabs.text, why: rule.tabs.why}
       - {id: free, grade: weak, text: rule.free.text, why: rule.free.why}
   - id: plan
     type: flaw
+    attack: plan.attack
     prompt: [plan.prompt.1]
     stakes: 20
     proposal: [plan.proposal.1, plan.proposal.2]
@@ -37,6 +41,7 @@ rounds:
       - {id: message, grade: weak, text: plan.message.text, why: plan.message.why}
   - id: switch
     type: order
+    attack: switch.attack
     prompt: [switch.prompt.1]
     stakes: 20
     items:
@@ -47,10 +52,11 @@ rounds:
       - {id: enforce, text: switch.enforce.text, why: switch.enforce.why}
   - id: yaml
     type: tradeoff
+    attack: yaml.attack
     prompt: [yaml.prompt.1]
     stakes: 20
     options:
-      - {id: never, grade: best, text: yaml.never.text, why: yaml.never.why}
+      - {id: never, grade: best, text: yaml.never.text, why: yaml.never.why, crit: true}
       - {id: depends, grade: fair, text: yaml.depends.text, why: yaml.depends.why}
       - {id: careful, grade: weak, text: yaml.careful.text, why: yaml.careful.why}
       - {id: mixed, grade: weak, text: yaml.mixed.text, why: yaml.mixed.why}

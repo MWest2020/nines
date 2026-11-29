@@ -6,9 +6,11 @@ kind: incident
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: pager, when: 'quest("service-down") == "done" && quest("broken-pipeline") == "done"', chance: 20}
+opponent: {name: opponent.name, hp: opponent.hp, encounter: opponent.encounter}
 rounds:
   - id: first
     type: tradeoff
+    attack: first.attack
     prompt: [first.prompt.1]
     stakes: 15
     options:
@@ -18,6 +20,8 @@ rounds:
       - {id: wait, grade: weak, text: first.wait.text, why: first.wait.why}
   - id: change
     type: tradeoff
+    attack: change.attack
+    move: diagnose
     prompt: [change.prompt.1, change.prompt.2]
     stakes: 15
     options:
@@ -27,6 +31,8 @@ rounds:
       - {id: social, grade: weak, text: change.social.text, why: change.social.why}
   - id: steps
     type: order
+    attack: steps.attack
+    crit: true
     prompt: [steps.prompt.1]
     stakes: 20
     items:
@@ -38,6 +44,7 @@ rounds:
       - {id: postmortem, text: steps.postmortem.text, why: steps.postmortem.why, rank: 5}
   - id: hotfix
     type: flaw
+    attack: hotfix.attack
     prompt: [hotfix.prompt.1, hotfix.prompt.2]
     stakes: 15
     proposal: [hotfix.proposal.1, hotfix.proposal.2, hotfix.proposal.3]
@@ -48,6 +55,7 @@ rounds:
       - {id: fine, grade: weak, text: hotfix.fine.text, why: hotfix.fine.why}
   - id: budget
     type: estimate
+    attack: budget.attack
     prompt: [budget.prompt.1, budget.prompt.2]
     stakes: 20
     value: 16.7
@@ -60,6 +68,7 @@ rounds:
       - {id: blown, grade: weak, min: 100, text: budget.blown.text, why: budget.blown.why}
   - id: after
     type: tradeoff
+    attack: after.attack
     prompt: [after.prompt.1, after.prompt.2]
     stakes: 15
     options:
@@ -69,11 +78,12 @@ rounds:
       - {id: redeploy, grade: weak, text: after.redeploy.text, why: after.redeploy.why}
   - id: blame
     type: flaw
+    attack: blame.attack
     prompt: [blame.prompt.1, blame.prompt.2]
     stakes: 20
     proposal: [blame.proposal.1, blame.proposal.2]
     options:
-      - {id: blameless, grade: best, text: blame.blameless.text, why: blame.blameless.why}
+      - {id: blameless, grade: best, text: blame.blameless.text, why: blame.blameless.why, crit: true}
       - {id: fine, grade: weak, text: blame.fine.text, why: blame.fine.why}
       - {id: reviewer, grade: weak, text: blame.reviewer.text, why: blame.reviewer.why}
       - {id: too-short, grade: weak, text: blame.too-short.text, why: blame.too-short.why}
