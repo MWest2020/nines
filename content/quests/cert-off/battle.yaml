@@ -1,0 +1,88 @@
+# Stakeholder: Cora asks; the answers are what holds up in production, not just on paper.
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+meters: {confidence: 80}
+rounds:
+  - id: disk
+    type: tradeoff
+    prompt: [disk.prompt.1, disk.prompt.2]
+    stakes: 18
+    cost: 20
+    options:
+      - {id: truncate, grade: best, text: disk.truncate.text, why: disk.truncate.why}
+      - {id: rm, grade: weak, text: disk.rm.text, why: disk.rm.why}
+      - {id: rmrestart, grade: fair, text: disk.rmrestart.text, why: disk.rmrestart.why}
+      - {id: reboot, grade: weak, text: disk.reboot.text, why: disk.reboot.why}
+  - id: force
+    type: tradeoff
+    prompt: [force.prompt.1, force.prompt.2]
+    stakes: 18
+    cost: 20
+    options:
+      - {id: reflog, grade: best, text: force.reflog.text, why: force.reflog.why}
+      - {id: rewrite, grade: fair, text: force.rewrite.text, why: force.rewrite.why}
+      - {id: gone, grade: weak, text: force.gone.text, why: force.gone.why}
+      - {id: revert, grade: weak, text: force.revert.text, why: force.revert.why}
+  - id: crash
+    type: tradeoff
+    prompt: [crash.prompt.1, crash.prompt.2]
+    stakes: 18
+    cost: 20
+    options:
+      - {id: debug, grade: fair, text: crash.debug.text, why: crash.debug.why}
+      - {id: undo, grade: best, text: crash.undo.text, why: crash.undo.why}
+      - {id: delete, grade: weak, text: crash.delete.text, why: crash.delete.why}
+      - {id: scale, grade: weak, text: crash.scale.text, why: crash.scale.why}
+  - id: bill
+    type: tradeoff
+    prompt: [bill.prompt.1, bill.prompt.2]
+    stakes: 18
+    cost: 20
+    options:
+      - {id: breakdown, grade: best, text: bill.breakdown.text, why: bill.breakdown.why}
+      - {id: budget, grade: fair, text: bill.budget.text, why: bill.budget.why}
+      - {id: biggest, grade: weak, text: bill.biggest.text, why: bill.biggest.why}
+      - {id: wait, grade: weak, text: bill.wait.text, why: bill.wait.why}
+  - id: dumps
+    type: flaw
+    prompt: [dumps.prompt.1, dumps.prompt.2]
+    stakes: 18
+    cost: 20
+    proposal: [dumps.proposal.1, dumps.proposal.2]
+    options:
+      - {id: hands, grade: best, text: dumps.hands.text, why: dumps.hands.why}
+      - {id: three, grade: fair, text: dumps.three.text, why: dumps.three.why}
+      - {id: order, grade: weak, text: dumps.order.text, why: dumps.order.why}
+      - {id: nothing, grade: weak, text: dumps.nothing.text, why: dumps.nothing.why}
+  - id: down
+    type: order
+    prompt: [down.prompt.1]
+    stakes: 18
+    cost: 20
+    items:
+      - {id: ack, text: down.ack.text, why: down.ack.why}
+      - {id: impact, text: down.impact.text, why: down.impact.why}
+      - {id: mitigate, text: down.mitigate.text, why: down.mitigate.why}
+      - {id: confirm, text: down.confirm.text, why: down.confirm.why}
+      - {id: review, text: down.review.text, why: down.review.why}
+  - id: worth
+    type: tradeoff
+    prompt: [worth.prompt.1]
+    stakes: 18
+    cost: 20
+    options:
+      - {id: map, grade: best, text: worth.map.text, why: worth.map.why}
+      - {id: hr, grade: fair, text: worth.hr.text, why: worth.hr.why}
+      - {id: proof, grade: weak, text: worth.proof.text, why: worth.proof.why}
+      - {id: nothing, grade: weak, text: worth.nothing.text, why: worth.nothing.why}
+hints:
+  - {id: disk, round: disk, when: 'attempts >= 1', text: hint.disk}
+  - {id: force, round: force, when: 'attempts >= 1', text: hint.force}
+  - {id: crash, round: crash, when: 'attempts >= 1 || misses >= 2', text: hint.crash}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

@@ -1,0 +1,21 @@
+# The Cluster Cadet exam (content/certificates.yaml; DESIGN.md, Certificates and the library): cloud
+# native basics in the spirit of the KCNA's domains, our own questions only (DESIGN.md, Kubernetes
+# learning path: never exam questions, dumps or official text). Willemijn asks it once its study is read.
+schema: 1
+id: exam-cluster-cadet
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: kubernetes
+paths: [platform, sre, devops]
+roadmap_node: k8s-architecture
+requires: []
+available_when: 'studied("cluster-cadet")'
+giver: willemijn
+start: {map: library, object: npc-1}
+reward: {money: 150, xp: 30}
+dialogue:
+  offer: [offer.1]
+  active: [active.1]
+  done: [done.1, done.2]

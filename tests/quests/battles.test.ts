@@ -55,13 +55,21 @@ function play(id: string, spec: BattleSpec, pick: (r: BattleRound) => string[], 
 }
 
 describe('the battles in content', () => {
-  it('cover the three encounter kinds and the three ways to start', () => {
+  it('cover the four encounter kinds and the three ways to start', () => {
     const bs = battles();
     expect(bs.map((b) => [b.id, b.spec.kind, b.spec.trigger.kind, b.quest.stage])).toEqual([
+      ['cert-off', 'stakeholder', 'npc', 'junior'],
       ['code-review', 'stakeholder', 'npc', 'medior'],
       ['collab-editor-interview', 'design', 'npc', 'senior'],
       ['dr-budget', 'stakeholder', 'npc', 'senior'],
       ['error-budget', 'incident', 'npc', 'medior'],
+      ['exam-cloud-cartographer', 'exam', 'npc', 'medior'],
+      ['exam-cloud-pathfinder', 'exam', 'npc', 'junior'],
+      ['exam-cluster-cadet', 'exam', 'npc', 'junior'],
+      ['exam-commit-keeper', 'exam', 'npc', 'junior'],
+      ['exam-manifest-mechanic', 'exam', 'npc', 'medior'],
+      ['exam-shell-scout', 'exam', 'npc', 'junior'],
+      ['exam-threat-spotter', 'exam', 'npc', 'medior'],
       ['friday-scope', 'stakeholder', 'npc', 'junior'],
       ['golden-path', 'design', 'npc', 'medior'],
       ['nearby-places', 'design', 'npc', 'junior'],
@@ -75,7 +83,8 @@ describe('the battles in content', () => {
   });
   it('can each be reached: a giver who stands somewhere, and a start where that giver stands or at an object', () => {
     const { quests } = content();
-    const npcs = quests.flatMap((q) => (q.npc ? [q.npc] : []));
+    // a quest folder's own giver, or a world NPC (the examiners and Cora live in content/npcs)
+    const npcs = [...quests.flatMap((q) => (q.npc ? [q.npc] : [])), ...content().npcs];
     for (const b of battles()) {
       const giver = npcs.find((n) => n.id === b.quest.giver);
       expect(giver, `${b.id}: giver ${b.quest.giver}`).toBeDefined();

@@ -182,12 +182,14 @@ function lamp(m, x, y) {
   m.put('detail', x, y, U(191), true);
 }
 
-// ---- Junior Village: 40 x 30
+// ---- Junior Village: 40 x 37 (the library's lane in the south since 29 Nov 2026)
+const JV_H = 37;
 function juniorVillage() {
-  const m = mapBuilder(40, 30);
-  m.fill('ground', 0, 0, 40, 30, TT(0));
+  const H = JV_H;
+  const m = mapBuilder(40, H);
+  m.fill('ground', 0, 0, 40, H, TT(0));
   // a little texture in the grass
-  for (let y = 0; y < 30; y++) for (let x = 0; x < 40; x++) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < 40; x++) {
     const h = (x * 73 + y * 151) % 17;
     if (h === 0) m.put('ground', x, y, TT(1));
     else if (h === 5) m.put('ground', x, y, TT(2));
@@ -196,16 +198,16 @@ function juniorVillage() {
   // the woods around the village; the road east to Medior City stays open
   for (let x = 0; x < 40; x++) {
     tree(m, x, 1, x % 3 === 1 ? 'orange' : 'green');
-    tree(m, x, 29, x % 4 === 2 ? 'orange' : 'green');
+    tree(m, x, H - 1, x % 4 === 2 ? 'orange' : 'green');
     m.solid(x, 0);
     m.put('detail', x, 0, x % 2 ? TT(4) : TT(3), true);
   }
-  for (let y = 2; y < 29; y++) {
+  for (let y = 2; y < H - 1; y++) {
     if (y >= 13 && y <= 16) continue;
     tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
     tree(m, 39, y, y % 4 === 1 ? 'orange' : 'green');
   }
-  for (let y = 3; y < 28; y += 2) {
+  for (let y = 3; y < H - 2; y += 2) {
     if (y >= 11 && y <= 17) continue;
     tree(m, 1, y, 'green');
     tree(m, 38, y, 'green');
@@ -329,6 +331,25 @@ function juniorVillage() {
   m.put('detail', 35, 16, N(16), true);
   m.put('detail', 36, 16, N(17), true);
 
+  // the library and study hall, south of the park on its own lane (DESIGN.md, Certificates and the
+  // library): a quiet building facing the lane, its name plate over the door
+  building(m, 13, 28, 9, 3, ROOF_SLATE, WALLS.brick);
+  for (const x of [14, 15, 19, 20]) m.put('detail', x, 31, U(362)); // windows
+  for (const x of [14, 20]) m.put('detail', x, 32, U(362));
+  m.put('detail', 17, 32, U(285)); // the library's glass door
+  m.solid(17, 32, false);
+  facadeSign(m, 'library', 16, 31, 2);
+  m.put('above', 15, 28, U(333)); // a rooftop unit
+  m.blob('ground', 3, 33, 34, 2, SIDEWALK); // the lane
+  for (const x of [11, 23]) lamp(m, x, 33);
+  m.put('detail', 9, 33, U(270), true); // a bench on the lane
+  m.put('detail', 25, 34, U(301), true); // a planter
+  tree(m, 6, 31);
+  tree(m, 28, 31, 'orange');
+  tree(m, 32, 30);
+  // a signpost on the main street: the way to the library
+  signAt(m, 'library-signpost', 'detail', 22, 18, TT(83), 'sign.village.library-signpost');
+
   // spawn points and objects
   m.object('player-start', 'spawn', 19, 15, { facing: 'down' });
   m.object('npc-1', 'spawn', 9, 14); // Femke, by the data centre
@@ -367,6 +388,8 @@ function juniorVillage() {
   m.object('stand-mirror', 'wardrobe', 15, 18);
   m.object('taxi', 'taxi', 35, 16, { town: 'junior' });
   m.object('taxi-stand', 'spawn', 35, 15, { facing: 'down' });
+  m.object('library-door', 'door', 17, 32, { to_map: 'library', to_point: 'entrance' });
+  m.object('library-exit', 'spawn', 17, 33, { facing: 'down' });
   return m;
 }
 
@@ -749,6 +772,39 @@ function homelabStore() {
 }
 
 // Medior City's Career Office: Fatima's front desk, chairs to wait on, a poster of the six paths
+// ---- the library and study hall in Junior Village (DESIGN.md, Certificates and the library):
+// bookcases per topic along the back wall, the study desks of the four Junior certificates and
+// Willemijn, who takes their exams, on the left; the magazine table and Ans's desk on the right
+const SHELVES = ['linux', 'networking', 'git', 'cicd', null, null, null, null, null, 'security', 'kubernetes', 'cloud'];
+const JUNIOR_STUDIES = ['shell-scout', 'commit-keeper', 'cluster-cadet', 'cloud-pathfinder'];
+function library() {
+  const m = interior(WOOD, { to_map: 'junior-village', to_point: 'library-exit' });
+  SHELVES.forEach((shelf, i) => {
+    if (!shelf) return;
+    m.put('detail', 1 + i, 2, N(28 + (i % 2)), true);
+    m.object(`bookcase-${shelf}`, 'bookcase', 1 + i, 2, { shelf });
+  });
+  signAt(m, 'library-board', 'detail', 7, 1, S(SIGNS.board), 'sign.library.board'); // the notice board: how it works
+  JUNIOR_STUDIES.forEach((cert, i) => {
+    m.put('detail', 1 + i, 5, N(31), true);
+    m.object(`study-${cert}`, 'study', 1 + i, 5, { cert });
+  });
+  m.object('npc-1', 'spawn', 2, 7, { facing: 'up' }); // Willemijn, the study hall's examiner
+  // the magazine table with two chairs
+  m.put('detail', 9, 5, N(30), true);
+  m.object('magazines', 'magazines', 9, 5);
+  m.put('detail', 8, 5, IN(83), true);
+  m.put('detail', 10, 5, IN(82), true);
+  // Ans's desk: the library counter, with Ans behind it
+  m.put('detail', 11, 7, N(27), true);
+  m.put('detail', 12, 7, N(27), true);
+  m.object('npc-2', 'spawn', 12, 6, { facing: 'down' });
+  m.put('detail', 13, 2, IN(16), true); // plants
+  m.put('detail', 13, 8, IN(17), true);
+  return m;
+}
+
+const MEDIOR_STUDIES = ['manifest-mechanic', 'cloud-cartographer', 'threat-spotter'];
 function careerOffice() {
   const m = interior(WOOD, { to_map: 'medior-city', to_point: 'career-exit' });
   signAt(m, 'paths-poster', 'detail', 3, 1, S(SIGNS.poster), 'sign.career-office.poster');
@@ -758,6 +814,12 @@ function careerOffice() {
   m.put('detail', 12, 2, IN(16), true);
   m.put('detail', 12, 7, IN(17), true);
   m.object('npc-1', 'spawn', 7, 2); // Fatima, behind the desk
+  // the Medior certificates' study desks, and Gerrit, who takes their exams (DESIGN.md, Certificates)
+  MEDIOR_STUDIES.forEach((cert, i) => {
+    m.put('detail', 9 + i, 5, N(31), true);
+    m.object(`study-${cert}`, 'study', 9 + i, 5, { cert });
+  });
+  m.object('npc-2', 'spawn', 10, 7, { facing: 'up' }); // Gerrit, the exam desk
   return m;
 }
 
@@ -849,6 +911,7 @@ export const MAPS = {
   'grachtgarant-lobby': grachtgarantLobby,
   'byte-bakery': byteBakery,
   'cafe-localhost': cafeLocalhost,
+  library,
 };
 
 function toTiled(m) {

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/certificates.schema.json",
+  "title": "content/certificates.yaml",
+  "description": "Certificates and titles (DESIGN.md, Certificates and the library). In-world certificates with our own names, themed on real exam topics but never named after a real certification, vendor or logo. Each has a study (pages read at a study desk) and an exam (a battle quest); the exam's available_when asks studied(\"<id>\"), and winning it grants the certificate. A title is granted by its quest (the local boss) and shown as words, not a seal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "certificates",
+    "titles"
+  ],
+  "properties": {
+    "schema": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "certificates": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description",
+          "where",
+          "stage",
+          "exam",
+          "study",
+          "seal"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "description": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "where": {
+            "$ref": "common.schema.json#/$defs/localeKey",
+            "description": "where to get it: shown on its silhouette in the Certificates screen"
+          },
+          "stage": {
+            "$ref": "common.schema.json#/$defs/stage"
+          },
+          "exam": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "the exam: a battle quest whose available_when asks studied(\"<this id>\")"
+          },
+          "study": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 8,
+            "items": {
+              "$ref": "common.schema.json#/$defs/localeKey"
+            },
+            "description": "the study's pages, read in order at a study desk (a map object study with cert: <id>)"
+          },
+          "seal": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "description": "the seal's frame in assets/sprites/certificates.png (tools/art/draw-art.mjs SEALS)"
+          }
+        }
+      }
+    },
+    "titles": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description",
+          "where",
+          "quest"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "description": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "where": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "quest": {
+            "$ref": "common.schema.json#/$defs/id"
+          }
+        }
+      }
+    }
+  }
+}

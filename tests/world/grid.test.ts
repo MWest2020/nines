@@ -46,6 +46,7 @@ describe('the world grid', () => {
       'grachtgarant-lobby',
       'homelab-store',
       'junior-village',
+      'library',
       'medior-city',
       'server-room',
       'the-stack',
@@ -53,7 +54,8 @@ describe('the world grid', () => {
     ]);
     const v = world('junior-village');
     const r = world('server-room');
-    expect([v.width, v.height]).toEqual([40, 30]);
+    expect([v.width, v.height]).toEqual([40, 37]);
+    expect([world('library').width, world('library').height]).toEqual([15, 10]);
     expect([r.width, r.height]).toEqual([15, 10]);
     expect([world('medior-city').width, world('medior-city').height]).toEqual([44, 34]);
     expect([world('the-stack').width, world('the-stack').height]).toEqual([20, 12]);
@@ -267,7 +269,7 @@ describe('signs, doors and racks', () => {
     const nl = dutchTiles(v);
     const props = v.layers.find((l) => l.name === 'props')! as { data: number[] };
     const plates = props.data.filter((g) => nl.has(g));
-    expect(plates.length).toBe(5 + 3 + 5 + 4); // Server room, Office, Homelab Store, Localhost (the café)
+    expect(plates.length).toBe(5 + 3 + 5 + 4 + 4); // Server room, Office, Homelab Store, Localhost (the café), Library
     expect(new Set(plates.map((g) => nl.get(g))).size).toBe(plates.length);
     expect(signGids(v).has(plates[0]!)).toBe(true);
   });
@@ -300,9 +302,9 @@ describe('the gate to Medior City', () => {
     expect(findPath(w, objectNamed(w, 'player-start')!, { x: 39, y: 15 }, new Set(), doorTiles(w))).not.toBeNull();
   });
   it('keeps Medior City and its interior out of reach while shut, and lets a save back in once open', () => {
-    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'server-room', 'village-office']);
+    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'library', 'server-room', 'village-office']);
     // Junior Village is open (it has no gate), Medior City not: neither the road nor the taxi goes there
-    expect([...openMaps(allWorlds(), (t) => t !== 'medior')].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'server-room', 'village-office']);
+    expect([...openMaps(allWorlds(), (t) => t !== 'medior')].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'library', 'server-room', 'village-office']);
     expect([...openMaps(allWorlds(), () => true)].sort()).toEqual([
       'byte-bakery',
       'cafe-localhost',
@@ -310,6 +312,7 @@ describe('the gate to Medior City', () => {
       'grachtgarant-lobby',
       'homelab-store',
       'junior-village',
+      'library',
       'medior-city',
       'server-room',
       'the-stack',

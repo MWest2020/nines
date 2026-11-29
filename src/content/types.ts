@@ -332,9 +332,99 @@ export interface CafeSpec {
   tracks: TrackSpec[];
 }
 
+// ---- certificates (schemas/certificates.schema.json): DESIGN.md, Certificates and the library
+
+/** An in-world certificate: our own name, themed on a real exam's topics, never a vendor's. */
+export interface CertificateSpec {
+  id: string;
+  /** locale keys: its name, what it covers, and where to get it (shown on its silhouette) */
+  title: string;
+  description: string;
+  where: string;
+  stage: Stage;
+  /** the exam: a battle quest; winning it grants the certificate (core/certs.ts) */
+  exam: string;
+  /** the study: pages (locale keys) read at a study desk, a map object `study` with `cert: <id>`;
+   *  reading to the last page opens the exam */
+  study: string[];
+  /** its seal: a frame of assets/sprites/certificates.png (tools/art/draw-art.mjs) */
+  seal: number;
+}
+
+/** A title, earned by winning a quest (the local boss): shown in words with the certificates,
+ *  never as a seal (a title is not a badge from a town's boss: AGENTS.md rule 1). */
+export interface TitleSpec {
+  id: string;
+  title: string;
+  description: string;
+  where: string;
+  quest: string;
+}
+
+export interface CertificatesSpec {
+  schema: 1;
+  certificates: CertificateSpec[];
+  titles: TitleSpec[];
+}
+
+// ---- the library (schemas/library.schema.json): further reading per topic, and the magazine table
+
+/** open: an openly licensed free edition; free: free to read, all rights reserved; paid: a book to buy or borrow */
+export type BookAccess = 'open' | 'free' | 'paid';
+
+/** A real book or documentation. Title, author and source are proper names, shown as published in
+ *  both languages; `why` is ours, in both. Every claim here is checked against the source. */
+export interface BookSpec {
+  id: string;
+  title: string;
+  author: string;
+  /** the names are the editors (shown with "(eds.)") */
+  editors?: boolean;
+  /** the publisher and year of the edition named, or the site that keeps it: proper names only */
+  source: string;
+  access: BookAccess;
+  /** the free edition's licence as its notice says it (open only) */
+  licence?: string;
+  /** where the free edition is, as plain text (a domain, never a link: the game opens none) */
+  where?: string;
+  why: string;
+}
+
+/** A short quote from documentation whose licence allows it, with its attribution; `note` is ours. */
+export interface NuggetSpec {
+  id: string;
+  /** verbatim, in the source's language */
+  quote: string;
+  source: string;
+  licence: string;
+  where: string;
+  note: string;
+}
+
+export interface ShelfSpec {
+  id: string;
+  title: string;
+  books: BookSpec[];
+  nuggets?: NuggetSpec[];
+}
+
+/** An in-world headline for the magazine table: our own voice, no real company, no date. */
+export interface MagazineSpec {
+  id: string;
+  headline: string;
+  text: string;
+}
+
+export interface LibrarySpec {
+  schema: 1;
+  shelves: ShelfSpec[];
+  magazines: MagazineSpec[];
+}
+
 // ---- battles (schemas/battle.schema.json): an encounter in which someone questions the player
 
-export type BattleKind = 'design' | 'incident' | 'stakeholder';
+/** exam: a certificate's exam (content/certificates.yaml), asked by an examiner. */
+export type BattleKind = 'design' | 'incident' | 'stakeholder' | 'exam';
 /** best = full credit, fair = half, weak = none. */
 export type Grade = 'best' | 'fair' | 'weak';
 
@@ -512,6 +602,10 @@ export interface ContentBundle {
   shop: ShopSpec;
   wardrobe: WardrobeSpec;
   cafe: CafeSpec;
+  /** content/certificates.yaml: the certificates, their studies and exams, and the titles */
+  certificates: CertificatesSpec;
+  /** content/library.yaml: the library's shelves (further reading) and its magazine table */
+  library: LibrarySpec;
   credits: Credit[];
   /** Tiled maps from content/maps (see MapEntry below). */
   maps: MapEntry[];
@@ -523,7 +617,7 @@ export const npcKey = (npcId: string, key: string): string => `npc.${npcId}.${ke
 // ---- maps (schemas/map.schema.json): Tiled maps saved as JSON, tilesets embedded
 
 export type TileLayerName = 'ground' | 'detail' | 'props' | 'above' | 'collision';
-export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi';
+export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi' | 'study' | 'bookcase' | 'magazines';
 
 export interface TiledProperty {
   name: string;

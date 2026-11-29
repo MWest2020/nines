@@ -29,6 +29,8 @@ import {
   type ScenarioSpec,
   HOMELAB_SHOP,
   type CafeSpec,
+  type CertificatesSpec,
+  type LibrarySpec,
   type ShopSpec,
   type Distro,
   type PackageCatalog,
@@ -120,7 +122,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
+const NAME_ARGS = new Set(['has_cert', 'studied', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -166,7 +168,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'certificates', 'library'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -287,7 +289,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
-    /^(roadmap|shop|packages|wardrobe|cafe)\.yaml$/,
+    /^(roadmap|shop|packages|wardrobe|cafe|certificates|library)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/[a-z0-9-]+\.png$/,
@@ -360,6 +362,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
   const wardrobe = read<WardrobeSpec>(join(contentDir, 'wardrobe.yaml'), 'wardrobe');
   const cafe = read<CafeSpec>(join(contentDir, 'cafe.yaml'), 'cafe');
+  const certificates = read<CertificatesSpec>(join(contentDir, 'certificates.yaml'), 'certificates');
+  const library = read<LibrarySpec>(join(contentDir, 'library.yaml'), 'library');
 
   const needGlobal = (file: string, key: string) => {
     if (global && !has(global.en, key)) err(file, `unknown locale key "${key}" (content/locales)`);
@@ -450,6 +454,49 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
 
 
+
+  // ---- certificates and the library (DESIGN.md, Certificates and the library); the exams and
+  // the desks are checked against the quests and the maps further down
+  const certIds = certificates?.certificates.map((c) => c.id) ?? [];
+  if (certificates) {
+    const f = join(contentDir, 'certificates.yaml');
+    const ids = [...certIds, ...certificates.titles.map((x) => x.id)];
+    for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `duplicate certificate or title id "${id}"`);
+    const seals = certificates.certificates.map((c) => c.seal);
+    for (const n of new Set(seals)) if (seals.filter((x) => x === n).length > 1) err(f, `seal ${n} is used twice: every certificate has its own seal`);
+    for (const c of certificates.certificates) [c.title, c.description, c.where, ...c.study].forEach((k) => needGlobal(f, k));
+    for (const x of certificates.titles) [x.title, x.description, x.where].forEach((k) => needGlobal(f, k));
+    const exams = certificates.certificates.map((c) => c.exam);
+    for (const e of new Set(exams)) if (exams.filter((x) => x === e).length > 1) err(f, `quest "${e}" is the exam of more than one certificate`);
+  }
+  if (library) {
+    const f = join(contentDir, 'library.yaml');
+    const shelfIds = library.shelves.map((x) => x.id);
+    for (const id of new Set(shelfIds)) if (shelfIds.filter((x) => x === id).length > 1) err(f, `duplicate shelf "${id}"`);
+    const cardIds = library.shelves.flatMap((x) => [...x.books.map((b) => b.id), ...(x.nuggets ?? []).map((n) => n.id)]);
+    for (const id of new Set(cardIds)) if (cardIds.filter((x) => x === id).length > 1) err(f, `duplicate book or nugget id "${id}"`);
+    const magIds = library.magazines.map((x) => x.id);
+    for (const id of new Set(magIds)) if (magIds.filter((x) => x === id).length > 1) err(f, `duplicate magazine "${id}"`);
+    for (const shelf of library.shelves) {
+      needGlobal(f, shelf.title);
+      for (const b of shelf.books) {
+        needGlobal(f, b.why);
+        // how to get it, said truthfully: an open edition names its licence and where it is; a free
+        // one says where; a paid book says neither
+        if (b.access === 'open' && (b.licence === undefined || b.where === undefined)) err(f, `book "${b.id}": an open edition needs its licence and where it is`);
+        if (b.access === 'free' && (b.where === undefined || b.licence !== undefined)) err(f, `book "${b.id}": free to read needs where, and no licence (it has none to name)`);
+        if (b.access === 'paid' && (b.where !== undefined || b.licence !== undefined)) err(f, `book "${b.id}": a paid book has no free edition to point at (no where, no licence)`);
+      }
+      for (const n of shelf.nuggets ?? []) needGlobal(f, n.note);
+    }
+    for (const m of library.magazines) [m.headline, m.text].forEach((k) => needGlobal(f, k));
+    // titles, authors and quotes ship as written: the same rules as locale strings
+    const literal = library.shelves.flatMap((x) => [...x.books.flatMap((b) => [b.title, b.author, b.source, b.licence ?? '', b.where ?? '']), ...(x.nuggets ?? []).flatMap((n) => [n.quote, n.source, n.licence, n.where])]);
+    for (const v of literal) {
+      const shipped = DIST_REFUSES.find((re) => re.test(v));
+      if (shipped) err(f, `"${v}" contains ${shipped}, which the scan of dist/ refuses (tools/check-dist.mjs); reword it`);
+    }
+  }
 
   // ---- maps: Tiled JSON, tilesets embedded, images in the repository and in ASSETS.md
   const mapsDir = join(contentDir, 'maps');
@@ -544,7 +591,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
                   ? ['shop']
                   : o.type === 'taxi'
                     ? ['town']
-                    : []; // battle, wardrobe (a mirror), board (the meme board), jukebox: no properties
+                    : o.type === 'study'
+                      ? ['cert']
+                      : o.type === 'bookcase'
+                        ? ['shelf']
+                        : []; // battle, wardrobe (a mirror), board (the meme board), jukebox, magazines: no properties
       for (const k of props.keys()) if (!allowed.includes(k)) err(file, `object "${o.name}" (${o.type}) may not have the property "${k}"`);
       if (props.has('facing') && !isFacing(props.get('facing'))) err(file, `object "${o.name}": facing must be up, down, left or right`);
       if (o.type === 'door' && (!props.has('to_map') || !props.has('to_point'))) err(file, `door "${o.name}" needs the properties to_map and to_point`);
@@ -573,6 +624,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         }
         for (const k of [text, title]) if (typeof k === 'string') needGlobal(file, k);
       }
+      if (o.type === 'study' && (typeof props.get('cert') !== 'string' || (certificates && !certIds.includes(String(props.get('cert')))))) err(file, `study desk "${o.name}" needs the property cert: a certificate of certificates.yaml`);
+      if (o.type === 'bookcase' && (typeof props.get('shelf') !== 'string' || (library && !library.shelves.some((x) => x.id === props.get('shelf'))))) err(file, `bookcase "${o.name}" needs the property shelf: a shelf of library.yaml`);
       if (o.type === 'shop' && props.has('shop') && shop && !shop.shops.some((x) => x.id === props.get('shop'))) err(file, `shop "${o.name}": no shop "${String(props.get('shop'))}" in shop.yaml`);
       // a taxi stand belongs to the town whose map this is, so the ride follows that town's gate
       if (o.type === 'taxi') {
@@ -1181,6 +1234,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (name === 'xp' && !branchIds.includes(arg)) return 'no such branch';
       if (name === 'career_path' && !(roadmap?.paths ?? []).some((p) => p.id === arg)) return 'no such career path';
       if (name === 'flag' && !progressFlags.has(arg)) return 'no event sets that flag';
+      if ((name === 'has_cert' || name === 'studied') && !certIds.includes(arg)) return 'no such certificate (content/certificates.yaml)';
       return null;
     });
   }
@@ -1307,7 +1361,38 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     for (const p of wardrobe.pieces) if (!p.free && !sold.has(p.id) && !given.has(p.id)) errors.push(`content/wardrobe.yaml: piece "${p.id}" is neither free, sold (a drip item in shop.yaml) nor a quest's reward.drip, so nobody can wear it`);
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe) return { bundle: null, errors, sprites, tilesets };
+  // ---- certificates against the quests and the maps: an exam is a battle of the same stage that
+  // opens only after its study; every certificate has a study desk; every shelf a bookcase
+  if (certificates) {
+    const f = 'content/certificates.yaml';
+    for (const c of certificates.certificates) {
+      const q = quests.find((x) => x.id === c.exam);
+      if (!q) {
+        errors.push(`${f}: certificate "${c.id}": exam "${c.exam}" is not a quest`);
+        continue;
+      }
+      if (!q.battle) errors.push(`${f}: certificate "${c.id}": the exam "${c.exam}" must be a battle (battle.yaml), the game's own way of being questioned`);
+      if (q.quest.stage !== c.stage) errors.push(`${f}: certificate "${c.id}" is ${c.stage}, its exam "${c.exam}" ${q.quest.stage}`);
+      let opens = false;
+      try {
+        opens = q.quest.available_when !== undefined && callsIn(compile(q.quest.available_when, PROGRESS_FACTS).ast).some((x) => x.name === 'studied' && x.first?.kind === 'lit' && x.first.value === c.id);
+      } catch {
+        // reported with the quest
+      }
+      if (!opens) errors.push(`content/quests/${c.exam}/quest.yaml: the exam of "${c.id}" opens after its study: available_when must ask studied("${c.id}")`);
+      if (worlds.size > 0 && ![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'study' && o.props.cert === c.id))) errors.push(`${f}: certificate "${c.id}" has no study desk (a map object study with cert: ${c.id})`);
+    }
+    for (const t of certificates.titles) {
+      if (!quests.some((x) => x.id === t.quest)) errors.push(`${f}: title "${t.id}": quest "${t.quest}" does not exist`);
+      if (certificates.certificates.some((c) => c.exam === t.quest)) errors.push(`${f}: title "${t.id}": "${t.quest}" is an exam; a title comes from a quest of its own`);
+    }
+  }
+  if (library && worlds.size > 0) {
+    for (const shelf of library.shelves) if (![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'bookcase' && o.props.shelf === shelf.id))) errors.push(`content/library.yaml: shelf "${shelf.id}" stands in no bookcase (a map object bookcase with shelf: ${shelf.id})`);
+    if (![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'magazines'))) errors.push('content/library.yaml: the magazines lie on no table (a map object magazines)');
+  }
+
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !certificates || !library) return { bundle: null, errors, sprites, tilesets };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -1323,7 +1408,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, certificates, library, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,

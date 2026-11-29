@@ -66,11 +66,13 @@ export const KIND_KEY: Readonly<Record<BattleKind, string>> = {
   design: 'ui.battle.kind.design',
   incident: 'ui.battle.kind.incident',
   stakeholder: 'ui.battle.kind.stakeholder',
+  exam: 'ui.battle.kind.exam',
 };
 export const PRESSURE_KEY: Readonly<Record<BattleKind, string>> = {
   design: 'ui.battle.pressure.design',
   incident: 'ui.battle.pressure.incident',
   stakeholder: 'ui.battle.pressure.stakeholder',
+  exam: 'ui.battle.pressure.exam',
 };
 export const GRADE_KEY: Readonly<Record<Grade, string>> = {
   best: 'ui.battle.grade.best',

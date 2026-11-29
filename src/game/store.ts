@@ -15,6 +15,7 @@ import * as karma from '../core/karma';
 import * as tokens from '../core/tokens';
 import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
+import * as certs from '../core/certs';
 import * as drip from '../core/drip';
 import * as taxi from '../core/taxi';
 import * as unlock from '../core/unlock';
@@ -34,6 +35,7 @@ export type Change =
   | { kind: 'outfit'; choice: drip.WardrobeChoice; value: string | null }
   | { kind: 'taxi'; to: string; fare: number }
   | { kind: 'unlock'; on: boolean }
+  | { kind: 'study'; cert: string }
   | { kind: 'other' };
 
 export type Listener = (game: GameState, change: Change) => void;
@@ -57,6 +59,8 @@ export class GameStore {
     // mended piece by piece with free basics (core/drip.ts fitOutfit)
     const outfit = drip.fitOutfit(this.state, content.wardrobe);
     if (JSON.stringify(outfit) !== JSON.stringify(this.state.outfit)) this.state = { ...this.state, outfit };
+    // a won exam always shows its certificate (core/certs.ts fitCerts)
+    this.state = certs.fitCerts(this.state, content);
     this.translate = createTranslator(content.locales, game.locale);
   }
 
@@ -212,6 +216,19 @@ export class GameStore {
     const r = drip.wear(this.state, this.content.wardrobe, choice, value);
     if (r.ok) this.commit(r.game, { kind: 'outfit', choice, value }, true);
     return r.ok;
+  }
+
+  // ---- certificates and the library (core/certs.ts)
+
+  /** A certificate's study was read to its last page: its exam is offered from now on (saved). */
+  study(certId: string): boolean {
+    const r = certs.study(this.state, this.content, certId);
+    if (r.ok && r.first) this.commit(r.game, { kind: 'study', cert: certId }, true);
+    return r.ok;
+  }
+
+  certCase(): certs.CaseView {
+    return certs.certCase(this.state, this.content);
   }
 
   // ---- the taxi (core/taxi.ts)

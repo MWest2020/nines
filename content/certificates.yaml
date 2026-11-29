@@ -1,0 +1,73 @@
+# Certificates and titles (DESIGN.md, Certificates and the library). Our own certificates with our
+# own names, themed on the topics of real entry exams the game already follows (Linux basics, Git,
+# the KCNA's and CKAD's Kubernetes domains, cloud practitioner and associate topics, security
+# basics), never named after a real certification, vendor or logo. Each has a study, read at a study
+# desk (Junior: the library's study hall; Medior: the Career Office), and an exam: a battle quest
+# that opens once the study is read (available_when: studied("<id>")). Winning it grants the
+# certificate (the save's `certs`), its money and its XP. The title comes from the local boss, Cora,
+# whose challenge opens with all four Junior certificates; a title is words on the Certificates screen,
+# never a seal (AGENTS.md rule 1: no badges from a town's boss).
+schema: 1
+certificates:
+  - id: shell-scout
+    title: cert.shell-scout.title
+    description: cert.shell-scout.description
+    where: cert.shell-scout.where
+    stage: junior
+    exam: exam-shell-scout
+    study: [cert.shell-scout.study.1, cert.shell-scout.study.2, cert.shell-scout.study.3, cert.shell-scout.study.4]
+    seal: 0
+  - id: commit-keeper
+    title: cert.commit-keeper.title
+    description: cert.commit-keeper.description
+    where: cert.commit-keeper.where
+    stage: junior
+    exam: exam-commit-keeper
+    study: [cert.commit-keeper.study.1, cert.commit-keeper.study.2, cert.commit-keeper.study.3, cert.commit-keeper.study.4]
+    seal: 1
+  - id: cluster-cadet
+    title: cert.cluster-cadet.title
+    description: cert.cluster-cadet.description
+    where: cert.cluster-cadet.where
+    stage: junior
+    exam: exam-cluster-cadet
+    study: [cert.cluster-cadet.study.1, cert.cluster-cadet.study.2, cert.cluster-cadet.study.3, cert.cluster-cadet.study.4]
+    seal: 2
+  - id: cloud-pathfinder
+    title: cert.cloud-pathfinder.title
+    description: cert.cloud-pathfinder.description
+    where: cert.cloud-pathfinder.where
+    stage: junior
+    exam: exam-cloud-pathfinder
+    study: [cert.cloud-pathfinder.study.1, cert.cloud-pathfinder.study.2, cert.cloud-pathfinder.study.3, cert.cloud-pathfinder.study.4]
+    seal: 3
+  - id: manifest-mechanic
+    title: cert.manifest-mechanic.title
+    description: cert.manifest-mechanic.description
+    where: cert.manifest-mechanic.where
+    stage: medior
+    exam: exam-manifest-mechanic
+    study: [cert.manifest-mechanic.study.1, cert.manifest-mechanic.study.2, cert.manifest-mechanic.study.3, cert.manifest-mechanic.study.4]
+    seal: 4
+  - id: cloud-cartographer
+    title: cert.cloud-cartographer.title
+    description: cert.cloud-cartographer.description
+    where: cert.cloud-cartographer.where
+    stage: medior
+    exam: exam-cloud-cartographer
+    study: [cert.cloud-cartographer.study.1, cert.cloud-cartographer.study.2, cert.cloud-cartographer.study.3, cert.cloud-cartographer.study.4]
+    seal: 5
+  - id: threat-spotter
+    title: cert.threat-spotter.title
+    description: cert.threat-spotter.description
+    where: cert.threat-spotter.where
+    stage: medior
+    exam: exam-threat-spotter
+    study: [cert.threat-spotter.study.1, cert.threat-spotter.study.2, cert.threat-spotter.study.3, cert.threat-spotter.study.4]
+    seal: 6
+titles:
+  - id: localhost-legend
+    title: title.localhost-legend.title
+    description: title.localhost-legend.description
+    where: title.localhost-legend.where
+    quest: cert-off

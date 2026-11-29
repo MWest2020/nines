@@ -14,6 +14,11 @@ import topUrl from '../../../assets/sprites/drip/top.png?url';
 import hairUrl from '../../../assets/sprites/drip/hair.png?url';
 import faceUrl from '../../../assets/sprites/drip/face.png?url';
 import accessoryUrl from '../../../assets/sprites/drip/accessory.png?url';
+import sealsUrl from '../../../assets/sprites/certificates.png?url';
+
+/** The certificates' seals (assets/sprites/certificates.png): one SEAL x SEAL frame per certificate and title. */
+export const SEALS_KEY = 'certs:seals';
+export const SEAL = 24;
 
 /** The player's sheet: a canvas texture composed from the drip layers for the outfit (core/drip.ts). */
 export const PLAYER_KEY = 'sprite:player';
@@ -50,6 +55,8 @@ export const tilesetKey = (url: string): string => `tiles:${url}`;
 export function preloadSprites(scene: Phaser.Scene, content: ContentBundle): void {
   for (const l of LAYER_ORDER) scene.load.image(layerKey(l), LAYER_URLS[l]);
   scene.load.image(PLACEHOLDER_KEY, placeholderUrl);
+  // the certificates' seals (DESIGN.md, Certificates and the library), one 24 x 24 frame each
+  scene.load.spritesheet(SEALS_KEY, sealsUrl, { frameWidth: SEAL, frameHeight: SEAL });
   for (const n of allNpcs(content)) {
     if (n.spriteUrl) scene.load.spritesheet(n.textureKey, n.spriteUrl, { frameWidth: n.frame, frameHeight: n.frame });
   }

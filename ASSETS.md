@@ -18,8 +18,9 @@ Kenney packs: record the pack name, its URL and the version you downloaded, and 
 | `assets/kenney/rpg-urban-pack/tilemap_packed.png` | RPG Urban Pack 1.0, https://kenney.nl/assets/rpg-urban-pack (`Tilemap/tilemap_packed.png` from the zip downloaded 26 Nov 2026, sha256 of the zip `4541d89d639fc7d1e905dd925e55b1c4977a41d983516228db1d57173bb9afaf`) | Kenney (kenney.nl) | CC0 1.0 | unmodified; Kenney's `License.txt` is next to it. Streets, buildings, doors, windows, lamps, benches, water. |
 | `assets/kenney/tiny-town/tilemap_packed.png` | Tiny Town 1.1, https://kenney.nl/assets/tiny-town (`Tilemap/tilemap_packed.png` from the zip downloaded 26 Nov 2026, sha256 of the zip `9768692dccff1d706408a5aedd6ca4f6cd1409506cbc84cb2f862919764be977`) | Kenney (kenney.nl) | CC0 1.0 | unmodified; `License.txt` next to it. Grass, trees, paths, a signpost. |
 | `assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png` | Roguelike Indoors (version not stated in the pack or its License.txt), https://kenney.nl/assets/roguelike-indoors (`Tilesheets/roguelikeIndoor_transparent.png` from the zip downloaded 26 Nov 2026, sha256 of the zip `578cfdb066c4a9de78a52535adaf953728889b2cf268441bd4d338844f7aa586`) | Kenney (kenney.nl) | CC0 1.0 | unmodified; `License.txt` next to it. Tables, chairs, cabinets, plants. 16 px tiles with 1 px spacing. |
-| `assets/tiles/nines-tiles.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | server racks (two LED states), laptop, raised floor, server-room wall, whiteboard, Raspberry Pi, exit mat, monitor, the collision marker of the hidden collision layer (8 x 4 tiles); since drip (28 Nov 2026) also the Ctrl+Cab taxi (two tiles), a taxi sign, a mirror, the jukebox, the meme board, the espresso counter and a plain counter, a clothes rail, the swag stall, the café sign and the café's Wi-Fi router |
-| `assets/tiles/nines-signs.png` | own work, drawn by `tools/art/draw-art.mjs` (layout in `tools/art/signs.mjs`) with the game's own pixel font | Nines team | CC0 1.0 | building name plates in English and Dutch (labels from `content/locales`, `sign.<id>.label`), rack labels A1-B8, a notice board and a poster |
+| `assets/tiles/nines-tiles.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | server racks (two LED states), laptop, raised floor, server-room wall, whiteboard, Raspberry Pi, exit mat, monitor, the collision marker of the hidden collision layer (8 x 4 tiles); since drip (28 Nov 2026) also the Ctrl+Cab taxi (two tiles), a taxi sign, a mirror, the jukebox, the meme board, the espresso counter and a plain counter, a clothes rail, the swag stall, the café sign and the café's Wi-Fi router; since the library (29 Nov 2026) two bookcases, the magazine table and a study desk |
+| `assets/tiles/nines-signs.png` | own work, drawn by `tools/art/draw-art.mjs` (layout in `tools/art/signs.mjs`) with the game's own pixel font | Nines team | CC0 1.0 | building name plates in English and Dutch (labels from `content/locales`, `sign.<id>.label`), rack labels A1-B8, a notice board and a poster; the library's plate since 29 Nov 2026 |
+| `assets/sprites/certificates.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawSeals`) | Nines team | CC0 1.0 | the certificates' seals (DESIGN.md, Certificates and the library): seven 24 x 24 rosettes with ribbon tails and our own topic icons (a prompt, a branch, pods, a cloud, a page, a compass, a shield); a silhouette is the same image tinted in code. No vendor's or exam's logo |
 | `assets/sprites/player.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | the player's default look: 3 x 4 frames of 16 x 16; the same pixels as the default outfit composed from the drip layers below (a test checks), and the launcher icon's figure. In the game the player's sheet is composed from the layers |
 | `assets/sprites/drip/body.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: the bare figure, 3 x 4 frames of 16 x 16, in key colours the game swaps for a skin tone (DESIGN.md, Drip) |
 | `assets/sprites/drip/bottom.png` | own work, drawn by `tools/art/drip.mjs` | Nines team | CC0 1.0 | drip layer: trousers, shorts, skirt, cargo trousers; one 48 x 64 sheet per shape, stacked, in key colours |
@@ -82,8 +83,9 @@ Pack and Kenney Fonts are not used: the dialogue box is drawn in code in our own
 The sheets of Femke, Ravi and Bas (`content/quests/*/<name>.png`) are own work by the same
 script and are recorded in their `npc.yaml` (source and `CC0-1.0`), as for any content sprite. So are
 the café's people and Dewi and Tabitha (`content/npcs/{cora,joep,max,bert,ari,ilse}/`,
-`content/quests/captive-portal/dewi.png`, `content/quests/tabs-vs-spaces/tabitha.png`), dressed by the
-script from the drip layers.
+`content/quests/captive-portal/dewi.png`, `content/quests/tabs-vs-spaces/tabitha.png`), and the two
+examiners, Willemijn and Gerrit (`content/npcs/{willemijn,gerrit}/`), dressed by the script from the
+drip layers.
 Run `node tools/art/draw-art.mjs --check` to confirm the committed PNGs match the script
 (`npm test` does).
 
@@ -102,6 +104,23 @@ above, CC0 1.0), the Junior Village strip under the hero and the Open Graph card
 `card-nl.png`; the map rendered with the Kenney CC0 tiles and our characters), and the favicon and
 touch icon (`tools/art/draw-art.mjs`, `iconImage`). No font, image or script on the site comes from
 anywhere else.
+
+## Quoted text
+
+The library (`content/library.yaml`; DESIGN.md, Certificates and the library) names real books and
+documentation as further reading: titles, authors and publishers as published, which are facts, not
+copied works. Everything else on its cards (why a book is worth it, the notes, the magazines) is our
+own writing, released CC0 1.0 with the rest of `content/`. Two short quotes are not ours and keep their
+licence; they are the only text in `content/` that is not CC0:
+
+| Quote | Source | Author | Licence | Where |
+| ----- | ------ | ------ | ------- | ----- |
+| "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes." | Kubernetes Documentation, Concepts, Workloads, Pods | The Kubernetes Authors | CC BY 4.0 (creativecommons.org/licenses/by/4.0) | kubernetes.io/docs/concepts/workloads/pods (checked 29 Nov 2026), unmodified |
+| "In Kubernetes, a Service is a method for exposing a network application that is running as one or more Pods in your cluster." | Kubernetes Documentation, Concepts, Services, Load Balancing, and Networking, Service | The Kubernetes Authors | CC BY 4.0 (creativecommons.org/licenses/by/4.0) | kubernetes.io/docs/concepts/services-networking/service (checked 29 Nov 2026), unmodified |
+
+The game shows each quote with its source, licence and where on the card itself. Other documentation
+(the Git manual, GPL-2.0; the SRE books, CC BY-NC-ND 4.0) is paraphrased, never quoted: quoting it
+would bring terms we do not take on in CC0 content (copyleft; NonCommercial-NoDerivatives).
 
 ## Code that ships
 

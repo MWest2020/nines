@@ -32,7 +32,7 @@
 0,0,0,0,0,0,0,0,0,0,0,0,635,0,0,
 0,0,0,0,0,0,943,944,945,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,1136,1136,1136,0,0,0,
 0,0,702,702,702,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,636,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -98,7 +98,7 @@
 1105,0,0,0,0,0,0,0,0,0,0,0,1105,0,1105,
 1105,0,0,0,0,0,1105,1105,1105,0,0,0,0,0,1105,
 1105,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
-1105,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
+1105,0,0,0,0,0,0,0,0,1105,1105,1105,0,0,1105,
 1105,0,1105,1105,1105,0,0,0,0,0,0,0,0,0,1105,
 1105,0,0,0,0,0,0,0,0,0,0,0,1105,0,1105,
 1105,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
@@ -190,6 +190,82 @@
      "width": 0,
      "x": 120,
      "y": 40
+    },
+    {
+     "height": 0,
+     "id": 5,
+     "name": "study-manifest-mechanic",
+     "point": true,
+     "properties": [
+      {
+       "name": "cert",
+       "type": "string",
+       "value": "manifest-mechanic"
+      }
+     ],
+     "rotation": 0,
+     "type": "study",
+     "visible": true,
+     "width": 0,
+     "x": 152,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 6,
+     "name": "study-cloud-cartographer",
+     "point": true,
+     "properties": [
+      {
+       "name": "cert",
+       "type": "string",
+       "value": "cloud-cartographer"
+      }
+     ],
+     "rotation": 0,
+     "type": "study",
+     "visible": true,
+     "width": 0,
+     "x": 168,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 7,
+     "name": "study-threat-spotter",
+     "point": true,
+     "properties": [
+      {
+       "name": "cert",
+       "type": "string",
+       "value": "threat-spotter"
+      }
+     ],
+     "rotation": 0,
+     "type": "study",
+     "visible": true,
+     "width": 0,
+     "x": 184,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 8,
+     "name": "npc-2",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "up"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 168,
+     "y": 120
     }
    ],
    "opacity": 1,
@@ -200,7 +276,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 5,
+ "nextobjectid": 9,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",
@@ -799,6 +875,46 @@
        "name": "nl",
        "type": "int",
        "value": 99
+      }
+     ]
+    },
+    {
+     "id": 60,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 100
+      }
+     ]
+    },
+    {
+     "id": 61,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 101
+      }
+     ]
+    },
+    {
+     "id": 62,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 102
+      }
+     ]
+    },
+    {
+     "id": 63,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 103
       }
      ]
     }

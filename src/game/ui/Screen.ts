@@ -7,11 +7,14 @@ import type { GameApi } from '../api';
 import { getGameApi } from '../api';
 import { type Button, type Dir, type Focusable, keyboardNav, navigate } from './widgets';
 import { BAND, dimmer, VIEW } from './theme';
+import type { LibraryView } from '../api';
 
 export interface ScreenData {
   done?: () => void;
   /** the shop a counter opens (ShopScene) */
   shop?: string;
+  /** what a bookcase, the magazine table or a study desk opens (LibraryScene) */
+  library?: LibraryView;
 }
 
 export abstract class Screen extends Phaser.Scene {

@@ -1,0 +1,20 @@
+# The Commit Keeper exam (content/certificates.yaml; DESIGN.md, Certificates and the library): Willemijn
+# asks it in the library's study hall once its study is read. Winning grants the certificate.
+schema: 1
+id: exam-commit-keeper
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: git
+paths: [swe, devops, platform]
+roadmap_node: git-basics
+requires: []
+available_when: 'studied("commit-keeper")'
+giver: willemijn
+start: {map: library, object: npc-1}
+reward: {money: 150, xp: 30}
+dialogue:
+  offer: [offer.1]
+  active: [active.1]
+  done: [done.1, done.2]

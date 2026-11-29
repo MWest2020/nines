@@ -152,12 +152,14 @@ export function drawCharacter(spec) {
 //  16, 17 the taxi (Ctrl+Cab), seen from the side  18 taxi sign  19 mirror  20 jukebox  21 meme board
 //  22 espresso machine on the counter  23 clothes rail  24 swag table  25 café sign  26 Wi-Fi router
 //  27 counter (the drip and café tiles, DESIGN.md, Drip and The meme café)
+//  28, 29 bookcases (two runs of spines)  30 the magazine table  31 a study desk with an open book
+//  (the library, DESIGN.md, Certificates and the library)
 
 export const TILE_NAMES = [
   'collision', 'rack-top-a', 'rack-top-b', 'rack-bottom-a', 'rack-bottom-b', 'laptop', 'floor', 'floor-vent',
   'wall-upper', 'wall-lower', 'whiteboard', 'edge', 'raspberry-pi', 'exit-mat', 'monitor', 'empty',
   'taxi-left', 'taxi-right', 'taxi-sign', 'mirror', 'jukebox', 'meme-board', 'espresso', 'clothes-rail',
-  'swag-table', 'cafe-sign', 'router', 'counter', 'empty', 'empty', 'empty', 'empty',
+  'swag-table', 'cafe-sign', 'router', 'counter', 'bookcase-a', 'bookcase-b', 'magazine-table', 'study-desk',
 ];
 
 function rackFront(img, ox, oy, fromRow, toRow, blink) {
@@ -422,6 +424,60 @@ export function drawTiles() {
   set(img, ox + 4, oy + 10, P.phosphor);
   set(img, ox + 6, oy + 10, P.phosphor);
   set(img, ox + 8, oy + 10, P.orange);
+
+  // 28, 29 bookcases: a wooden case seen from the front, three shelves of book spines in palette
+  // colours (two different runs, so a wall of them does not repeat)
+  const SPINES = [
+    [P.brick, P.water, P.gold, P.forest, P.plum, P.clay, P.night, P.sand],
+    [P.forest, P.clay, P.ice, P.brick, P.gold, P.slate, P.plum, P.sky],
+  ];
+  for (const [n, spines] of SPINES.entries()) {
+    [ox, oy] = at(28 + n);
+    rect(img, ox + 1, oy, 14, 16, P.bark);
+    rect(img, ox + 2, oy + 1, 12, 14, P.shadow);
+    for (const [row, top] of [[0, 1], [1, 6], [2, 11]]) {
+      let x = ox + 2;
+      for (let k = 0; x < ox + 14; k++) {
+        const w = (k + row + n) % 3 === 0 ? 2 : 1;
+        const h = (k * 7 + row * 3 + n) % 4 === 0 ? 3 : 4;
+        rect(img, x, oy + top + (4 - h), Math.min(w, ox + 14 - x), h, spines[(k + row * 3) % spines.length]);
+        x += w;
+      }
+      rect(img, ox + 1, oy + top + 4, 14, 1, P.wood); // the shelf board
+    }
+    rect(img, ox + 1, oy + 15, 14, 1, P.ink);
+  }
+
+  // 30 the magazine table: a low round table, magazines fanned out on it
+  [ox, oy] = at(30);
+  rect(img, ox + 2, oy + 6, 12, 6, P.wood);
+  rect(img, ox + 1, oy + 7, 14, 4, P.wood);
+  rect(img, ox + 2, oy + 11, 12, 1, P.bark);
+  rect(img, ox + 4, oy + 12, 2, 3, P.bark);
+  rect(img, ox + 10, oy + 12, 2, 3, P.bark);
+  rect(img, ox + 3, oy + 6, 5, 4, P.paper);
+  rect(img, ox + 3, oy + 6, 5, 1, P.clay);
+  rect(img, ox + 7, oy + 7, 5, 4, P.ice);
+  rect(img, ox + 7, oy + 7, 5, 1, P.water);
+  rect(img, ox + 9, oy + 5, 4, 3, P.gold);
+  set(img, ox + 4, oy + 8, P.grey);
+  set(img, ox + 8, oy + 9, P.slate);
+
+  // 31 a study desk: a wooden desk with an open book and a little lamp
+  [ox, oy] = at(31);
+  rect(img, ox, oy + 6, 16, 8, P.bark);
+  rect(img, ox, oy + 6, 16, 2, P.wood);
+  rect(img, ox + 1, oy + 14, 2, 2, P.bark);
+  rect(img, ox + 13, oy + 14, 2, 2, P.bark);
+  rect(img, ox + 3, oy + 4, 9, 5, P.ink);
+  rect(img, ox + 4, oy + 4, 3, 4, P.paper);
+  rect(img, ox + 8, oy + 4, 3, 4, P.paper);
+  set(img, ox + 5, oy + 5, P.grey);
+  set(img, ox + 9, oy + 5, P.grey);
+  set(img, ox + 9, oy + 6, P.grey);
+  rect(img, ox + 13, oy + 2, 1, 5, P.slate); // the lamp
+  rect(img, ox + 12, oy + 1, 3, 2, P.gold);
+
   return img;
 }
 
@@ -433,7 +489,7 @@ export const TILES_FILE = 'assets/tiles/nines-tiles.png';
 /** Each building's plate colour: light text on a dark plate, like the dialogue box. */
 const PLATE = {
   'server-room': P.night, office: P.slate, 'homelab-store': P.forest, 'career-office': P.plum,
-  'the-stack': P.ink, grachtgarant: P.water, bakery: P.brick,
+  'the-stack': P.ink, grachtgarant: P.water, bakery: P.brick, library: P.bark,
 };
 
 function drawPlate(img, ox, oy, widthTiles, text, fill) {
@@ -565,9 +621,81 @@ export const DRESSED = {
   ilse: ['content/npcs/ilse/ilse.png', look(['wood', 'bark'], ['mist', 'grey'], { hair: 'locs', top: 'sweater', bottom: 'trousers', shoes: 'sneakers', accessory: 'glasses' }, { top: { main: 'plum', shade: 'ink', accent: 'gold' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'bark', accent: 'bark' }, accessory: { main: 'gold' } })],
 };
 
+// the study hall's examiner in the library and the exam desk in the Career Office (DESIGN.md,
+// Certificates and the library)
+DRESSED.willemijn = ['content/npcs/willemijn/willemijn.png', look(['deep', 'deepShade'], ['shadow', 'ink'], { hair: 'locs', top: 'blazer', bottom: 'skirt', shoes: 'boots', accessory: 'glasses' }, { top: { main: 'forest', shade: 'deepGreen', accent: 'paper' }, bottom: { main: 'night', shade: 'ink', accent: 'gold' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'gold' } })];
+DRESSED.gerrit = ['content/npcs/gerrit/gerrit.png', look(['porcelain', 'porcelainShade'], ['mist', 'grey'], { hair: 'short', face: 'moustache', top: 'sweater', bottom: 'trousers', shoes: 'boots', accessory: 'lanyard' }, { top: { main: 'clay', shade: 'brick', accent: 'paper' }, bottom: { main: 'slate', shade: 'shadow' }, shoes: { main: 'ink', shade: 'ink' }, accessory: { main: 'water', accent: 'paper' } })];
+
 export function drawDressed() {
   const layers = Object.fromEntries(LAYER_ORDER.map((l) => [l, drawLayer(l)]));
   return Object.values(DRESSED).map(([file, outfit]) => [file, composeOutfit(layers, outfit)]);
+}
+
+// ---- certificate seals (DESIGN.md, Certificates and the library): one 24 x 24 seal per
+// certificate (a title is words, never a seal), in a row: a rosette with ribbon tails and the topic's own pixel icon. The
+// Certificates screen shows an earned one in colour and an unearned one as a silhouette. Our own
+// shapes: a seal on a certificate, never a franchise's badge or a vendor's logo.
+
+export const SEALS_FILE = 'assets/sprites/certificates.png';
+export const SEAL_SIZE = 24;
+
+const ICONS = {
+  // a prompt and a cursor
+  prompt: ['..........', '.##.......', '..##......', '...##.....', '..##......', '.##.......', '..........', '.....####.', '..........', '..........'],
+  // a branch: two commits on a line, one forking off
+  branch: ['..........', '..#.......', '..#....#..', '..#....#..', '..#...#...', '..#..#....', '..###.....', '..#.......', '..#.......', '..........'],
+  // three pods in a cluster
+  pods: ['..........', '.###..###.', '.#.#..#.#.', '.###..###.', '..........', '...###....', '...#.#....', '...###....', '..........', '..........'],
+  cloud: ['..........', '..........', '....###...', '..######..', '.########.', '##########', '##########', '.########.', '..........', '..........'],
+  // a manifest: a page with lines and a folded corner
+  page: ['.######...', '.#....##..', '.#.##..#..', '.#......#.', '.#.####.#.', '.#......#.', '.#.###..#.', '.#......#.', '.########.', '..........'],
+  // a compass rose: north and south points on a ring
+  compass: ['....#.....', '...###....', '.#######..', '#..###..#.', '#..#.#..#.', '#..###..#.', '.#######..', '...###....', '....#.....', '..........'],
+  shield: ['..........', '.########.', '.#......#.', '.#..##..#.', '.#.####.#.', '.#..##..#.', '..#....#..', '...#..#...', '....##....', '..........'],
+};
+
+/** Per seal: the disc's colour, the icon and its colour, the ribbons' colour. */
+export const SEALS = [
+  { disc: P.forest, icon: 'prompt', ink: P.phosphor, ribbon: P.forest },
+  { disc: P.clay, icon: 'branch', ink: P.paper, ribbon: P.brick },
+  { disc: P.water, icon: 'pods', ink: P.paper, ribbon: P.night },
+  { disc: P.sky, icon: 'cloud', ink: P.paper, ribbon: P.water },
+  { disc: P.night, icon: 'page', ink: P.ice, ribbon: P.water },
+  { disc: P.deepGreen, icon: 'compass', ink: P.leaf, ribbon: P.forest },
+  { disc: P.plum, icon: 'shield', ink: P.paper, ribbon: P.lilac },
+];
+
+export function drawSeals() {
+  const S = SEAL_SIZE;
+  const img = image(S * SEALS.length, S);
+  SEALS.forEach((seal, n) => {
+    const ox = n * S;
+    // two ribbon tails under the rosette, notched at the end
+    for (const [x0, dir] of [[7, -1], [13, 1]]) {
+      for (let y = 13; y < 24; y++) rect(img, ox + x0 + dir * Math.floor((y - 13) / 5), y, 4, 1, seal.ribbon);
+      rect(img, ox + x0 + 1 + dir * 2, 23, 2, 1, P.ink, 0); // the notch
+      set(img, ox + x0 + 1 + dir * 2, 23, seal.ribbon, 0);
+    }
+    // the rosette: a scalloped gold ring with an ink outline, the coloured disc inside
+    const cx = 11.5;
+    const cy = 9.5;
+    for (let y = 0; y < 21; y++) {
+      for (let x = 0; x < S; x++) {
+        const dx = x - cx;
+        const dy = y - cy;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        const a = Math.atan2(dy, dx);
+        const edge = 9.4 + 0.7 * Math.cos(a * 12);
+        if (d <= edge + 0.6 && d > edge - 0.6) set(img, ox + x, y, P.ink);
+        else if (d <= edge - 0.6 && d > 7.2) set(img, ox + x, y, P.gold);
+        else if (d <= 7.2 && d > 6.5) set(img, ox + x, y, P.sand);
+        else if (d <= 6.5) set(img, ox + x, y, seal.disc);
+      }
+    }
+    // the icon, 10 x 10, in the middle of the disc
+    ICONS[seal.icon].forEach((row, y) => [...row].forEach((ch, x) => ch === '#' && set(img, ox + 7 + x, 5 + y, seal.ink)));
+  });
+  return img;
 }
 
 export function allArt() {
@@ -577,6 +705,7 @@ export function allArt() {
   out.push(...drawDressed());
   out.push([TILES_FILE, drawTiles()]);
   out.push([SIGNS_FILE, drawSigns()]);
+  out.push([SEALS_FILE, drawSeals()]);
   out.push(...drawIcons());
   return out;
 }

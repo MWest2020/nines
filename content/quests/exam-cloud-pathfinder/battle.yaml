@@ -1,0 +1,62 @@
+# Exam: cloud basics. Our own questions on the study's four pages; no provider is named.
+schema: 1
+kind: exam
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: shared
+    type: tradeoff
+    prompt: [shared.prompt.1, shared.prompt.2]
+    stakes: 24
+    options:
+      - {id: customer, grade: best, text: shared.customer.text, why: shared.customer.why}
+      - {id: provider, grade: weak, text: shared.provider.text, why: shared.provider.why}
+      - {id: both, grade: fair, text: shared.both.text, why: shared.both.why}
+      - {id: nobody, grade: weak, text: shared.nobody.text, why: shared.nobody.why}
+  - id: zones
+    type: tradeoff
+    prompt: [zones.prompt.1, zones.prompt.2]
+    stakes: 24
+    options:
+      - {id: two-zones, grade: best, text: zones.two-zones.text, why: zones.two-zones.why}
+      - {id: two-regions, grade: fair, text: zones.two-regions.text, why: zones.two-regions.why}
+      - {id: bigger, grade: weak, text: zones.bigger.text, why: zones.bigger.why}
+      - {id: backup, grade: weak, text: zones.backup.text, why: zones.backup.why}
+  - id: bill
+    type: estimate
+    prompt: [bill.prompt.1, bill.prompt.2]
+    stakes: 24
+    value: 73
+    working: bill.working
+    options:
+      - {id: lt20, grade: weak, text: bill.lt20.text, why: bill.lt20.why, min: 0, max: 20}
+      - {id: 20-50, grade: fair, text: bill.20-50.text, why: bill.20-50.why, min: 20, max: 50}
+      - {id: 50-100, grade: best, text: bill.50-100.text, why: bill.50-100.why, min: 50, max: 100}
+      - {id: gt100, grade: weak, text: bill.gt100.text, why: bill.gt100.why, min: 100}
+  - id: rights
+    type: tradeoff
+    prompt: [rights.prompt.1, rights.prompt.2]
+    stakes: 24
+    options:
+      - {id: write-one, grade: best, text: rights.write-one.text, why: rights.write-one.why}
+      - {id: all-buckets, grade: fair, text: rights.all-buckets.text, why: rights.all-buckets.why}
+      - {id: admin, grade: weak, text: rights.admin.text, why: rights.admin.why}
+      - {id: shared, grade: weak, text: rights.shared.text, why: rights.shared.why}
+  - id: stopped
+    type: tradeoff
+    prompt: [stopped.prompt.1, stopped.prompt.2]
+    stakes: 24
+    options:
+      - {id: disk, grade: best, text: stopped.disk.text, why: stopped.disk.why}
+      - {id: lag, grade: weak, text: stopped.lag.text, why: stopped.lag.why}
+      - {id: ip, grade: fair, text: stopped.ip.text, why: stopped.ip.why}
+      - {id: mistake, grade: weak, text: stopped.mistake.text, why: stopped.mistake.why}
+hints:
+  - {id: shared, round: shared, when: 'attempts >= 1', text: hint.shared}
+  - {id: bill, round: bill, when: 'attempts >= 1', text: hint.bill}
+  - {id: stopped, round: stopped, when: 'attempts >= 1 || misses >= 2', text: hint.stopped}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

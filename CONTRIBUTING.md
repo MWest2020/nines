@@ -407,7 +407,8 @@ your character and your sprite. None of that needs a change outside your folder.
 
 The same folder, with `battle.yaml` instead of `scenario.yaml`. Instead of a machine, your
 character asks the questions: a design interview, a production incident or a demanding
-stakeholder (`kind`). Schema: `schemas/battle.schema.json`; required: `schema`, `kind`,
+stakeholder (`kind`; a fourth kind, `exam`, belongs to the game's certificates in
+`content/certificates.yaml`). Schema: `schemas/battle.schema.json`; required: `schema`, `kind`,
 `attacker`, `intro`, `trigger`, `rounds`, `outro`.
 
 What differs from the walkthrough:
