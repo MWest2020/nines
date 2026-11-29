@@ -10,7 +10,7 @@ import flags from '../../src/core/paywall.json';
 import { type GameState, newGame } from '../../src/core/save';
 import { destinations, rideTaxi, taxiStands } from '../../src/core/taxi';
 import { readMap } from '../../src/world/grid';
-import { billingFor } from '../../src/game/paygate';
+import { billingFor, noticeLine } from '../../src/game/paygate';
 import { content } from '../helpers';
 
 const stands = () => taxiStands(content().maps.map((m) => readMap(m.id, m.map)));
@@ -38,6 +38,22 @@ describe('the flags', () => {
     expect(billingFor(false).kind).toBe('none');
     expect(billingFor(true, true).kind).toBe('none'); // the Play plugin comes with the switch-on PR
     expect(billingFor(false, true).kind).toBe('code');
+    // the switch-on must bring the Play plugin: an app with the gate on and nothing to buy would
+    // stop every new player at Medior City
+    if (flags.enabled) expect(billingFor(true).kind).toBe('store');
+  });
+  it('the notice never names the website price in the app', () => {
+    for (const early of [true, false]) {
+      const app = noticeLine(early, true, '6 December 2026');
+      expect(app.params).toEqual({ date: '6 December 2026' });
+      expect(app.text.endsWith('_app')).toBe(true);
+      expect(noticeLine(early, false, 'x').params).toEqual({ date: 'x', price: SUPPORTER_PRICE });
+    }
+    const { locales } = content();
+    for (const k of ['ui.paygate.announce_app', 'ui.paygate.announce_early_app']) {
+      expect(locales.en[k]).not.toMatch(/\{price\}|€|worldofnines/);
+      expect(locales.nl[k]).not.toMatch(/\{price\}|€|worldofnines/);
+    }
   });
 });
 
@@ -112,11 +128,11 @@ describe('with the gate on', () => {
       expect(paywalled(g, content(), 'medior', true)).toBe(false);
     }
   });
-  it('the taxi is no way round it: refused as paywall, from either end', () => {
+  it('the taxi is no way round it: refused as paywall; leaving a gated town is allowed', () => {
     const g = late();
     expect(destinations(g, content(), stands(), 'junior-village', true)).toEqual([{ map: 'medior-city', town: 'medior', open: false, paywalled: true }]);
     expect(rideTaxi(g, content(), stands(), 'junior-village', 'medior-city', true)).toMatchObject({ ok: false, reason: 'paywall', game: g });
-    expect(rideTaxi(g, content(), stands(), 'medior-city', 'junior-village', true)).toMatchObject({ ok: false, reason: 'paywall', game: g });
+    expect(rideTaxi(g, content(), stands(), 'medior-city', 'junior-village', true).ok).toBe(true);
     // still 'closed' before the interview is won: the road comes first
     expect(rideTaxi(late({ quests: {} }), content(), stands(), 'junior-village', 'medior-city', true)).toMatchObject({ ok: false, reason: 'closed' });
     // and an early player or an unlock rides as before

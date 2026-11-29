@@ -702,6 +702,8 @@ ui.paygate.buy_error: "Google Play could not be reached. Try again later."
 ui.paygate.through_early: "You are an early player: you started before this gate existed, so all of it stays free for you."
 ui.paygate.through_unlocked: "Supporter unlock active. Thank you!"
 ui.paygate.announce: "From {date}, everything after Junior Village asks for a one-time supporter unlock of {price}: no subscription, no ads. Junior Village, the Career Trail and the terminal stay free."
+ui.paygate.announce_app: "From {date}, everything after Junior Village asks for a one-time supporter unlock through Google Play: no subscription, no ads. Junior Village, the Career Trail and the terminal stay free."
+ui.paygate.announce_early_app: "From {date}, new players pay once for everything after Junior Village. You started before that, so you are an early player: you keep playing all of it for free. Moving to another device? Take your progress along with Transfer progress in the menu."
 ui.paygate.announce_early: "From {date}, new players pay a one-time {price} for everything after Junior Village. You started before that, so you are an early player: you keep playing all of it for free. Moving to another device? Take your progress along with Transfer progress in the menu."
 # ---- Café Localhost: the meme board and the jukebox (DESIGN.md, The meme café)
 ui.board.title: "Meme board"

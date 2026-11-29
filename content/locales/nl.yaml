@@ -700,6 +700,8 @@ ui.paygate.buy_error: "Google Play is niet bereikbaar. Probeer het later nog een
 ui.paygate.through_early: "Je bent een vroege speler: je begon voordat deze slagboom bestond, dus alles blijft voor jou gratis."
 ui.paygate.through_unlocked: "Supporter-unlock actief. Bedankt!"
 ui.paygate.announce: "Vanaf {date} vraagt alles na Junior Village een eenmalige supporter-unlock van {price}: geen abonnement, geen advertenties. Junior Village, de Career Trail en de terminal blijven gratis."
+ui.paygate.announce_app: "Vanaf {date} vraagt alles na Junior Village een eenmalige supporter-unlock via Google Play: geen abonnement, geen advertenties. Junior Village, de Career Trail en de terminal blijven gratis."
+ui.paygate.announce_early_app: "Vanaf {date} betalen nieuwe spelers eenmalig voor alles na Junior Village. Jij begon daarvoor, dus je bent een vroege speler: je speelt alles gratis verder. Naar een ander apparaat? Neem je voortgang mee met Voortgang overzetten in het menu."
 ui.paygate.announce_early: "Vanaf {date} betalen nieuwe spelers eenmalig {price} voor alles na Junior Village. Jij begon daarvoor, dus je bent een vroege speler: je speelt alles gratis verder. Naar een ander apparaat? Neem je voortgang mee met Voortgang overzetten in het menu."
 # ---- Café Localhost: het memebord en de jukebox (DESIGN.md, The meme café)
 ui.board.title: "Memebord"

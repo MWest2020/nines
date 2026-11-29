@@ -973,14 +973,17 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   with `announceDate` (the day it goes on, `en` and `nl`); `price` (`€4.99`, the web price; the app
   shows Google Play's own) and `productId` (`supporter_unlock`). A test build may override the two
   flags with `NINES_PAYGATE=on|off` and `NINES_PAYGATE_ANNOUNCE=on|off`, and bring a throwaway
-  public key with `NINES_UNLOCK_TEST_KEY` (only together with `NINES_PAYGATE`; `vite.config.ts`
-  refuses it otherwise, and `tools/check-dist.mjs` fails a `dist/` that does not check codes against
-  the issuer's key). Production builds set none of them.
+  public key with `NINES_UNLOCK_TEST_KEY` (only together with `NINES_PAYGATE`). `vite.config.ts`
+  refuses a test key without a forced gate, and refuses any of the three when the build goes into
+  `dist/` (what deploys and what `npx cap sync` puts in the signed app), whoever builds it, by hand
+  or in CI; `tools/check-dist.mjs` also fails a `dist/` that does not check codes against the
+  issuer's key. Production builds set none of them.
 - **The rule** is `core/game.ts townOpen`: the road is open (`roadOpen`, the gate battles as before)
   and, while the gate is on, the town is Junior Village or the player passes it
   (`paywall.ts gateAllows`: `earlyPlayer` or an `unlock`). Every caller of townOpen follows: the
   barriers (`closedGates`), the reachable maps a save may stand on (`openMaps`), the taxi
-  (`destinations`, `rideTaxi`, refused as `paywall`), the Career Trail's stones and towns, and the
+  (`destinations`, `rideTaxi`, refused as `paywall`; leaving a town is never refused for the gate,
+  so a player whose unlock was taken out in Medior City rides home), the Career Trail's stones and towns, and the
   career coach. Gate battles ask `gateWon`, not townOpen, so the rate-limiter interview stays free.
   `paywalled(town)` (road open, gate shut) is when the gate screen opens: walking into the barrier
   or pressing use at it (`WORLD_EVENTS.paygate`, once per bump), or asking Fenna for that town.
@@ -1007,7 +1010,8 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   (`REVOKED`, empty). The private key and the format note live in `~/.config/nines-unlock/` on the
   agents' host (mode 0600), never in a repo. A browser without Ed25519 gets "try a recent
   browser". Entry: the field on the gate screen, or the mail's link `#unlock=<code>` (taken at start
-  and removed from the address with `history.replaceState`; the fragment never reaches a server
+  and when pasted into an open tab (`hashchange`), and removed from the address with
+  `history.replaceState`, also while the gate is off; the fragment never reaches a server
   log). Web only: the app never takes a code from a link and never shows the field.
 - **In the save.** A redeemed code or a Play purchase is written to `unlock` and saved at once; it
   moves with Transfer progress like the rest of the save. Nothing that touches `unlock` touches
@@ -1030,7 +1034,7 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   live the gate must stay off.
 - **The notice** (`announce`): one dialogue at the next start, once per device
   (`nines.notice.paygate` in `localStorage`, next to the save, never in it), telling an early player
-  they stay free; and a line under the site's header on every page (`web/build.mjs`). It shows only
+  they stay free (in the app without the web price: Google Play shows its own); and a line under the site's header on every page (`web/build.mjs`). It shows only
   while `enabled` is still false.
 
 ## i18n

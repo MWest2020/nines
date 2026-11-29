@@ -110,6 +110,11 @@ def enter_code(page: Page, code: str) -> str:
 def main() -> None:
     keys = json.loads(node("keypair"))
     build(keys["publicKey"])
+    # the test build checks codes against the throwaway key only: the issuer's key is not in it, so
+    # tools/check-dist.mjs would refuse it as a release
+    issuer = next(l for l in (ROOT / "src" / "core" / "unlock.ts").read_text().splitlines() if l.startswith("export const UNLOCK_PUBLIC_KEY")).split("'")[1]
+    bundle = "".join(f.read_text() for f in (OUT / "assets").glob("*.js"))
+    check(keys["publicKey"] in bundle and issuer not in bundle, "the test build carries the throwaway key, not the issuer's")
     good = node("sign", keys["seed"])
     other = node("sign", keys["seed"], "bazibo-unlock-v1")
     linked = node("sign", keys["seed"])

@@ -341,11 +341,23 @@ How it is built: ARCHITECTURE.md, Saves, The supporter gate. For this page:
 | Default price | EUR 4.99 (other countries: Play's converted prices) |
 | Who gets it free | every early player: the game never shows them the gate (no Play entitlement needed) |
 
+**Payments policy** (https://support.google.com/googleplay/android-developer/answer/9858738). The
+app sells the unlock only through Google Play Billing and never leads a player to another way to
+pay: in the app the gate screen has no code field, no website and no web price, the `#unlock=` link
+is ignored, and the notice a week before names no price (Play shows its own). An unlock bought on
+the website and carried in with Transfer progress is honoured (content bought elsewhere may be used
+in the app), but the app never says that a web code exists. The store listing (step 8 below) must
+not mention web codes, Stripe or the web price either. `tests/core/paygate.test.ts` checks the
+notice; the screen's code field and web texts appear only for `billing.kind === 'code'`, which the
+app never gets (`src/game/paygate.ts billingFor`).
+
 **The billing plugin: decided for this pull request.** Interface and mock now; the plugin comes
 with the pull request that switches the gate on, so the first Play uploads stay clean. Adding any
 Google Play Billing plugin merges `com.android.vending.BILLING` into the manifest (the Billing
 Library 9.0.0 manifest declares it, and nothing else: no `INTERNET`, because billing talks to the
-Play Store app, which does the networking) and makes Play show "Contains in-app purchases" on the
+Play Store app, which does the networking; read from `billing-9.0.0.aar` on Google's Maven on 29 Nov
+2026, and to be checked again on the merged release manifest of the chosen plugin version, which
+CI's manifest check does) and makes Play show "Contains in-app purchases" on the
 listing. CI's manifest check refuses every permission today; the switch-on pull request allows
 exactly `com.android.vending.BILLING` next to AndroidX's internal one. Candidates checked on 29 Nov
 2026, for Capacitor 8 and a one-time non-consumable without a server:
@@ -403,7 +415,8 @@ build is unsigned and says so; with only some set, it stops. A signed build also
 
 1. Set the version: `version` in `package.json` is the `versionName`; pick a `versionCode`
    higher than the last upload.
-2. Build the web game and copy it in: `npm ci && npm run build && npx cap sync android`.
+2. Build the web game and copy it in: `npm ci && npm run build && npm run check:dist && npx cap sync android`
+   (with no `NINES_*` test variable set: the build refuses a test build into `dist/`).
 3. Build the signed AAB, one Gradle build at a time and memory-capped on the shared host:
 
    ```sh

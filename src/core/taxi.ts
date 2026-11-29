@@ -11,7 +11,7 @@
 // The fare is small, and free when the player cannot pay it: nobody is ever stuck in a town.
 
 import type { WorldMap } from '../world/grid';
-import { paywalled, type Rules, townOpen } from './game';
+import { paywalled, roadOpen, type Rules, townOpen } from './game';
 import { PAYWALL_ENABLED } from './paywall';
 import type { GameState } from './save';
 
@@ -59,10 +59,11 @@ export function rideTaxi(
   const b = stands.find((s) => s.map === to);
   if (!a || !b) return { ok: false, game, reason: 'unknown' };
   if (a.map === b.map) return { ok: false, game, reason: 'same' };
-  // the road's own rule: both ends must be open, so no ride starts behind a gate either; the
-  // supporter gate is part of that rule
-  if (!townOpen(game, rules, b.town, paywall) || !townOpen(game, rules, a.town, paywall)) {
-    return { ok: false, game, reason: paywalled(game, rules, b.town, paywall) || paywalled(game, rules, a.town, paywall) ? 'paywall' : 'closed' };
+  // the road's own rule: both ends must be open, so no ride starts behind a gate either. The
+  // supporter gate holds for the destination only: leaving a town is never a way round it (a player
+  // whose unlock was taken out while in Medior City rides home like anyone else)
+  if (!townOpen(game, rules, b.town, paywall) || !roadOpen(game, rules, a.town)) {
+    return { ok: false, game, reason: paywalled(game, rules, b.town, paywall) ? 'paywall' : 'closed' };
   }
   const fare = fareFor(game);
   return { ok: true, fare, game: { ...game, money: game.money - fare } };

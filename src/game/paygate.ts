@@ -68,18 +68,31 @@ export async function startPaygate(store: GameStore, api: GameApi): Promise<void
       const r = await billing.start();
       if (r.ok) store.storeAnswer(r.owned);
     }
-    const code = takeUnlockFragment(globalThis as unknown as AddressBar, app);
-    if (code !== null) {
+  }
+  // the mail's link, at start and when pasted into an open tab; removed from the address even while
+  // the gate is off (then nothing is redeemed: there is nothing to unlock)
+  if (!app) {
+    const take = async (): Promise<void> => {
+      const code = takeUnlockFragment(globalThis as unknown as AddressBar, app);
+      if (code === null || !PAYWALL_ENABLED) return;
       const r = await store.redeemCode(code, verifyOptions());
       api.toast(codeMessage(r));
-    }
-    return;
+    };
+    (globalThis as unknown as { addEventListener?: (type: string, fn: () => void) => void }).addEventListener?.('hashchange', () => void take().catch(() => undefined));
+    await take();
   }
-  if (PAYWALL_ANNOUNCED) showNotice(store, api);
+  if (!PAYWALL_ENABLED && PAYWALL_ANNOUNCED) showNotice(store, api, app);
+}
+
+/** The notice's dialogue line. In the app it never names the website's price (Google Play shows
+ *  its own, localised one; PLAY_STORE.md, Payments policy). */
+export function noticeLine(early: boolean, app: boolean, date: string): { speaker: string; text: string; params: Record<string, string> } {
+  if (app) return { speaker: 'ui.paygate.title', text: early ? 'ui.paygate.announce_early_app' : 'ui.paygate.announce_app', params: { date } };
+  return { speaker: 'ui.paygate.title', text: early ? 'ui.paygate.announce_early' : 'ui.paygate.announce', params: { date, price: SUPPORTER_PRICE } };
 }
 
 /** The notice a week before the gate goes on: once per device, when nothing else is open. */
-function showNotice(store: GameStore, api: GameApi): void {
+function showNotice(store: GameStore, api: GameApi, app: boolean): void {
   try {
     if (globalThis.localStorage.getItem(NOTICE_KEY) === '1' || api.isBusy()) return;
     globalThis.localStorage.setItem(NOTICE_KEY, '1');
@@ -87,5 +100,5 @@ function showNotice(store: GameStore, api: GameApi): void {
     return; // storage refused: better no notice than one at every start
   }
   const date = ANNOUNCE_DATE[store.game.locale];
-  void api.showDialogue([{ speaker: 'ui.paygate.title', text: store.game.earlyPlayer ? 'ui.paygate.announce_early' : 'ui.paygate.announce', params: { date, price: SUPPORTER_PRICE } }]);
+  void api.showDialogue([noticeLine(store.game.earlyPlayer, app, date)]);
 }
