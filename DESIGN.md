@@ -16,9 +16,10 @@ theirs. Progress is a career: XP per skill branch, money, homelab
 gear, a Career Trail, karma, and one of six career paths. The trail is our own idea of a skill map; roadmap.sh inspired the concept
 of nodes lighting up, and we copy none of its content, layout or branding.
 
-Battles (below) are conversations with colleagues about engineering, not creature fights; this
-section's rules apply to them in full, and the content validator also refuses that franchise's
-battle language.
+Battles (below) are engineering conversations presented as turn-based fights since 28 Nov 2026
+(Mark): a product manager, an incident, an interviewer or a stakeholder across the war-room
+table, never a creature. This section's rules apply to them in full: our own opening lines,
+layout, meters and words, and the content validator refuses that franchise's battle language.
 
 ## Tileset (CC0)
 
@@ -1018,13 +1019,15 @@ the whiteboard. Our battles take that shape.
   stakeholder, `Whiteboard interview · Topic: a rate limiter` for a design interview. Never the
   catchphrase; the validator refuses it in English and Dutch.
 - **Layout.** A chat transcript, not an arena: the attacker's messages on the left with a small
-  portrait (the NPC's own sprite, head only, never full figures facing off), the player's
+  portrait (the NPC's own sprite, head only; the war room above shows the opponent whole, and the
+  player is never drawn opposite it), the player's
   answers on the right, explanations as indented notes under each answer. Design interviews
   add a whiteboard panel above the transcript that holds the requirements so far (the context
   the interviewer gave before each question) and, in a "spot the flaw" round, only the proposal
-  being judged. Another kind shows the whiteboard only for a proposal.
-- **Meters.** Two labelled gauges in the side panel, with words and numbers, never bars over
-  sprites. The player's is **Confidence**. The attacker's is **Pressure**, labelled by kind:
+  being judged. Another kind shows the whiteboard only for a proposal. The panel appears once
+  something is written on it; until then the war room's own whiteboard stands in.
+- **Meters.** Two labelled gauges with words and numbers, never bars over sprites: since the
+  fight, on two plates under the war room (The fight, below). The player's is **Confidence**. The attacker's is **Pressure**, labelled by kind:
   **Doubt** for the interviewer, **Impact** for the incident, **Pressure** for the product
   manager. A good answer lowers it; a weak one costs Confidence.
 - **Answers.** Cards that span the width under the transcript, picked by tap or click and
@@ -1036,6 +1039,53 @@ the whiteboard. Our battles take that shape.
   ✗ "Not quite".
 - **Losing.** "Not this time" and the debrief, with Try again right under it. No money is
   taken, nothing is locked; hints are ready on the next try (each costs an AI token).
+
+**The fight (Mark, 28 Nov 2026).** "A wild product manager appeared! ... Attacks are multiple
+choices to defeat the incident or product manager. ... But only if it can be done nicely."
+Yes, in our own words and our own room. The content, scoring and rewards are the ones above;
+only the presentation is a fight. The engine is unchanged; `src/battle/fight.ts` names things.
+
+- **The war room.** A scene on top of the screen: a wall, the table's edge in front (the player
+  sits on this side of it, never drawn), and the **opponent in view**: the giver's whole
+  standing figure next to a whiteboard (an interview) or a meeting screen (a stakeholder), or
+  for an incident the failing system itself on a big wall monitor, its name on top and a graph
+  of its meter after every answer. One figure, facing the player; never two sprites facing
+  each other on a field.
+- **Opening line.** Ours, never the catchphrase: `INCIDENT ENCOUNTERED: checkout-api is on
+  fire.`, `A wild PRODUCT MANAGER blocks your path.`, `A meeting invite appears. Ten minutes,
+  the CFO, no agenda.` A battle sets its own (`opponent.encounter`); without one the kind's
+  default takes the opponent's name. The validator still refuses "wild" near "appear(ed)".
+- **Plates, not HP boxes.** Two square ink plates under the scene: the opponent's name, its
+  meter's word and number (the battle's own word, `opponent.hp`: Scope, Error rate, Risk,
+  Attack surface; else Doubt, Impact or Pressure by kind), and **You · Confidence**. Each
+  gauge is twenty square cells in clay (the opponent) or grass/orange (you), with the number
+  always written. No rounded white boxes, no "HP", no levels.
+- **The opponent's move.** Each turn starts with the opponent's line, a round's `attack`
+  (`"Can we also add dark mode?"`, `Error rate: 18% and climbing.`), shown big in the caption
+  beside the opponent and as the first line of the round in the transcript (an incident's as
+  an alert line from its screen). Without one, the question itself is the move.
+- **Your move.** The answer cards are moves. A move label in a square tag says what kind
+  (Diagnose, Mitigate, Escalate, Communicate, Negotiate, Document, Design, Ask, Estimate,
+  Review, Plan): one label shared by every card is said once before the instruction, mixed
+  labels sit on the cards. Content may set them; otherwise a clarify round is Ask, an estimate
+  Estimate, a flaw Review, an order Plan, a trade-off Design (interview) or Negotiate
+  (meeting), and an incident trade-off stays unlabelled rather than mislabelled. A label says
+  what the move does, never whether it is right: a round labels every card or none, and a test
+  checks that no label belongs to the best answer alone.
+- **Hits.** The best answer hits (the opponent's meter drops by the round's stakes), a half-right
+  one lands partly and costs some Confidence, a wrong one misses, costs Confidence and still
+  shows its explanation. Where content marks a best answer `crit` (or an order round), playing
+  it is a **critical hit**: the same numbers, a bigger pop, a short gold flash and the words
+  "Critical hit". It never changes the meters, the win rule or the reward. The caption shows
+  the mark and word (✓ Spot on · Critical hit), then the changes ("Scope -20").
+- **Motion.** Short and optional: the opponent shakes on a hit, the player's plate shakes and
+  its gauge rims orange on a miss, the damage pops over the plate and floats up, one flash on
+  a critical hit, a stamp on a win. With `prefers-reduced-motion` nothing moves, flashes or
+  slides; the numbers still appear in place, and the transcript says it all in words.
+- **Winning.** The opponent is stamped: **Resolved** (an incident), **Agreed** (a meeting),
+  **Convinced** (an interview). Nobody faints, falls over or leaves the screen.
+- **Never.** "It's super effective", "fainted", "used ...!", "HP", a FIGHT / BAG / RUN menu, a
+  white rounded dialogue box, a level number over the opponent, battle music or cries.
 
 Desktop (an incident):
 
@@ -1078,10 +1128,36 @@ Desktop (a design interview, "spot the flaw"):
 └────────────────────────────────────────────────────────────────────┴────────────────────┘
 ```
 
-Phone, portrait: the side panel becomes two thin gauges under the header; hints collapse into
-a count in the header (`? 1`) that opens them over the transcript. Phone, landscape (short and
-wide): the transcript (with the whiteboard above it) and the answer cards side by side, the
-meters and hints in a narrower column on the right.
+The mock-ups above show the transcript and cards; since the fight, the meters sit on two plates
+under a war-room scene at the top (the opponent left, the caption with its move right) and the
+side panel holds only hints (it goes when there are none):
+
+```
+┌─ Incident · PAGER · checkout-api ──────────────────────────── Round 1/7 ✕ ─┐
+│ ┌ checkout-api ─── ● LIVE ┐ │ INCIDENT ENCOUNTERED: checkout-api is on fire.│
+│ │ █                       │ │ Error rate: 18% and climbing.                 │
+│ │ █  █                    │ │                                               │
+│ └─────────────────────────┘ │                                               │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│                                               │
+├─────────────────────────────┴───────────────────────────────────────────────┤
+│ checkout-api Error rate       100 │ You Confidence                      100 │
+│ ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪              │ ▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪▪                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ PAGER 03:07 · checkout-api · 5xx error rate 18% (alert at 1%)               │
+│ ▌Error rate: 18% and climbing.                                              │
+│ ▣ Bas  18% of checkouts are failing. What's your first move?               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ ( ) Acknowledge the page, then open the checkout dashboard ...              │
+│ ...                                                               [ Send ]  │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+Phone, portrait: a compact war room under the header (the opponent or the incident's screen,
+the caption with its move, two thin plates without names: the header names the opponent);
+hints collapse into a count in the header (`? 1`) that opens them over the transcript. Phone,
+landscape (short and wide): the transcript (with the whiteboard above it) and the answer cards
+side by side, the war room (the opponent and both plates; the move is in the transcript) and
+the hints in a narrower column on the right; the end screen takes both left columns.
 
 ```
 ┌──────────────────────────────┐

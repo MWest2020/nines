@@ -426,6 +426,15 @@ What differs from the walkthrough:
   the range of a back-of-envelope number). Every option has a `grade` (`best`, `fair`, `weak`)
   and a `why` in both languages, because the explanation is the point; say so when something
   is debatable.
+- **The fight** (optional; DESIGN.md, The fight). The screen shows your battle as a turn-based
+  fight in the war room, with sensible defaults. To make it yours: `opponent: {name, hp,
+  encounter}` (the name on its plate, its meter's word such as `Scope`, and an opening line in
+  your own words, never the catchphrase), a round's `attack` (the opponent's move, one short
+  line: `"Can we also add dark mode?"`), a `move` label on a round or on every card of it
+  (`diagnose`, `mitigate`, `escalate`, `communicate`, `negotiate`, `document`, `design`, `ask`,
+  `estimate`, `review`, `plan`), and `crit: true` on a `best` option that deserves a critical
+  hit. A label says what a move does, never whether it is right. `content/quests/night-pager/`
+  uses all of them.
 - **The validator plays your battle twice**: perfect answers must win, the worst answers must
   lose. It also checks that every round has a best option, that estimate ranges ascend and touch
   and that the value lies in the best range.
