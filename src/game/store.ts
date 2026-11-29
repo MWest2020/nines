@@ -17,6 +17,7 @@ import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
 import * as drip from '../core/drip';
 import * as taxi from '../core/taxi';
+import * as unlock from '../core/unlock';
 import type { FiredEvent } from '../sim/session';
 import { facingOf, readMap } from '../world/grid';
 
@@ -32,6 +33,7 @@ export type Change =
   | { kind: 'locale'; locale: LocaleId }
   | { kind: 'outfit'; choice: drip.WardrobeChoice; value: string | null }
   | { kind: 'taxi'; to: string; fare: number }
+  | { kind: 'unlock'; on: boolean }
   | { kind: 'other' };
 
 export type Listener = (game: GameState, change: Change) => void;
@@ -228,6 +230,43 @@ export class GameStore {
     const game = stand ? rules.setPlayer(r.game, { map: to, x: stand.x, y: stand.y, facing: facingOf(stand.props) }) : r.game;
     this.commit(game, { kind: 'taxi', to, fare: r.fare }, true);
     return { ...r, game };
+  }
+
+  // ---- the supporter unlock (core/paywall.ts, core/unlock.ts)
+
+  /** The road to this town is open, but the supporter gate keeps this player out. */
+  paywalled(town: string): boolean {
+    return rules.paywalled(this.state, this.content, town);
+  }
+
+  private setUnlock(next: GameState): boolean {
+    if (next.unlock === this.state.unlock) return false;
+    // only `unlock` ever changes here: an unlock is never turned into an early player
+    this.commit({ ...this.state, unlock: next.unlock }, { kind: 'unlock', on: next.unlock !== null }, true);
+    return true;
+  }
+
+  /**
+   * A web unlock code the player entered or opened from the mail's link, checked offline. A save
+   * that already has an unlock keeps it (a second code changes nothing). Saved at once.
+   */
+  async redeemCode(input: string, options: unlock.VerifyOptions): Promise<unlock.Verified> {
+    const r = await unlock.verifyCode(input, options);
+    if (r.ok && this.state.unlock === null) this.setUnlock({ ...this.state, unlock: r.code });
+    return r;
+  }
+
+  /** At start: a forged, garbled or revoked code in the save is taken out (core/unlock.ts). */
+  async checkUnlock(options: unlock.VerifyOptions): Promise<void> {
+    const before = this.state.unlock;
+    const checked = await unlock.checkStoredCode({ unlock: before }, options);
+    // the save may have changed meanwhile: only the code that was checked is taken out
+    if (checked.unlock !== before && this.state.unlock === before) this.setUnlock({ ...this.state, unlock: checked.unlock });
+  }
+
+  /** Google Play's definitive answer about the supporter product (core/unlock.ts applyStoreAnswer). */
+  storeAnswer(owned: boolean): void {
+    this.setUnlock(unlock.applyStoreAnswer(this.state, owned));
   }
 
   // ---- world

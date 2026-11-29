@@ -1,0 +1,104 @@
+// The supporter gate's browser side (core/paywall.ts): which way of paying this build has, the web
+// code from the mail's link, the check of a code kept in the save, and the notice a week before
+// the gate goes on. With both flags off (paywall.json, today) none of it shows: only a code already
+// in a save is checked, and no save has one.
+
+import { type Billing, codeBilling, codeMessage, noBilling } from '../core/billing';
+import { ANNOUNCE_DATE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
+import { ACTIVE_PUBLIC_KEY, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
+import type { GameApi } from './api';
+import type { GameStore } from './store';
+
+/** The Android app (Capacitor). */
+export const inApp = (): boolean => 'Capacitor' in globalThis;
+
+/** Codes are checked against this build's key with the browser's WebCrypto. */
+export function verifyOptions(): VerifyOptions {
+  return { publicKey: ACTIVE_PUBLIC_KEY, subtle: globalThis.crypto?.subtle as Subtle | undefined };
+}
+
+/**
+ * How this build sells the unlock. The website: a code (Stripe, later). The app: Google Play Billing,
+ * whose plugin comes with the pull request that switches the gate on (PLAY_STORE.md, In-app
+ * product); until then nothing to buy in the app. With the gate off: nothing anywhere.
+ */
+export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED): Billing {
+  if (!enabled) return noBilling;
+  return app ? noBilling : codeBilling(SUPPORTER_PRICE);
+}
+
+/** The key of the one-time notice, next to the save (never in it: it is about this device). */
+export const NOTICE_KEY = 'nines.notice.paygate';
+
+/**
+ * The website's deep link: `#unlock=<code>`. Takes the code and removes it from the address at once
+ * (history.replaceState; the rest of the fragment stays). Null when there is none, and always in
+ * the app, where codes are never taken. Never logs the code.
+ */
+export interface AddressBar {
+  location: { hash: string; pathname: string; search: string };
+  history: { state: unknown; replaceState(data: unknown, unused: string, url?: string): void };
+}
+
+export function takeUnlockFragment(win: AddressBar, app: boolean): string | null {
+  if (app) return null;
+  const hash = win.location.hash.replace(/^#/, '');
+  if (hash === '') return null;
+  const params = new URLSearchParams(hash);
+  if (!params.has('unlock')) return null;
+  const code = params.get('unlock') ?? '';
+  params.delete('unlock');
+  const rest = params.toString().replace(/=(?=&|$)/g, '');
+  try {
+    win.history.replaceState(win.history.state, '', `${win.location.pathname}${win.location.search}${rest ? `#${rest}` : ''}`);
+  } catch {
+    /* no history: the code is still taken */
+  }
+  return code.slice(0, MAX_INPUT);
+}
+
+/** At start, after the game is up. */
+export async function startPaygate(store: GameStore, api: GameApi): Promise<void> {
+  // a forged, garbled or revoked code in the save is taken out; no save has one today
+  await store.checkUnlock(verifyOptions());
+  const app = inApp();
+  if (PAYWALL_ENABLED) {
+    const billing = billingFor(app);
+    if (billing.kind === 'store') {
+      const r = await billing.start();
+      if (r.ok) store.storeAnswer(r.owned);
+    }
+  }
+  // the mail's link, at start and when pasted into an open tab; removed from the address even while
+  // the gate is off (then nothing is redeemed: there is nothing to unlock)
+  if (!app) {
+    const take = async (): Promise<void> => {
+      const code = takeUnlockFragment(globalThis as unknown as AddressBar, app);
+      if (code === null || !PAYWALL_ENABLED) return;
+      const r = await store.redeemCode(code, verifyOptions());
+      api.toast(codeMessage(r));
+    };
+    (globalThis as unknown as { addEventListener?: (type: string, fn: () => void) => void }).addEventListener?.('hashchange', () => void take().catch(() => undefined));
+    await take();
+  }
+  if (!PAYWALL_ENABLED && PAYWALL_ANNOUNCED) showNotice(store, api, app);
+}
+
+/** The notice's dialogue line. In the app it never names the website's price (Google Play shows
+ *  its own, localised one; PLAY_STORE.md, Payments policy). */
+export function noticeLine(early: boolean, app: boolean, date: string): { speaker: string; text: string; params: Record<string, string> } {
+  if (app) return { speaker: 'ui.paygate.title', text: early ? 'ui.paygate.announce_early_app' : 'ui.paygate.announce_app', params: { date } };
+  return { speaker: 'ui.paygate.title', text: early ? 'ui.paygate.announce_early' : 'ui.paygate.announce', params: { date, price: SUPPORTER_PRICE } };
+}
+
+/** The notice a week before the gate goes on: once per device, when nothing else is open. */
+function showNotice(store: GameStore, api: GameApi, app: boolean): void {
+  try {
+    if (globalThis.localStorage.getItem(NOTICE_KEY) === '1' || api.isBusy()) return;
+    globalThis.localStorage.setItem(NOTICE_KEY, '1');
+  } catch {
+    return; // storage refused: better no notice than one at every start
+  }
+  const date = ANNOUNCE_DATE[store.game.locale];
+  void api.showDialogue([noticeLine(store.game.earlyPlayer, app, date)]);
+}

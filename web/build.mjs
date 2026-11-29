@@ -192,6 +192,19 @@ function head({ locale, page, title, description, path, assets, extraHead = '' }
   </head>`;
 }
 
+// The supporter gate's notice a week before it goes on (src/core/paywall.json, `announce`; Mark,
+// 29 Nov 2026): a line under the header on every page, while the gate itself is still off.
+const PAYWALL_FLAGS = JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'paywall.json'), 'utf8'));
+let notice = null;
+
+/** The notice's words for a page, or '' when there is none. */
+function noticeLine(locale) {
+  if (!notice) return '';
+  const text = COPY[locale].paygateNotice.replaceAll('{date}', esc(notice.announceDate[locale])).replaceAll('{price}', esc(notice.price));
+  return `
+    <p class="notice" role="status"><span class="notice-inner">${text}</span></p>`;
+}
+
 function header(locale, page) {
   const c = COPY[locale];
   const r = (p) => ROUTES[p][locale];
@@ -214,7 +227,7 @@ function header(locale, page) {
           </ul>
         </nav>
       </div>
-    </header>`;
+    </header>${noticeLine(locale)}`;
 }
 
 function footer(locale) {
@@ -490,7 +503,9 @@ export function checkSite(dir, { game = true } = {}) {
 
 // ---- the build
 
-export function build({ out = join(ROOT, 'dist-site'), game = true } = {}) {
+export function build({ out = join(ROOT, 'dist-site'), game = true, paywall = PAYWALL_FLAGS } = {}) {
+  notice = paywall.announce === true && paywall.enabled !== true ? paywall : null;
+  if (notice && LOCALES.some((l) => !notice.announceDate?.[l])) throw new Error('src/core/paywall.json: announce needs announceDate in every language');
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const o = new Out(out);

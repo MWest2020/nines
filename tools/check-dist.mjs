@@ -79,6 +79,12 @@ for (const doc of STATIC_DOCS) if (files.length > 0 && !files.some((f) => relati
 // the offline promise needs the service worker
 if (files.length > 0 && !files.some((f) => relative(DIST, f) === SW.file)) problems.push(`${SW.file} is missing: the game would not run offline`);
 
+// the supporter gate (src/core/unlock.ts): a production dist/ checks codes against the issuer's
+// public key; a test build with its own key (NINES_UNLOCK_TEST_KEY) does not ship it and fails here
+const KEY = /export const UNLOCK_PUBLIC_KEY = '([A-Za-z0-9_-]{43})'/.exec(readFileSync(join(import.meta.dirname, '..', 'src', 'core', 'unlock.ts'), 'utf8'))?.[1];
+if (!KEY) problems.push('src/core/unlock.ts: UNLOCK_PUBLIC_KEY not found');
+else if (files.length > 0 && !files.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(KEY))) problems.push("dist/ does not check unlock codes against UNLOCK_PUBLIC_KEY: is this a test build (NINES_UNLOCK_TEST_KEY)?");
+
 if (problems.length > 0) {
   console.error(`dist/ check failed:\n  ${problems.join('\n  ')}`);
   process.exit(1);

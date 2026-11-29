@@ -24,6 +24,8 @@ import { WardrobeScene } from './WardrobeScene';
 import { BoardScene } from './BoardScene';
 import { JukeboxScene } from './JukeboxScene';
 import { openTransfer } from './TransferOverlay';
+import { openPaygate } from './PaygateOverlay';
+import { billingFor, inApp } from '../paygate';
 
 /** The UI scenes, in drawing order. They go after the world scenes in the game config. */
 export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene];
@@ -183,6 +185,17 @@ export class GameUi implements GameApi {
     const release = this.hold();
     try {
       await openTransfer(this.store, this.t);
+    } finally {
+      release();
+    }
+  }
+
+  private billing = billingFor(inApp());
+
+  async openPaygate(): Promise<void> {
+    const release = this.hold();
+    try {
+      await openPaygate(this.store, this.t, this.billing);
     } finally {
       release();
     }

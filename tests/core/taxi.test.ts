@@ -23,7 +23,7 @@ describe('the taxi', () => {
   });
   it('never drives past the gate: no ride to Medior City before the rate-limiter interview is won', () => {
     const g = { ...newGame('en'), money: 100 };
-    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: false }]);
+    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: false, paywalled: false }]);
     expect(rideTaxi(g, content(), stands(), 'junior-village', 'medior-city')).toMatchObject({ ok: false, reason: 'closed', game: g });
     // an active (not won) interview is not enough either
     const trying = { ...g, quests: { 'rate-limiter-interview': 'active' as const } };
@@ -31,7 +31,7 @@ describe('the taxi', () => {
   });
   it('once the gate is won: Junior to Medior and back, for the fare', () => {
     const g = gateWon(100);
-    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: true }]);
+    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: true, paywalled: false }]);
     const there = rideTaxi(g, content(), stands(), 'junior-village', 'medior-city');
     expect(there).toMatchObject({ ok: true, fare: TAXI_FARE });
     if (!there.ok) return;
@@ -63,8 +63,8 @@ describe('the taxi', () => {
     const rules = { ...content(), quests: [...content().quests, seniorGate] };
     const g = gateWon();
     expect(destinations(g, rules, third, 'medior-city')).toEqual([
-      { map: 'junior-village', town: 'junior', open: true },
-      { map: 'senior-summit', town: 'senior', open: false },
+      { map: 'junior-village', town: 'junior', open: true, paywalled: false },
+      { map: 'senior-summit', town: 'senior', open: false, paywalled: false },
     ]);
     expect(rideTaxi(g, rules, third, 'medior-city', 'senior-summit')).toMatchObject({ ok: false, reason: 'closed' });
     const won = { ...g, quests: { ...g.quests, 'senior-gate': 'done' as const } };

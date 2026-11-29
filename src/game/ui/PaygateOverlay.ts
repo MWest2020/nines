@@ -1,0 +1,187 @@
+// The gate screen (core/paywall.ts, DESIGN.md, Free first): what the supporter unlock gives, what it
+// costs, that early players pass for free, and the way in: in the app Buy and Restore (Google Play
+// Billing), on the website a field for the code from the mail. Opened by walking into the Medior
+// gate or asking the taxi for a town behind it, and from the menu; only while the gate is on.
+//
+// The website's code is checked offline (core/unlock.ts) and written into the save, which is
+// saved at once; the world drops the barrier when the save changes. The app never shows the code
+// field or mentions the website's price (Google Play's payments policy).
+
+import type { Billing, BillingReason } from '../../core/billing';
+import { codeMessage } from '../../core/billing';
+import type { Translate } from '../../core/i18n';
+import { MAX_INPUT } from '../../core/unlock';
+import { pushBack } from '../back';
+import type { GameStore } from '../store';
+import { verifyOptions } from '../paygate';
+import './paygate.css';
+
+/** Why a purchase did not go through, as its locale key (literal, so the guards see every key). */
+const BUY_ERR: Record<BillingReason, string> = {
+  'not-available': 'ui.paygate.buy_unavailable',
+  cancelled: 'ui.paygate.buy_cancelled',
+  pending: 'ui.paygate.buy_pending',
+  error: 'ui.paygate.buy_error',
+  external: 'ui.paygate.buy_unavailable',
+  'no-product': 'ui.paygate.buy_unavailable',
+};
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+const btn = (cls: string, text: string, onClick: () => void): HTMLButtonElement => {
+  const b = el('button', `pg-btn ${cls}`, text);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+};
+
+/** Show the gate screen; resolves when the player closes it (button, Escape or Android back). */
+export function openPaygate(store: GameStore, t: Translate, billing: Billing): Promise<void> {
+  return new Promise((resolve) => {
+    const before = document.activeElement;
+    const root = el('div', 'pg-root');
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-labelledby', 'pg-title');
+    const win = el('div', 'pg-window');
+    const head = el('header', 'pg-head');
+    const title = el('h2', 'pg-title', t('ui.paygate.title'));
+    title.id = 'pg-title';
+    const close = btn('pg-close', t('ui.close'), () => done());
+    head.append(title, close);
+    const body = el('div', 'pg-body');
+    win.append(head, body);
+    root.append(win);
+
+    const msg = el('p', 'pg-msg');
+    msg.setAttribute('aria-live', 'polite');
+    const say = (key: string, bad = false): void => {
+      msg.textContent = t(key);
+      msg.classList.toggle('bad', bad);
+    };
+
+    const price = billing.price() || '';
+    const passes = (): 'early' | 'unlocked' | null => (store.game.earlyPlayer ? 'early' : store.game.unlock !== null ? 'unlocked' : null);
+
+    const gets = el('ul', 'pg-gets');
+    for (const k of ['ui.paygate.get.city', 'ui.paygate.get.paths', 'ui.paygate.get.branches', 'ui.paygate.get.later']) gets.append(el('li', 'pg-get', t(k)));
+
+    function render(): void {
+      const through = passes();
+      body.replaceChildren();
+      if (through) {
+        body.append(el('p', 'pg-lead pg-through', t(through === 'early' ? 'ui.paygate.through_early' : 'ui.paygate.through_unlocked')), gets, msg);
+        return;
+      }
+      body.append(
+        el('p', 'pg-lead', t('ui.paygate.lead')),
+        el('h3', 'pg-sub', t('ui.paygate.gets')),
+        gets,
+        el('p', 'pg-free', t('ui.paygate.free')),
+        el('p', 'pg-price', price ? t('ui.paygate.price', { price }) : t('ui.paygate.price_unknown')),
+        el('p', 'pg-early', t('ui.paygate.early')),
+      );
+      if (billing.kind === 'code') {
+        const input = el('input', 'pg-code');
+        input.type = 'text';
+        input.autocomplete = 'off';
+        input.spellcheck = false;
+        input.maxLength = MAX_INPUT;
+        input.setAttribute('aria-label', t('ui.paygate.code_label'));
+        input.placeholder = 'NINES1.…';
+        const go = btn('pg-redeem pg-primary', t('ui.paygate.redeem'), () => void redeem(input.value));
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            void redeem(input.value);
+          }
+        });
+        const row = el('div', 'pg-row');
+        row.append(input, go);
+        body.append(el('h3', 'pg-sub', t('ui.paygate.have_code')), row, el('p', 'pg-hint', t('ui.paygate.web_buy')), msg);
+      } else {
+        const row = el('div', 'pg-row');
+        row.append(btn('pg-buy pg-primary', price ? t('ui.paygate.buy', { price }) : t('ui.paygate.buy_plain'), () => void buy()), btn('pg-restore', t('ui.paygate.restore'), () => void restore()));
+        body.append(row, msg);
+      }
+    }
+
+    let busy = false;
+    async function redeem(text: string): Promise<void> {
+      if (busy) return;
+      busy = true;
+      say('ui.paygate.checking');
+      try {
+        const r = await store.redeemCode(text, verifyOptions());
+        if (r.ok) {
+          render();
+          say('ui.paygate.code_ok');
+          close.focus();
+        } else say(codeMessage(r), true);
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function buy(): Promise<void> {
+      if (busy) return;
+      busy = true;
+      say('ui.paygate.checking');
+      try {
+        const r = await billing.buy();
+        if (!r.ok) return say(BUY_ERR[r.reason], r.reason !== 'cancelled');
+        if (r.owned) {
+          store.storeAnswer(true);
+          render();
+          say('ui.paygate.bought');
+          close.focus();
+        } else say('ui.paygate.buy_pending');
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function restore(): Promise<void> {
+      if (busy) return;
+      busy = true;
+      say('ui.paygate.checking');
+      try {
+        const r = await billing.restore();
+        if (!r.ok) return say(BUY_ERR[r.reason], true);
+        store.storeAnswer(r.owned);
+        render();
+        say(r.owned ? 'ui.paygate.restored' : 'ui.paygate.restore_none', !r.owned);
+      } finally {
+        busy = false;
+      }
+    }
+
+    const onKey = (e: KeyboardEvent): void => {
+      // keys typed here are ours: the world and the HUD never see them (typing still works)
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        done();
+      }
+    };
+
+    function done(): void {
+      unback();
+      window.removeEventListener('keydown', onKey, true);
+      root.remove();
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+      resolve();
+    }
+
+    window.addEventListener('keydown', onKey, true);
+    const unback = pushBack(done);
+    render();
+    document.body.append(root);
+    (body.querySelector<HTMLElement>('.pg-code, .pg-primary') ?? close).focus();
+  });
+}

@@ -62,6 +62,9 @@ export interface GameApi {
   /** Transfer progress: the save to another device as a file, QR codes or text, and back
    *  (TransferOverlay.ts). An import reloads the page. */
   openTransfer(): Promise<void>;
+  /** The supporter gate's screen (PaygateOverlay.ts): what the unlock gives and the way in. Only
+   *  ever opened while the gate is on (core/paywall.ts). */
+  openPaygate(): Promise<void>;
   /** A short line over the world, such as "+€150". */
   toast(key: string, params?: Params): void;
 

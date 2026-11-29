@@ -386,6 +386,33 @@ lives in the save on the device, so it is only as durable as the save: a reinsta
 or cleared app data loses it (backup is off). The paywall's pull request decides how to keep that
 promise more durably (ARCHITECTURE.md, Saves, lists what it must handle).
 
+**The supporter gate: built, switched off** (Mark, 29 Nov 2026, "klinkt goed" on this proposal):
+
+- Everything stays free until Senior Metropolis is ready.
+- Build the paygate now but leave it switched off, so that switching it on later is a single flag.
+- The gate sits at the Medior City border. Behind it is everything after Junior Village; the Career
+  Trail, the terminal and Junior Village stay free.
+- A one-time "supporter unlock" of about €4.99. No subscription, no ads.
+- In the app it goes through Google Play Billing; in the browser through Stripe plus an unlock code,
+  like Bazibo.
+- Every early player (the `earlyPlayer` save marker) passes for free.
+- A week before it goes on there is a short in-game and site announcement. Build that as a second
+  flag, also off.
+
+What is built (`src/core/paywall.ts`, `src/core/paywall.json`; ARCHITECTURE.md, Saves, The
+supporter gate): with `enabled` off, nothing changes for anyone, and every new game is still an
+early player. With it on, the barriers at the Medior gate stay drawn for a player who is neither an
+early player nor holds an unlock, also after the rate-limiter interview is won (the interview stays
+free); walking into them, or asking Fenna for a town behind the gate, opens **the gate screen**: our
+own window over the dimmed world, in the transfer screen's style, saying what you get (Medior City,
+the six paths, the Kubernetes path and the Cloud branch, every later town with no second payment),
+what stays free, the price once with "no subscription, no ads", and that early players pass for
+free; then the way in. In the app: Buy and Restore purchase (Google Play's own price). On the
+website: a field for the code from the mail (the mail's link unlocks at start), never in the app.
+The menu gets a "Supporter unlock" row while the gate is on. The notice (`announce`, with the date
+in both languages) is one dialogue at the next start and a line under the site's header; it tells
+an early player they stay free.
+
 **The career coach.** Petra introduces the six paths and opens her screen: one path per page,
 its title and pitch, "Choose this path", and a confirmation that says the mentor waits in town,
 other paths stay open as side quests and a switch costs €300 later. After the choice she names
@@ -961,7 +988,9 @@ the other stand's `taxi-stand` spawn point.
 itself (`core/game.ts townOpen`), so before the rate-limiter interview is won Fenna says the road is
 shut. The validator checks that a stand stands in its own town and that no taxi reaches a gated
 town's map while its gate is shut (`src/world/grid.ts openMaps` counts taxi rides), and the tests
-cover both directions, the fare and the free ride. **A third stop** (Senior Summit, or the
+cover both directions, the fare and the free ride. The supporter gate (Medior City, above) is part
+of that rule: while it is on, Fenna says a town behind it needs the supporter unlock and shows the
+gate screen. **A third stop** (Senior Summit, or the
 "Senior Metropolis" Mark is writing up) only needs a stand on its map: the driver then lists every
 town whose road is open.
 

@@ -123,3 +123,28 @@ describe('the built site', () => {
     expect(src).toContain('Cloudflare Pages');
   });
 });
+
+describe('the supporter gate notice (src/core/paywall.json, announce)', () => {
+  const html = (paywall?: unknown) => {
+    const out = mkdtempSync(join(tmpdir(), 'nines-site-notice-'));
+    try {
+      const r = build({ out, game: false, ...(paywall ? { paywall } : {}) });
+      return { en: (r.files.get('/index.html') as Buffer).toString('utf8'), nl: (r.files.get('/nl/index.html') as Buffer).toString('utf8') };
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  };
+  const flags = { enabled: false, announce: true, announceDate: { en: '6 December 2026', nl: '6 december 2026' }, price: '€4.99', productId: 'supporter_unlock' };
+
+  it('is off today: no notice on the site', () => {
+    expect(html().en).not.toContain('class="notice"');
+  });
+  it('a week before: a line on every page in both languages, with the date and the price', () => {
+    const on = html(flags);
+    expect(on.en).toContain('From 6 December 2026, everything after Junior Village asks a one-time supporter unlock of €4.99');
+    expect(on.nl).toContain('Vanaf 6 december 2026 vraagt alles na Junior Village een eenmalige supporter-unlock van €4.99');
+    // gone again once the gate itself is on, and refused without a date
+    expect(html({ ...flags, enabled: true }).en).not.toContain('class="notice"');
+    expect(() => html({ ...flags, announceDate: { en: '', nl: '' } })).toThrow(/announceDate/);
+  });
+});

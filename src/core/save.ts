@@ -6,6 +6,7 @@ import type { LocaleId } from '../content/types';
 import { DEFAULT_OUTFIT, type Outfit, repairOutfit } from './drip';
 import { clampKarma } from './karma';
 import { PAYWALL_ENABLED } from './paywall';
+import { repairUnlock } from './unlock';
 
 export const SAVE_KEY = 'nines.save';
 /** Unreadable saves are kept as nines.save.unreadable.1, .2, ...: never overwritten. */
@@ -16,7 +17,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -60,6 +61,10 @@ export interface GameState {
    *  Medior gate. True for every save from before format 5 and for every new game while
    *  PAYWALL_ENABLED is false; true only when stored as `true`. */
   earlyPlayer: boolean;
+  /** the supporter unlock (core/unlock.ts): null, 'play' (bought through Google Play) or a web
+   *  unlock code. Passes the gate like `earlyPlayer`, but is never turned into it. Repaired to null
+   *  when broken; a code's signature is checked at start. */
+  unlock: string | null;
   /** what the player wears (core/drip.ts, DESIGN.md, Drip): free looks and owned pieces */
   outfit: Outfit;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
@@ -94,6 +99,7 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     probation: false,
     contractor: false,
     earlyPlayer: !paywall,
+    unlock: null,
     outfit: { ...DEFAULT_OUTFIT },
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
@@ -120,6 +126,9 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // 6 (drip, 28 Nov 2026): the player's outfit. An older save wears the default outfit, which is
   // the player's look from before drip, pixel for pixel, so nobody changes clothes by updating.
   5: (game) => ({ ...game, outfit: { ...DEFAULT_OUTFIT } }),
+  // 7 (the supporter unlock, built switched off, 29 Nov 2026): nobody had an unlock before, so an
+  // older save has none. It never touches `earlyPlayer`: an unlock is not an early player.
+  6: (game) => ({ ...game, unlock: null }),
 };
 
 /** A seed derived from text (FNV-1a), for saves that predate the seed: pure and repeatable. */
@@ -213,6 +222,8 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       contractor: game['contractor'] === true,
       // only a stored `true` counts: a missing or broken value is no free pass
       earlyPlayer: game['earlyPlayer'] === true,
+      // 'play' or a code of the right shape; anything else is no unlock (core/unlock.ts)
+      unlock: repairUnlock(game['unlock']),
       // shape only: which pieces the player owns is checked by the store (core/drip.ts fitOutfit)
       outfit: repairOutfit(game['outfit']),
       player: {

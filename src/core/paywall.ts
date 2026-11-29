@@ -1,22 +1,69 @@
-// The paywall that does not exist yet. Mark, 28 Nov 2026: Nines goes to Google Play free first,
-// with no paywall ("oftewel kosteloos eerst"). If one comes, it sits at the Medior gate (the road
-// from Junior Village to Medior City), and everyone who played before it existed keeps playing
-// for free: the save marks them as early players (`earlyPlayer`, save format 5,
-// ARCHITECTURE.md, Saves, which also lists the marker's limits a paywall must handle). This file is where that rule lives, so the pull request that adds a
-// paywall changes PAYWALL_ENABLED and calls mayPassMediorGate, and its tests still hold.
-// The taxi (core/taxi.ts) and the road both ask core/game.ts townOpen: a paywall must gate that
-// rule (or both), never only the road, or the taxi becomes a way round it.
+// The supporter unlock at the Medior gate: built, and switched off.
+//
+// Mark, 28 Nov 2026: Nines goes to Google Play free first ("oftewel kosteloos eerst"). Mark, 29 Nov
+// 2026 ("klinkt goed" on the proposal, DESIGN.md, Free first): everything stays free until Senior
+// Metropolis is ready; the gate is built now and left off, so switching it on is one flag. It sits
+// at the Medior gate: every town after Junior Village is behind it, Junior Village, the Career
+// Trail and the terminal stay free. One supporter unlock of about €4.99, once: no subscription, no
+// ads. Every early player (the save's `earlyPlayer`, save format 5, ARCHITECTURE.md, Saves) passes
+// for free, and so does a save that holds an unlock (`unlock`, save format 7, core/unlock.ts).
+//
+// The flags live in paywall.json (also read by the website's build, web/build.mjs):
+//   enabled       the gate. The one flag to switch it on.
+//   announce      the short in-game and site notice a week before the gate goes on (with
+//                 announceDate, the day it goes on, in each language).
+// A build may override both for a test build only: NINES_PAYGATE=on|off and NINES_PAYGATE_ANNOUNCE=
+// on|off (vite.config.ts turns them into the constants below). Production builds never set them.
+//
+// The gate is one rule, townOpen in core/game.ts: the road and the taxi both ask it (the taxi
+// would otherwise be a way round the road), and so do the Career Trail's later stones and the
+// world's "is this map reachable" check. Battles that open a gate (the rate-limiter interview)
+// stay free: they ask gateWon, not townOpen.
 
+import flags from './paywall.json';
 import type { GameState } from './save';
 
-/** False until Mark decides otherwise. While false every new game is an early player. */
-export const PAYWALL_ENABLED = false;
+// Replaced by vite.config.ts `define` ('on', 'off' or ''); absent when this file runs without Vite.
+declare const __NINES_PAYGATE__: string | undefined;
+declare const __NINES_PAYGATE_ANNOUNCE__: string | undefined;
+
+const override = (v: string | undefined, fallback: boolean): boolean => (v === 'on' ? true : v === 'off' ? false : fallback);
+
+/** The flag as committed in paywall.json: false until Mark switches the gate on. */
+export const PAYWALL_DEFAULT: boolean = flags.enabled === true;
+/** Is the gate on in this build? paywall.json, unless a test build overrides it. While false every
+ *  new game is an early player and nothing of the gate is shown. */
+export const PAYWALL_ENABLED: boolean = override(typeof __NINES_PAYGATE__ === 'string' ? __NINES_PAYGATE__ : '', PAYWALL_DEFAULT);
+/** The notice a week before the gate goes on, as committed. */
+export const ANNOUNCE_DEFAULT: boolean = flags.announce === true;
+/** Is the notice on in this build? Only while the gate itself is still off. */
+export const PAYWALL_ANNOUNCED: boolean = override(typeof __NINES_PAYGATE_ANNOUNCE__ === 'string' ? __NINES_PAYGATE_ANNOUNCE__ : '', ANNOUNCE_DEFAULT) && !PAYWALL_ENABLED;
+/** The day the gate goes on, as the notice says it (empty while there is no date). */
+export const ANNOUNCE_DATE: { en: string; nl: string } = { en: flags.announceDate.en, nl: flags.announceDate.nl };
+/** The web price (Stripe); in the app Google Play shows its own, localised price. */
+export const SUPPORTER_PRICE: string = flags.price;
+/** The one in-app product in Google Play Console: a one-time, non-consumable product. */
+export const SUPPORTER_PRODUCT_ID: string = flags.productId;
 
 /**
- * May this game take the road to Medior City without paying? Always while there is no paywall;
- * with one, early players and players who paid pass. A future paywall must call this and never
- * ask an early player to pay.
+ * May this game take the road to Medior City (and every town after it)? Always while there is no
+ * gate; with one, early players and players with an unlock pass. Never asks an early player to pay.
  */
 export function mayPassMediorGate(game: Pick<GameState, 'earlyPlayer'>, paid: boolean, enabled: boolean = PAYWALL_ENABLED): boolean {
   return !enabled || game.earlyPlayer || paid;
+}
+
+/** Does this save hold a supporter unlock (a Play purchase or a web code; core/unlock.ts checks
+ *  its shape on load and the code's signature at start)? */
+export const hasUnlock = (game: Pick<GameState, 'unlock'>): boolean => game.unlock !== null;
+
+/** Is this town behind the gate? Every town after the first on the road (Junior Village). An
+ *  unknown town is not (townOpen shuts it anyway). */
+export function behindGate(towns: readonly { id: string }[], town: string): boolean {
+  return towns.findIndex((t) => t.id === town) > 0;
+}
+
+/** May this game enter this town as far as the gate is concerned (the road itself aside)? */
+export function gateAllows(game: Pick<GameState, 'earlyPlayer' | 'unlock'>, towns: readonly { id: string }[], town: string, enabled: boolean = PAYWALL_ENABLED): boolean {
+  return !behindGate(towns, town) || mayPassMediorGate(game, hasUnlock(game), enabled);
 }

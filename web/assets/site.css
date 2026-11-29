@@ -98,6 +98,19 @@ code {
   background: rgba(16, 24, 32, 0.94);
   border-bottom: 2px solid var(--shadow);
 }
+/* the supporter gate's notice, a week before it goes on (web/build.mjs noticeLine) */
+.notice {
+  margin: 0;
+  background: var(--night);
+  border-bottom: 2px solid var(--gold);
+  color: var(--paper);
+  font-size: 15px;
+}
+.notice-inner {
+  display: block;
+  max-width: 1120px; margin: 0 auto;
+  padding: 10px var(--gutter);
+}
 .top-inner {
   max-width: 1120px; margin: 0 auto;
   padding: 0 var(--gutter);
