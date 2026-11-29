@@ -1,6 +1,7 @@
-/* The battle overlay (DESIGN.md, Battles: the war room). DOM over the dimmed world: an ink
-   window with a chat transcript, a whiteboard for design interviews, the two meters in a side
-   panel and the answer cards. Palette from DESIGN.md; fonts are the device's own. */
+/* The battle overlay (DESIGN.md, Battles: the war room, the fight). DOM over the dimmed world:
+   an ink window with the war-room scene on top (the opponent, the caption, the two plates), a
+   chat transcript, a whiteboard for design interviews, the answer cards, and hints in a side
+   panel. Palette from DESIGN.md; fonts are the device's own; every shape is square. */
 
 .nb-battle {
   --ink: #101820;
@@ -18,6 +19,12 @@
   --orange: #e89858;
   --gold: #f8d070;
   --brick: #882828;
+  --bark: #604830;
+  --wood: #987048;
+  --sand: #d0a868;
+  --lilac: #a868a8;
+  --screen: #081008;
+  --phosphor: #88e090;
   --mono: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif;
 
@@ -83,19 +90,33 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 232px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'scene scene' 'main side';
+}
+
+/* no hints on screen: the transcript and the cards take the whole width */
+.nb-body.nb-nohints {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'scene' 'main';
+}
+
+.nb-body.nb-nohints .nb-side {
+  display: none;
 }
 
 .nb-main {
+  grid-area: main;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-right: 1px solid var(--slate);
 }
 
 .nb-side {
+  grid-area: side;
   padding: 12px 14px;
   overflow-y: auto;
   font-family: var(--mono);
+  border-left: 1px solid var(--slate);
 }
 
 /* ---- buttons */
@@ -186,12 +207,6 @@
 
 .nb-board .nb-proposal h3 {
   color: var(--brick);
-}
-
-.nb-board .nb-empty {
-  margin: 0;
-  color: var(--slate);
-  font-style: italic;
 }
 
 /* ---- transcript */
@@ -527,23 +542,287 @@
   padding-left: 10px;
 }
 
-/* ---- side panel: meters and hints */
+/* ---- the war room: the opponent in view, the caption, the two plates */
 
+.nb-scene {
+  grid-area: scene;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-areas: 'stage caption' 'plates plates';
+  border-bottom: 1px solid var(--slate);
+}
+
+.nb-stage {
+  grid-area: stage;
+  position: relative;
+  height: 132px;
+  overflow: hidden;
+  /* the wall, a skirting board and the floor */
+  background: linear-gradient(var(--shadow) 0 70%, var(--slate) 70% 72%, var(--night) 72%);
+  border-right: 1px solid var(--slate);
+}
+
+.nb-wall {
+  position: absolute;
+  inset: 0;
+}
+
+.nb-prop {
+  position: absolute;
+  left: 18px;
+  top: 14px;
+}
+
+/* a whiteboard: paper, a tray, three lines of marker */
+.nb-prop-design {
+  width: 132px;
+  height: 66px;
+  background: var(--paper);
+  border: 3px solid var(--mist);
+  border-bottom-width: 6px;
+  padding: 10px 12px;
+}
+
+.nb-prop-design i {
+  display: block;
+  height: 3px;
+  margin: 0 0 9px;
+  background: var(--sky);
+}
+
+.nb-prop-design i:nth-child(1) { width: 70%; }
+.nb-prop-design i:nth-child(2) { width: 45%; background: var(--clay); }
+.nb-prop-design i:nth-child(3) { width: 85%; }
+
+/* a meeting-room screen with a slide: three bars of a chart that goes the wrong way */
+.nb-prop-stakeholder {
+  width: 132px;
+  height: 70px;
+  background: var(--night);
+  border: 4px solid var(--ink);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 8px 16px;
+}
+
+.nb-prop-stakeholder i {
+  flex: 1;
+  background: var(--gold);
+}
+
+.nb-prop-stakeholder i:nth-child(1) { height: 40%; }
+.nb-prop-stakeholder i:nth-child(2) { height: 70%; background: var(--orange); }
+.nb-prop-stakeholder i:nth-child(3) { height: 100%; background: var(--clay); }
+
+/* an incident: the failing system is the opponent, on a big wall monitor with its graph */
+.nb-prop-incident {
+  left: 14px;
+  top: 8px;
+  width: 260px;
+  height: 104px;
+  background: var(--screen);
+  border: 4px solid var(--ink);
+  outline: 1px solid var(--slate);
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px 6px;
+}
+
+.nb-mon-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 700 13px/1.3 var(--mono);
+  color: var(--orange);
+}
+
+.nb-mon-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-mon-live {
+  flex: none;
+  color: var(--clay);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.nb-graph {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 4px;
+  border-bottom: 1px solid var(--slate);
+}
+
+.nb-graph i {
+  flex: 1;
+  max-width: 22px;
+  background: var(--clay);
+  transition: height 300ms ease-out;
+}
+
+.nb-graph i.nb-now {
+  background: var(--orange);
+}
+
+.nb-won .nb-graph i.nb-now {
+  background: var(--phosphor);
+}
+
+.nb-foe {
+  position: absolute;
+  right: 44px;
+  bottom: 8px;
+  line-height: 0;
+}
+
+.nb-foe canvas {
+  height: 80px;
+  width: auto;
+  image-rendering: pixelated;
+}
+
+.nb-look-screen .nb-foe {
+  display: none;
+}
+
+/* the edge of the war-room table, in front: the player sits on this side of it */
+.nb-table {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background: var(--bark);
+  border-top: 3px solid var(--wood);
+}
+
+/* a won battle: the work is done, stamped on the room (nobody falls over) */
+.nb-stamp {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  padding: 2px 10px;
+  border: 3px solid var(--leaf);
+  background: rgba(16, 24, 32, 0.85);
+  color: var(--leaf);
+  font: 800 20px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: nb-stamp 240ms ease-out 1;
+}
+
+.nb-caption {
+  grid-area: caption;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 16px;
+  border-left: 3px solid var(--clay);
+}
+
+.nb-caption p {
+  margin: 0;
+}
+
+.nb-encounter {
+  margin-bottom: 6px !important;
+  color: var(--gold);
+  font: 700 13px/1.35 var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.nb-move-line {
+  font: 600 17px/1.35 var(--sans);
+  color: var(--paper);
+}
+
+.nb-hit-line {
+  font: 700 18px/1.35 var(--mono);
+}
+
+.nb-hit-deltas {
+  margin-top: 2px !important;
+  color: var(--mist);
+  font: 14px/1.35 var(--mono);
+}
+
+.nb-cap-crit { border-left-color: var(--gold); }
+.nb-cap-hit { border-left-color: var(--leaf); }
+.nb-cap-partial { border-left-color: var(--gold); }
+.nb-cap-miss { border-left-color: var(--orange); }
+
+.nb-crit-word {
+  color: var(--gold);
+  font-family: var(--mono);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.nb-plates {
+  grid-area: plates;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--slate);
+  font-family: var(--mono);
+}
+
+/* a plate: who, the meter's word and its number over a square gauge in twenty cells */
 .nb-meter {
-  margin: 0 0 16px;
+  position: relative;
+  min-width: 0;
 }
 
 .nb-meter-head {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   font-size: 14px;
   margin-bottom: 4px;
 }
 
+.nb-plate-who {
+  font-weight: 700;
+  color: var(--paper);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.nb-plate-label {
+  color: var(--mist);
+  white-space: nowrap;
+}
+
+.nb-meter-head .nb-value {
+  margin-left: auto;
+  font-weight: 700;
+}
+
 .nb-gauge {
-  height: 10px;
-  background: var(--shadow);
+  position: relative;
+  height: 12px;
+  background: var(--ink);
   border: 1px solid var(--slate);
+}
+
+.nb-gauge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--ink) calc(5% - 2px) 5%);
 }
 
 .nb-fill {
@@ -554,6 +833,134 @@
 .nb-fill.nb-ok { background: var(--grass); }
 .nb-fill.nb-low { background: var(--orange); }
 .nb-fill.nb-them { background: var(--clay); }
+
+/* the number that pops over a plate after an answer */
+.nb-pop {
+  position: absolute;
+  right: 44px;
+  top: -14px;
+  font: 800 20px/1 var(--mono);
+  color: var(--paper);
+  text-shadow: 2px 2px 0 var(--ink);
+  pointer-events: none;
+  animation: nb-pop 1200ms ease-out 1 forwards;
+}
+
+.nb-pop-crit {
+  font-size: 26px;
+  color: var(--gold);
+}
+
+.nb-pop-hurt {
+  color: var(--orange);
+}
+
+/* ---- hit effects: a shake, one short flash, the pop above. All off with reduced motion. */
+
+.nb-fx-hit .nb-foe,
+.nb-fx-crit .nb-foe,
+.nb-fx-hit .nb-prop-incident,
+.nb-fx-crit .nb-prop-incident {
+  animation: nb-shake 360ms linear 1;
+}
+
+.nb-fx-crit .nb-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  animation: nb-flash 280ms ease-out 1;
+}
+
+.nb-fx-miss .nb-my-meter {
+  animation: nb-shake 360ms linear 1;
+}
+
+.nb-fx-miss .nb-my-meter .nb-gauge {
+  animation: nb-hurt 500ms ease-out 1;
+}
+
+@keyframes nb-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+
+@keyframes nb-flash {
+  0% { opacity: 0.5; }
+  100% { opacity: 0; }
+}
+
+@keyframes nb-hurt {
+  0% { box-shadow: 0 0 0 2px var(--orange); }
+  100% { box-shadow: 0 0 0 2px transparent; }
+}
+
+@keyframes nb-pop {
+  0% { transform: translateY(4px); opacity: 0; }
+  15% { transform: translateY(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(-22px); opacity: 0; }
+}
+
+@keyframes nb-stamp {
+  0% { transform: translate(-50%, -50%) rotate(-8deg) scale(1.6); opacity: 0; }
+  100% { transform: translate(-50%, -50%) rotate(-8deg) scale(1); opacity: 1; }
+}
+
+/* ---- move labels on the cards, and the transcript's attack lines */
+
+.nb-move {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  font: 700 11px/1.5 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.nb-move-diagnose { color: var(--ice); }
+.nb-move-mitigate { color: var(--leaf); }
+.nb-move-escalate { color: var(--orange); }
+.nb-move-communicate { color: var(--sky); }
+.nb-move-negotiate { color: var(--gold); }
+.nb-move-document { color: var(--mist); }
+.nb-move-design { color: var(--lilac); }
+.nb-move-ask { color: var(--ice); }
+.nb-move-estimate { color: var(--sand); }
+.nb-move-review { color: var(--clay); }
+.nb-move-plan { color: var(--leaf); }
+
+.nb-attack-line {
+  display: block;
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.nb-attack .nb-bubble {
+  border-left: 3px solid var(--clay);
+}
+
+.nb-alert {
+  margin: 0 0 10px;
+  padding: 4px 10px;
+  border-left: 3px solid var(--clay);
+  background: var(--screen);
+  color: var(--orange);
+  font: 700 14px/1.4 var(--mono);
+}
+
+.nb-card-text {
+  flex: 1;
+  min-width: 0;
+}
 
 .nb-hints h3 {
   margin: 4px 0 6px;
@@ -589,40 +996,148 @@
   font-weight: 600;
 }
 
-/* ---- phones in portrait (DESIGN.md, Battles, Phone): two thin gauges under the header, the
-   hints as a count in the header that opens them over the transcript */
+/* ---- a short desktop window: a lower war room, so the transcript keeps its room */
+
+@media (min-width: 721px) and (max-height: 720px) {
+  .nb-stage {
+    height: 104px;
+  }
+  .nb-prop {
+    top: 8px;
+  }
+  .nb-prop-incident {
+    height: 86px;
+  }
+  .nb-foe canvas {
+    height: 64px;
+  }
+}
+
+/* ---- phones in portrait (DESIGN.md, Battles, Phone): a compact war room under the header
+   (the opponent, its move, two thin plates), the hints as a count in the header that opens
+   them over the transcript */
 
 @media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 501px) {
   .nb-battle {
     touch-action: manipulation;
+    font-size: 14px;
   }
   .nb-hintcount:not([hidden]) {
     display: inline-block;
   }
+  .nb-window {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border: 0;
+  }
+  .nb-body,
+  .nb-body.nb-nohints {
+    display: flex;
+    flex-direction: column;
+  }
+  .nb-scene { order: 0; flex: none; grid-template-columns: 112px minmax(0, 1fr); }
+  .nb-side { order: 1; }
+  .nb-main { order: 2; flex: 1; }
+  .nb-stage {
+    height: 88px;
+  }
+  .nb-prop {
+    left: 8px;
+    top: 8px;
+  }
+  .nb-prop-design,
+  .nb-prop-stakeholder {
+    width: 60px;
+    height: 40px;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .nb-prop-design i {
+    margin-bottom: 6px;
+    height: 2px;
+  }
+  .nb-prop-incident {
+    left: 6px;
+    top: 6px;
+    width: 98px;
+    height: 66px;
+    padding: 2px 4px 4px;
+  }
+  .nb-mon-bar {
+    font-size: 10px;
+  }
+  .nb-mon-live {
+    display: none;
+  }
+  .nb-graph {
+    gap: 2px;
+  }
+  .nb-foe {
+    right: 10px;
+    bottom: 6px;
+  }
+  .nb-foe canvas {
+    height: 56px;
+  }
+  .nb-table {
+    height: 10px;
+    border-top-width: 2px;
+  }
+  .nb-stamp {
+    font-size: 13px;
+    padding: 1px 6px;
+    border-width: 2px;
+  }
+  .nb-caption {
+    padding: 6px 10px;
+  }
+  .nb-encounter {
+    font-size: 12px;
+    margin-bottom: 3px !important;
+  }
+  .nb-move-line {
+    font-size: 14px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+  .nb-hit-line {
+    font-size: 15px;
+  }
+  .nb-hit-deltas {
+    font-size: 12px;
+  }
+  .nb-plates {
+    column-gap: 12px;
+    padding: 4px 10px 6px;
+  }
+  .nb-meter-head {
+    font-size: 12px;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+  /* the header names the opponent; the plate keeps the meter's word and number */
+  .nb-plate-who {
+    display: none;
+  }
+  .nb-gauge {
+    height: 8px;
+  }
+  .nb-pop {
+    font-size: 16px;
+  }
+  .nb-pop-crit {
+    font-size: 20px;
+  }
   .nb-side {
+    flex: none;
     position: relative;
     overflow: visible;
-  }
-  .nb-side .nb-meter {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) 2.5em;
-    align-items: center;
-    column-gap: 8px;
-    grid-column: 1 / -1;
-    margin: 0 0 2px;
-  }
-  /* the head's label and number become the row's first and last cells, the gauge between */
-  .nb-side .nb-meter-head {
-    display: contents;
-  }
-  .nb-side .nb-meter-head .nb-value {
-    grid-column: 3;
-    text-align: right;
-  }
-  .nb-side .nb-gauge {
-    grid-column: 2;
-    grid-row: 1;
-    height: 8px;
+    padding: 0;
+    border: 0;
+    height: 0;
   }
   .nb-side .nb-hints {
     display: none;
@@ -630,7 +1145,7 @@
   .nb-show-hints .nb-side .nb-hints {
     display: block;
     position: absolute;
-    top: 100%;
+    top: 0;
     left: 0;
     right: 0;
     z-index: 3;
@@ -639,41 +1154,6 @@
     padding: 6px 12px;
     background: var(--ink);
     border-bottom: 1px solid var(--gold);
-  }
-}
-
-@media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 501px) {
-  .nb-battle {
-    font-size: 14px;
-  }
-  .nb-window {
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    border: 0;
-  }
-  .nb-body {
-    display: flex;
-    flex-direction: column-reverse;
-  }
-  .nb-main {
-    flex: 1;
-    border-right: 0;
-  }
-  .nb-side {
-    flex: none;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 14px;
-    padding: 6px 12px;
-    border-bottom: 1px solid var(--slate);
-    max-height: 30vh;
-  }
-  .nb-meter {
-    margin: 0 0 4px;
-  }
-  .nb-hints {
-    grid-column: 1 / -1;
   }
   .nb-bubble,
   .nb-note {
@@ -685,7 +1165,8 @@
 }
 
 /* ---- phones in landscape (short and wide, any width): the transcript and the answers side
-   by side, the meters in a narrower column on the right */
+   by side, the war room in a narrower column on the right (the opponent and both plates; its
+   move is in the transcript), the hints under it */
 
 @media (orientation: landscape) and (max-height: 500px) {
   .nb-battle {
@@ -700,8 +1181,86 @@
   .nb-head {
     padding: 0 6px 0 12px;
   }
-  .nb-body {
-    grid-template-columns: minmax(0, 1fr) 176px;
+  .nb-body,
+  .nb-body.nb-nohints {
+    grid-template-columns: minmax(0, 1fr) 188px;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'main scene' 'main side';
+  }
+  .nb-body.nb-nohints .nb-side {
+    display: block;
+  }
+  .nb-scene {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'stage' 'plates';
+    border-bottom: 0;
+    border-left: 1px solid var(--slate);
+  }
+  .nb-caption {
+    display: none;
+  }
+  .nb-stage {
+    height: 76px;
+    border-right: 0;
+  }
+  .nb-prop {
+    left: 8px;
+    top: 8px;
+  }
+  .nb-prop-design,
+  .nb-prop-stakeholder {
+    width: 72px;
+    height: 42px;
+    padding: 5px 8px;
+    gap: 5px;
+  }
+  .nb-prop-design i {
+    margin-bottom: 6px;
+    height: 2px;
+  }
+  .nb-prop-incident {
+    left: 6px;
+    top: 4px;
+    width: 120px;
+    height: 58px;
+    padding: 2px 4px 4px;
+  }
+  .nb-mon-bar {
+    font-size: 10px;
+  }
+  .nb-mon-live {
+    display: none;
+  }
+  .nb-foe {
+    right: 16px;
+    bottom: 6px;
+  }
+  .nb-foe canvas {
+    height: 52px;
+  }
+  .nb-table {
+    height: 10px;
+    border-top-width: 2px;
+  }
+  .nb-stamp {
+    font-size: 14px;
+    border-width: 2px;
+  }
+  .nb-plates {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+    padding: 6px 10px;
+  }
+  .nb-meter-head {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .nb-plate-who {
+    display: none;
+  }
+  .nb-side {
+    border-left: 1px solid var(--slate);
+    padding: 6px 10px;
   }
   .nb-main {
     display: grid;
@@ -728,16 +1287,23 @@
     border-top: 0;
     border-left: 1px solid var(--slate);
   }
-  .nb-side {
-    padding: 8px 10px;
-  }
-  .nb-meter {
-    margin-bottom: 10px;
+  /* the end has the transcript's column too: the verdict and the debrief are all there is */
+  .nb-battle[data-phase='end'] .nb-end {
+    grid-column: 1 / 3;
+    border-left: 0;
   }
 }
 
+/* No motion for those who ask for none: no shake, no flash, no sliding numbers or gauges. The
+   numbers still appear over the plates, and the transcript says the same in words. */
 @media (prefers-reduced-motion: reduce) {
-  .nb-fill {
-    transition: none;
+  .nb-battle *,
+  .nb-battle *::before,
+  .nb-battle *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .nb-fx-crit .nb-stage::after {
+    display: none;
   }
 }

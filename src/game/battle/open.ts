@@ -26,7 +26,7 @@ export const battleOpen = (): boolean => open;
 
 /**
  * A head-only portrait of the NPC from its sheet's standing-down frame: the top of the frame,
- * scaled up crisply into a small canvas. Never a full figure (DESIGN.md, Battles: Layout).
+ * scaled up crisply into a small canvas, for the transcript (the war room shows the whole figure).
  */
 function portraitOf(game: Phaser.Game, api: GameApi, npcId: string | undefined): () => HTMLCanvasElement | null {
   const entry = npcId ? allNpcs(api.store.content).find((n) => n.npc.id === npcId) : undefined;
@@ -51,6 +51,31 @@ function headOf(game: Phaser.Game, textureKey: string | undefined): () => HTMLCa
     if (!ctx) return null;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(src, x, frame.cutY, w, h, 0, 0, c.width, c.height);
+    return c;
+  };
+}
+
+/**
+ * The opponent standing in the war room (DESIGN.md, Battles: the fight): the NPC's whole
+ * standing-down frame, scaled up crisply. One figure facing the player across the table; the
+ * player is never drawn opposite it.
+ */
+function figureOf(game: Phaser.Game, api: GameApi, npcId: string | undefined): () => HTMLCanvasElement | null {
+  const entry = npcId ? allNpcs(api.store.content).find((n) => n.npc.id === npcId) : undefined;
+  const key = entry?.textureKey;
+  return () => {
+    if (!key || !game.textures.exists(key)) return null;
+    const frame = game.textures.getFrame(key, standFrame('down'));
+    if (!frame) return null;
+    // whole pixels: 16 px frames at 4x, 32 px cameo frames at 2x, so both stand 64 px tall
+    const k = Math.max(1, Math.round(64 / frame.cutHeight));
+    const c = document.createElement('canvas');
+    c.width = frame.cutWidth * k;
+    c.height = frame.cutHeight * k;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(frame.source.image as CanvasImageSource, frame.cutX, frame.cutY, frame.cutWidth, frame.cutHeight, 0, 0, c.width, c.height);
     return c;
   };
 }
@@ -92,6 +117,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       attacker,
       speaker: npc ? api.t(npc.key(npc.spec.name)) : attacker,
       portrait: portraitOf(game, api, npc?.spec.id),
+      figure: figureOf(game, api, npc?.spec.id),
       // the player's own sheet is composed from their outfit, so the portrait wears it too
       myPortrait: headOf(game, PLAYER_KEY),
       hints: { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },
