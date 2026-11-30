@@ -162,7 +162,7 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 | Government app | No |
 | Financial features | My app does not provide any financial features |
 | Health | My app does not have any health features |
-| Advertising ID | No, the app does not use an advertising ID (the manifest's only permission is `CAMERA`; no `AD_ID`) |
+| Advertising ID | No, the app does not use an advertising ID (the manifest's only user permission is `CAMERA`; no `AD_ID`) |
 | Contains in-app purchases | No (for now; the switch-on of the supporter gate makes it Yes: In-app product, below) |
 | Contains ads | No |
 
@@ -197,9 +197,10 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
   guidance: data that is only processed on the device and never sent off it is not "collected", so
   the form stays **No** for "Photos and videos" and every other type. A "no" to the permission is
   fine: the scan view says so and offers a picture of the codes, a `.nines` file or a pasted code.
-- **Permissions on the listing.** Play shows "Camera" under the app's permissions. `CAMERA` is not a
-  restricted permission, so Play Console asks for **no permission declaration form** for it (those
-  are for SMS, call log, all-files access, background location, package visibility and the like);
+- **Permissions on the listing.** Play shows "Camera" under the app's permissions. `CAMERA` is a
+  dangerous (runtime) permission, asked in context as Play's permissions policy wants, but not one
+  of those that need a **Play Console declaration form** (SMS, call log, all-files access, photo and
+  video access, background location, package visibility and the like), so there is no form;
   the only place the camera is explained is the privacy page and, if Play ever asks, this section.
 - Backups: `android:allowBackup="false"`, and on Android 12+ the data extraction rules exclude
   everything from cloud backup and device-to-device transfer. Uninstalling removes the save.

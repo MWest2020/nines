@@ -176,10 +176,12 @@ jobs:
           fi
           grep -qx "uses-permission: name='android.permission.CAMERA'" badging.txt || { echo "::error::CAMERA is missing: live QR scanning needs it"; exit 1; }
           # the camera is optional: a device without one can still install
-          # (aapt2 prints a required feature as "uses-feature:", an optional one as "uses-feature-not-required:")
-          if grep "^uses-feature: name='android\.hardware\.camera" badging.txt; then
+          # (aapt2 prints features indented under "feature-group:": a required one as "uses-feature:",
+          # an optional one as "uses-feature-not-required:")
+          if grep -E "^\s*uses-feature: name='android\.hardware\.camera" badging.txt; then
             echo "::error::the camera is a required feature (above); it must be android:required=false"; exit 1
           fi
+          grep -qE "^\s*uses-feature-not-required: name='android\.hardware\.camera'$" badging.txt || { echo "::error::the camera is not declared as an optional feature"; exit 1; }
           grep -q "^targetSdkVersion:'36'" badging.txt || { echo "::error::target SDK is not 36"; exit 1; }
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
           grep -q "allowBackup(0x01010280)=false" manifest.txt || { echo "::error::allowBackup is not false"; exit 1; }

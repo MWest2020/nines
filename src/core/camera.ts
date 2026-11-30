@@ -17,7 +17,7 @@ export const NO_CAMERA_ROUTES = ['picture', 'import', 'paste'] as const;
 export type NoCameraRoute = (typeof NO_CAMERA_ROUTES)[number];
 
 /** Can this page ask for the camera at all? (getUserMedia exists only in a secure context:
- *  https, localhost, and the app's https://localhost.) */
+ *  https, localhost, and the app's own local origin.) */
 export function canAskCamera(nav: { mediaDevices?: { getUserMedia?: unknown } } | undefined): boolean {
   return typeof nav?.mediaDevices?.getUserMedia === 'function';
 }

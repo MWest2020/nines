@@ -7,6 +7,18 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { DENYLIST, DENYLIST_BUT_WILD, loadContent, WILD_FILE, wildEncountersFlag } from '../../tools/content/load';
 import { CONTENT_DIR, ROOT, SCHEMA_DIR } from '../helpers';
 
+/** Every temporary copy a test makes, all removed after the test: one test may copy the content
+ *  many times (each errorsAfter call), and only removing the last copy filled /tmp. */
+const made: string[] = [];
+const temp = (prefix: string): string => {
+  const d = mkdtempSync(join(tmpdir(), prefix));
+  made.push(d);
+  return d;
+};
+afterEach(() => {
+  for (const d of made.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
 describe('the content in this repository', () => {
   it('is valid', () => {
     const { errors } = loadContent(CONTENT_DIR, SCHEMA_DIR);
@@ -17,7 +29,7 @@ describe('the content in this repository', () => {
 describe('the validator rejects broken content', () => {
   let dir = '';
   const copy = () => {
-    dir = mkdtempSync(join(tmpdir(), 'nines-content-'));
+    dir = temp('nines-content-');
     cpSync(CONTENT_DIR, dir, { recursive: true });
     return dir;
   };
@@ -319,7 +331,7 @@ describe('the validator checks maps', () => {
   let dir = '';
   type Json = Record<string, any>;
   const copy = () => {
-    dir = mkdtempSync(join(tmpdir(), 'nines-maps-'));
+    dir = temp('nines-maps-');
     cpSync(CONTENT_DIR, dir, { recursive: true });
     return dir;
   };
@@ -527,7 +539,7 @@ describe('the validator checks drip, shops, the café and taxis', () => {
   let dir = '';
   type Json = Record<string, any>;
   const copy = () => {
-    dir = mkdtempSync(join(tmpdir(), 'nines-drip-'));
+    dir = temp('nines-drip-');
     cpSync(CONTENT_DIR, dir, { recursive: true });
   };
   const errorsAfter = (file: string, fn: (s: string) => string) => {
@@ -587,7 +599,7 @@ describe('the validator: certificates and the library (DESIGN.md, Certificates a
   let dir = '';
   type Json = Record<string, unknown>;
   const copy = () => {
-    dir = mkdtempSync(join(tmpdir(), 'nines-content-'));
+    dir = temp('nines-content-');
     cpSync(CONTENT_DIR, dir, { recursive: true });
   };
   const errorsAfter = (file: string, fn: (s: string) => string) => {
@@ -639,7 +651,7 @@ describe('the validator: Senior Metropolis, its companies and the arcade (DESIGN
   let dir = '';
   type Json = Record<string, unknown>;
   const copy = () => {
-    dir = mkdtempSync(join(tmpdir(), 'nines-content-'));
+    dir = temp('nines-content-');
     cpSync(CONTENT_DIR, dir, { recursive: true });
   };
   const errorsAfter = (file: string, fn: (s: string) => string) => {

@@ -43,6 +43,10 @@ import time
 from playwright.sync_api import Page, sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+# The night pager's opening line: its own, or the "A wild ..." line while the release flag
+# wildEncounters is on (src/core/flags.json; content/wild-encounters.yaml; Mark, 30 Nov 2026, #46).
+WILD = json.loads((ROOT / "src" / "core" / "flags.json").read_text()).get("wildEncounters") is True
+OPENING = "A wild incident appeared! checkout-api is on fire." if WILD else "PAGE: checkout-api is on fire."
 DIST = ROOT / "dist"
 SHOTS = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "test-results")
 CHROME = os.environ.get("CHROME")
@@ -537,10 +541,10 @@ def play_fight(browser, origin: str, outside: list) -> list[str]:
     check(page.locator(".nb-foe-meter").get_attribute("role") == "meter" and page.locator(".nb-my-meter").get_attribute("aria-valuenow") == "100", "both plates are meters for screen readers")
     if PHONE != "landscape":
         cap = page.locator(".nb-caption").inner_text()
-        check("PAGE: checkout-api is on fire." in cap, "the opening line, in our own words")
+        check(OPENING in cap, f"the opening line: {OPENING}")
         check("Error rate: 18% and climbing." in cap, "the opponent's first move in the caption")
     check(page.locator(".nb-log .nb-alert").first.inner_text() == "Error rate: 18% and climbing.", "the move is in the transcript too, for screen readers")
-    check(page.locator(".nb-log .nb-enc-line").text_content() == "PAGE: checkout-api is on fire.", "the opening line is in the transcript, for screen readers")
+    check(page.locator(".nb-log .nb-enc-line").text_content() == OPENING, "the opening line is in the transcript, for screen readers")
     if PHONE == "landscape":
         check(page.locator(".nb-log .nb-enc-line").is_visible(), "landscape (no caption): the opening line shows in the transcript")
     phone_layout(page, "fight")
