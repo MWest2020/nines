@@ -3,7 +3,7 @@ summary: "Vannacht trof credential stuffing de login. Begrens logins per client 
 offer.1: "Je eerste opdracht. Uilenwacht zag vannacht credential stuffing op onze login, en de rand liet alles door."
 offer.2: "Begrens logins per client aan de rand. edge-01, het linkerbureau. De overdracht van Anouk ligt erop."
 active.1: "Alleen de login, en herlaad, niet herstarten."
-done.1: "Tien per minuut per echte client, 429 daarboven, en geen enkele betaling gemist. Volgende: het audittrail van het grootboekteam."
+done.1: "Tien per minuut per echte client, 429 daarboven, en geen enkele betaling verloren. Volgende: het audittrail van het grootboekteam."
 motd: "edge-01 · Stuiverstroom betalingsrand · nginx achter de load balancer (10.40.0.0/24). Begin met: cat ~/handover.txt"
 obj.real_ip: "nginx ziet de echte client: set_real_ip_from de balancers, real_ip_header X-Forwarded-For"
 obj.zone: "Een rate-limitzone die login heet (limit_req_zone, in de http-context)"

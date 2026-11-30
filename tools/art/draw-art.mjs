@@ -580,7 +580,7 @@ export const TILES_FILE = 'assets/tiles/nines-tiles.png';
 const PLATE = {
   'server-room': P.night, office: P.slate, 'homelab-store': P.forest, 'career-office': P.plum,
   'the-stack': P.ink, grachtgarant: P.water, bakery: P.brick, library: P.bark,
-  stuiverstroom: P.forest, rackwerf: P.night, 'datacenter-mx': P.shadow, soc: P.water, 'kernel-koffie': P.bark, 'merge-conflict': P.brick, arcade: P.plum,
+  stuiverstroom: P.forest, rackwerf: P.night, 'datacenter-mx': P.shadow, soc: P.water, 'kernel-koffie': P.bark, conflictmarker: P.brick, arcade: P.plum,
 };
 
 function drawPlate(img, ox, oy, widthTiles, text, fill) {

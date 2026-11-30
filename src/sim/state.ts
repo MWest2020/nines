@@ -75,6 +75,10 @@ export interface SimState {
   /** folders grep -r read through: every file below counts as opened */
   read: string[];
   restarted: string[];
+  /** the nginx config the running nginx loaded (every file it read, joined): set when the machine
+   *  starts and on every successful start, restart or reload, so a fix on disk that was never
+   *  loaded does not count (nginx_loaded_contains) */
+  nginxLoaded: string;
   flags: Record<string, boolean>;
   firedEvents: string[];
   shownHints: string[];
@@ -276,6 +280,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     opened: [],
     read: [],
     restarted: [],
+    nginxLoaded: '',
     flags: Object.fromEntries((spec.carry ?? []).filter((c) => flags[c.flag] === true).map((c) => [c.flag, true])),
     firedEvents: [],
     shownHints: [],

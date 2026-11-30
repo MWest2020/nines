@@ -60,7 +60,7 @@ nothing to download or license.
 | Character frame | 16 x 16 (cameos may use 32 x 32) |
 | Character sheet | 3 columns (step, stand, step) x 4 rows (down, left, right, up): 48 x 64 px, or 96 x 128 px with 32 px frames. The validator enforces this. |
 | Walk | 4 frames per tile step at 8 fps (step, stand, step, stand); one tile per 250 ms |
-| Map | Junior Village 40 x 37 tiles (40 x 30 until the library's lane, 29 Nov 2026); Medior City 44 x 34; Senior Metropolis 52 x 40; The Stack 20 x 12; Data centre MX 20 x 14; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery, Café Localhost, the library, Stuiverstroom, Rackwerf, the Uilenwacht SOC, Kernel Koffie, Merge Conflict, the Exit 0 Arcade |
+| Map | Junior Village 40 x 37 tiles (40 x 30 until the library's lane, 29 Nov 2026); Medior City 44 x 34; Senior Metropolis 52 x 40; The Stack 20 x 12; Data centre MX 20 x 14; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery, Café Localhost, the library, Stuiverstroom, Rackwerf, the Uilenwacht SOC, Kernel Koffie, Conflict Marker, the Exit 0 Arcade |
 | Canvas text | 8 px pixel font, 10 px line height |
 | Touch targets | at least 48 x 48 CSS px for every DOM control (the touch controls, the terminal and battle overlays); D-pad 144 x 144 (48 px arms), use 64, back 56, menu and Career Trail 48. Buttons drawn on the canvas (the menu, shop and trail) scale with the view and are smaller on a phone: the D-pad moves their focus and the use button presses them |
 | Dialogue box | 232 x 48 px at the bottom of the view, 4 px margin, 3 lines of text; paper `#f8f0d8` on ink `#101820` (contrast about 16:1), the name in gold (about 13:1) |
@@ -487,7 +487,7 @@ two (ARCHITECTURE.md, Validation), so a map that breaks one does not build.
 | Medior City | insurer | Grachtgarant / Grachtgarant | the lobby: Ruud at reception, the directory |
 | Medior City | bakery | Byte Bakery / Byte Bakkerij | Lotte behind the counter, two tables, the menu board |
 | Senior Metropolis | fintech tower | Stuiverstroom / Stuiverstroom | Anouk's hiring desk, the edge and ledger desks, the engineering rules on a poster |
-| Senior Metropolis | bar | Merge Conflict / Merge Conflict | the bar with its taps, Sjoerd, two regulars, Lieke, the chalkboard |
+| Senior Metropolis | bar | Conflict Marker / Conflict Marker | the bar with its taps, Sjoerd, two regulars, Lieke, the chalkboard |
 | Senior Metropolis | hosting tower | Rackwerf / Rackwerf | Kees's desk, the tenant desk, the customer board |
 | Senior Metropolis | data centre | Data centre MX / Datacenter MX | the lobby, the visitor log, the man-trap, rack row A and cage B, Joost (Data centre MX, below) |
 | Senior Metropolis | SOC | Uilenwacht SOC / Uilenwacht SOC | the video wall, three consoles, Hanna, the shift rules |
@@ -1104,8 +1104,8 @@ shelves as the branches grow.
 Mark, 28 Nov 2026 (https://github.com/MWest2020/nines/issues/46): "the way I see metropolis is great
 companies where they hire you, you have assignment, can train mediors (will battle you) and juniors
 and lots of buildings to go in, multiple internet cafes or bars. ... in metropolis, I am expecting
-more closer security on datacenters etc. (good learning). SOC center where you can take shifts and a
-wild CVE or ddos attack appeared. Maybe an arcade with mini games." The third town, east of Medior
+more closer security on datacenters etc. (good learning)." He also asked for a SOC where you take
+shifts against a CVE or a DDoS attack, and maybe an arcade with mini-games. The third town, east of Medior
 City, built from the same Kenney sheets and our own tiles. It was planned as "Senior Summit" (the map
 id `senior-summit`); the docs and the paygate already called the finished town Senior Metropolis, so
 the town's title and its map id are now Senior Metropolis and `senior-metropolis`. The town's id
@@ -1121,7 +1121,7 @@ own.
 
 **The map** (52 x 40). A three-lane boulevard west to east, a two-lane avenue north to south, a
 south street and a park along the south edge. Districts: north-west the financial quarter (the
-Stuiverstroom tower, the Merge Conflict bar), north-east the hosting park (the Rackwerf tower, Data
+Stuiverstroom tower, the Conflict Marker bar), north-east the hosting park (the Rackwerf tower, Data
 centre MX behind its badge reader), south-west the Uilenwacht SOC and Kernel Koffie, south-east the
 Exit 0 Arcade and a plaza with a fountain. Margriet (the CFO's battle) stands in front of
 Stuiverstroom, Joris (the collaborative editor) at his whiteboard in the park, Ctrl+Cab's stand where
@@ -1141,7 +1141,7 @@ the company goes into the save's `jobs` (format 9), a toast says so, and the Cer
 
 **Training others.** Pim, a junior in Kernel Koffie, is stuck on a flaky test: the battle is the
 mentoring (ask what they tried, an open question about what differs, let Pim write the fix, make
-asking normal). Lieke, a medior in Merge Conflict, battles you over her cache design (a stampede from
+asking normal). Lieke, a medior in Conflict Marker, battles you over her cache design (a stampede from
 equal TTLs, jitter and coalescing, prices read from the source at checkout) and then owns the result.
 
 **The SOC.** Hanna, the shift lead at Uilenwacht, runs a shift: three incident battles at three
@@ -1163,16 +1163,17 @@ door log on the access-control server. Racks are `MX-<row><n>`, hosts `<role>-<n
 hosts, above).
 
 **Social places.** Kernel Koffie (Floor the barista; Teun, the architect of boxes; Noa, who writes
-the RFC first; Pim) and Merge Conflict, the bar (Sjoerd behind the bar; Evi, the incident commander
+the RFC first; Pim) and Conflict Marker, the bar (Sjoerd behind the bar; Evi, the incident commander
 off duty; Gijs, who has seen it all before; Lieke). The regulars are dressed by the art script from
 the drip layers. Their lines are tropes, never real people or companies.
 
 **The arcade.** The Exit 0 Arcade has one cabinet: **Shell Sprint** (`content/arcade.yaml`,
 `src/core/arcade.ts`, `src/game/ui/ArcadeScene.ts`). A task in words ("show how full every file
 system is") and four real commands; pick the one that does it. Eight cards a run, dealt from sixteen
-by the save's seed. A right pick scores 100 plus up to 100 for speed (one point less per tenth of a
-second); a wrong one scores nothing and shows the right command, marked in words. Nothing times out
-and nothing moves: the clock only runs while a card waits, and the player presses Next when ready.
+by the save's seed. A right pick scores 100 plus up to 100 for speed (the first four seconds are
+reading time, then one point less per tenth of a second); a wrong one scores nothing and the right
+command is marked in words. Nothing times out and nothing moves: the clock only runs while a card
+waits and the page is in view, and the player presses Next when ready.
 The best score is kept in the save (`arcade`). A notice board says which cabinets are on order.
 
 **Reward bands.** What a quest pays, by stage (a hint takes its cut, AI tokens above):

@@ -23,7 +23,7 @@ export const SIGN_COLUMNS = 8;
 /** Building name plates, in the order they are drawn. The label is the locale key sign.<id>.label. */
 export const FACADES = ['server-room', 'office', 'homelab-store', 'career-office', 'the-stack', 'grachtgarant', 'bakery', 'cafe-localhost', 'library',
   // Senior Metropolis (DESIGN.md, Senior Metropolis)
-  'stuiverstroom', 'rackwerf', 'datacenter-mx', 'soc', 'kernel-koffie', 'merge-conflict', 'arcade'];
+  'stuiverstroom', 'rackwerf', 'datacenter-mx', 'soc', 'kernel-koffie', 'conflictmarker', 'arcade'];
 
 /** Rack labels: <row><rack>, rows A and B, eight racks each (DESIGN.md, Racks and hosts). */
 export const RACK_LABELS = ['A', 'B'].flatMap((row) => Array.from({ length: 8 }, (_, i) => `${row}${i + 1}`));

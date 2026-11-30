@@ -151,7 +151,7 @@
       {
        "name": "to_point",
        "type": "string",
-       "value": "merge-conflict-exit"
+       "value": "conflictmarker-exit"
       }
      ],
      "rotation": 0,
@@ -169,7 +169,7 @@
       {
        "name": "text",
        "type": "string",
-       "value": "sign.merge-conflict.chalkboard"
+       "value": "sign.conflictmarker.chalkboard"
       }
      ],
      "rotation": 0,
@@ -1219,6 +1219,16 @@
        "name": "nl",
        "type": "int",
        "value": 176
+      }
+     ]
+    },
+    {
+     "id": 97,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 177
       }
      ]
     }

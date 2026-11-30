@@ -640,6 +640,8 @@ describe('the validator: Senior Metropolis, its companies and the arcade (DESIGN
     expect(errorsAfter('quests/badge-audit/quest.yaml', (s) => s.replace('requires: [tenant-firewall]', 'requires: [rackwerf-interview]'))).toMatch(/assignment 2 of "rackwerf" follows "tenant-firewall": requires must name it/);
     expect(errorsAfter('companies.yaml', (s) => s.replace('assignments: [tenant-firewall, badge-audit]', 'assignments: [tenant-firewall, audit-trail]'))).toMatch(/quest "audit-trail" belongs to more than one company/);
     expect(errorsAfter('quests/badge-audit/quest.yaml', (s) => s.replace('hired("rackwerf")', 'hired("rackwork")'))).toMatch(/hired\("rackwork"\): no such company/);
+    expect(errorsAfter('quests/rackwerf-interview/quest.yaml', (s) => s.replace('requires: [ticket-booking-interview]', 'requires: [url-shortener]'))).toMatch(/the interview "rackwerf-interview" must require the gate into its town \(ticket-booking-interview\)/);
+    expect(errorsAfter('quests/rackwerf-interview/quest.yaml', (s) => s.replace('requires: [ticket-booking-interview]', 'requires: [url-shortener]'))).toMatch(/the interview "rackwerf-interview" must require the gate into its town \(ticket-booking-interview\)/);
   });
   it('an arcade cabinet plays a game of arcade.yaml, whose cards have four different commands and ship nothing the dist scan refuses', () => {
     expect(errorsAfterMap('exit-0-arcade', (m) => ((obj(m, 'cabinet-shell-sprint').properties as Json[])[0]!.value = 'pong'))).toMatch(/arcade cabinet "cabinet-shell-sprint" needs the property game: a game of arcade.yaml/);

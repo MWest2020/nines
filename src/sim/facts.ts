@@ -82,6 +82,7 @@ export function scenarioEnv(src: FactSource): Env {
       size: (p) => sizeOf(s(), String(p)),
       exists: (p) => s().fs[String(p)] !== undefined,
       removed: (p) => src.initial.fs[String(p)] !== undefined && s().fs[String(p)] === undefined,
+      nginx_loaded_contains: (text) => s().nginxLoaded.includes(String(text)),
       file_contains: (p, needle) => {
         const n = s().fs[String(p)];
         return n?.type === 'file' && (n.content ?? '').includes(String(needle));

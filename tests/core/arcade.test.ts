@@ -3,7 +3,7 @@
 // and the cards in content/arcade.yaml.
 
 import { describe, expect, it } from 'vitest';
-import { answer, BASE_POINTS, bestScore, current, finished, MAX_BONUS, newRun, points, recordScore } from '../../src/core/arcade';
+import { answer, BASE_POINTS, bestScore, current, finished, MAX_BONUS, newRun, points, READ_MS, recordScore } from '../../src/core/arcade';
 import { newGame } from '../../src/core/save';
 import { content } from '../helpers';
 
@@ -31,7 +31,9 @@ describe('Shell Sprint', () => {
   });
   it('scores 100 plus a speed bonus for a right pick, nothing for a wrong one, and never times out', () => {
     expect(points(true, 0)).toBe(BASE_POINTS + MAX_BONUS);
-    expect(points(true, 2_500)).toBe(BASE_POINTS + MAX_BONUS - 25);
+    // a few seconds to read the task cost nothing
+    expect(points(true, READ_MS)).toBe(BASE_POINTS + MAX_BONUS);
+    expect(points(true, READ_MS + 2_500)).toBe(BASE_POINTS + MAX_BONUS - 25);
     expect(points(true, 60_000)).toBe(BASE_POINTS);
     expect(points(true, Number.NaN)).toBe(BASE_POINTS + MAX_BONUS);
     expect(points(false, 0)).toBe(0);
@@ -46,7 +48,7 @@ describe('Shell Sprint', () => {
       const pick = wrong ? (card.answer + 1) % 4 : card.answer;
       const r = answer(run, pick, 1_000);
       expect(r.correct).toBe(!wrong);
-      expected += wrong ? 0 : 190;
+      expected += wrong ? 0 : 200;
       right += wrong ? 0 : 1;
       run = r.run;
     }

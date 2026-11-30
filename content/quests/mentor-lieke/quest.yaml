@@ -1,4 +1,4 @@
-# Training others (DESIGN.md, Senior Metropolis): Lieke, a medior in Merge Conflict, battles you
+# Training others (DESIGN.md, Senior Metropolis): Lieke, a medior in Conflict Marker, battles you
 # over her cache design. A mentoring battle: win the argument, then hand the result back to her.
 schema: 1
 id: mentor-lieke
@@ -11,7 +11,7 @@ paths: [swe, sre, devops, platform, systems, ethical]
 roadmap_node: design-mentoring
 requires: [ticket-booking-interview]
 giver: lieke
-start: {map: merge-conflict, object: npc-4}
+start: {map: conflictmarker, object: npc-4}
 reward: {money: 650, xp: 80}
 dialogue:
   offer: [offer.1, offer.2]

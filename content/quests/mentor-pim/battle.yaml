@@ -11,6 +11,7 @@ opponent: {meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: start
     type: tradeoff
+    move: communicate
     attack: start.attack
     prompt: [start.prompt.1]
     stakes: 25
@@ -21,6 +22,7 @@ rounds:
       - {id: retry, grade: weak, text: start.retry.text, why: start.retry.why}
   - id: question
     type: tradeoff
+    move: communicate
     attack: question.attack
     prompt: [question.prompt.1]
     stakes: 25
@@ -31,6 +33,7 @@ rounds:
       - {id: earlier, grade: weak, text: question.earlier.text, why: question.earlier.why}
   - id: found
     type: tradeoff
+    move: communicate
     attack: found.attack
     prompt: [found.prompt.1]
     stakes: 25
@@ -41,6 +44,7 @@ rounds:
       - {id: ticket, grade: weak, text: found.ticket.text, why: found.ticket.why}
   - id: sorry
     type: tradeoff
+    move: communicate
     attack: sorry.attack
     prompt: [sorry.prompt.1]
     stakes: 25

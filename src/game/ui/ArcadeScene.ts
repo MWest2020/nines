@@ -1,10 +1,11 @@
 // The arcade's cabinet (DESIGN.md, Senior Metropolis, The arcade): Shell Sprint. A task in words and
 // four commands; pick the one that does it. The rules are pure (core/arcade.ts): a right pick scores
-// 100 plus a speed bonus, a wrong one nothing and shows the right command. Nothing times out and
-// nothing moves: the player reads the result and presses Next, so the clock only runs while a card
-// waits for an answer. The best score is saved. Our own screen: words on buttons, no cursor.
+// 100 plus a speed bonus, a wrong one nothing and marks the right command. Nothing times out and
+// nothing moves: the first seconds of a card are reading time, the clock pauses while the page is in
+// the background, and the player reads the result and presses Next, so the clock only runs while a
+// card waits for an answer. The best score is saved. Our own screen: words on buttons, no cursor.
 
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { answer, bestScore, current, finished, newRun, type ArcadeRun } from '../../core/arcade';
 import type { ArcadeGameSpec } from '../../content/types';
 import { ellipsize, measure, wrap } from './font';
@@ -14,7 +15,7 @@ import { C, panel } from './theme';
 import { button, buttonWidth } from './widgets';
 
 const P = { x: 8, y: 6, w: 224, h: 148 } as const;
-const OPTION_H = 16;
+const OPTION_H = 18;
 
 type Phase = { kind: 'intro' } | { kind: 'card'; shownAt: number } | { kind: 'result'; correct: boolean; points: number; right: string } | { kind: 'done'; best: boolean };
 
@@ -25,8 +26,24 @@ export class ArcadeScene extends Screen {
   /** runs started since the cabinet opened: with the save's seed it deals a new hand each time */
   private runs = 0;
 
+  /** when the page went to the background (the clock pauses while it is hidden) */
+  private hiddenAt: number | null = null;
+  private readonly onVisibility = (): void => {
+    if (document.hidden) this.hiddenAt = performance.now();
+    else if (this.hiddenAt !== null) {
+      if (this.phase.kind === 'card') this.phase = { kind: 'card', shownAt: this.phase.shownAt + (performance.now() - this.hiddenAt) };
+      this.hiddenAt = null;
+    }
+  };
+
   constructor() {
     super('arcade');
+  }
+
+  override create(): void {
+    super.create();
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.removeEventListener('visibilitychange', this.onVisibility));
   }
 
   override init(data: ScreenData & { game?: string }): void {
@@ -125,7 +142,7 @@ export class ArcadeScene extends Screen {
       }
     });
     if (this.phase.kind === 'result') {
-      const line = this.phase.correct ? t('ui.arcade.correct', { points: this.phase.points }) : t('ui.arcade.wrong', { command: this.phase.right });
+      const line = this.phase.correct ? t('ui.arcade.correct', { points: this.phase.points }) : t('ui.arcade.wrong');
       out.push(pixelText(this, P.x + 8, footY + 3, ellipsize(line, P.w - 70), this.phase.correct ? C.leaf : C.orange));
       const next = t(finished(run) ? 'ui.arcade.finish' : 'ui.arcade.next');
       out.push(...this.addButton(button(this, P.x + P.w - 8 - buttonWidth(next), footY, next, () => this.next())));

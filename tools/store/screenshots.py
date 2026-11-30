@@ -20,7 +20,7 @@ It writes store/screenshots/<locale>/01-village.png ... 07-metropolis.png:
   4. the Career Trail with the Junior quests lit;
   5. Medior City: Petra, the career coach, and the career screen;
   6. Medior City's boulevard;
-  7. Senior Metropolis: the financial quarter, with Stuiverstroom and the Merge Conflict bar.
+  7. Senior Metropolis: the financial quarter, with Stuiverstroom and the Conflict Marker bar.
 
 It fails on any request that leaves the origin and on any page error.
 """

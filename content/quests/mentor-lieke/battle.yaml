@@ -42,6 +42,7 @@ rounds:
       - {id: version, grade: fair, text: price.version.text, why: price.version.why}
   - id: close
     type: tradeoff
+    move: communicate
     attack: close.attack
     prompt: [close.prompt.1]
     stakes: 25

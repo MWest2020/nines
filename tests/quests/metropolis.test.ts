@@ -44,7 +44,7 @@ const finish = (g: GameState, id: string): GameState => {
   return r.game;
 };
 
-const BUILDINGS = ['stuiverstroom-office', 'merge-conflict', 'rackwerf-office', 'datacenter-mx', 'soc-uilenwacht', 'kernel-koffie', 'exit-0-arcade'];
+const BUILDINGS = ['stuiverstroom-office', 'conflictmarker', 'rackwerf-office', 'datacenter-mx', 'soc-uilenwacht', 'kernel-koffie', 'exit-0-arcade'];
 
 describe('the road to Senior Metropolis', () => {
   it("opens with Noor's interview at Medior City's east end, after the URL shortener and a chosen path", () => {
@@ -164,6 +164,15 @@ describe('Stuiverstroom: limit the logins (nginx)', () => {
     expect(r.won).toBe(false);
     expect(ids(run(s, 'systemctl restart nginx'))).toContain('restart');
   });
+  it('what counts is what nginx runs: a reload before the edit loads nothing new, a reload after it does', () => {
+    const s = open('login-ratelimit');
+    run(s, 'systemctl reload nginx');
+    saveFile(s, CONF, fixed(s));
+    const r = run(s, 'ls');
+    expect(done(r)).not.toContain('live');
+    expect(r.won).toBe(false);
+    expect(run(s, 'systemctl reload nginx').won).toBe(true);
+  });
   it('a limit inside the server block but outside http fails nginx -t, and nothing goes live', () => {
     const s = open('login-ratelimit');
     saveFile(s, CONF, file(s, CONF).replace('location /api/login {', 'location /api/login {\n    limit_req zone=login burst=5 nodelay'));
@@ -257,9 +266,9 @@ describe('the SOC shift, the data centre and mentoring', () => {
     const text = Object.entries(content().locales.en).filter(([k]) => k.startsWith('quest.dc-tailgate.')).map(([, v]) => v).join(' ').toLowerCase();
     for (const w of ['man-trap', 'badge', 'visitor', 'escort', 'log']) expect(text, w).toContain(w);
   });
-  it('a junior and a medior to mentor: Pim in Kernel Koffie, Lieke in Merge Conflict, who battles you', () => {
+  it('a junior and a medior to mentor: Pim in Kernel Koffie, Lieke in Conflict Marker, who battles you', () => {
     expect(quest('mentor-pim').quest).toMatchObject({ giver: 'pim', start: { map: 'kernel-koffie', object: 'npc-4' } });
-    expect(quest('mentor-lieke').quest).toMatchObject({ giver: 'lieke', start: { map: 'merge-conflict', object: 'npc-4' } });
+    expect(quest('mentor-lieke').quest).toMatchObject({ giver: 'lieke', start: { map: 'conflictmarker', object: 'npc-4' } });
     expect(quest('mentor-lieke').battle?.kind).toBe('design');
     const g = metropolis();
     expect(conversation(g, content(), 'lieke')).toMatchObject({ offer: 'mentor-lieke', battle: 'mentor-lieke' });
@@ -283,7 +292,7 @@ describe('the cafés and the arcade', () => {
     const npcs = content().npcs;
     for (const [map, people] of [
       ['kernel-koffie', ['floor', 'teun', 'noa', 'pim']],
-      ['merge-conflict', ['sjoerd', 'evi', 'gijs', 'lieke']],
+      ['conflictmarker', ['sjoerd', 'evi', 'gijs', 'lieke']],
     ] as const) {
       const here = npcs.filter((n) => n.spawn.map === map);
       expect(here.map((n) => n.id).sort(), map).toEqual([...people].sort());

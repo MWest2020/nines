@@ -1439,6 +1439,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const iv = quests.find((x) => x.id === c.interview);
       if (!iv) errors.push(`${f}: company "${c.id}": interview "${c.interview}" is not a quest`);
       else {
+        // the company stands behind its town's gate: the interview requires that gate battle
+        const town = roadmap?.towns.find((x) => x.stage === iv.quest.stage);
+        const gates = quests.filter((x) => x.battle?.trigger.kind === 'gate' && x.battle.trigger.town === town?.id).map((x) => x.id);
+        if (gates.length > 0 && !gates.some((g) => iv.quest.requires.includes(g))) errors.push(`${f}: company "${c.id}": the interview "${c.interview}" must require the gate into its town (${gates.join(' or ')})`);
         if (!iv.battle) errors.push(`${f}: company "${c.id}": the interview "${c.interview}" must be a battle (battle.yaml)`);
         if (iv.quest.stage !== 'senior') errors.push(`${f}: company "${c.id}": the interview "${c.interview}" is ${iv.quest.stage}; Metropolis hires seniors`);
         if (iv.quest.start.map !== c.map) errors.push(`${f}: company "${c.id}": the interview starts on ${iv.quest.start.map}, not in the company's building (${c.map})`);

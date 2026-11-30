@@ -43,6 +43,7 @@ describe('the world grid', () => {
       'byte-bakery',
       'cafe-localhost',
       'career-office',
+      'conflictmarker',
       'datacenter-mx',
       'exit-0-arcade',
       'grachtgarant-lobby',
@@ -51,7 +52,6 @@ describe('the world grid', () => {
       'kernel-koffie',
       'library',
       'medior-city',
-      'merge-conflict',
       'rackwerf-office',
       'senior-metropolis',
       'server-room',
@@ -70,7 +70,7 @@ describe('the world grid', () => {
     expect([world('cafe-localhost').width, world('cafe-localhost').height]).toEqual([15, 10]);
     expect([world('senior-metropolis').width, world('senior-metropolis').height]).toEqual([52, 40]);
     expect([world('datacenter-mx').width, world('datacenter-mx').height]).toEqual([20, 14]);
-    for (const id of ['stuiverstroom-office', 'rackwerf-office', 'soc-uilenwacht', 'kernel-koffie', 'merge-conflict', 'exit-0-arcade']) expect([world(id).width, world(id).height], id).toEqual([15, 10]);
+    for (const id of ['stuiverstroom-office', 'rackwerf-office', 'soc-uilenwacht', 'kernel-koffie', 'conflictmarker', 'exit-0-arcade']) expect([world(id).width, world(id).height], id).toEqual([15, 10]);
   });
 
   it('the player starts on open ground in Junior Village, facing down', () => {
@@ -324,6 +324,7 @@ describe('the gate to Medior City', () => {
       'byte-bakery',
       'cafe-localhost',
       'career-office',
+      'conflictmarker',
       'datacenter-mx',
       'exit-0-arcade',
       'grachtgarant-lobby',
@@ -332,7 +333,6 @@ describe('the gate to Medior City', () => {
       'kernel-koffie',
       'library',
       'medior-city',
-      'merge-conflict',
       'rackwerf-office',
       'senior-metropolis',
       'server-room',

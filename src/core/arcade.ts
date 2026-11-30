@@ -12,7 +12,9 @@ import type { GameState } from './save';
 /** Points for a right pick, and the most a fast one adds on top. */
 export const BASE_POINTS = 100;
 export const MAX_BONUS = 100;
-/** The bonus drops by one point every BONUS_STEP_MS: gone after ten seconds. */
+/** Reading time: the bonus starts to drop only after the first READ_MS of a card. */
+export const READ_MS = 4_000;
+/** Then it drops by one point every BONUS_STEP_MS: gone ten seconds later. */
 export const BONUS_STEP_MS = 100;
 
 export interface ArcadeCard {
@@ -35,11 +37,12 @@ export interface ArcadeRun {
   results: { card: string; picked: number; correct: boolean; points: number }[];
 }
 
-/** Points for a pick: nothing when wrong; 100 plus a bonus that shrinks with the time it took. */
+/** Points for a pick: nothing when wrong; 100 plus a bonus that shrinks with the time it took after
+ *  a few seconds to read the task. */
 export function points(correct: boolean, ms: number): number {
   if (!correct) return 0;
   const t = Number.isFinite(ms) && ms > 0 ? ms : 0;
-  return BASE_POINTS + Math.max(0, MAX_BONUS - Math.floor(t / BONUS_STEP_MS));
+  return BASE_POINTS + Math.max(0, MAX_BONUS - Math.floor(Math.max(0, t - READ_MS) / BONUS_STEP_MS));
 }
 
 /**

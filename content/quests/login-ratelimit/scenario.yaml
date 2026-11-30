@@ -93,7 +93,8 @@ objectives:
   - {id: zone, text: obj.zone, done_when: 'file_contains("/etc/nginx/conf.d/payments.conf", "zone=login:")'}
   - {id: login, text: obj.login, done_when: 'file_contains("/etc/nginx/conf.d/payments.conf", "limit_req zone=login")'}
   - {id: status, text: obj.status, done_when: 'file_contains("/etc/nginx/conf.d/payments.conf", "limit_req_status 429")'}
-  - {id: live, text: obj.live, done_when: 'nginx_config_ok && service("nginx") == "active" && (ran("nginx reload") || ran("systemctl reload"))'}
+  # what nginx runs, not what is on disk: the fix counts once a reload (or a restart) loaded it
+  - {id: live, text: obj.live, done_when: 'service("nginx") == "active" && nginx_loaded_contains("limit_req zone=login") && nginx_loaded_contains("limit_req_status 429") && nginx_loaded_contains("set_real_ip_from 10.40.0.0/24")'}
 hints:
   - {id: read, when: 'commands >= 3 && !opened("/home/dev/runbook-ratelimit.md")', text: hint.read}
   - {id: balancer, when: 'opened("/var/log/nginx/access.log") && !file_contains("/etc/nginx/conf.d/payments.conf", "set_real_ip_from") && commands >= 8', text: hint.balancer}
@@ -104,5 +105,5 @@ events:
     say: event.restart
     money: -30
   - id: everyone
-    when: 'file_contains("/etc/nginx/conf.d/payments.conf", "limit_req zone=login") && !file_contains("/etc/nginx/conf.d/payments.conf", "set_real_ip_from") && (ran("nginx reload") || ran("systemctl reload") || ran("systemctl restart"))'
+    when: 'nginx_loaded_contains("limit_req zone=login") && !nginx_loaded_contains("set_real_ip_from")'
     say: event.everyone

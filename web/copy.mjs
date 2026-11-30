@@ -96,8 +96,8 @@ export const COPY = {
         {
           id: 'metropolis',
           title: 'Senior Metropolis',
-          text: 'The third town is a city with companies that hire you. Win the interview, get the job title, take the assignments. Then a night shift in the SOC (a CVE in the wild, a traffic flood, a login storm), a data centre where the doors matter as much as the firewall, two bars full of regulars, a junior and a medior to mentor, and an arcade.',
-          alt: 'Senior Metropolis: the Stuiverstroom tower and the Merge Conflict bar on the boulevard, with a taxi at the kerb.',
+          text: 'The third town is a city with companies that hire you. Win the interview, get the job title, take the assignments. Then a night shift in the SOC (a CVE in the wild, a traffic flood, a login storm), a data centre where the doors matter as much as the firewall, a bar and a café full of regulars, a junior and a medior to mentor, and an arcade.',
+          alt: 'Senior Metropolis: the Stuiverstroom tower and the Conflict Marker bar on the boulevard, with a taxi at the kerb.',
         },
       ],
       bandTitle: 'The pager is quiet. For now.',
@@ -270,8 +270,8 @@ export const COPY = {
         {
           id: 'metropolis',
           title: 'Seniormetropool',
-          text: 'De derde stad heeft bedrijven die je aannemen. Win het sollicitatiegesprek, krijg de functietitel, pak de opdrachten. Daarna een nachtdienst in de SOC (een CVE die al misbruikt wordt, een verkeersvloed, een loginstorm), een datacenter waar de deuren net zo belangrijk zijn als de firewall, twee kroegen vol vaste gasten, een junior en een medior om te begeleiden, en een arcade.',
-          alt: 'Seniormetropool: de toren van Stuiverstroom en de bar Merge Conflict aan de boulevard, met een taxi langs de stoep.',
+          text: 'De derde stad heeft bedrijven die je aannemen. Win het sollicitatiegesprek, krijg de functietitel, pak de opdrachten. Daarna een nachtdienst in de SOC (een CVE die al misbruikt wordt, een verkeersvloed, een loginstorm), een datacenter waar de deuren net zo belangrijk zijn als de firewall, een bar en een café vol vaste gasten, een junior en een medior om te begeleiden, en een arcade.',
+          alt: 'Seniormetropool: de toren van Stuiverstroom en de bar Conflict Marker aan de boulevard, met een taxi langs de stoep.',
         },
       ],
       bandTitle: 'De pager is stil. Voorlopig.',

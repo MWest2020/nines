@@ -59,6 +59,20 @@ describe('nginx -t', () => {
     run(s, 'nginx -s reload');
     expect(s.state.ran).toContain('nginx reload');
   });
+  it('knows the config the running nginx loaded: at start, and after each good reload or restart', () => {
+    const s = session(conf({ '/etc/nginx/conf.d/a.conf': 'server {\n  listen 80;\n}\n' }));
+    expect(s.state.nginxLoaded).toContain('listen 80;');
+    saveFile(s, '/etc/nginx/conf.d/a.conf', 'server {\n  listen 8080;\n}\n');
+    expect(s.state.nginxLoaded).not.toContain('8080');
+    run(s, 'nginx -s reload');
+    expect(s.state.nginxLoaded).toContain('listen 8080;');
+    saveFile(s, '/etc/nginx/conf.d/a.conf', 'server {\n  lisen 81;\n}\n');
+    run(s, 'systemctl reload nginx'); // a broken config is not loaded
+    expect(s.state.nginxLoaded).toContain('listen 8080;');
+    saveFile(s, '/etc/nginx/conf.d/a.conf', 'server {\n  listen 81;\n}\n');
+    run(s, 'systemctl restart nginx');
+    expect(s.state.nginxLoaded).toContain('listen 81;');
+  });
   it('a reload with a broken config fails and keeps nginx running on the old one', () => {
     const s = session(conf({ '/etc/nginx/conf.d/a.conf': 'server {\n  listen 80;\n}\n' }));
     saveFile(s, '/etc/nginx/conf.d/a.conf', 'server {\n  lisen 80;\n}\n');

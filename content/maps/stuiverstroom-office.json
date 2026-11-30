@@ -1209,6 +1209,16 @@
        "value": 176
       }
      ]
+    },
+    {
+     "id": 97,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 177
+      }
+     ]
     }
    ],
    "tilewidth": 16

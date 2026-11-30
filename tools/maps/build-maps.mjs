@@ -908,8 +908,8 @@ function cafeLocalhost() {
 
 // ---- Senior Metropolis: 52 x 40, the third town, east of Medior City (DESIGN.md, Senior
 // Metropolis). Denser and taller: a boulevard west to east, an avenue north to south, a second
-// street in the south and a park. North-west the financial quarter (Stuiverstroom, the Merge
-// Conflict bar), north-east the hosting park (Rackwerf, Data centre MX), south-west the SOC and
+// street in the south and a park. North-west the financial quarter (Stuiverstroom, the Conflict
+// Marker bar), north-east the hosting park (Rackwerf, Data centre MX), south-west the SOC and
 // Kernel Koffie, south-east the arcade and a plaza. Every door leads in (DESIGN.md, Signs and doors).
 function seniorMetropolis() {
   const W = 52;
@@ -944,11 +944,11 @@ function seniorMetropolis() {
   for (let x = 2; x < W - 2; x += 2) if (x < 24 || x > 27) m.put('ground', x, 29, U(433));
   for (const [x0, y0] of [[22, 14], [28, 14], [22, 29], [28, 29]]) for (let y = y0; y < y0 + (y0 === 14 ? 3 : 2); y++) for (const x of [x0, x0 + 1]) m.put('ground', x, y, U(432)); // zebra crossings
 
-  // north-west, the financial quarter: the Stuiverstroom tower and the Merge Conflict bar
+  // north-west, the financial quarter: the Stuiverstroom tower and the Conflict Marker bar
   tower(m, 3, 2, 9, 2, 8, ROOF_SLATE);
   m.put('detail', 7, 11, U(285)); // Stuiverstroom's glass door
   m.solid(7, 11, false);
-  m.put('detail', 4, 11, U(305), true); // mailbox
+  m.put('detail', 4, 12, U(305), true); // mailbox
   facadeSign(m, 'stuiverstroom', 5, 10, 2);
   m.put('above', 5, 2, U(333));
   m.put('above', 9, 3, U(334));
@@ -961,7 +961,7 @@ function seniorMetropolis() {
   m.solid(18, 11, false);
   m.put('detail', 19, 11, U(387));
   m.put('detail', 20, 11, U(388));
-  facadeSign(m, 'merge-conflict', 16, 9, 3);
+  facadeSign(m, 'conflictmarker', 16, 9, 3);
 
   // north-east, the hosting park: the Rackwerf tower and Data centre MX behind its fence
   tower(m, 29, 2, 8, 2, 8, ROOF_SLATE);
@@ -976,7 +976,7 @@ function seniorMetropolis() {
   for (const x of [40, 48]) m.put('detail', x, 11, U(443));
   facadeSign(m, 'datacenter-mx', 42, 10, 2);
   for (const [x, y] of [[41, 5], [44, 6], [47, 5]]) m.put('above', x, y, U(333 + ((x + y) % 2))); // cooling units on the roof
-  signAt(m, 'dc-fence', 'detail', 46, 12, N(32), 'sign.metropolis.dc-fence'); // a badge reader by the entrance
+  signAt(m, 'dc-fence', 'detail', 47, 12, TT(83), 'sign.metropolis.dc-fence'); // a signpost by the entrance
 
   // the street furniture of the north sidewalk
   m.put('detail', 13, 12, U(270), true); // bench
@@ -1039,7 +1039,7 @@ function seniorMetropolis() {
   }
   m.fill('ground', 1, 31, W - 2, 1, SIDEWALK[1]);
   m.fill('ground', 1, 28, W - 2, 1, SIDEWALK[7]);
-  m.fill('ground', 25, 31, 2, H - 32, ROAD);
+  m.fill('ground', 25, 28, 2, H - 29, ROAD);
   for (const [x, y] of [[4, 34], [15, 36], [20, 33], [31, 35], [37, 33], [44, 36], [48, 33]]) tree(m, x, y, (x + y) % 3 ? 'green' : 'orange');
   signAt(m, 'metropolis-whiteboard', 'detail', 10, 34, N(10), 'sign.metropolis.whiteboard');
   m.put('detail', 12, 36, U(270), true);
@@ -1054,8 +1054,8 @@ function seniorMetropolis() {
   m.object('taxi-stand', 'spawn', 5, 13, { facing: 'down' });
   m.object('stuiverstroom-exit', 'spawn', 7, 12, { facing: 'down' });
   m.object('stuiverstroom-door', 'door', 7, 11, { to_map: 'stuiverstroom-office', to_point: 'entrance' });
-  m.object('merge-conflict-exit', 'spawn', 18, 12, { facing: 'down' });
-  m.object('merge-conflict-door', 'door', 18, 11, { to_map: 'merge-conflict', to_point: 'entrance' });
+  m.object('conflictmarker-exit', 'spawn', 18, 12, { facing: 'down' });
+  m.object('conflictmarker-door', 'door', 18, 11, { to_map: 'conflictmarker', to_point: 'entrance' });
   m.object('rackwerf-exit', 'spawn', 32, 12, { facing: 'down' });
   m.object('rackwerf-door', 'door', 32, 11, { to_map: 'rackwerf-office', to_point: 'entrance' });
   m.object('datacenter-exit', 'spawn', 44, 12, { facing: 'down' });
@@ -1201,10 +1201,10 @@ function kernelKoffie() {
   return m;
 }
 
-// ---- Merge Conflict: the bar with its taps, two tables, the chalkboard; Lieke, whom you mentor
-function mergeConflict() {
-  const m = interior(WOOD, { to_map: 'senior-metropolis', to_point: 'merge-conflict-exit' });
-  signAt(m, 'merge-chalkboard', 'detail', 10, 1, S(SIGNS.board), 'sign.merge-conflict.chalkboard');
+// ---- Conflict Marker: the bar with its taps, two tables, the chalkboard; Lieke, whom you mentor
+function conflictMarker() {
+  const m = interior(WOOD, { to_map: 'senior-metropolis', to_point: 'conflictmarker-exit' });
+  signAt(m, 'merge-chalkboard', 'detail', 10, 1, S(SIGNS.board), 'sign.conflictmarker.chalkboard');
   for (let x = 2; x <= 7; x++) m.put('detail', x, 3, x === 3 || x === 6 ? N(38) : N(27), true);
   m.put('detail', 10, 5, IN(7), true);
   m.put('detail', 12, 7, IN(7), true);
@@ -1249,7 +1249,7 @@ export const MAPS = {
   'datacenter-mx': datacenterMx,
   'soc-uilenwacht': socUilenwacht,
   'kernel-koffie': kernelKoffie,
-  'merge-conflict': mergeConflict,
+  conflictmarker: conflictMarker,
   'exit-0-arcade': exitZeroArcade,
 };
 

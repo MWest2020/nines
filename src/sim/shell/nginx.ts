@@ -76,6 +76,13 @@ function tokenize(text: string, file: string): Token[] {
 }
 
 /** Test the configuration as `nginx -t` does. */
+/** What a (re)loading nginx reads now: its files joined, or what it ran before when the test fails. */
+export function nginxConfigText(s: SimState): string {
+  const r = nginxTest(s);
+  if (!r?.ok) return s.nginxLoaded;
+  return r.files.map((f) => { const n = s.fs[f]; return n?.type === 'file' ? (n.content ?? '') : ''; }).join('\n');
+}
+
 export function nginxTest(s: SimState): NginxTest | null {
   if (s.fs[ROOT]?.type !== 'file') return s.fs[ROOT] === undefined ? null : { ok: false, files: [], lines: [`nginx: [emerg] open() "${ROOT}" failed (21: Is a directory)`, `nginx: configuration file ${ROOT} test failed`] };
   const files: string[] = [];
@@ -161,6 +168,7 @@ export const nginx: Command = (ctx, args) => {
     if (signal === 'reload') {
       const r = test();
       if (!r.ok) return fail(r.lines.slice(0, 1));
+      ctx.s.nginxLoaded = nginxConfigText(ctx.s);
       svc.logs.push(`${clock(ctx.s)} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: signal process started`);
     }
     if (signal === 'stop' || signal === 'quit') svc.state = 'inactive';
