@@ -161,7 +161,7 @@ def main() -> None:
                     cont(page)
                 page.wait_for_selector(".nb-end:not([hidden])")
                 end = page.locator(".nb-end").inner_text()
-                check("You held your ground." in end and n == 8, "won in eight rounds")
+                check("You held your ground." in end and n == 6, "won in six rounds (#58: short fights)")
                 check("opens later" not in end, "no more \"Medior City opens later\"")
                 page.keyboard.press("Enter")  # Close
                 page.wait_for_timeout(500)
