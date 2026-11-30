@@ -554,7 +554,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const v of new Set(vals)) if (vals.filter((x) => x === v).length > 1) err(f, `${key} "${v}" is used by more than one certificate`);
     }
     for (const c of certificates.certificates) {
-      [c.description, c.domains, c.where].forEach((k) => needGlobal(f, k));
+      [c.description, c.domains, c.where, c.modelled_on.owner].forEach((k) => needGlobal(f, k));
       if (DENYLIST.test(`${c.name} ${c.full_name}`)) err(f, `certificate "${c.id}": its name uses a name or phrase we must not use (IP rule, AGENTS.md)`);
       if (c.name.toUpperCase() === c.modelled_on.exam.toUpperCase()) err(f, `certificate "${c.id}": its name is the real exam's; ours is our own (Mark, 1 Dec 2026)`);
     }

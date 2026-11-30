@@ -177,6 +177,8 @@ export interface SimState {
   nodes: Record<string, SimState>;
   /** Kubernetes nodes kubectl cordon or drain marked unschedulable */
   cordoned: string[];
+  /** ... and the ones kubectl drain emptied */
+  drained: string[];
   /** the player's real now when the terminal opened (src/sim/time.ts); the machine's clock is
    *  this plus 7 seconds per command */
   clock: SimClock;
@@ -401,6 +403,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     argv: [],
     ...machineExtras(spec, catalog, clock),
     cordoned: [],
+    drained: [],
     clock,
   };
 }

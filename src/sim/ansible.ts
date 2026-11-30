@@ -79,14 +79,15 @@ export function parseInventory(content: string): Inventory {
     if (!has(direct, group)) setOwn(direct, group, []);
     if (!own(direct, group)!.includes(host)) own(direct, group)!.push(host);
     if (!has(inv.vars, host)) setOwn(inv.vars, host, {});
-    Object.assign(own(inv.vars, host)!, vars);
+    for (const [k, v] of Object.entries(vars)) setOwn(own(inv.vars, host)!, k, v);
   };
   const trimmed = content.trimStart();
   if (/^(---\s*\n)?\s*[A-Za-z_]+:\s*(\n|$)/.test(trimmed) && !trimmed.startsWith('[')) {
     const doc = parseDocument(content, { uniqueKeys: false });
     if (doc.errors.length > 0) return { ...inv, errors: [`YAML: ${doc.errors[0]!.message.split('\n')[0]}`] };
-    const walk = (name: string, node: unknown) => {
-      if (!GROUP.test(name)) return;
+    const walk = (name: string, node: unknown, seen: string[]) => {
+      // a group that is its own child (a YAML alias pointing back up) ends here
+      if (!GROUP.test(name) || seen.includes(name) || seen.length > 20) return;
       if (!has(direct, name)) setOwn(direct, name, []);
       if (node === null || typeof node !== 'object') return;
       const g = node as Record<string, unknown>;
@@ -98,12 +99,12 @@ export function parseInventory(content: string): Inventory {
         for (const [c, v] of Object.entries(kids)) {
           if (!GROUP.test(c)) continue;
           setOwn(children, name, [...(own(children, name) ?? []), c]);
-          walk(c, v);
+          walk(c, v, [...seen, name]);
         }
       }
     };
     const data = doc.toJS({ maxAliasCount: 50 }) as unknown;
-    if (data && typeof data === 'object') for (const [k, v] of Object.entries(data)) walk(k, v);
+    if (data && typeof data === 'object') for (const [k, v] of Object.entries(data)) walk(k, v, []);
   } else {
     let section: { name: string; kind: 'hosts' | 'children' | 'vars' } = { name: 'ungrouped', kind: 'hosts' };
     content.split('\n').forEach((raw, i) => {
@@ -793,6 +794,8 @@ export function runPlaybook(plays: Play[], nodes: Record<string, SimState>, o: R
     return own(recap, h)!;
   };
   const dead = new Set<string>();
+  /** what a task's `register` kept, per host: result.changed, result.rc, result.stdout_lines */
+  const registered: Record<string, Record<string, unknown>> = {};
   const work = o.check ? structuredClone(nodes) : nodes;
   for (const play of plays) {
     out.push(banner(`PLAY [${play.name ?? play.hosts}]`), '');
@@ -813,6 +816,7 @@ export function runPlaybook(plays: Play[], nodes: Record<string, SimState>, o: R
       hostvars: Object.fromEntries((o.inventory.groups['all'] ?? []).map((x) => [x, { ...own(o.inventory.vars, x), ...(own(work, x) ? factsOf(x, own(work, x)!) : {}) }])),
       ...own(o.inventory.vars, h),
       ...play.vars,
+      ...own(registered, h),
       ...o.extraVars,
       ...extra,
     });
@@ -867,6 +871,7 @@ export function runPlaybook(plays: Play[], nodes: Record<string, SimState>, o: R
         }
         const runs = items ?? [undefined];
         let changedAny = false;
+        let last: ModuleResult | null = null;
         let failed: string | null = null;
         let skippedAll = true;
         const lines: string[] = [];
@@ -885,6 +890,7 @@ export function runPlaybook(plays: Play[], nodes: Record<string, SimState>, o: R
           }
           skippedAll = false;
           const res = runModule(task.module, args, node, env(extra));
+          last = res;
           const tag = item === undefined ? '' : ` => (item=${typeof item === 'object' ? JSON.stringify(item) : String(item)})`;
           if (res.failed) {
             failed = res.failed;
@@ -894,6 +900,18 @@ export function runPlaybook(plays: Play[], nodes: Record<string, SimState>, o: R
           if (res.changed) changedAny = true;
           if (task.module.endsWith('debug') && res.msg) lines.push(`ok: [${h}]${tag} => {`, `    ${res.msg}`, '}');
           else lines.push(`${res.changed ? 'changed' : 'ok'}: [${h}]${tag}`);
+        }
+        if (task.register) {
+          if (!has(registered, h)) setOwn(registered, h, {});
+          setOwn(own(registered, h)!, task.register, {
+            changed: changedAny,
+            failed: failed !== null,
+            skipped: skippedAll && failed === null,
+            rc: last?.rc ?? (failed !== null ? 1 : 0),
+            stdout: (last?.stdout ?? []).join('\n'),
+            stdout_lines: last?.stdout ?? [],
+            msg: failed ?? last?.msg ?? '',
+          });
         }
         if (failed !== null) {
           out.push(...lines, `fatal: [${h}]: FAILED! => {"changed": false, "msg": ${JSON.stringify(failed)}}`);

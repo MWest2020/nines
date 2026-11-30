@@ -616,6 +616,9 @@ const nmcli: Command = (ctx, args) => {
     const c = name !== undefined ? own(net, name) : undefined;
     if (!name || !c) return fail([`Error: unknown connection '${name ?? ''}'.`], 10);
     if (!ctx.root) return fail(['Error: Failed to modify connection: Insufficient privileges'], 1);
+    // changes are made on a copy and kept only when the profile is valid, as NetworkManager does
+    const original = c;
+    const copy = { ...c };
     const pairs = rest.slice(1);
     if (pairs.length === 0 || pairs.length % 2 !== 0) return fail(['Error: <setting>.<property> argument is missing.'], 2);
     for (let i = 0; i < pairs.length; i += 2) {
@@ -627,13 +630,14 @@ const nmcli: Command = (ctx, args) => {
       const del = key.startsWith('-');
       key = key.replace(/^[+-]/, '');
       if (!/^(connection|ipv4|ipv6)\.[a-z0-9-]+$/.test(key)) return fail([`Error: invalid or not allowed setting '${key.split('.')[0]}': '${key.split('.')[0]}' not among [connection, ipv4, ipv6].`], 2);
-      const old = own(c, key) ?? '';
+      const old = own(copy, key) ?? '';
       const list = old === '' ? [] : old.split(',');
-      if (add) setOwn(c, key, [...list, ...value.split(/[ ,]+/)].filter((x, j, a) => x !== '' && a.indexOf(x) === j).join(','));
-      else if (del) setOwn(c, key, list.filter((x) => !value.split(/[ ,]+/).includes(x)).join(','));
-      else setOwn(c, key, value.split(/[ ,]+/).filter((x) => x !== '').join(','));
+      if (add) setOwn(copy, key, [...list, ...value.split(/[ ,]+/)].filter((x, j, a) => x !== '' && a.indexOf(x) === j).join(','));
+      else if (del) setOwn(copy, key, list.filter((x) => !value.split(/[ ,]+/).includes(x)).join(','));
+      else setOwn(copy, key, value.split(/[ ,]+/).filter((x) => x !== '').join(','));
     }
-    if ((own(c, 'ipv4.method') ?? 'auto') === 'manual' && (own(c, 'ipv4.addresses') ?? '') === '') return fail(["Error: Failed to modify connection 'eth0': ipv4.addresses: this property cannot be empty for 'method=manual'"], 4);
+    if ((own(copy, 'ipv4.method') ?? 'auto') === 'manual' && (own(copy, 'ipv4.addresses') ?? '') === '') return fail(["Error: Failed to modify connection 'eth0': ipv4.addresses: this property cannot be empty for 'method=manual'"], 4);
+    for (const k of Object.keys(copy)) setOwn(original, k, own(copy, k)!);
     return ok();
   }
   if (verb === 'up' || verb === 'down') {

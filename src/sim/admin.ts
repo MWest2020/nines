@@ -6,7 +6,7 @@
 // same way and the facts read one truth.
 
 import { own } from '../rules/own';
-import { dirname, isUnder } from './path';
+import { dirname, isUnder, normalize } from './path';
 import { utf8Length } from './size';
 import { type FsNode, type SimState, writeFile } from './state';
 
@@ -124,7 +124,7 @@ export function addUser(s: SimState, name: string, o: UserOptions = {}): AdminEr
     gid = gs.some((g) => g.gid === uid) ? nextId(gs.map((g) => g.gid)) : uid;
     saveGroups(s, [...gs, { name, gid, members: [] }]);
   }
-  const home = o.home ?? `/home/${name}`;
+  const home = normalize(o.home && o.home.startsWith('/') ? o.home : `/home/${name}`);
   savePasswd(s, [...passwd(s), { name, uid, gid, gecos: o.comment ?? '', home, shell: o.shell ?? '/bin/bash' }]);
   if (o.groups && o.groups.length > 0) setGroups(s, name, o.groups, true);
   if (o.createHome !== false && !s.fs[home]) {
@@ -178,9 +178,12 @@ export function changeUser(s: SimState, user: string, change: { shell?: string; 
 export function removeUser(s: SimState, user: string, home: boolean): AdminError | null {
   const u = userOf(s, user);
   if (!u) return `userdel: user '${user}' does not exist`;
+  // a home that is the root or a system folder is never removed with its user
+  const homeDir = normalize(u.home || '/');
+  if (home && (homeDir === '/' || /^\/(bin|boot|dev|etc|home|lib|lib64|opt|proc|root|sbin|srv|sys|tmp|usr|var)$/.test(homeDir))) return `userdel: ${homeDir} is not a home directory this game removes; the user stays`;
   savePasswd(s, passwd(s).filter((x) => x.name !== user));
   saveGroups(s, groups(s).filter((g) => !(g.name === user && g.gid === u.gid)).map((g) => ({ ...g, members: g.members.filter((m) => m !== user) })));
-  if (home) for (const p of Object.keys(s.fs)) if (p === u.home || isUnder(p, u.home)) delete s.fs[p];
+  if (home) for (const p of Object.keys(s.fs)) if (p === homeDir || isUnder(p, homeDir)) delete s.fs[p];
   return null;
 }
 
@@ -358,8 +361,11 @@ const POLICY: [RegExp, string][] = [
 
 /** semanage's pattern ("/srv/web(/.*)?") as a regex anchored like a file_contexts line, or null. */
 function fcontextRegex(pattern: string): RegExp | null {
-  // (/.*)? is how every rule ends: a group made optional cannot backtrack, one that repeats can
-  if (pattern.length > 200 || /\(\?|\\[1-9]/.test(pattern) || /\((?:[^()\\]|\\.)*[*+}](?:[^()\\]|\\.)*\)[*+{]/.test(pattern)) return null;
+  // a small grammar, enough for every rule an admin writes: literal path characters (and \.), the
+  // tail (/.*)?, and .* or [^/]* inside a name. Nothing that could backtrack for ages.
+  if (pattern.length > 200 || !pattern.startsWith('/')) return null;
+  const rest = pattern.replace(/\(\/\.\*\)\?$/, '').replace(/\.\*|\[\^\/\]\*|\\\./g, '');
+  if (!/^[A-Za-z0-9/_.+@-]*$/.test(rest)) return null;
   try {
     return new RegExp(`^(?:${pattern})$`);
   } catch {
@@ -417,8 +423,10 @@ export function firewallAllows(s: SimState, what: string, permanent = false): bo
   const zone = permanent ? f.permanent : f.runtime;
   if (!permanent && !f.running) return false;
   if (zone.services.includes(what) || zone.ports.includes(what)) return true;
-  // a port is open when a service with that port is
-  return zone.services.some((svc) => (own(FIREWALL_SERVICES, svc) ?? '').split(' ').includes(what));
+  // a port is open when a service with that port is, and a service when all its ports are
+  if (zone.services.some((svc) => (own(FIREWALL_SERVICES, svc) ?? '').split(' ').includes(what))) return true;
+  const ports = own(FIREWALL_SERVICES, what);
+  return ports !== undefined && ports.split(' ').every((p) => zone.ports.includes(p));
 }
 
 // ------------------------------------------------------------------ cron

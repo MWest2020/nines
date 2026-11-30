@@ -15,7 +15,8 @@ import {
   runPlaybook,
   type ModuleEnv,
 } from '../ansible';
-import { dirname } from '../path';
+import { dirname, normalize } from '../path';
+import { writeFile } from '../state';
 import type { SimState } from '../state';
 import { parseLine, literal } from './parse';
 import { abs, type CmdResult, type Command, type Ctx, fail, ok } from './util';
@@ -35,7 +36,14 @@ function execOn(ctx: Ctx): NonNullable<ModuleEnv['exec']> {
     let exit = 0;
     for (const step of parsed.steps) {
       let stdin: string[] | null = null;
+      let target: { path: string; append: boolean } | null = null;
       for (const sc of step.pipeline) {
+        // > and >> into a file on the node (the shell module); other redirections are refused
+        for (const r of sc.redirects) {
+          const path = r.target ? literal(r.target) : null;
+          if ((r.op !== '>' && r.op !== '>>') || !path || !path.startsWith('/')) return { out: [`/bin/sh: this terminal's shell module writes only > or >> into an absolute path`], exit: 2 };
+          target = { path: normalize(path), append: r.op === '>>' };
+        }
         const words = sc.words.map((w) => literal(w) ?? '');
         const name = words[0] ?? '';
         const cmd = own(table, name);
@@ -52,7 +60,11 @@ function execOn(ctx: Ctx): NonNullable<ModuleEnv['exec']> {
           return { out, exit };
         }
       }
-      out.push(...(stdin ?? []));
+      if (target) {
+        if (!node.fs[dirname(target.path)]) return { out: [...out, `/bin/sh: ${target.path}: No such file or directory`], exit: 1 };
+        const old = target.append && node.fs[target.path]?.type === 'file' ? ((node.fs[target.path] as { content?: string }).content ?? '') : '';
+        writeFile(node.fs, target.path, old + (stdin ?? []).map((l) => `${l}\n`).join(''));
+      } else out.push(...(stdin ?? []));
     }
     return { out, exit };
   };

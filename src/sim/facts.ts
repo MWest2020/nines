@@ -16,7 +16,7 @@ import { signature, type SimState } from './state';
 import { diskUsage, sizeOf } from './vfs';
 import { aclOf, contextFor, contextOf, firewallAllows, groupOf, groupOfNode, groupsOfUser, hasCronJob, modeOctal, ownerOf, userOf } from './admin';
 import { inventoryHas } from './ansible';
-import { fstabMounts, mountedAt, tarEntries } from './shell/storage';
+import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/storage';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
   if (!spec.git?.pipeline || !s.git) return null;
@@ -80,7 +80,11 @@ export function scenarioEnv(src: FactSource): Env {
         return st.cloud && st.terra ? drift(st.cloud, st.terra).length : 0;
       },
       selinux: () => s().selinux?.mode ?? 'disabled',
-      hostname: () => s().host,
+      // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
+      hostname: () => {
+        const n = s().fs['/etc/hostname'];
+        return n?.type === 'file' ? ((n.content ?? '').trim().split('\n')[0] ?? '').trim() : s().host;
+      },
     },
     funcs: {
       disk_usage: (p) => diskUsage(s(), String(p)),
@@ -184,6 +188,8 @@ function adminFacts(s: () => SimState, src: FactSource): Env['funcs'] {
     fstab_mounts: (p) => fstabMounts(s(), String(p)),
     nm_value: (c, k) => own(own(s().network ?? {}, String(c)) ?? {}, String(k)) ?? '',
     archive_has: (a, m) => (tarEntries(s(), String(a)) ?? []).some((e) => e.path.replace(/\/$/, '') === String(m).replace(/^\/|\/$/g, '')),
+    archive_compression: (a) => tarCompression(s(), String(a)),
+    node_drained: (n) => s().drained.includes(String(n)),
     sebool: (b) => {
       const se = s().selinux;
       return se ? own(se.booleans, String(b)) === true && own(se.persistent, String(b)) === true : false;

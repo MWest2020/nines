@@ -578,8 +578,8 @@ with the state they read:
 | `enabled(unit)`, `firewall_allows(svc or port)`, `firewall_permanent(...)` | booleans: starts at boot; firewalld lets it in now, and after a reload |
 | `file_mode(path)`, `file_owner(path)`, `file_group(path)`, `file_context(path)`, `fcontext(path)`, `acl(path, "user:x")` | strings: stat's `%a` ("2770"); owner; group; the SELinux type now; the type the rules give (what restorecon sets); an ACL entry's `r-x` |
 | `user_exists(u)`, `group_exists(g)`, `user_in_group(u, g)`, `user_shell(u)`, `cron_job(u, schedule, cmd)` | from /etc/passwd, /etc/group and the user's crontab (spaces aside) |
-| `lv_size("vg/lv")`, `lv_fs("vg/lv")`, `mounted(dir)`, `fstab_mounts(dir)`, `archive_has(tar, member)`, `nm_value(conn, key)`, `sebool(b)` | MiB; the file system; the device mounted there; fstab mounts it from a volume of that type (any spelling: /dev/vg/lv, /dev/mapper, UUID=); a tar holds it; a NetworkManager setting; a boolean on now and persistently |
-| `node_schedulable(node)`, `replicas(deployment)` | Kubernetes: not cordoned; desired replicas |
+| `lv_size("vg/lv")`, `lv_fs("vg/lv")`, `mounted(dir)`, `fstab_mounts(dir)`, `archive_has(tar, member)`, `archive_compression(tar)`, `nm_value(conn, key)`, `sebool(b)` | MiB; the file system; the device mounted there; fstab mounts it from a volume of that type (any spelling: /dev/vg/lv, /dev/mapper, UUID=); a tar holds it; a NetworkManager setting; a boolean on now and persistently |
+| `node_schedulable(node)`, `node_drained(node)`, `replicas(deployment)` | Kubernetes: not cordoned; drained (kubectl drain); desired replicas |
 | `host_installed(h, pkg)`, `host_service(h, unit)`, `host_enabled(h, unit)`, `host_file_contains(h, path, text)`, `host_exists(h, path)`, `host_in_group(h, u, g)`, `host_firewall(h, svc)`, `host_mode(h, path)`, `host_owner(h, path)`, `ansible_group(group, host)` | a managed node of the scenario (`nodes`); the project's inventory (`ansible.dir`) |
 
 | Progress facts (`core/progress.ts`) | Type |

@@ -35,6 +35,11 @@ interface Slot {
   where: string;
 }
 
+/** The small "modelled on" line of a certificate, wrapped to a width: shown whole, never cut. */
+export function modelledOnLines(t: (key: string, params?: Record<string, string | number>) => string, c: { modelledOn: { exam: string; owner: string } }, width: number): string[] {
+  return wrap(t('ui.certs.modelled_on', { exam: c.modelledOn.exam, owner: t(c.modelledOn.owner) }), width);
+}
+
 export class BadgesScene extends Screen {
   private slots: Slot[] = [];
   /** the screen's two tabs (Mark, 30 Nov 2026): the badges, and the certificates (hands-on exams) */
@@ -133,57 +138,58 @@ export class BadgesScene extends Screen {
     const { store, t } = this.api;
     const view = store.certCards();
     const out: Phaser.GameObjects.GameObject[] = [panel(this, P.x, P.y, P.w, P.h, 13)];
-    out.push(pixelText(this, P.x + 6, P.y + 2, t('ui.certs.tab_certs'), C.paper));
-    const count = t('ui.certs.count', { n: view.earned, of: view.total });
-    out.push(pixelText(this, P.x + P.w - 6 - measure(count), P.y + 2, count, C.gold));
+    out.push(pixelText(this, P.x + 6, P.y + 2, `${t('ui.certs.tab_certs')} ${t('ui.certs.count', { n: view.earned, of: view.total })}`, C.paper));
     const status = (st: string) => t(st === 'earned' ? 'ui.certs.earned' : st === 'open' ? 'ui.certs.open' : 'ui.certs.locked');
     const colour = (st: string) => (st === 'earned' ? C.gold : st === 'open' ? C.paper : C.grey);
+    const ROWS = P.y + 17;
+    const ROW = 10;
     const detail = this.add.container(0, 0);
     const show = (i: number) => {
       const c = view.cards[i];
       detail.removeAll(true);
       if (!c) return;
-      const y0 = P.y + 18 + view.cards.length * 12 + 4;
+      const y0 = ROWS + view.cards.length * ROW + 3;
       detail.add(pixelText(this, P.x + 8, y0, ellipsize(c.fullName, P.w - 16), colour(c.state)));
-      // the modelled-on line is shown whole: it says what this is not
-      const small = wrap(t('ui.certs.modelled_on', { exam: c.modelledOn.exam, owner: c.modelledOn.owner }), P.w - 16).slice(0, 3);
-      detail.add(pixelText(this, P.x + 8, y0 + 11, small.join('\n'), C.slate));
-      const room = Math.max(1, Math.floor((P.y + P.h - 18 - (y0 + 13 + small.length * 10)) / 10));
+      // the modelled-on line is shown whole: it says what this is not (Mark, 1 Dec 2026)
+      const small = modelledOnLines(t, c, P.w - 16);
+      detail.add(pixelText(this, P.x + 8, y0 + 10, small.join('\n'), C.slate));
+      const top = y0 + 12 + small.length * 10;
+      const room = Math.max(1, Math.floor((P.y + P.h - 3 - top) / 10));
       const more = wrap(t(c.state === 'earned' ? c.description : c.where), P.w - 16);
       const shown = more.length > room ? [...more.slice(0, room - 1), ellipsize(more.slice(room - 1).join(' '), P.w - 16)] : more;
-      detail.add(pixelText(this, P.x + 8, y0 + 13 + small.length * 10, shown.join('\n'), C.mist));
+      detail.add(pixelText(this, P.x + 8, top, shown.join('\n'), C.mist));
     };
     view.cards.forEach((c, i) => {
-      const y = P.y + 18 + i * 12;
+      const y = ROWS + i * ROW;
       const ring = this.add.graphics();
       out.push(ring, pixelText(this, P.x + 10, y, c.name, colour(c.state)));
       const st = status(c.state);
       out.push(pixelText(this, P.x + P.w - 10 - measure(st), y, st, colour(c.state)));
-      const zone = this.add.zone(P.x + 6, y - 1, P.w - 12, 11).setOrigin(0).setInteractive({ useHandCursor: true });
+      const zone = this.add.zone(P.x + 6, y - 1, P.w - 12, ROW).setOrigin(0).setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => this.setFocus(i));
       out.push(zone);
       this.focusable({
         x: P.x + 6,
         y: y - 1,
         w: P.w - 12,
-        h: 11,
+        h: ROW,
         setFocus: (on: boolean) => {
           ring.clear();
           if (on) {
-            ring.lineStyle(1, hex(C.gold), 1).strokeRect(P.x + 6.5, y - 1.5, P.w - 13, 11);
+            ring.lineStyle(1, hex(C.gold), 1).strokeRect(P.x + 6.5, y - 1.5, P.w - 13, ROW);
             show(i);
           }
         },
         activate: () => show(i),
       });
     });
-    if (view.cards.length === 0) out.push(pixelText(this, P.x + 8, P.y + 20, t('ui.certs.none'), C.grey));
+    if (view.cards.length === 0) out.push(pixelText(this, P.x + 8, ROWS + 2, t('ui.certs.none'), C.grey));
     out.push(detail);
+    // the tabs and Close sit in the title band, so the details below have the panel's full height
     const close = t('ui.close');
     const other = t('ui.certs.tab_badges');
-    const by = P.y + P.h - 16;
-    out.push(...this.addButton(button(this, P.x + P.w - 8 - buttonWidth(close) - 4 - buttonWidth(other), by, other, () => this.switchTab('badges'))));
-    out.push(...this.addButton(button(this, P.x + P.w - 8 - buttonWidth(close), by, close, () => this.close())));
+    out.push(...this.addButton(button(this, P.x + P.w - 4 - buttonWidth(close) - 3 - buttonWidth(other), P.y + 1, other, () => this.switchTab('badges'))));
+    out.push(...this.addButton(button(this, P.x + P.w - 4 - buttonWidth(close), P.y + 1, close, () => this.close())));
     return out;
   }
 

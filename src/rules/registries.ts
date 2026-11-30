@@ -119,11 +119,15 @@ export const SCENARIO_FACTS: Registry = {
     nm_value: { args: ['string', 'string'], returns: 'string' },
     /** an archive tar made holds this member ("etc/hosts") */
     archive_has: { args: ['string', 'string'], returns: 'boolean', pathArgs: [0] },
+    /** how tar compressed an archive it made: gzip, bzip2, xz, or "" for none (or no archive) */
+    archive_compression: { args: ['string'], returns: 'string', pathArgs: [0] },
     /** an SELinux boolean is on, now and persistently (setsebool -P) */
     sebool: { args: ['string'], returns: 'boolean' },
     // ---- Kubernetes, more (the CKA- and CKAD-style exams)
     /** a node is schedulable (not cordoned or drained) */
     node_schedulable: { args: ['string'], returns: 'boolean' },
+    /** a node was drained: cordoned and its pods moved off (kubectl drain) */
+    node_drained: { args: ['string'], returns: 'boolean' },
     /** a Deployment's desired replicas (kubectl scale, or its manifest) */
     replicas: { args: ['string'], returns: 'number' },
     // ---- machines an Ansible control node manages (scenario `nodes`)

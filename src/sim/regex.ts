@@ -6,9 +6,11 @@
 export const MAX_PATTERN = 256;
 
 const NESTED = /\((?:[^()\\]|\\.)*[*+}](?:[^()\\]|\\.)*\)[*+{?]/;
+/** A repeated group with alternatives ("(x|x)*"): overlapping branches backtrack for ages too. */
+const ALTERNATION = /\((?:[^()\\]|\\.)*\|(?:[^()\\]|\\.)*\)[*+{]/;
 
 export function safeRegExp(source: string, flags = ''): RegExp | null {
-  if (source.length > MAX_PATTERN || NESTED.test(source)) return null;
+  if (source.length > MAX_PATTERN || NESTED.test(source) || ALTERNATION.test(source)) return null;
   try {
     return new RegExp(source, flags);
   } catch {

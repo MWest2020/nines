@@ -94,7 +94,7 @@ objectives:
   - {id: scale, text: obj.scale, done_when: 'replicas("web") == 3'}
   - {id: endpoints, text: obj.endpoints, done_when: 'endpoints("service/shop/web") >= 1'}
   - {id: crashloop, text: obj.crashloop, done_when: 'pods_running("api")'}
-  - {id: drain, text: obj.drain, done_when: '!node_schedulable("worker-2")'}
+  - {id: drain, text: obj.drain, done_when: '!node_schedulable("worker-2") && node_drained("worker-2")'}
   - {id: pvc, text: obj.pvc, done_when: 'applied_value("persistentvolumeclaim/shop/data", "storage") == "1Gi" && applied_value("persistentvolumeclaim/shop/data", "storageClassName") == "standard" && applied_contains("persistentvolumeclaim/shop/data", "ReadWriteOnce")'}
   - {id: rbac, text: obj.rbac, done_when: 'applied_contains("role/shop/pod-reader", "pods") && applied_contains("role/shop/pod-reader", "list") && applied_contains("role/shop/pod-reader", "watch") && applied_contains("rolebinding/shop/read-pods", "jane") && applied_contains("rolebinding/shop/read-pods", "pod-reader")'}
   - {id: namespace, text: obj.namespace, done_when: 'applied_contains("namespace/default/monitoring", "Namespace")'}

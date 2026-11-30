@@ -275,7 +275,9 @@ function getApplied(ctx: Ctx, kind: string, name: string | undefined, ns: string
 
 /** kubectl create namespace|configmap|secret generic|deployment, as a manifest applied (or printed with --dry-run). */
 function create(ctx: Ctx, args: string[], ns: string): CmdResult {
-  const words = args.filter((a) => !a.startsWith('-'));
+  // the words after `create`, wherever the flags are (kubectl -n apps create deployment x)
+  const at = args.indexOf('create');
+  const words = args.slice(at).filter((a, i, all) => !a.startsWith('-') && !(i > 0 && ['-n', '--namespace', '-o', '--output', '--image', '--replicas', '--from-literal', '--dry-run'].includes(all[i - 1]!)));
   const opt = (name: string): string[] => args.flatMap((a, i) => (a.startsWith(`--${name}=`) ? [a.slice(name.length + 3)] : a === `--${name}` && args[i + 1] !== undefined ? [args[i + 1]!] : []));
   const dry = args.some((a) => a.startsWith('--dry-run'));
   let [what, ...rest] = words.slice(1);
@@ -330,6 +332,7 @@ function cordon(ctx: Ctx, verb: 'cordon' | 'uncordon' | 'drain', node: string | 
   const was = ctx.s.cordoned.includes(node);
   if (verb === 'uncordon') {
     ctx.s.cordoned = ctx.s.cordoned.filter((n) => n !== node);
+    ctx.s.drained = ctx.s.drained.filter((n) => n !== node);
     return ok([`node/${node} ${was ? 'uncordoned' : 'already uncordoned'}`]);
   }
   if (!was) ctx.s.cordoned.push(node);
@@ -337,6 +340,7 @@ function cordon(ctx: Ctx, verb: 'cordon' | 'uncordon' | 'drain', node: string | 
   if (!args.includes('--ignore-daemonsets')) {
     return fail([`node/${node} cordoned`, 'error: unable to drain node "' + node + '" due to error: cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): kube-system/kube-proxy-' + podSuffix(node, 5), 'There are pending nodes to be drained:', ` ${node}`]);
   }
+  if (!ctx.s.drained.includes(node)) ctx.s.drained.push(node);
   const evicted = ctx.s.pods.filter((_, i) => i % NODES.length === NODES.findIndex((n) => n.name === node));
   return ok([`node/${node} cordoned`, `Warning: ignoring DaemonSet-managed Pods: kube-system/kube-proxy-${podSuffix(node, 5)}`, ...evicted.map((p) => `evicting pod ${p.namespace}/${p.name}`), ...evicted.map((p) => `pod/${p.name} evicted`), `node/${node} drained`]);
 }

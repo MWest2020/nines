@@ -1132,9 +1132,10 @@ Administrator, modelled on the RHCSA) and **FCE** (Fez Certified Engineer (Ansib
 RHCE). Fedora-based names were dropped: Fedora is also a Red Hat trademark. Each certificate shows,
 small and in grey, "Modelled on the CKA exam objectives. Not affiliated with or endorsed by the Linux
 Foundation or the CNCF." (Red Hat for the other two); no logo, no exam code in a title, nothing that
-suggests the game prepares anyone officially. All naming lives in one data file,
-`content/certificates.yaml` (`name`, `full_name`, `modelled_on: {exam, owner}`); the exam quests' own
-lines say the short names too.
+suggests the game prepares anyone officially. The line is always shown whole (a test checks it fits in
+both languages). All naming lives in one data file, `content/certificates.yaml` (`name`, `full_name`,
+`modelled_on: {exam, owner}`, the owner a locale key for its articles); the exam quests' own lines say
+the short names too.
 
 Each exam is a **terminal quest with a clock** (`exam: {minutes}` in its scenario): a machine, a task
 sheet (`~/exam.txt`) and generous time. Every task is an objective checked by **end state**, never by

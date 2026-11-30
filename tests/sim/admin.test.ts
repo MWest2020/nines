@@ -51,7 +51,10 @@ describe('SELinux', () => {
   });
   it('a pattern that could backtrack for ages is refused', () => {
     const s = open();
-    expect(run(s, "sudo semanage fcontext -a -t httpd_sys_content_t '(a+)+'").exit).toBe(1);
+    for (const bad of ['(a+)+', '/srv/(.|.)*X', '/srv/(x|x)*y', 'srv/web']) expect(run(s, `sudo semanage fcontext -a -t httpd_sys_content_t '${bad}'`).exit, bad).toBe(1);
+    for (const good of ['/srv/web(/.*)?', '/srv/www[^/]*/html(/.*)?', '/opt/app\\.d(/.*)?']) expect(run(s, `sudo semanage fcontext -a -t httpd_sys_content_t '${good}'`).exit, good).toBe(0);
+    // grep refuses a repeated alternation too
+    expect(run(s, "grep -E '(x|x)*y' ~/notes.txt").exit).not.toBe(0);
   });
 });
 
@@ -174,6 +177,32 @@ describe('tar, gzip, nmcli, hostnamectl', () => {
     run(s, 'sudo hostnamectl set-hostname srv-01.lab.example');
     expect(sh(s, 'hostname')).toBe('srv-01.lab.example');
     expect(fact(s, 'hostname == "srv-01.lab.example"')).toBe(true);
+  });
+  it('review fixes: a port opens its service, userdel -r keeps system folders, tar -C and ../, compression', () => {
+    const s = open();
+    run(s, 'sudo firewall-cmd --permanent --add-port=80/tcp');
+    run(s, 'sudo firewall-cmd --reload');
+    expect(fact(s, 'firewall_allows("http") && firewall_permanent("http")')).toBe(true);
+    run(s, 'sudo useradd -d / evil');
+    expect(sh(s, 'sudo userdel -r evil')).toMatch(/is not a home directory this game removes/);
+    expect(Object.keys(s.state.fs).length).toBeGreaterThan(20);
+    run(s, 'sudo tar -czf /root/a.tgz -C / etc');
+    expect(fact(s, 'archive_has("/root/a.tgz", "etc/hosts") && archive_compression("/root/a.tgz") == "gzip"')).toBe(true);
+    run(s, 'sudo tar -cf /root/b.tar /etc');
+    expect(fact(s, 'archive_compression("/root/b.tar") == ""')).toBe(true);
+    run(s, 'cd /root');
+    expect(sh(s, 'sudo tar -czf /tmp/c.tgz ../etc')).toMatch(/Removing leading/);
+    expect(sh(s, 'tar -tzf /tmp/c.tgz | head -n 1')).toBe('etc/');
+    run(s, 'mkdir -p /tmp/out');
+    run(s, 'tar -xzf /tmp/c.tgz -C /tmp/out');
+    expect(Object.keys(s.state.fs).every((k) => !k.includes('..'))).toBe(true);
+    expect(s.state.fs['/tmp/out/etc/hosts']?.type).toBe('file');
+    // nmcli refuses an invalid profile and keeps the old one
+    run(s, 'sudo nmcli con mod eth0 ipv4.method manual');
+    expect(fact(s, 'nm_value("eth0", "ipv4.method") == "auto"')).toBe(true);
+    // the static host name is /etc/hostname, however it was written
+    run(s, "echo 'srv-02.lab.example' | sudo tee /etc/hostname");
+    expect(fact(s, 'hostname == "srv-02.lab.example"')).toBe(true);
   });
   it('is deterministic', () => {
     const lines = ['sudo pvcreate /dev/vdb', 'sudo vgcreate vg /dev/vdb', 'sudo lvcreate -l 50%FREE -n a vg', 'lvs', 'vgs', 'blkid', 'sudo useradd x', 'id x', 'nmcli con show'];

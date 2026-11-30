@@ -132,6 +132,29 @@ describe('playbooks', () => {
   });
 });
 
+describe('review fixes', () => {
+  it('a YAML inventory that is its own child ends; register keeps a result; shell writes with > and >>', () => {
+    const inv = parseInventory('all:\n  children: &x\n    web:\n      hosts: {n1: {}}\n      children: *x\n');
+    expect(inv.groups['web']).toEqual(['n1']);
+    const s = open();
+    saveFile(s, '/home/dev/ans/p.yml', [
+      '- hosts: node1',
+      '  tasks:',
+      '    - shell: echo first > /tmp/f',
+      '    - shell: echo second >> /tmp/f',
+      '    - command: cat /tmp/f',
+      '      register: out',
+      '    - debug: var=out.stdout_lines',
+      '    - debug: msg=changed',
+      '      when: out.changed',
+    ].join('\n') + '\n');
+    const text = sh(s, 'ansible-playbook p.yml');
+    expect(node(s, 'node1').fs['/tmp/f']).toMatchObject({ content: 'first\nsecond\n' });
+    expect(text).toMatch(/"out\.stdout_lines": \["first","second"\]/);
+    expect(text).toMatch(/"msg": "changed"/);
+  });
+});
+
 describe('ad-hoc, inventory, doc', () => {
   it('ansible: ping, a module with args, a command; ansible-inventory --graph and --list', () => {
     const s = open();

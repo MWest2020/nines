@@ -10,6 +10,7 @@ import { completeQuest, stateOf } from '../../src/core/game';
 import { newGame } from '../../src/core/save';
 import { createSession, run, type RunResult, saveFile, type Session } from '../../src/sim/session';
 import { content, t } from '../helpers';
+import { wrap } from '../../src/game/ui/font';
 
 const quest = (id: string): QuestEntry => content().quests.find((x) => x.id === id)!;
 const scenario = (id: string): ScenarioSpec => quest(id).scenario!;
@@ -40,11 +41,27 @@ describe('the certificates in content', () => {
       expect(q.quest.start).toMatchObject({ map: 'career-office' });
       expect(q.scenario!.objectives.length, c.id).toBeGreaterThanOrEqual(6);
       // the "modelled on" line names the real exam and says it is not affiliated or endorsed
-      const line = t('ui.certs.modelled_on', { exam: c.modelled_on.exam, owner: c.modelled_on.owner });
+      const line = t('ui.certs.modelled_on', { exam: c.modelled_on.exam, owner: t(c.modelled_on.owner) });
       expect(line).toMatch(new RegExp(`Modelled on the ${c.modelled_on.exam} exam objectives\\. Not affiliated with or endorsed by`));
       // the name is never the real exam's
       expect(c.name).not.toBe(c.modelled_on.exam);
     }
+  });
+  it('the Certificates tab shows the modelled-on line whole and where the exam is, in both languages', () => {
+    for (const locale of ['en', 'nl'] as const) {
+      const map = content().locales[locale];
+      const tr = (k: string, p: Record<string, string> = {}) => (map[k] ?? k).replace(/\{(\w+)\}/g, (_m, n: string) => p[n] ?? `{${n}}`);
+      for (const c of content().certificates.certificates) {
+        const small = wrap(tr('ui.certs.modelled_on', { exam: c.modelled_on.exam, owner: tr(c.modelled_on.owner) }), 208);
+        // the layout of BadgesScene's drawCerts: four 10-pixel rows, the full name, the small line, then where
+        const top = 6 + 17 + 4 * 10 + 3 + 12 + small.length * 10;
+        const room = Math.floor((6 + 148 - 3 - top) / 10);
+        expect(small.length, `${locale} ${c.id}`).toBeLessThanOrEqual(4);
+        expect(wrap(tr(c.where), 208).length, `${locale} ${c.id}: ${tr(c.where)}`).toBeLessThanOrEqual(room);
+        expect(tr(c.modelled_on.owner)).not.toMatch(/^cert\./);
+      }
+    }
+    expect(t('ui.certs.modelled_on', { exam: 'CKA', owner: t('cert.owner.linux-foundation') })).toBe('Modelled on the CKA exam objectives. Not affiliated with or endorsed by the Linux Foundation or the CNCF.');
   });
   it('badges and the first certificate open the exams', () => {
     const g = (over = {}) => ({ ...newGame('en', 3), ...over });
@@ -129,6 +146,10 @@ describe('FCSA: ten tasks on an enterprise Linux server (modelled on the RHCSA o
     // fixing each one properly counts
     const r2 = play(s, 'sudo setenforce 1', "sudo semanage fcontext -a -t httpd_sys_content_t '/srv/web(/.*)?'", 'sudo firewall-cmd --runtime-to-permanent');
     expect(done(r2)).toEqual(expect.arrayContaining(['selinux', 'firewall']));
+    // an uncompressed tar is not the gzip-compressed archive; /usr/sbin/nologin is as good as /sbin/nologin
+    expect(done(play(s, 'sudo tar -cf /root/etc-backup.tar.gz /etc'))).not.toContain('archive');
+    expect(done(play(s, 'sudo tar -czf /root/etc-backup.tar.gz -C / etc'))).toContain('archive');
+    expect(done(play(s, 'sudo groupadd sysadmins', 'sudo useradd -G sysadmins natasha', 'sudo useradd -G sysadmins harry', 'sudo useradd -s /usr/sbin/nologin sarah'))).toContain('users');
   });
 });
 
@@ -209,6 +230,14 @@ describe('CK8A and CK8D: hands-on Kubernetes (modelled on the CKA and CKAD objec
     expect(done(r)).toEqual(['scale', 'endpoints', 'crashloop', 'drain', 'pvc', 'rbac', 'namespace']);
     expect(run(s, 'kubectl get nodes').out.join('\n')).toMatch(/worker-2 +Ready,SchedulingDisabled/);
     expect(run(s, 'kubectl get pvc -n shop').out.join('\n')).toMatch(/^NAME +AGE\ndata /);
+  });
+  it('CK8A: a cordon alone is not a drain; kubectl -n before create works', () => {
+    const s = open('exam-ck8a');
+    expect(done(play(s, 'kubectl cordon worker-2'))).not.toContain('drain');
+    expect(done(play(s, 'kubectl drain worker-2 --ignore-daemonsets'))).toContain('drain');
+    expect(done(play(s, 'kubectl -n default create namespace monitoring'))).toContain('namespace');
+    const d = open('exam-ck8d');
+    expect(run(d, 'kubectl -n apps create deployment frontend --image nginx:1.27 --replicas 2').out[0]).toBe('deployment.apps/frontend created');
   });
   it('CK8D: imperative and declarative both count', () => {
     const s = open('exam-ck8d');

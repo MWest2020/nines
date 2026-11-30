@@ -5,7 +5,7 @@
 // (so df shows it), and an archive is a text file that lists what went in. Deterministic.
 
 import { has, own, setOwn } from '../../rules/own';
-import { basename, dirname, isUnder } from '../path';
+import { basename, dirname, isUnder, join, normalize } from '../path';
 import { formatHuman } from '../size';
 import { type SimState, writeFile } from '../state';
 import { isDir, subtree } from '../vfs';
@@ -396,6 +396,18 @@ interface TarEntry {
   content?: string;
 }
 
+/** How an archive this terminal made was compressed: gzip, bzip2, xz, or "" (none, or no archive). */
+export function tarCompression(s: SimState, path: string): string {
+  const n = s.fs[path];
+  if (n?.type !== 'file' || !(n.content ?? '').startsWith(TAR_HEAD)) return '';
+  try {
+    const data = JSON.parse((n.content ?? '').slice(TAR_HEAD.length + 1)) as { compression?: unknown };
+    return typeof data.compression === 'string' ? data.compression : '';
+  } catch {
+    return '';
+  }
+}
+
 /** The members of an archive this terminal made, or null when the file is not one. */
 export function tarEntries(s: SimState, path: string): TarEntry[] | null {
   const n = s.fs[path];
@@ -459,17 +471,24 @@ const tar: Command = (ctx, args) => {
     const out: string[] = [];
     const entries: TarEntry[] = [];
     let stripped = false;
+    // -C changes the folder relative operands start from, before the archive is made
+    const base = dir ? abs(ctx, dir) : ctx.s.cwd;
+    if (!isDir(ctx.s, base)) return fail([`tar: ${dir}: Cannot open: No such file or directory`, 'tar: Error is not recoverable: exiting now'], 2);
     for (const op of operands) {
-      const p = abs(ctx, op);
+      const p = op.startsWith('/') ? normalize(op) : normalize(join(base, op));
       if (!ctx.s.fs[p]) {
         out.push(`tar: ${op}: Cannot stat: No such file or directory`);
         continue;
       }
-      const base = op.startsWith('/') ? '/' : ctx.s.cwd;
       for (const k of subtree(ctx.s, p).sort()) {
         if (k === archive) continue;
-        let rel = op.startsWith('/') ? k.slice(1) : k.slice(base === '/' ? 1 : base.length + 1);
-        if (op.startsWith('/')) stripped = true;
+        // a member is named as typed (relative to where tar started); a leading / or ../ is dropped
+        let rel: string;
+        if (!op.startsWith('/') && (k === base || isUnder(k, base))) rel = k === base ? '.' : k.slice(base === '/' ? 1 : base.length + 1);
+        else {
+          rel = k.slice(1);
+          stripped = true;
+        }
         if (rel === '') rel = '.';
         const n = ctx.s.fs[k]!;
         entries.push(n.type === 'dir' ? { path: `${rel}/`, dir: true } : { path: rel, ...(n.content !== undefined ? { content: n.content } : {}) });
@@ -491,7 +510,9 @@ const tar: Command = (ctx, args) => {
   if (!isDir(ctx.s, into)) return fail([`tar: ${dir ?? into}: Cannot open: No such file or directory`], 2);
   const out: string[] = [];
   for (const e of entries) {
-    const p = (into === '/' ? '' : into) + '/' + e.path.replace(/\/$/, '');
+    // members land inside the target folder, never above it (a ../ member stays inside)
+    const p = normalize(join(into, normalize('/' + e.path).slice(1) || '.'));
+    if (p !== into && !isUnder(p, into)) continue;
     if (e.dir) {
       if (!ctx.s.fs[p]) ctx.s.fs[p] = { type: 'dir' };
     } else writeFile(ctx.s.fs, p, e.content ?? '');

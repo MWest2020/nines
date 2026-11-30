@@ -21,7 +21,7 @@
           "full_name": { "type": "string", "maxLength": 60 },
           "modelled_on": {
             "type": "object", "additionalProperties": false, "required": ["exam", "owner"],
-            "properties": { "exam": { "type": "string", "maxLength": 12 }, "owner": { "type": "string", "maxLength": 60 } },
+            "properties": { "exam": { "type": "string", "maxLength": 12 }, "owner": { "$ref": "common.schema.json#/$defs/localeKey", "description": "a locale key: whose exam it is, with its articles in each language" } },
             "description": "the real exam it is modelled on and whose it is: shown small as 'Modelled on the {exam} exam objectives. Not affiliated with or endorsed by {owner}.'"
           },
           "description": { "$ref": "common.schema.json#/$defs/localeKey" },
