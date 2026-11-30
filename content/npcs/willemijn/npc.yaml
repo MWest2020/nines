@@ -1,5 +1,5 @@
 # Willemijn runs the study hall in Junior Village's library and takes the exams of the village's
-# four certificates (DESIGN.md, Certificates and the library). An exam is offered once its study is
+# four badges (DESIGN.md, Badges, certificates and the library). An exam is offered once its study is
 # read (content/quests/exam-*: available_when studied(...)); otherwise she says how it works.
 schema: 1
 id: willemijn
@@ -10,8 +10,8 @@ spawn: {map: library, slot: npc-1, facing: up}
 dialogue:
   - when: 'quest("cert-off") == "done"'
     lines: [legend.1]
-  - when: 'has_cert("shell-scout") && has_cert("commit-keeper") && has_cert("cluster-cadet") && has_cert("cloud-pathfinder")'
+  - when: 'has_badge("shell-scout") && has_badge("commit-keeper") && has_badge("cluster-cadet") && has_badge("cloud-pathfinder")'
     lines: [all.1, all.2]
-  - when: 'certs >= 1'
+  - when: 'badges >= 1'
     lines: [more.1, how.2]
   - lines: [how.1, how.2, how.3]

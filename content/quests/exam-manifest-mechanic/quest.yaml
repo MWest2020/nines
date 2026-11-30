@@ -1,4 +1,4 @@
-# The Manifest Mechanic exam (content/certificates.yaml; DESIGN.md, Certificates and the library):
+# The Manifest Mechanic exam (content/badges.yaml; DESIGN.md, Badges, certificates and the library):
 # Kubernetes for application developers, in the spirit of the CKAD's domains, our own questions only.
 # Gerrit asks it in the Career Office once its study is read.
 schema: 1

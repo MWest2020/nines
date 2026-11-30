@@ -160,10 +160,10 @@ export class HudScene extends Phaser.Scene {
       if (r.income > 0) this.toast(t('ui.toast.income', { amount: r.income }), C.leaf);
       const piece = r.drip ? store.content.wardrobe.pieces.find((p) => p.id === r.drip) : undefined;
       if (piece) this.toast(t('ui.toast.drip', { item: t(piece.title) }), C.lilac);
-      // a won exam's certificate, the local boss's title (DESIGN.md, Certificates and the library)
-      const cert = r.cert ? store.content.certificates.certificates.find((c) => c.id === r.cert) : undefined;
-      if (cert) this.toast(t('ui.toast.cert', { title: t(cert.title) }), C.gold);
-      const title = r.title ? store.content.certificates.titles.find((x) => x.id === r.title) : undefined;
+      // a won exam's badge, the local boss's title (DESIGN.md, Badges, certificates and the library)
+      const badge = r.badge ? store.content.badges.badges.find((c) => c.id === r.badge) : undefined;
+      if (badge) this.toast(t('ui.toast.badge', { title: t(badge.title) }), C.gold);
+      const title = r.title ? store.content.badges.titles.find((x) => x.id === r.title) : undefined;
       if (title) this.toast(t('ui.toast.title', { title: t(title.title) }), C.gold);
       // a won company interview: hired (DESIGN.md, Senior Metropolis)
       const company = r.job ? store.content.companies.companies.find((c) => c.id === r.job) : undefined;
@@ -175,8 +175,8 @@ export class HudScene extends Phaser.Scene {
       if (item?.consumable) this.toast(t('ui.toast.tokens', { n: item.effects.tokens ?? 0 }), C.lilac);
       else this.toast(t('ui.toast.bought', { item: item ? t(item.title) : change.item }), C.leaf);
     } else if (change.kind === 'study') {
-      const cert = store.content.certificates.certificates.find((c) => c.id === change.cert);
-      if (cert) this.toast(t('ui.toast.studied', { title: t(cert.title) }), C.leaf);
+      const badge = store.content.badges.badges.find((c) => c.id === change.badge);
+      if (badge) this.toast(t('ui.toast.studied', { title: t(badge.title) }), C.leaf);
     } else if (change.kind === 'taxi') {
       if (change.fare > 0) this.toast(t('ui.toast.money_lost', { amount: change.fare }), C.orange);
     } else if (change.kind === 'caught') {
@@ -230,7 +230,7 @@ export class HudScene extends Phaser.Scene {
     const items: [string, () => void][] = [
       [t('ui.roadmap.title'), () => this.fromMenu(() => this.ui.openTrail())],
       // DESIGN.md, Certificates and the library: the earned seals, the rest as silhouettes
-      [t('ui.certs.title'), () => this.fromMenu(() => this.ui.openCerts())],
+      [t('ui.badges.title'), () => this.fromMenu(() => this.ui.openBadges())],
       [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],

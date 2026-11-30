@@ -1,7 +1,7 @@
-// The library's three reading screens (DESIGN.md, Certificates and the library), one card per page
+// The library's three reading screens (DESIGN.md, Badges, certificates and the library), one card per page
 // like the meme board: a bookcase (content/library.yaml: a shelf's books, then its nuggets from the
-// documentation), the magazine table, and a certificate's study at a study desk. Reading a study to
-// its last page opens its exam (core/certs.ts study, through the store, saved at once).
+// documentation), the magazine table, and a badge's study at a study desk. Reading a study to
+// its last page opens its exam (core/badges.ts study, through the store, saved at once).
 //
 // Book titles, authors and sources are proper names, shown as published in both languages; the
 // "why", the notes and the headlines are ours, in the player's language. A where is plain text,
@@ -42,13 +42,13 @@ export class LibraryScene extends Screen {
   }
 
   private cards(): Card[] {
-    const { library, certificates } = this.api.store.content;
+    const { library, badges } = this.api.store.content;
     if ('shelf' in this.view) {
       const shelf = library.shelves.find((s) => s.id === (this.view as { shelf: string }).shelf);
       return shelf ? [...shelf.books.map((book): Card => ({ kind: 'book', book })), ...(shelf.nuggets ?? []).map((nugget): Card => ({ kind: 'nugget', nugget }))] : [];
     }
     if ('study' in this.view) {
-      const cert = certificates.certificates.find((c) => c.id === (this.view as { study: string }).study);
+      const cert = badges.badges.find((c) => c.id === (this.view as { study: string }).study);
       return (cert?.study ?? []).map((text): Card => ({ kind: 'study', text }));
     }
     return library.magazines.map((m): Card => ({ kind: 'magazine', headline: m.headline, text: m.text }));
@@ -63,7 +63,7 @@ export class LibraryScene extends Screen {
     }
     if ('study' in this.view) {
       const id = this.view.study;
-      const cert = store.content.certificates.certificates.find((c) => c.id === id);
+      const cert = store.content.badges.badges.find((c) => c.id === id);
       return t('ui.study.title', { title: cert ? t(cert.title) : id });
     }
     return t('ui.library.magazines');
@@ -117,7 +117,7 @@ export class LibraryScene extends Screen {
       if ('study' in this.view && this.page === cards.length - 1) {
         const id = this.view.study;
         gap();
-        block(t(store.game.certs.includes(id) ? 'ui.study.earned' : 'ui.study.done'), C.leaf, 2);
+        block(t(store.game.badges.includes(id) ? 'ui.study.earned' : 'ui.study.done'), C.leaf, 2);
       }
     }
 
@@ -125,7 +125,7 @@ export class LibraryScene extends Screen {
     const turn = (d: number) => () => {
       if (cards.length === 0) return;
       this.page = (this.page + d + cards.length) % cards.length;
-      // reaching a study's last page reads it: its exam opens (core/certs.ts study, saved at once)
+      // reaching a study's last page reads it: its exam opens (core/badges.ts study, saved at once)
       if ('study' in this.view && this.page === cards.length - 1) this.api.store.study(this.view.study);
       this.redraw();
     };

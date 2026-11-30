@@ -319,7 +319,7 @@
      "point": true,
      "properties": [
       {
-       "name": "cert",
+       "name": "badge",
        "type": "string",
        "value": "shell-scout"
       }
@@ -338,7 +338,7 @@
      "point": true,
      "properties": [
       {
-       "name": "cert",
+       "name": "badge",
        "type": "string",
        "value": "commit-keeper"
       }
@@ -357,7 +357,7 @@
      "point": true,
      "properties": [
       {
-       "name": "cert",
+       "name": "badge",
        "type": "string",
        "value": "cluster-cadet"
       }
@@ -376,7 +376,7 @@
      "point": true,
      "properties": [
       {
-       "name": "cert",
+       "name": "badge",
        "type": "string",
        "value": "cloud-pathfinder"
       }

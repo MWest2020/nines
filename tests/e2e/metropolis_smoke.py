@@ -1,6 +1,6 @@
 """Browser smoke test for Senior Metropolis (DESIGN.md, Senior Metropolis), on the built site (dist/,
 served under /nines/ like GitHub Pages), by real key presses and clicks. CI runs it after the
-certificates smoke test (same requirements.txt). By hand, after `npm run build`, under the memory
+badges smoke test (same requirements.txt). By hand, after `npm run build`, under the memory
 cap from AGENTS.md:
 
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
@@ -11,7 +11,7 @@ end of Medior City with Noor's gate interview won:
 
   1. through the gate on the boulevard into Senior Metropolis;
   2. into Stuiverstroom: Anouk's interview, won with the best answers; the save has the job, and
-     the Certificates screen shows the job title;
+     the Badges screen shows the job title;
   3. into the Uilenwacht SOC: Hanna offers the shift, and its first incident (console one) is won;
   4. into Data centre MX: the visitor log read, through the man-trap into the hall;
   5. into the Exit 0 Arcade: one run of Shell Sprint, its best score saved.
@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from battle_smoke import card_ids, cont, order_by_keys, pick_by_click, press_until_overlay, send_by_keys  # noqa: E402
-from certs_smoke import open_menu_entry, use  # noqa: E402
+from badges_smoke import open_menu_entry, use  # noqa: E402
 from drip_smoke import check, dialogue_open, game_save, panel_open, read_dialogue  # noqa: E402
 from smoke import BASE, DIST, Grid, Player, serve, through_door  # noqa: E402
 
@@ -141,8 +141,8 @@ def play(page: Page, prefix: str, dutch: bool, shots: list[str]) -> None:
     g = game_save(page)
     check(g["jobs"] == ["stuiverstroom"], f"hired: the job is in the save {g['jobs']}")
     check(g["quests"].get("stuiverstroom-interview") == "done" and g["money"] == money + 600, f"the interview is done and paid {g['money']}")
-    open_menu_entry(page, 1)  # Career Trail, Certificates
-    check(panel_open(page), "the Certificates screen opens")
+    open_menu_entry(page, 1)  # Career Trail, Badges
+    check(panel_open(page), "the Badges screen opens")
     shot(page, prefix, "job-title.png", shots)
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)

@@ -595,7 +595,7 @@ describe('the validator checks drip, shops, the café and taxis', () => {
   });
 });
 
-describe('the validator: certificates and the library (DESIGN.md, Certificates and the library)', () => {
+describe('the validator: badges and the library (DESIGN.md, Badges, certificates and the library)', () => {
   let dir = '';
   type Json = Record<string, unknown>;
   const copy = () => {
@@ -621,20 +621,20 @@ describe('the validator: certificates and the library (DESIGN.md, Certificates a
     if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
-  it('an exam opens after its study, is a battle of its certificate\'s stage, and examines one certificate', () => {
+  it('an exam opens after its study, is a battle of its badge\'s stage, and examines one badge', () => {
     expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace(`available_when: 'studied("shell-scout")'`, `available_when: 'karma >= 0'`))).toMatch(/the exam of "shell-scout" opens after its study: available_when must ask studied\("shell-scout"\)/);
-    expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace('stage: junior', 'stage: medior'))).toMatch(/certificate "shell-scout" is junior, its exam "exam-shell-scout" medior/);
-    expect(errorsAfter('certificates.yaml', (s) => s.replace('exam: exam-commit-keeper', 'exam: exam-shell-scout'))).toMatch(/"exam-shell-scout" is the exam of more than one certificate/);
-    expect(errorsAfter('certificates.yaml', (s) => s.replace('exam: exam-commit-keeper', 'exam: disk-full'))).toMatch(/the exam "disk-full" must be a battle/);
-    expect(errorsAfter('certificates.yaml', (s) => s.replace('seal: 1', 'seal: 0'))).toMatch(/seal 0 is used twice/);
-    expect(errorsAfter('certificates.yaml', (s) => s.replace('title: cert.shell-scout.title', 'title: cert.shell-scout.name'))).toMatch(/unknown locale key "cert\.shell-scout\.name"/);
+    expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace('stage: junior', 'stage: medior'))).toMatch(/badge "shell-scout" is junior, its exam "exam-shell-scout" medior/);
+    expect(errorsAfter('badges.yaml', (s) => s.replace('exam: exam-commit-keeper', 'exam: exam-shell-scout'))).toMatch(/"exam-shell-scout" is the exam of more than one badge/);
+    expect(errorsAfter('badges.yaml', (s) => s.replace('exam: exam-commit-keeper', 'exam: disk-full'))).toMatch(/the exam "disk-full" must be a battle/);
+    expect(errorsAfter('badges.yaml', (s) => s.replace('seal: 1', 'seal: 0'))).toMatch(/seal 0 is used twice/);
+    expect(errorsAfter('badges.yaml', (s) => s.replace('title: badge.shell-scout.title', 'title: badge.shell-scout.name'))).toMatch(/unknown locale key "badge\.shell-scout\.name"/);
   });
-  it('conditions name certificates that exist', () => {
-    expect(errorsAfter('npcs/gerrit/npc.yaml', (s) => s.replace('has_cert("threat-spotter")', 'has_cert("cissp")'))).toMatch(/has_cert\("cissp"\): no such certificate/);
-    expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace('studied("shell-scout")', 'studied("shell-scuot")'))).toMatch(/studied\("shell-scuot"\): no such certificate/);
+  it('conditions name badges that exist', () => {
+    expect(errorsAfter('npcs/gerrit/npc.yaml', (s) => s.replace('has_badge("threat-spotter")', 'has_badge("cissp")'))).toMatch(/has_badge\("cissp"\): no such badge/);
+    expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace('studied("shell-scout")', 'studied("shell-scuot")'))).toMatch(/studied\("shell-scuot"\): no such badge/);
   });
-  it('every certificate has a study desk, every desk a certificate, every shelf a bookcase and every bookcase a shelf', () => {
-    expect(errorsAfterMap('library', (m) => ((obj(m, 'study-shell-scout').properties as Json[])[0]!.value = 'kcna-prep'))).toMatch(/study desk "study-shell-scout" needs the property cert: a certificate of certificates.yaml[\s\S]*certificate "shell-scout" has no study desk/);
+  it('every badge has a study desk, every desk a badge, every shelf a bookcase and every bookcase a shelf', () => {
+    expect(errorsAfterMap('library', (m) => ((obj(m, 'study-shell-scout').properties as Json[])[0]!.value = 'kcna-prep'))).toMatch(/study desk "study-shell-scout" needs the property badge: a badge of badges.yaml[\s\S]*badge "shell-scout" has no study desk/);
     expect(errorsAfterMap('library', (m) => ((obj(m, 'bookcase-git').properties as Json[])[0]!.value = 'gti'))).toMatch(/bookcase "bookcase-git" needs the property shelf[\s\S]*shelf "git" stands in no bookcase/);
     expect(errorsAfterMap('library', (m) => (obj(m, 'magazines').type = 'board'))).toMatch(/the magazines lie on no table/);
   });

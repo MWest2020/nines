@@ -738,7 +738,7 @@ export function drawDressed() {
 // Certificates screen shows an earned one in colour and an unearned one as a silhouette. Our own
 // shapes: a seal on a certificate, never a franchise's badge or a vendor's logo.
 
-export const SEALS_FILE = 'assets/sprites/certificates.png';
+export const SEALS_FILE = 'assets/sprites/badges.png';
 export const SEAL_SIZE = 24;
 
 const ICONS = {

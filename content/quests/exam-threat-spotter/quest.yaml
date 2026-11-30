@@ -1,4 +1,4 @@
-# The Threat Spotter exam (content/certificates.yaml; DESIGN.md, Certificates and the library):
+# The Threat Spotter exam (content/badges.yaml; DESIGN.md, Badges, certificates and the library):
 # security basics for the Medior security start, our own questions. Gerrit asks it in the Career Office
 # once its study is read. Defensive only: nothing here teaches an intrusion.
 schema: 1

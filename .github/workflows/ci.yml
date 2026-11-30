@@ -62,11 +62,11 @@ jobs:
       # (tests/e2e/drip_smoke.py).
       - name: Buy and wear swag, take the taxi, visit the café
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/drip_smoke.py "$RUNNER_TEMP/drip-shots"'
-      # Certificates and the library: a study read to its end, the exam won in the battle overlay,
-      # the Certificates screen, a bookcase and the magazine table, on a desktop and on a phone
-      # (tests/e2e/certs_smoke.py).
-      - name: Study, pass an exam, see the certificate, read in the library
-        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/certs_smoke.py "$RUNNER_TEMP/certs-shots"'
+      # Badges and the library: a study read to its end, the exam won in the battle overlay,
+      # the Badges screen, a bookcase and the magazine table, on a desktop and on a phone
+      # (tests/e2e/badges_smoke.py).
+      - name: Study, pass an exam, see the badge, read in the library
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/badges_smoke.py "$RUNNER_TEMP/badges-shots"'
       # Senior Metropolis: through Noor's gate, Stuiverstroom's interview won (the job), a SOC
       # incident, the data centre's man-trap and one Shell Sprint run, on a desktop and a phone
       # (tests/e2e/metropolis_smoke.py).
@@ -76,12 +76,12 @@ jobs:
       # out, a rack label, and a sign and the A and B buttons on a phone (tests/e2e/doors_smoke.py).
       - name: Read the signs and walk through every door
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/doors_smoke.py "$RUNNER_TEMP/doors-shots"'
-      - name: Keep the certificates and library screenshots
+      - name: Keep the badges and library screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: certs-screenshots
-          path: ${{ runner.temp }}/certs-shots
+          name: badges-screenshots
+          path: ${{ runner.temp }}/badges-shots
           if-no-files-found: ignore
           retention-days: 14
       - name: Keep the Senior Metropolis screenshots

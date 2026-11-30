@@ -1,5 +1,5 @@
-# The Shell Scout exam (content/certificates.yaml; DESIGN.md, Certificates and the library): Willemijn
-# asks it in the library's study hall once its study is read. Winning grants the certificate.
+# The Shell Scout exam (content/badges.yaml; DESIGN.md, Badges, certificates and the library): Willemijn
+# asks it in the library's study hall once its study is read. Winning grants the badge.
 schema: 1
 id: exam-shell-scout
 author: {name: "Nines team"}

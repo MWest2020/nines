@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
-import { certCase, certOfExam, fitCerts, grant, study, titleOfQuest } from '../../src/core/certs';
+import { badgeCase, badgeOfExam, fitBadges, grant, study, titleOfQuest } from '../../src/core/badges';
 import { recordBattle, stateOf } from '../../src/core/game';
 import { memoryStorage, openSave } from '../../src/core/persist';
 import { conversation } from '../../src/core/talk';
@@ -31,12 +31,12 @@ function win(game: GameState, id: string): ReturnType<typeof recordBattle> {
 
 describe('the certificates in content', () => {
   it('four in Junior Village and three in Medior City, each with its own seal, a study and a battle exam of its stage', () => {
-    const { certificates, quests } = content();
-    expect(certificates.certificates.filter((c) => c.stage === 'junior').map((c) => c.id)).toEqual(JUNIOR);
-    expect(certificates.certificates.filter((c) => c.stage === 'medior').map((c) => c.id)).toEqual(MEDIOR);
-    const seals = certificates.certificates.map((c) => c.seal);
+    const { badges, quests } = content();
+    expect(badges.badges.filter((c) => c.stage === 'junior').map((c) => c.id)).toEqual(JUNIOR);
+    expect(badges.badges.filter((c) => c.stage === 'medior').map((c) => c.id)).toEqual(MEDIOR);
+    const seals = badges.badges.map((c) => c.seal);
     expect(new Set(seals).size).toBe(seals.length);
-    for (const c of certificates.certificates) {
+    for (const c of badges.badges) {
       const exam = quests.find((q) => q.id === c.exam)!;
       expect(exam.battle?.kind, c.id).toBe('exam');
       expect(exam.quest.stage).toBe(c.stage);
@@ -45,8 +45,8 @@ describe('the certificates in content', () => {
     }
   });
   it('never carry a real certification\'s or vendor\'s name', () => {
-    const { certificates, locales } = content();
-    const names = certificates.certificates.flatMap((c) => [locales.en[c.title]!, locales.nl[c.title]!]);
+    const { badges, locales } = content();
+    const names = badges.badges.flatMap((c) => [locales.en[c.title]!, locales.nl[c.title]!]);
     const real = /\b(KCNA|CKAD|CKA|CKS|LPIC|RHCSA|RHCE|CompTIA|Security\+|Network\+|CISSP|CEH|OSCP|AWS|Azure|Google|GCP|Microsoft|HashiCorp|Terraform|Linux Foundation|CNCF|Practitioner|Solutions Architect|Associate|Essentials)\b/i;
     for (const n of names) expect(n, n).not.toMatch(real);
   });
@@ -72,8 +72,8 @@ describe('a certificate: study, exam, grant', () => {
     const r = win(studied, 'exam-shell-scout');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.game.certs).toEqual(['shell-scout']);
-    expect(r.reward).toMatchObject({ cert: 'shell-scout', title: null, branch: 'linux' });
+    expect(r.game.badges).toEqual(['shell-scout']);
+    expect(r.reward).toMatchObject({ badge: 'shell-scout', title: null, branch: 'linux' });
     // Junior quests pay €125 to €300 and 20 to 40 XP (DESIGN.md, AI tokens); Medior €350 to €500
     expect(r.reward.money).toBeGreaterThanOrEqual(125);
     expect(r.reward.money).toBeLessThanOrEqual(300);
@@ -82,7 +82,7 @@ describe('a certificate: study, exam, grant', () => {
     expect(r.game.money).toBe(10 + r.reward.money);
     // done is done: no second certificate, no second pay
     expect(recordBattle(r.game, content(), 'exam-shell-scout', 'won')).toMatchObject({ ok: false, reason: 'done' });
-    expect(grant(r.game, content(), 'exam-shell-scout')).toEqual({ game: r.game, cert: null, title: null });
+    expect(grant(r.game, content(), 'exam-shell-scout')).toEqual({ game: r.game, badge: null, title: null });
   });
   it('a lost exam grants nothing and stays open for another try', () => {
     const studied = g({ studied: ['commit-keeper'] });
@@ -92,31 +92,31 @@ describe('a certificate: study, exam, grant', () => {
     while (s.status === 'active') s = answerRound(b, s, worstAnswer(q.battle!.rounds[s.round]!)).state;
     expect(s.status).toBe('lost');
     const r = recordBattle(studied, content(), q.id, 'lost');
-    expect(r.game.certs).toEqual([]);
+    expect(r.game.badges).toEqual([]);
     expect(stateOf(r.game, content(), q.id)).toBe('active');
   });
   it('the Medior exams pay in the Medior band and are asked by Gerrit in the Career Office', () => {
     for (const c of MEDIOR) {
-      const exam = content().quests.find((q) => q.id === certOfExam(content(), `exam-${c}`)?.exam)!;
+      const exam = content().quests.find((q) => q.id === badgeOfExam(content(), `exam-${c}`)?.exam)!;
       expect(exam.quest).toMatchObject({ giver: 'gerrit', start: { map: 'career-office', object: 'npc-2' } });
       expect(exam.quest.reward.money).toBeGreaterThanOrEqual(350);
       expect(exam.quest.reward.money).toBeLessThanOrEqual(500);
     }
   });
   it('a quest that is no exam grants nothing, with or without certificates in the rules', () => {
-    expect(grant(g(), content(), 'disk-full')).toEqual({ game: g(), cert: null, title: null });
-    expect(grant(g(), {}, 'exam-shell-scout').cert).toBeNull();
+    expect(grant(g(), content(), 'disk-full')).toEqual({ game: g(), badge: null, title: null });
+    expect(grant(g(), {}, 'exam-shell-scout').badge).toBeNull();
   });
 });
 
 describe('the local boss: Cora\'s cert-off', () => {
-  const allJunior = (over: Partial<GameState> = {}) => g({ certs: [...JUNIOR], ...over });
+  const allJunior = (over: Partial<GameState> = {}) => g({ badges: [...JUNIOR], ...over });
   it('opens only with all four Junior certificates', () => {
     for (let n = 0; n < JUNIOR.length; n++) {
-      expect(stateOf(g({ certs: JUNIOR.slice(0, n) }), content(), 'cert-off'), `${n} certificates`).toBe('locked');
+      expect(stateOf(g({ badges: JUNIOR.slice(0, n) }), content(), 'cert-off'), `${n} certificates`).toBe('locked');
     }
     // three Junior and a Medior one is still not four Junior ones
-    expect(stateOf(g({ certs: [...JUNIOR.slice(1), 'threat-spotter'] }), content(), 'cert-off')).toBe('locked');
+    expect(stateOf(g({ badges: [...JUNIOR.slice(1), 'threat-spotter'] }), content(), 'cert-off')).toBe('locked');
     expect(stateOf(allJunior(), content(), 'cert-off')).toBe('available');
     expect(conversation(allJunior(), content(), 'cora')).toMatchObject({ offer: 'cert-off', battle: 'cert-off' });
     // before that, Cora points at the study hall
@@ -135,21 +135,21 @@ describe('the local boss: Cora\'s cert-off', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.game.titles).toEqual(['localhost-legend']);
-    expect(r.reward).toMatchObject({ title: 'localhost-legend', cert: null, drip: 'legend-hoodie' });
+    expect(r.reward).toMatchObject({ title: 'localhost-legend', badge: null, drip: 'legend-hoodie' });
     expect(r.game.items).toContain('legend-hoodie');
     expect(conversation(r.game, content(), 'cora')!.lines).toEqual(['npc.cora.legend.1']);
   });
 });
 
-describe('the Certificates screen', () => {
-  it('shows every certificate per town, earned in colour and the rest with where to get them, and the titles', () => {
-    const view = certCase(g({ certs: ['shell-scout', 'manifest-mechanic'], studied: ['commit-keeper'] }), content());
-    expect(view.stages.map((s) => [s.stage, s.certs.map((c) => c.id)])).toEqual([
+describe('the Badges screen', () => {
+  it('shows every badge per town, earned in colour and the rest with where to get them, and the titles', () => {
+    const view = badgeCase(g({ badges: ['shell-scout', 'manifest-mechanic'], studied: ['commit-keeper'] }), content());
+    expect(view.stages.map((s) => [s.stage, s.badges.map((c) => c.id)])).toEqual([
       ['junior', JUNIOR],
       ['medior', MEDIOR],
     ]);
     expect([view.earned, view.total]).toEqual([2, 7]);
-    const junior = view.stages[0]!.certs;
+    const junior = view.stages[0]!.badges;
     expect(junior.map((c) => [c.id, c.earned, c.studied])).toEqual([
       ['shell-scout', true, false],
       ['commit-keeper', false, true],
@@ -157,47 +157,61 @@ describe('the Certificates screen', () => {
       ['cloud-pathfinder', false, false],
     ]);
     // a silhouette says where to get it, in both languages
-    for (const c of [...junior, ...view.stages[1]!.certs]) {
+    for (const c of [...junior, ...view.stages[1]!.badges]) {
       expect(content().locales.en[c.where]).toMatch(/Willemijn|Gerrit/);
       expect(content().locales.nl[c.where]).toMatch(/Willemijn|Gerrit/);
     }
     expect(view.titles).toEqual([{ id: 'localhost-legend', title: 'title.localhost-legend.title', description: 'title.localhost-legend.description', where: 'title.localhost-legend.where', earned: false }]);
     // a title is words, never a seal (AGENTS.md rule 1: no badge for beating a town's boss)
-    expect(content().certificates.titles.every((x) => !('seal' in x))).toBe(true);
-    expect(certCase(g({ titles: ['localhost-legend'] }), content()).titles[0]!.earned).toBe(true);
+    expect(content().badges.titles.every((x) => !('seal' in x))).toBe(true);
+    expect(badgeCase(g({ titles: ['localhost-legend'] }), content()).titles[0]!.earned).toBe(true);
   });
 });
 
-describe('save format 8: certificates', () => {
-  it('migrates a version-7 save to no certificates, studies or titles and keeps everything else', () => {
-    expect(SAVE_VERSION).toBeGreaterThanOrEqual(8);
+describe('save format 8: certificates, and format 10: they are badges now', () => {
+  it('migrates a version-7 save to no badges, studies or titles and keeps everything else', () => {
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(10);
     expect(MIGRATIONS[7]!({ a: 1 })).toEqual({ a: 1, certs: [], studied: [], titles: [] });
-    const { certs: _c, studied: _s, titles: _t, ...v7game } = { ...newGame('nl', 9), money: 420, quests: { 'disk-full': 'done' as const } };
+    const { badges: _b, certs: _c, studied: _s, titles: _t, dotfiles: _d, shell: _sh, jobs: _j, arcade: _a, ...v7game } = { ...newGame('nl', 9), money: 420, quests: { 'disk-full': 'done' as const } };
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 7, game: v7game }), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v7game, certs: [], studied: [], titles: [], jobs: [], arcade: {} } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v7game, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {} } });
+  });
+  it('format 10 (Mark, 30 Nov 2026): what format 9 called certificates become badges, as they were; the new certificates start empty', () => {
+    expect(MIGRATIONS[9]!({ a: 1, certs: ['shell-scout', 'threat-spotter'] })).toEqual({ a: 1, badges: ['shell-scout', 'threat-spotter'], certs: [], dotfiles: {}, shell: 'bash' });
+    expect(MIGRATIONS[9]!({ a: 1 })).toEqual({ a: 1, badges: [], certs: [], dotfiles: {}, shell: 'bash' });
+    const { badges: _b, certs: _c, dotfiles: _d, shell: _sh, ...rest } = g({ money: 99, studied: ['shell-scout', 'commit-keeper'], titles: ['localhost-legend'], quests: { 'exam-shell-scout': 'done' } });
+    const v9 = { ...rest, certs: ['shell-scout'] };
+    const out = deserialize(JSON.stringify({ format: 'nines-save', version: 9, game: v9 }), 'en');
+    expect(out).toEqual({ kind: 'ok', game: { ...rest, badges: ['shell-scout'], certs: [], dotfiles: {}, shell: 'bash' } });
+    // and a store that loads it shows the badge on the Badges screen, not a certificate
+    const { slot, game } = openSave(memoryStorage({ [SAVE_KEY]: JSON.stringify({ format: 'nines-save', version: 9, game: v9 }) }), 'en', 1);
+    const store = new GameStore(content(), game, slot);
+    expect(store.game.badges).toEqual(['shell-scout']);
+    expect(store.game.certs).toEqual([]);
+    expect(store.badgeCase().earned).toBe(1);
   });
   it('round-trips the lists and repairs broken ones (strings only, each once)', () => {
-    const game = g({ certs: ['shell-scout'], studied: ['shell-scout', 'commit-keeper'], titles: ['localhost-legend'] });
+    const game = g({ badges: ['shell-scout'], studied: ['shell-scout', 'commit-keeper'], titles: ['localhost-legend'] });
     expect(deserialize(serialize(game), 'en')).toEqual({ kind: 'ok', game });
-    const broken = JSON.stringify({ format: 'nines-save', version: 8, game: { ...game, certs: ['shell-scout', 3, 'shell-scout', null], studied: 'all', titles: {} } });
+    const broken = JSON.stringify({ format: 'nines-save', version: 10, game: { ...game, badges: ['shell-scout', 3, 'shell-scout', null], studied: 'all', titles: {} } });
     const r = deserialize(broken, 'en');
-    expect(r.kind === 'ok' && [r.game.certs, r.game.studied, r.game.titles]).toEqual([['shell-scout'], [], []]);
+    expect(r.kind === 'ok' && [r.game.badges, r.game.studied, r.game.titles]).toEqual([['shell-scout'], [], []]);
   });
-  it('a loaded save whose exams are done shows their certificates and titles (fitCerts), in the store too', () => {
+  it('a loaded save whose exams are done shows their certificates and titles (fitBadges), in the store too', () => {
     const done = g({ quests: { 'exam-cluster-cadet': 'done', 'cert-off': 'done' } });
-    const fitted = fitCerts(done, content());
-    expect([fitted.certs, fitted.titles]).toEqual([['cluster-cadet'], ['localhost-legend']]);
-    expect(fitCerts(fitted, content())).toBe(fitted);
+    const fitted = fitBadges(done, content());
+    expect([fitted.badges, fitted.titles]).toEqual([['cluster-cadet'], ['localhost-legend']]);
+    expect(fitBadges(fitted, content())).toBe(fitted);
     const { slot, game } = openSave(memoryStorage({ [SAVE_KEY]: serialize(done) }), 'en', 1);
     const store = new GameStore(content(), game, slot);
-    expect(store.game.certs).toEqual(['cluster-cadet']);
+    expect(store.game.badges).toEqual(['cluster-cadet']);
   });
   it('the store saves a study at once and tells the screens', () => {
     const storage = memoryStorage();
     const { slot, game } = openSave(storage, 'en', 1);
     const store = new GameStore(content(), game, slot);
     const changes: string[] = [];
-    store.subscribe((_g, c) => changes.push(c.kind === 'study' ? `study:${c.cert}` : c.kind));
+    store.subscribe((_g, c) => changes.push(c.kind === 'study' ? `study:${c.badge}` : c.kind));
     expect(store.study('cloud-pathfinder')).toBe(true);
     expect(store.study('cloud-pathfinder')).toBe(true);
     expect(store.study('nope')).toBe(false);
@@ -212,9 +226,9 @@ describe('the library and its study desks', () => {
     const lib = maps().find((m) => m.id === 'library')!;
     expect(lib.objects.filter((o) => o.type === 'bookcase').map((o) => o.props['shelf']).sort()).toEqual(['cicd', 'cloud', 'git', 'kubernetes', 'linux', 'networking', 'security']);
     expect(lib.objects.filter((o) => o.type === 'magazines')).toHaveLength(1);
-    expect(lib.objects.filter((o) => o.type === 'study').map((o) => o.props['cert'])).toEqual(JUNIOR);
+    expect(lib.objects.filter((o) => o.type === 'study').map((o) => o.props['badge'])).toEqual(JUNIOR);
     const office = maps().find((m) => m.id === 'career-office')!;
-    expect(office.objects.filter((o) => o.type === 'study').map((o) => o.props['cert'])).toEqual(MEDIOR);
+    expect(office.objects.filter((o) => o.type === 'study').map((o) => o.props['badge'])).toEqual(MEDIOR);
     // Ans keeps the library desk, inside it now; Junior Village's cameo-2 is free for a guest again
     expect(content().npcs.find((n) => n.id === 'ans')!.spawn).toMatchObject({ map: 'library', slot: 'npc-2' });
     expect([...content().npcs, ...content().quests.flatMap((q) => (q.npc ? [q.npc] : []))].some((n) => n.spawn.map === 'junior-village' && n.spawn.slot === 'cameo-2')).toBe(false);

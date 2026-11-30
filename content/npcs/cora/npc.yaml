@@ -1,6 +1,6 @@
 # Cora, the cert hunter: always one more certificate, never fixes prod (DESIGN.md, The meme café).
-# She is Junior Village's local boss too: with the village's four certificates in hand, the player
-# may challenge her to a cert-off (content/quests/cert-off; DESIGN.md, Certificates and the library).
+# She is Junior Village's local boss too: with the village's four badges in hand, the player
+# may challenge her to a cert-off (content/quests/cert-off; DESIGN.md, Badges, certificates and the library).
 schema: 1
 id: cora
 author: {name: "Nines team"}
@@ -10,7 +10,7 @@ spawn: {map: cafe-localhost, slot: npc-2, facing: left}
 dialogue:
   - when: 'quest("cert-off") == "done"'
     lines: [legend.1]
-  - when: 'certs >= 1'
+  - when: 'badges >= 1'
     lines: [count.1, count.2]
   - when: 'quest("captive-portal") == "done"'
     lines: [after.1, dare.1]

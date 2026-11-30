@@ -1,0 +1,75 @@
+# Badges and titles (DESIGN.md, Badges, certificates and the library). Our own badges with our own
+# names, themed on the topics of real entry exams the game already follows (Linux basics, Git, the
+# KCNA's and CKAD's Kubernetes domains, cloud practitioner and associate topics, security basics),
+# never named after a real certification, vendor or logo. Until Mark's playtest of 30 Nov 2026 these
+# were called certificates; he asked for the word badge (AGENTS.md rule 1, scoped exception), and the
+# certificates are now the hands-on exams of content/certificates.yaml. Each badge has a study, read
+# at a study desk (Junior: the library's study hall; Medior: the Career Office), and an exam: a
+# battle quest that opens once the study is read (available_when: studied("<id>")). Winning it
+# grants the badge (the save's `badges`), its money and its XP. The title comes from the local boss,
+# Cora, whose challenge opens with all four Junior badges; a title is words on the Badges screen,
+# never a badge: nothing is handed out for beating a town's boss.
+schema: 1
+badges:
+  - id: shell-scout
+    title: badge.shell-scout.title
+    description: badge.shell-scout.description
+    where: badge.shell-scout.where
+    stage: junior
+    exam: exam-shell-scout
+    study: [badge.shell-scout.study.1, badge.shell-scout.study.2, badge.shell-scout.study.3, badge.shell-scout.study.4]
+    seal: 0
+  - id: commit-keeper
+    title: badge.commit-keeper.title
+    description: badge.commit-keeper.description
+    where: badge.commit-keeper.where
+    stage: junior
+    exam: exam-commit-keeper
+    study: [badge.commit-keeper.study.1, badge.commit-keeper.study.2, badge.commit-keeper.study.3, badge.commit-keeper.study.4]
+    seal: 1
+  - id: cluster-cadet
+    title: badge.cluster-cadet.title
+    description: badge.cluster-cadet.description
+    where: badge.cluster-cadet.where
+    stage: junior
+    exam: exam-cluster-cadet
+    study: [badge.cluster-cadet.study.1, badge.cluster-cadet.study.2, badge.cluster-cadet.study.3, badge.cluster-cadet.study.4]
+    seal: 2
+  - id: cloud-pathfinder
+    title: badge.cloud-pathfinder.title
+    description: badge.cloud-pathfinder.description
+    where: badge.cloud-pathfinder.where
+    stage: junior
+    exam: exam-cloud-pathfinder
+    study: [badge.cloud-pathfinder.study.1, badge.cloud-pathfinder.study.2, badge.cloud-pathfinder.study.3, badge.cloud-pathfinder.study.4]
+    seal: 3
+  - id: manifest-mechanic
+    title: badge.manifest-mechanic.title
+    description: badge.manifest-mechanic.description
+    where: badge.manifest-mechanic.where
+    stage: medior
+    exam: exam-manifest-mechanic
+    study: [badge.manifest-mechanic.study.1, badge.manifest-mechanic.study.2, badge.manifest-mechanic.study.3, badge.manifest-mechanic.study.4]
+    seal: 4
+  - id: cloud-cartographer
+    title: badge.cloud-cartographer.title
+    description: badge.cloud-cartographer.description
+    where: badge.cloud-cartographer.where
+    stage: medior
+    exam: exam-cloud-cartographer
+    study: [badge.cloud-cartographer.study.1, badge.cloud-cartographer.study.2, badge.cloud-cartographer.study.3, badge.cloud-cartographer.study.4]
+    seal: 5
+  - id: threat-spotter
+    title: badge.threat-spotter.title
+    description: badge.threat-spotter.description
+    where: badge.threat-spotter.where
+    stage: medior
+    exam: exam-threat-spotter
+    study: [badge.threat-spotter.study.1, badge.threat-spotter.study.2, badge.threat-spotter.study.3, badge.threat-spotter.study.4]
+    seal: 6
+titles:
+  - id: localhost-legend
+    title: title.localhost-legend.title
+    description: title.localhost-legend.description
+    where: title.localhost-legend.where
+    quest: cert-off

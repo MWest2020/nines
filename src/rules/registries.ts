@@ -96,8 +96,8 @@ export const PROGRESS_FACTS: Registry = {
     contractor: { args: [], returns: 'boolean' },
     /** a career path has been chosen at the coach in Medior City */
     path_chosen: { args: [], returns: 'boolean' },
-    /** certificates earned (content/certificates.yaml; core/certs.ts) */
-    certs: { args: [], returns: 'number' },
+    /** badges earned (content/badges.yaml; core/badges.ts) */
+    badges: { args: [], returns: 'number' },
   },
   funcs: {
     /** the chosen career path is this one (a path id from roadmap.yaml) */
@@ -106,9 +106,9 @@ export const PROGRESS_FACTS: Registry = {
     xp: { args: ['string'], returns: 'number' },
     has_item: { args: ['string'], returns: 'boolean' },
     flag: { args: ['string'], returns: 'boolean' },
-    /** the certificate is earned: its exam was won */
-    has_cert: { args: ['string'], returns: 'boolean' },
-    /** the certificate's study was read to its last page: its exam is offered */
+    /** the badge is earned: its exam was won */
+    has_badge: { args: ['string'], returns: 'boolean' },
+    /** the badge's study was read to its last page: its exam is offered */
     studied: { args: ['string'], returns: 'boolean' },
     /** the company (content/companies.yaml) hired the player: its interview was won */
     hired: { args: ['string'], returns: 'boolean' },

@@ -198,7 +198,7 @@
      "point": true,
      "properties": [
       {
-       "name": "cert",
+       "name": "badge",
        "type": "string",
        "value": "manifest-mechanic"
       }
@@ -217,7 +217,7 @@
      "point": true,
      "properties": [
       {
-       "name": "cert",
+       "name": "badge",
        "type": "string",
        "value": "cloud-cartographer"
       }
@@ -236,7 +236,7 @@
      "point": true,
      "properties": [
       {
-       "name": "cert",
+       "name": "badge",
        "type": "string",
        "value": "threat-spotter"
       }

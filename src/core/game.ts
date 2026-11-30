@@ -31,7 +31,7 @@ import {
   reopenService,
   riskRoll,
 } from './karma';
-import { grant } from './certs';
+import { grant } from './badges';
 import { hire } from './jobs';
 import { questState } from './progress';
 import { gateAllows, PAYWALL_ENABLED } from './paywall';
@@ -39,8 +39,8 @@ import type { GameState } from './save';
 import { addTokens, paidHints, rewardPercent, scaled } from './tokens';
 
 /** The parts of the content bundle the rules read. Certificates are optional: a quest that is no
- *  exam pays the same with or without them (core/certs.ts). */
-export type Rules = Pick<ContentBundle, 'quests' | 'roadmap' | 'shop'> & Partial<Pick<ContentBundle, 'certificates' | 'companies'>>;
+ *  exam pays the same with or without them (core/badges.ts). */
+export type Rules = Pick<ContentBundle, 'quests' | 'roadmap' | 'shop'> & Partial<Pick<ContentBundle, 'badges' | 'companies'>>;
 
 const findQuest = (rules: Rules, id: string): QuestEntry | undefined => rules.quests.find((q) => q.id === id);
 const specs = (rules: Pick<Rules, 'quests'>) => rules.quests.map((q) => q.quest);
@@ -127,8 +127,8 @@ export interface Reward {
   contract: boolean;
   /** a wardrobe piece given with the reward (reward.drip), or null when there is none */
   drip: string | null;
-  /** the certificate this quest examined, granted now (core/certs.ts), or null */
-  cert: string | null;
+  /** the badge this quest examined, granted now (core/badges.ts), or null */
+  badge: string | null;
   /** the title this quest carries, granted now, or null */
   title: string | null;
   /** the company whose interview this was, which hired the player now (core/jobs.ts), or null */
@@ -185,7 +185,7 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
   };
   const k = changeKarma(next, rules, q.reward.karma ?? 0);
   next = k.game;
-  // a won exam grants its certificate, the local boss its title (DESIGN.md, Certificates)
+  // a won exam grants its badge, the local boss its title (DESIGN.md, Badges)
   const granted = grant(next, rules, id);
   next = granted.game;
   // a won company interview hires the player (DESIGN.md, Senior Metropolis)
@@ -218,7 +218,7 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
       agency: k.agency,
       contract,
       drip,
-      cert: granted.cert,
+      badge: granted.badge,
       title: granted.title,
       job: hired.job,
     },
