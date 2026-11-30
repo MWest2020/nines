@@ -60,7 +60,7 @@ nothing to download or license.
 | Character frame | 16 x 16 (cameos may use 32 x 32) |
 | Character sheet | 3 columns (step, stand, step) x 4 rows (down, left, right, up): 48 x 64 px, or 96 x 128 px with 32 px frames. The validator enforces this. |
 | Walk | 4 frames per tile step at 8 fps (step, stand, step, stand); one tile per 250 ms |
-| Map | Junior Village 40 x 37 tiles (40 x 30 until the library's lane, 29 Nov 2026); Medior City 44 x 34; The Stack 20 x 12; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery, Café Localhost, the library |
+| Map | Junior Village 40 x 37 tiles (40 x 30 until the library's lane, 29 Nov 2026); Medior City 44 x 34; Senior Metropolis 52 x 40; The Stack 20 x 12; Data centre MX 20 x 14; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery, Café Localhost, the library, Stuiverstroom, Rackwerf, the Uilenwacht SOC, Kernel Koffie, Merge Conflict, the Exit 0 Arcade |
 | Canvas text | 8 px pixel font, 10 px line height |
 | Touch targets | at least 48 x 48 CSS px for every DOM control (the touch controls, the terminal and battle overlays); D-pad 144 x 144 (48 px arms), use 64, back 56, menu and Career Trail 48. Buttons drawn on the canvas (the menu, shop and trail) scale with the view and are smaller on a phone: the D-pad moves their focus and the use button presses them |
 | Dialogue box | 232 x 48 px at the bottom of the view, 4 px margin, 3 lines of text; paper `#f8f0d8` on ink `#101820` (contrast about 16:1), the name in gold (about 13:1) |
@@ -199,7 +199,7 @@ below: "CI/CD · Git", "Linux · Security").
 │               ╱                                     ╱                 │
 │   ┌─────────┐╱   CI/CD ◆          ┌─────────┐      ╱     ┌─────────┐  │
 │   │ JUNIOR  ├──────────────────── │ MEDIOR  ├─────────── │ SENIOR  │  │
-│   │ VILLAGE │╲   Git ◇            │  CITY   │╲           │ SUMMIT  │  │
+│   │ VILLAGE │╲   Git ◇            │  CITY   │╲           │ METRO   │  │
 │   └─────────┘ ╲                   └─────────┘ ╲          └─────────┘  │
 │        Incident ◆                     DNS ▪    IaC ▪                  │
 │                                                                       │
@@ -305,7 +305,8 @@ asks which path you want, showing the six pitches; the choice is stored in the s
 What a path unlocks:
 
 - the path's own quest line in Medior City (a mentor NPC and three to five quests tagged with it),
-- its own gate interview on the road to Senior Summit (the boss for that path),
+- its own gate interview on the road to Senior Metropolis (the boss for that path; until those
+  exist, Noor's ticket-booking interview is everyone's gate: Senior Metropolis, below),
 - a path item in the Homelab Store (ideas in docs/content-backlog.md, Career paths),
 - its name on the Career Trail and the credits.
 
@@ -324,7 +325,8 @@ same coach (https://github.com/MWest2020/nines/issues/24, default 2).
 | rate-limiter-interview | battle, the Medior gate | swe, sre, platform |
 | night-pager | battle (incident) | sre, devops |
 | friday-scope | battle (stakeholder) | swe, devops |
-| nearby-places, ticket-booking-interview, collab-editor-interview | battle (design) | swe |
+| nearby-places, collab-editor-interview | battle (design) | swe |
+| ticket-booking-interview | battle (design), Medior: the gate to Senior Metropolis | swe |
 | url-shortener | battle (design) | swe, sre |
 | bank-pentest | terminal (pentest) | ethical, systems |
 | vending-prices | terminal (hustle) | ethical, systems: same skills, other side of the law |
@@ -343,11 +345,17 @@ same coach (https://github.com/MWest2020/nines/issues/24, default 2).
 | gpu-cost-leak | terminal (cloud), Junior | devops, platform, sre |
 | terra-drift | terminal (cloud, IaC), Medior | devops, platform, sre |
 | vpc-review | battle (design, cloud), Medior | systems, platform, devops, ethical |
-| dr-budget | battle (stakeholder, cloud), Senior (waits for its map) | sre, platform, devops |
+| dr-budget | battle (stakeholder, cloud), Senior | sre, platform, devops |
 | service-selector, oom-killed | terminal (Kubernetes, CKAD), Medior | platform, sre, devops |
 | exam-shell-scout, exam-commit-keeper, exam-cluster-cadet, exam-cloud-pathfinder | battle (exam), Junior: the village's certificates | per topic (Certificates and the library, below) |
 | exam-manifest-mechanic, exam-cloud-cartographer, exam-threat-spotter | battle (exam), Medior: the city's certificates | per topic |
 | cert-off | battle (stakeholder), Junior: the local boss, Cora | sre, devops, systems, platform, swe |
+| stuiverstroom-interview, rackwerf-interview | battle (design), Senior: a company's hiring interview | swe, sre; systems, platform, sre |
+| login-ratelimit, audit-trail | terminal (nginx; cloud IAM), Senior: Stuiverstroom's assignments | sre, systems, ethical, devops; devops, platform, ethical, sre |
+| tenant-firewall, badge-audit | terminal (terra; a door log), Senior: Rackwerf's assignments | platform, devops, systems; ethical, systems, sre |
+| soc-cve, soc-ddos, soc-stuffing | battle (incident), Senior: the SOC shift | sre, ethical, systems |
+| dc-tailgate | battle (incident), Senior: data-centre security | ethical, systems, sre |
+| mentor-pim, mentor-lieke | battle (stakeholder; design), Senior: training others | all six |
 
 **The sixth slot.** Ethical hacker takes the sixth path. Kubernetes stays a branch every path can
 walk, as the default of https://github.com/MWest2020/nines/issues/23 says. If Mark wants a
@@ -366,8 +374,8 @@ and a van. North of it, west to east: the Career Office (Petra stands in front),
 Marieke in front) and the Byte Bakery, each with its name plate and a way in (Signs and doors). A back alley behind the buildings, reached through the gap
 between The Stack and the tower, is where Mo waits. South: the plaza with a fountain, a café
 terrace (Lars), Hugo's whiteboard, Amara by the fountain and Kim on the plaza; the car park with
-its pay station; a small park. The road east to Senior Summit is closed with barriers and a sign:
-no gate for it yet.
+its pay station; a small park. The road east to Senior Metropolis ends in barriers across the
+boulevard: the gate, with Noor in front of it (Senior Metropolis, below).
 
 **The Stack** (20 x 12): desks on wooden boards on the left (Ruben's pipeline, Esra's assessment
 laptop, Jesse's Kubernetes jump host, a spare desk for a terminal cameo; since the Cloud branch
@@ -478,6 +486,13 @@ two (ARCHITECTURE.md, Validation), so a map that breaks one does not build.
 | Medior City | co-working | The Stack / The Stack | desks and the colocation room (already built) |
 | Medior City | insurer | Grachtgarant / Grachtgarant | the lobby: Ruud at reception, the directory |
 | Medior City | bakery | Byte Bakery / Byte Bakkerij | Lotte behind the counter, two tables, the menu board |
+| Senior Metropolis | fintech tower | Stuiverstroom / Stuiverstroom | Anouk's hiring desk, the edge and ledger desks, the engineering rules on a poster |
+| Senior Metropolis | bar | Merge Conflict / Merge Conflict | the bar with its taps, Sjoerd, two regulars, Lieke, the chalkboard |
+| Senior Metropolis | hosting tower | Rackwerf / Rackwerf | Kees's desk, the tenant desk, the customer board |
+| Senior Metropolis | data centre | Data centre MX / Datacenter MX | the lobby, the visitor log, the man-trap, rack row A and cage B, Joost (Data centre MX, below) |
+| Senior Metropolis | SOC | Uilenwacht SOC / Uilenwacht SOC | the video wall, three consoles, Hanna, the shift rules |
+| Senior Metropolis | café | Kernel Koffie / Kernel Koffie | Floor at the counter, two regulars, Pim, the menu board |
+| Senior Metropolis | arcade | Exit 0 Arcade / Exit 0 Arcade | the Shell Sprint cabinet, the notice of cabinets on order, the high-score wall, Roos |
 
 A new building follows the same three rules: draw its door, add its interior map with a way
 out to the tile in front of that door, add `sign.<id>.label` and `sign.<id>.text` to both locale
@@ -496,7 +511,7 @@ rack has a visible label and a name, in one scheme that still works for a data c
 of racks:
 
 - **A rack** is `<site>-<row><n>`: the site's code (`JV` Junior Village's server room, `MC` The
-  Stack's colocation room in Medior City; a new site picks two or three capitals), the row as a
+  Stack's colocation room in Medior City, `MX` Data centre MX in Senior Metropolis; a new site picks two or three capitals), the row as a
   letter from the back wall forwards, and the rack's number in its row, from the left. `JV-A3` is
   the third rack of row A in Junior Village.
 - **A host** is `<role>-<nn>`: what it does and a two-digit number (`web-01`, `db-02`,
@@ -532,6 +547,16 @@ of racks:
 | MC-B1 | web-04, web-05 | |
 | MC-B2 | cache-01 | |
 | MC-B3 | portal-01 | `stack-rack-portal` (the insurer's certificate) |
+| MX-A1 | acs-01 | `dc-rack-acs` (the door log: Rackwerf's second assignment) |
+| MX-A2 | web-11, web-12 | |
+| MX-A3 | db-11 | |
+| MX-A4 | k8s-11, k8s-12 | |
+| MX-A5 | backup-11 | |
+| MX-A6 | mon-11 | |
+| MX-B1 | pay-11 | (cage B) |
+| MX-B2 | pay-12 | (cage B) |
+| MX-B3 | ledger-11 | (cage B) |
+| MX-B4 | hsm-11 | (cage B) |
 
 Laptops and desks are not racks, but their terminal objects carry `host` too, checked against
 the scenario the same way (`ravi-laptop` is `build-01`, `cameo-desk-1` is `dev-01`). A server
@@ -995,9 +1020,9 @@ shut. The validator checks that a stand stands in its own town and that no taxi 
 town's map while its gate is shut (`src/world/grid.ts openMaps` counts taxi rides), and the tests
 cover both directions, the fare and the free ride. The supporter gate (Medior City, above) is part
 of that rule: while it is on, Fenna says a town behind it needs the supporter unlock and shows the
-gate screen. **A third stop** (Senior Summit, or the
-"Senior Metropolis" Mark is writing up) only needs a stand on its map: the driver then lists every
-town whose road is open.
+gate screen. **The third stop**, Senior Metropolis (30 Nov 2026), is a stand where the road from
+Medior City comes in; the driver lists every town whose road is open, so the Metropolis appears once
+Noor's interview is won.
 
 ### Certificates and the library
 
@@ -1071,14 +1096,107 @@ the `cameo-2` slot for a guest again). A notice board says how it works.
 - The data is `content/library.yaml`, checked by its schema and the validator (ARCHITECTURE.md,
   Validation).
 
-**Later** (roadmap): a library in Medior City, Senior certificates with Senior Summit, and more
+**Later** (roadmap): a library in Medior City, Senior certificates in Senior Metropolis, and more
 shelves as the branches grow.
+
+### Senior Metropolis
+
+Mark, 28 Nov 2026 (https://github.com/MWest2020/nines/issues/46): "the way I see metropolis is great
+companies where they hire you, you have assignment, can train mediors (will battle you) and juniors
+and lots of buildings to go in, multiple internet cafes or bars. ... in metropolis, I am expecting
+more closer security on datacenters etc. (good learning). SOC center where you can take shifts and a
+wild CVE or ddos attack appeared. Maybe an arcade with mini games." The third town, east of Medior
+City, built from the same Kenney sheets and our own tiles. It was planned as "Senior Summit" (the map
+id `senior-summit`); the docs and the paygate already called the finished town Senior Metropolis, so
+the town's title and its map id are now Senior Metropolis and `senior-metropolis`. The town's id
+stays `senior`, and no save could stand on the old map (it never existed), so saves keep working.
+
+**The road.** Noor's ticket-booking interview is the gate: she stands at the east end of Medior
+City's boulevard (`gate-senior`), after Hugo's URL shortener and a chosen path, and winning it clears
+the barriers (doors with `town: senior`) and opens the taxi's third stop. It is the last Medior battle
+(stage medior, the top of the Medior band); each path's own gate interview is still to come
+(Career paths, above). The way back is a door with `town: medior`, so no ride round the Medior gate
+can reach the city. The supporter gate stays at the Medior border: the Metropolis needs nothing of its
+own.
+
+**The map** (52 x 40). A three-lane boulevard west to east, a two-lane avenue north to south, a
+south street and a park along the south edge. Districts: north-west the financial quarter (the
+Stuiverstroom tower, the Merge Conflict bar), north-east the hosting park (the Rackwerf tower, Data
+centre MX behind its badge reader), south-west the Uilenwacht SOC and Kernel Koffie, south-east the
+Exit 0 Arcade and a plaza with a fountain. Margriet (the CFO's battle) stands in front of
+Stuiverstroom, Joris (the collaborative editor) at his whiteboard in the park, Ctrl+Cab's stand where
+the road from Medior City comes in.
+
+**Companies that hire you** (`content/companies.yaml`, `src/core/jobs.ts`). Our own fictional
+companies, never a real name, brand or logo. Each has an interview (a Senior design battle in its
+building), a job title, and an assignment chain of terminal quests that need the job
+(`available_when: hired("<id>")`, each requiring the one before). Winning the interview hires you:
+the company goes into the save's `jobs` (format 9), a toast says so, and the Certificates screen's
+**Job** line shows the title and the company. You may work for both.
+
+| Company | What it does | Interview (Anouk / Kees) | Job title | Assignments |
+| ------- | ------------ | ------------------------ | --------- | ----------- |
+| Stuiverstroom | payments: card payments, payouts, one ledger | a payments API: idempotency keys, a double-entry ledger, record then call then reconcile, signed at-least-once webhooks | Senior Payments Engineer | 1. limit the logins at the edge (nginx: the real client behind the load balancer, `limit_req_zone`, `limit_req`, 429, reload not restart); 2. an audit trail nobody can erase (cloud IAM: narrow policies, an explicit deny, the auditors read) |
+| Rackwerf | hosting, colocation, managed clusters, Data centre MX | placing tenants: failure domains, anti-affinity, a power budget that survives a feed (15 servers, not 30), requests and limits on shared clusters, rack-by-rack maintenance | Senior Infrastructure Engineer | 1. a tenant's open database (terra: a rule whose source is a security group, the console's SSH rule reverted by apply, commit); 2. read the door log (data-centre security: the badge that opened cage B after it had left) |
+
+**Training others.** Pim, a junior in Kernel Koffie, is stuck on a flaky test: the battle is the
+mentoring (ask what they tried, an open question about what differs, let Pim write the fix, make
+asking normal). Lieke, a medior in Merge Conflict, battles you over her cache design (a stampede from
+equal TTLs, jitter and coalescing, prices read from the source at checkout) and then owns the result.
+
+**The SOC.** Hanna, the shift lead at Uilenwacht, runs a shift: three incident battles at three
+consoles, one after the other, in the fight's own presentation. Our own encounter lines:
+"CVE-in-the-wild hits your edge proxy." (exposure, mitigation, a patch by exposure, the hunt, a
+compromised host contained, telling customers), "Traffic spike: 40× normal from three ASNs." (a flash
+crowd or an attack, filtering the pattern at the edge, escalating to the scrubbing provider, the
+timeline) and "Login failures: 9,000 in ten minutes, one or two tries per account." (credential
+stuffing, the 312 taken-over accounts, layered defences, a written handover). Never "A wild ...".
+
+**Data centre MX** (20 x 14). The lobby with Joost's security desk and the visitor log, a man-trap
+(a glass booth one person wide, a badge reader at each end), and the data hall: rack row A along the
+back wall and tenant cage B behind mesh with its own reader. Every reader, the visitor log, the camera
+notice and the hall's rules are signs to read, and say what they are for. Joost's battle is a
+tailgater ("Door alarm: man-trap B weighed two people on one badge."): challenge politely and never
+physically, everyone badges in alone, visitors sign in and are escorted, the follow-up in order, and
+a badge used in two places at once is suspended. Rackwerf's second assignment reads the same day's
+door log on the access-control server. Racks are `MX-<row><n>`, hosts `<role>-<nn>` (Racks and
+hosts, above).
+
+**Social places.** Kernel Koffie (Floor the barista; Teun, the architect of boxes; Noa, who writes
+the RFC first; Pim) and Merge Conflict, the bar (Sjoerd behind the bar; Evi, the incident commander
+off duty; Gijs, who has seen it all before; Lieke). The regulars are dressed by the art script from
+the drip layers. Their lines are tropes, never real people or companies.
+
+**The arcade.** The Exit 0 Arcade has one cabinet: **Shell Sprint** (`content/arcade.yaml`,
+`src/core/arcade.ts`, `src/game/ui/ArcadeScene.ts`). A task in words ("show how full every file
+system is") and four real commands; pick the one that does it. Eight cards a run, dealt from sixteen
+by the save's seed. A right pick scores 100 plus up to 100 for speed (one point less per tenth of a
+second); a wrong one scores nothing and shows the right command, marked in words. Nothing times out
+and nothing moves: the clock only runs while a card waits, and the player presses Next when ready.
+The best score is kept in the save (`arcade`). A notice board says which cabinets are on order.
+
+**Reward bands.** What a quest pays, by stage (a hint takes its cut, AI tokens above):
+
+| Stage | Money | XP | Examples |
+| ----- | ----- | -- | -------- |
+| Junior | €125 to €300 | 20 to 40 | the MVP quests, the four Junior certificates, the rate-limiter gate at the top |
+| Medior | €350 to €500 | 45 to 60 | the path quests, the Medior certificates, Noor's gate interview at the top (€500, 50 XP) |
+| Senior | €550 to €800 | 60 to 100 | a SOC incident or Pim's mentoring €550, 60 XP; the interviews and Joris €600, 80 XP; Margriet €650, 80 XP; the second assignment of each company €700, 90 XP |
+
+Side jobs, community service and the café's small quests sit outside the bands on purpose (Karma,
+The meme café).
+
+**Later** (roadmap): each path's own gate interview, Senior certificates and a local boss for the
+Metropolis, more companies and longer assignment chains (a third assignment each), more SOC shifts
+(phishing, ransomware, an insider), more mini-games (a log-grep race, packet stacking, a YAML-indent
+rhythm game), and a library in the city.
 
 ### Later
 
 Not designed yet, kept in the roadmap so they are not lost: a meme café in Medior City too (the
-roadmap's "a place in each town"), tech-debt events in the cafés, and miniature games (small arcade
-cabinets: a log-grep race, packet stacking, a YAML-indent rhythm game). Real merchandise only if Mark
+roadmap's "a place in each town"), tech-debt events in the cafés, and more miniature games (the
+Exit 0 Arcade in Senior Metropolis has the first cabinet, Shell Sprint; still to come: a log-grep
+race, packet stacking, a YAML-indent rhythm game). Real merchandise only if Mark
 wants it. Tech, memes and fun lead (Mark, 27 Nov 2026).
 
 ### Battles: the war room

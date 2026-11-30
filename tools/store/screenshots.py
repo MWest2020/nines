@@ -12,14 +12,15 @@ After `npm run build`, one browser at a time and under the memory cap from AGENT
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
     uv run -q --with-requirements tests/e2e/requirements.txt python -u tools/store/screenshots.py [en|nl]
 
-It writes store/screenshots/<locale>/01-village.png ... 06-medior-city.png:
+It writes store/screenshots/<locale>/01-village.png ... 07-metropolis.png:
 
   1. Junior Village with the D-pad and the round A and B buttons;
   2. the terminal in the disk-full quest, after df and du;
   3. a battle: the rate-limiter interview in the war room, one round in;
   4. the Career Trail with the Junior quests lit;
   5. Medior City: Petra, the career coach, and the career screen;
-  6. Medior City's boulevard.
+  6. Medior City's boulevard;
+  7. Senior Metropolis: the financial quarter, with Stuiverstroom and the Merge Conflict bar.
 
 It fails on any request that leaves the origin and on any page error.
 """
@@ -146,6 +147,12 @@ def city(s: Shooter) -> None:
     s.shot(page, "06-medior-city.png")
 
 
+def metropolis(s: Shooter) -> None:
+    quests = {**JUNIOR_DONE, "rate-limiter-interview": "done", "url-shortener": "done", "ticket-booking-interview": "done"}
+    page = s.open(save(s.locale, {"map": "senior-metropolis", "x": 12, "y": 13, "facing": "down"}, quests, path="sre"))
+    s.shot(page, "07-metropolis.png")
+
+
 def png_size(path: Path) -> tuple[int, int]:
     data = path.read_bytes()
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
@@ -170,7 +177,7 @@ def main() -> None:
                     "locale": "nl-NL" if locale == "nl" else "en-US",
                 }
                 s = Shooter(browser, origin, device, locale)
-                for scene in (village, terminal, battle, trail, coach, city):
+                for scene in (village, terminal, battle, trail, coach, city, metropolis):
                     scene(s)
                 for f in s.files:
                     if png_size(f) != SIZE:

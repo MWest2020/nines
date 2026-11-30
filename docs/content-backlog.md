@@ -8,7 +8,7 @@ questions: these are topics, not text to copy from anywhere.
 ## Career paths: signature quests and battles
 
 DESIGN.md, Career paths. Each path gets a mentor in Medior City, a quest line, its own gate
-interview into Senior Summit and a homelab item. Ideas to start from; tag every quest with its
+interview into Senior Metropolis (Noor's interview is everyone's gate until then) and a homelab item. Ideas to start from; tag every quest with its
 `paths`.
 
 **Done with the Medior City map** (DESIGN.md, Medior City): every mentor and one first quest
@@ -16,7 +16,7 @@ each: `code-review` (swe, the 900-line PR battle below), `error-budget` (sre, a 
 burn rates instead of the alert-rewrite quest), `pipeline-secrets` (devops: a cache and a leaked
 secret), `golden-path` (platform, as a design battle), `degraded-raid` (systems: a RAID 1 down a
 disk), `webshop-scope` (ethical: the web app assessment below). Still to write per path: two to
-four more quests, the gate interview into Senior Summit and the homelab item.
+four more quests, the gate interview into Senior Metropolis and the homelab item.
 
 - **Software Engineer (swe).** Quest: a flaky test that only fails on CI (a time zone, test
   order or a shared temp dir), found with git bisect in the terminal. Battle: a code review
@@ -73,7 +73,7 @@ responsible disclosure).
   - Medior: *a web app assessment* with a scope that excludes production (done:
     `webshop-scope`); *responsible
     disclosure* as a battle (the vendor stalls; deadlines, CVE, coordinated publication); the gate
-    into Senior Summit: a red team versus blue team debrief.
+    into Senior Metropolis: a red team versus blue team debrief.
   - Item: a lock-picking practice set for the homelab shelf (cosmetic; the CTF crowd will get it).
 
 ## Kubernetes learning path
@@ -169,8 +169,8 @@ Monitoring, Logging and Runtime Security 20%. The two pages disagreed on 27 Nov 
 DESIGN.md, Cloud branch, with the certification domains and their sources (read 28 Nov 2026).
 Provider-agnostic, our own questions, our own `cloud` and `terra` tools; no real provider's name,
 CLI syntax or logo. Done: *The bucket that went public* and *The €4,000 GPU* (Junior),
-*Drift* and *Network review* (Medior), *Zero downtime, 30% cheaper* (Senior, waiting for the
-Senior Summit map). The IaC topic that issue #30 parked lives here now.
+*Drift* and *Network review* (Medior), *Zero downtime, 30% cheaper* (Senior, Margriet in
+Senior Metropolis). The IaC topic that issue #30 parked lives here now.
 
 - **Junior, Cloud Concepts** (CLF-C02 24%, AZ-900 cloud concepts): a battle with a founder who
   wants to "move to the cloud": IaaS, PaaS and SaaS for her three apps, regions and availability
@@ -277,8 +277,8 @@ malware and phishing lists.
 
 ## Ticket booking · Senior · design · done
 
-**Done** in `content/quests/ticket-booking-interview/` (https://github.com/MWest2020/nines/pull/13). It waits
-for the Senior Summit map (ARCHITECTURE.md, Content ahead of its map). The brief stays below for reference.
+**Done** in `content/quests/ticket-booking-interview/` (https://github.com/MWest2020/nines/pull/13). Joris asks it
+in Senior Metropolis's park. The brief stays below for reference.
 
 Clarify: assigned seats or general admission; how hot the sale is (100,000 people at 10:00 for
 50,000 seats); how long checkout and payment take; seats per order. The invariant: **a seat is
@@ -307,8 +307,8 @@ contention, not throughput, is the problem.
 
 ## Collaborative document editor · Senior · design · done
 
-**Done** in `content/quests/collab-editor-interview/` (https://github.com/MWest2020/nines/pull/13). It waits
-for the Senior Summit map (ARCHITECTURE.md, Content ahead of its map). The brief stays below for reference.
+**Done** in `content/quests/collab-editor-interview/` (https://github.com/MWest2020/nines/pull/13). Joris asks it
+in Senior Metropolis's park. The brief stays below for reference.
 
 Clarify: plain or rich text; how many people edit one document at once (tens, not thousands);
 offline editing (yes); history and undo; the latency people expect (their own keystrokes show at

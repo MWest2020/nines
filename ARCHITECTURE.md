@@ -115,8 +115,9 @@ src/
     ui/             HudScene + DialogueBox, TrailScene, ShopScene (every counter), CreditsScene,
                     CareerScene (the career coach's screen), WardrobeScene, BoardScene (the meme
                     board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, CertsScene (the
-                    Certificates screen: seals and silhouettes), LibraryScene (a bookcase, the magazine
-                    table, a study), the pixel font (glyphs.json, shared with the art scripts)
+                    Certificates screen: seals and silhouettes, titles and the job), LibraryScene (a
+                    bookcase, the magazine table, a study), ArcadeScene (Shell Sprint, the arcade's
+                    cabinet), the pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
@@ -149,6 +150,8 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
   e2e/paygate_smoke.py the supporter gate forced on in a test build: taxi, gate screen, codes, link
   e2e/certs_smoke.py   a study read, an exam won, the Certificates screen, a bookcase and the magazines (desktop, phone)
+  e2e/metropolis_smoke.py  the gate into Senior Metropolis, a company's interview won (the job), a SOC
+                    incident, the data centre's man-trap and one arcade run (desktop, phone)
 ```
 
 Dependencies point one way: `game → battle, core, sim, rules, terminal, world, content/types`;
@@ -537,6 +540,7 @@ with the state they read:
 | `probation`, `contractor` | booleans |
 | `path_chosen`, `career_path(id)` | booleans: a career path is chosen; it is this one (ids from `roadmap.yaml`) |
 | `has_cert(id)`, `studied(id)`, `certs` | booleans: the certificate is earned; its study was read to the end (its exam's `available_when`); a number: certificates earned (ids from `certificates.yaml`) |
+| `hired(id)` | boolean: the company (`companies.yaml`) hired the player, its interview won; an assignment's `available_when` asks it |
 
 | Battle facts (`battle/engine.ts`) | Type |
 | --------------------------------- | ---- |
@@ -559,6 +563,8 @@ content/
   cafe.yaml                       Café Localhost: the meme board's memes and the jukebox's tunes
   certificates.yaml               certificates (study pages, the exam quest, a seal) and titles
   library.yaml                    the library: shelves of real books (and quoted nuggets), the magazines
+  companies.yaml                  Senior Metropolis's companies: interview, job title, assignment chain
+  arcade.yaml                     the arcade's games: Shell Sprint's cards (a task, the command, look-alikes)
   maps/<id>.json                  Tiled maps (JSON, tilesets embedded; schemas/map.schema.json)
   npcs/<id>/                      world NPCs that give no quest (optional)
     npc.yaml, <sprite>.png, locales/en.yaml, nl.yaml
@@ -715,7 +721,7 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
 - tileset images: relative to the map, inside the repository but outside `content/`, real PNGs
   of the size the map says, columns and tile count matching, each with a row in ASSETS.md;
 - objects: unique names; types `spawn`, `terminal`, `battle`, `door`, `shop`, `sign`, `wardrobe`,
-  `board`, `jukebox`, `taxi`, `study` (`cert`), `bookcase` (`shelf`), `magazines`; only `facing` on spawns, `host` on terminals (required), `text`,
+  `board`, `jukebox`, `taxi`, `study` (`cert`), `bookcase` (`shelf`), `magazines`, `arcade` (`game`, a game of arcade.yaml); only `facing` on spawns, `host` on terminals (required), `text`,
   `title` or `rack`, `hosts` on signs, `shop` (a shop of shop.yaml) on shop counters, `town` on taxi
   stands, and `to_map`, `to_point` (and `facing`, `town`) on doors; a taxi stand's town is the town
   whose `map` this is, one stand per map, and the map has the spawn `taxi-stand`; a door with `town` is a gate,
@@ -764,16 +770,24 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   title, author, source, licence and where pass the same scan as locale strings (no URL: a `where` is
   a domain and a path as text); a nugget needs its licence and where. `has_cert` and `studied` name
   certificates that exist.
+- companies and the arcade (DESIGN.md, Senior Metropolis): ids unique, keys in both languages; a
+  company's map exists, its interview is a Senior battle that starts in that map, and each
+  assignment asks `hired("<id>")` in its `available_when` and requires the one before it (the first
+  requires the interview); a quest belongs to one company at most; `hired` names a company that
+  exists. An arcade game deals no more cards than it has; a card's answer and decoys all differ and
+  pass the same scan as locale strings (no control character, nothing `check-dist` refuses); a map
+  object `arcade` names a game that exists.
 
-**Content ahead of its map.** A town in `roadmap.yaml` names its map (`map: senior-summit`).
+**Content ahead of its map.** A town in `roadmap.yaml` names its map (`map: senior-metropolis`).
 While `content/maps` has no file of that name the map is *planned*: quests and NPCs may already
 use it in `start.map` and `spawn.map`, and everything else about them is checked as usual
 (schema, locales, the battle played both ways, slots unique). The checks against map objects
 wait until the map lands and then apply in full; until then the game cannot reach that content,
 because no map shows the giver. Doors may not lead to a planned map. Any other unknown map is an
-error. The URL shortener waited this way for Medior City until its map landed. The two Senior Summit interviews (`ticket-booking-interview`, `collab-editor-interview`) and the
-Cloud branch's CFO battle (`dr-budget`)
-wait this way for the Senior Summit map.
+error. The URL shortener waited this way for Medior City until its map landed, and the two Senior
+interviews (`ticket-booking-interview`, `collab-editor-interview`) and the Cloud branch's CFO battle
+(`dr-budget`) for Senior Metropolis's (30 Nov 2026; the town was planned as Senior Summit). Every
+town has its map now; the rule stays for the next one.
 
 **Content sprites and ASSETS.md.** A guest sprite records its source and licence in its
 `npc.yaml`, not in ASSETS.md, so a cameo stays one folder; the credits screen lists it.
@@ -852,7 +866,7 @@ uses (no dependencies of its own); it never sees content files.
 ```json
 {
   "format": "nines-save",
-  "version": 8,
+  "version": 9,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -877,6 +891,8 @@ uses (no dependencies of its own); it never sees content files.
     "certs": ["shell-scout"],
     "studied": ["shell-scout", "commit-keeper"],
     "titles": [],
+    "jobs": ["stuiverstroom"],
+    "arcade": {"shell-sprint": 1340},
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
                "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
                "accessory": "headphones-gold"},
@@ -895,7 +911,8 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
 `unlock` is the supporter unlock (null, `"play"` or a web unlock code; The supporter gate, below);
 `outfit` is what the player wears (DESIGN.md, Drip; owned pieces are in `items`); `certs` the
 certificates earned, `studied` the studies read to their end and `titles` the titles earned
-(DESIGN.md, Certificates and the library).
+(DESIGN.md, Certificates and the library); `jobs` the companies that hired the player, in order, and
+`arcade` the best score per arcade game (DESIGN.md, Senior Metropolis).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -921,7 +938,10 @@ certificates earned, `studied` the studies read to their end and `titles` the ti
   `certs`, `studied` and `titles`; `MIGRATIONS[7]` gives an older save empty lists (no exam existed).
   Loading keeps strings only, each once; the store then grants what a done exam or the boss grants
   (`core/certs.ts fitCerts`), so a save never shows a won exam without its certificate, and keeps an
-  id the content no longer has, like a quest that is gone. Bad values are repaired (a missing, negative or fractional token count
+  id the content no longer has, like a quest that is gone. Version 9 (30 Nov 2026, Senior
+  Metropolis) added `jobs` and `arcade`; `MIGRATIONS[8]` gives an older save neither (no company or
+  arcade existed). Loading keeps job ids as strings, each once, and whole non-negative scores only;
+  the store hires the player for any interview that is done (`core/jobs.ts fitJobs`). Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`

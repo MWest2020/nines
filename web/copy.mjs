@@ -73,7 +73,7 @@ export const COPY = {
           id: 'paths',
           title: 'Six paths, real exam topics',
           text: 'Software engineer, SRE, DevOps, platform engineer, systems engineer or ethical hacker. The Career Trail tracks every branch you level, and the Kubernetes and Cloud branches follow the official domains of KCNA and CKAD, the big clouds’ fundamentals exams and Terraform Associate. Not a cert course: a place to practise what the exam asks.',
-          alt: 'The Career Trail: Junior Village, Medior City and Senior Summit, with skill rows for Linux, Git, CI/CD, incident response, system design, Kubernetes and Cloud.',
+          alt: 'The Career Trail: Junior Village, Medior City and Senior Metropolis, with skill rows for Linux, Git, CI/CD, incident response, system design, Kubernetes and Cloud.',
         },
         {
           id: 'karma',
@@ -92,6 +92,12 @@ export const COPY = {
           title: 'Drip',
           text: 'Six skin tones, nine hairstyles, conference tees from conferences that don’t exist, and a rubber duck. All cosmetic: the hoodie doesn’t make you a better engineer. We checked.',
           alt: 'The wardrobe with a live preview of the player in a new outfit.',
+        },
+        {
+          id: 'metropolis',
+          title: 'Senior Metropolis',
+          text: 'The third town is a city with companies that hire you. Win the interview, get the job title, take the assignments. Then a night shift in the SOC (a CVE in the wild, a traffic flood, a login storm), a data centre where the doors matter as much as the firewall, two bars full of regulars, a junior and a medior to mentor, and an arcade.',
+          alt: 'Senior Metropolis: the Stuiverstroom tower and the Merge Conflict bar on the boulevard, with a taxi at the kerb.',
         },
       ],
       bandTitle: 'The pager is quiet. For now.',
@@ -241,7 +247,7 @@ export const COPY = {
           id: 'paths',
           title: 'Zes loopbanen, echte examenstof',
           text: 'Software engineer, SRE, DevOps, platform engineer, systems engineer of ethical hacker. Het loopbaanpad houdt elke tak bij die je oefent, en de takken Kubernetes en Cloud volgen de officiële examendomeinen van KCNA en CKAD, de fundamentals-examens van de grote clouds en Terraform Associate. Geen certcursus: een plek om te oefenen wat er op het examen komt.',
-          alt: 'Het loopbaanpad: Juniordorp, Mediorstad en Seniortop, met rijen voor Linux, Git, CI/CD, incidentrespons, system design, Kubernetes en Cloud.',
+          alt: 'Het loopbaanpad: Juniordorp, Mediorstad en Seniormetropool, met rijen voor Linux, Git, CI/CD, incidentrespons, system design, Kubernetes en Cloud.',
         },
         {
           id: 'karma',
@@ -260,6 +266,12 @@ export const COPY = {
           title: 'Drip',
           text: 'Zes huidtinten, negen kapsels, shirts van conferenties die niet bestaan en een badeend. Alles cosmetisch: met de hoodie ben je geen betere engineer. Getest.',
           alt: 'De kledingkast met een live voorbeeld van de speler in een nieuwe outfit.',
+        },
+        {
+          id: 'metropolis',
+          title: 'Seniormetropool',
+          text: 'De derde stad heeft bedrijven die je aannemen. Win het sollicitatiegesprek, krijg de functietitel, pak de opdrachten. Daarna een nachtdienst in de SOC (een CVE die al misbruikt wordt, een verkeersvloed, een loginstorm), een datacenter waar de deuren net zo belangrijk zijn als de firewall, twee kroegen vol vaste gasten, een junior en een medior om te begeleiden, en een arcade.',
+          alt: 'Seniormetropool: de toren van Stuiverstroom en de bar Merge Conflict aan de boulevard, met een taxi langs de stoep.',
         },
       ],
       bandTitle: 'De pager is stil. Voorlopig.',
