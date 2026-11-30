@@ -5,13 +5,15 @@ test (same requirements.txt). By hand, after `npm run build`, under the memory c
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
     uv run -q --with-requirements tests/e2e/requirements.txt python -u tests/e2e/doors_smoke.py [screenshot-dir]
 
-From a save with the road to Medior City open, in one page:
+From a save with the roads to Medior City and Senior Metropolis open, in one page:
 
   1. Junior Village: reads the Office's name plate from the street (the dialogue box opens), then
      walks into every door of the village (every door object on a door tile, both halves of a
      double door) and back out: each lands inside at the interior's entrance, and the way out
      lands in front of the door it came in by; in the server room it reads rack JV-A1's label;
   2. the road east into Medior City, the same there: the Byte Bakery's plate, then every door;
+  2b. through the gate at the city's east end into Senior Metropolis: Kernel Koffie's plate, then
+     every door of the Metropolis (seven buildings);
   3. on an emulated phone (Pixel 7, portrait), in Dutch: a sign read in the dialogue box, for the
      legibility check, and the round A and B buttons.
 
@@ -45,7 +47,7 @@ DOOR_TILES = {
 
 
 def save_json(locale: str = "en", at: tuple[str, int, int, str] = ("junior-village", 19, 15, "down")) -> str:
-    done = ["disk-full", "service-down", "broken-pipeline", "night-pager", "friday-scope", "rate-limiter-interview"]
+    done = ["disk-full", "service-down", "broken-pipeline", "night-pager", "friday-scope", "rate-limiter-interview", "url-shortener", "ticket-booking-interview"]
     game = {
         "locale": locale,
         "money": 0,
@@ -185,6 +187,20 @@ def desktop(browser, origin: str, outside: list, shots: list[str]) -> list[str]:
     shots.append(shot(page, "city-street-signs.png"))
     read_sign(page, p, city, (36, 11), "up", "the Byte Bakery's name plate", shots, "sign-city-bakery.png")
     through_every_door(page, p, "medior-city", shots, {"byte-bakery": "interior-byte-bakery.png"})
+
+    print("through the gate into Senior Metropolis")
+    p.go_to(city, (43, 15))
+    wait_map(page, "senior-metropolis")
+    x, y, f = spawn("senior-metropolis", "city-road")
+    p.map, p.pos, p.facing = "senior-metropolis", (x, y), f
+    metro = Grid("senior-metropolis")
+
+    print("Senior Metropolis: a name plate, then every door")
+    p.go_to(metro, (18, 28))
+    page.wait_for_timeout(400)
+    shots.append(shot(page, "metropolis-street-signs.png"))
+    read_sign(page, p, metro, (16, 28), "up", "Kernel Koffie's name plate", shots, "sign-metropolis-koffie.png")
+    through_every_door(page, p, "senior-metropolis", shots, {"datacenter-mx": "interior-datacenter-mx.png"})
     check(not errors, f"no page errors {errors}")
     ctx.close()
     return shots

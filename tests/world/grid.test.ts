@@ -43,12 +43,20 @@ describe('the world grid', () => {
       'byte-bakery',
       'cafe-localhost',
       'career-office',
+      'datacenter-mx',
+      'exit-0-arcade',
       'grachtgarant-lobby',
       'homelab-store',
       'junior-village',
+      'kernel-koffie',
       'library',
       'medior-city',
+      'merge-conflict',
+      'rackwerf-office',
+      'senior-metropolis',
       'server-room',
+      'soc-uilenwacht',
+      'stuiverstroom-office',
       'the-stack',
       'village-office',
     ]);
@@ -60,6 +68,9 @@ describe('the world grid', () => {
     expect([world('medior-city').width, world('medior-city').height]).toEqual([44, 34]);
     expect([world('the-stack').width, world('the-stack').height]).toEqual([20, 12]);
     expect([world('cafe-localhost').width, world('cafe-localhost').height]).toEqual([15, 10]);
+    expect([world('senior-metropolis').width, world('senior-metropolis').height]).toEqual([52, 40]);
+    expect([world('datacenter-mx').width, world('datacenter-mx').height]).toEqual([20, 14]);
+    for (const id of ['stuiverstroom-office', 'rackwerf-office', 'soc-uilenwacht', 'kernel-koffie', 'merge-conflict', 'exit-0-arcade']) expect([world(id).width, world(id).height], id).toEqual([15, 10]);
   });
 
   it('the player starts on open ground in Junior Village, facing down', () => {
@@ -303,18 +314,30 @@ describe('the gate to Medior City', () => {
   });
   it('keeps Medior City and its interior out of reach while shut, and lets a save back in once open', () => {
     expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'library', 'server-room', 'village-office']);
-    // Junior Village is open (it has no gate), Medior City not: neither the road nor the taxi goes there
-    expect([...openMaps(allWorlds(), (t) => t !== 'medior')].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'library', 'server-room', 'village-office']);
+    // Junior Village is open (it has no gate), Medior City not, and so neither is anything after it
+    // (core/game.ts townOpen follows the road): neither the road nor the taxi goes there
+    expect([...openMaps(allWorlds(), (t) => t === 'junior')].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'library', 'server-room', 'village-office']);
+    // and the way back from Senior Metropolis is a door with town: medior, so even a ride to the
+    // Metropolis with Medior City shut (no real save can) would not reach the city
+    expect(openMaps(allWorlds(), (t) => t !== 'medior').has('medior-city')).toBe(false);
     expect([...openMaps(allWorlds(), () => true)].sort()).toEqual([
       'byte-bakery',
       'cafe-localhost',
       'career-office',
+      'datacenter-mx',
+      'exit-0-arcade',
       'grachtgarant-lobby',
       'homelab-store',
       'junior-village',
+      'kernel-koffie',
       'library',
       'medior-city',
+      'merge-conflict',
+      'rackwerf-office',
+      'senior-metropolis',
       'server-room',
+      'soc-uilenwacht',
+      'stuiverstroom-office',
       'the-stack',
       'village-office',
     ]);

@@ -1,10 +1,10 @@
-# Margriet, the CFO, at Senior Summit (npc-3; the map is planned). A tinted placeholder.
+# Margriet, the CFO, in front of Stuiverstroom in Senior Metropolis (npc-3). A tinted placeholder.
 schema: 1
 id: margriet
 author: {name: "Nines team"}
 name: npc.name
 tint: "#882828"
-spawn: {map: senior-summit, slot: npc-3, facing: down}
+spawn: {map: senior-metropolis, slot: npc-3, facing: down}
 dialogue:
   - when: 'quest("dr-budget") == "done"'
     lines: [npc.after]

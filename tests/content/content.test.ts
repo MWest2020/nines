@@ -330,8 +330,8 @@ describe('the validator checks maps', () => {
     expect(errorsAfterMap('server-room', (m) => (m.tilesets[0].image = '../../../etc/tiles.png'))).toMatch(/lies outside the repository/);
     expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].image = '../quests/disk-full/femke.png'))).toMatch(/live outside content/);
     expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].image = '../../assets/tiles/missing.png'))).toMatch(/not found/);
-    expect(errorsAfterMap('server-room', (m) => ((m.tilesets[3].imagewidth = 144), (m.tilesets[3].columns = 9), (m.tilesets[3].tilecount = 36)))).toMatch(/is 128x64, the map says 144x64/);
-    expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].tilecount = 17))).toMatch(/has 8 columns and 32 tiles/);
+    expect(errorsAfterMap('server-room', (m) => ((m.tilesets[3].imagewidth = 144), (m.tilesets[3].columns = 9), (m.tilesets[3].tilecount = 45)))).toMatch(/is 128x80, the map says 144x80/);
+    expect(errorsAfterMap('server-room', (m) => (m.tilesets[3].tilecount = 17))).toMatch(/has 8 columns and 40 tiles/);
     const fakeRoot = mkdtempSync(join(tmpdir(), 'nines-root-'));
     try {
       cpSync(join(ROOT, 'assets'), join(fakeRoot, 'assets'), { recursive: true });
@@ -351,8 +351,8 @@ describe('the validator checks maps', () => {
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'exit').properties = [{ name: 'to_map', type: 'string', value: 'junior-village' }]))).toMatch(/door "exit" needs the properties to_map and to_point/);
   });
   it('doors lead to a spawn point in a map that exists', () => {
-    // a planned map (Senior Summit) is no place to walk to yet
-    expect(errorsAfterMap('server-room', (m) => (obj(m, 'exit').properties[0].value = 'senior-summit'))).toMatch(/leads to unknown map "senior-summit"/);
+    // a map that does not exist is no place to walk to
+    expect(errorsAfterMap('server-room', (m) => (obj(m, 'exit').properties[0].value = 'far-city'))).toMatch(/leads to unknown map "far-city"/);
     // a gate door names a town of the roadmap
     expect(errorsAfterMap('junior-village', (m) => (obj(m, 'road-to-medior-1').properties[2].value = 'mediorr'))).toMatch(/door "road-to-medior-1": town "mediorr" is not a town in roadmap.yaml/);
     expect(errorsAfterMap('server-room', (m) => (obj(m, 'rack-web-01').properties = [{ name: 'town', type: 'string', value: 'medior' }]))).toMatch(/may not have the property "town"/);
@@ -377,17 +377,22 @@ describe('the validator checks maps', () => {
       for (const [file, fn] of Object.entries(edits)) writeFileSync(join(dir, file), fn(readFileSync(join(dir, file), 'utf8')));
       return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
     };
-    const toSummit = (s: string) => s.replace('map: junior-village', 'map: senior-summit').replace('slot: npc-1', 'slot: npc-9');
-    // roadmap.yaml plans senior-summit for Senior Summit, so an NPC may already stand there
-    expect(errorsAfterFiles({ 'quests/disk-full/npc.yaml': toSummit })).toBe('');
-    expect(errorsAfterFiles({ 'quests/disk-full/npc.yaml': (s) => s.replace('map: junior-village', 'map: senior-sumit') })).toMatch(
-      /npc.yaml: unknown map "senior-sumit" \(neither in content\/maps nor planned/,
+    // every shipped town has its map since Senior Metropolis; plan a fourth town for the test
+    const plan = (s: string) => s.replace('  - {id: senior, stage: senior, title: town.senior, map: senior-metropolis}', '  - {id: senior, stage: senior, title: town.senior, map: senior-metropolis}\n  - {id: far, stage: senior, title: town.senior, map: far-city}');
+    const toFar = (s: string) => s.replace('map: junior-village', 'map: far-city').replace('slot: npc-1', 'slot: npc-9');
+    // roadmap.yaml plans far-city for a town, so an NPC may already stand there
+    expect(errorsAfterFiles({ 'quests/disk-full/npc.yaml': toFar, 'roadmap.yaml': plan })).toBe('');
+    expect(errorsAfterFiles({ 'quests/disk-full/npc.yaml': (s) => s.replace('map: junior-village', 'map: far-cty'), 'roadmap.yaml': plan })).toMatch(
+      /npc.yaml: unknown map "far-cty" \(neither in content\/maps nor planned/,
     );
-    expect(errorsAfterFiles({ 'quests/disk-full/npc.yaml': toSummit, 'roadmap.yaml': (s) => s.replace(/, map: senior-summit/, '') })).toMatch(
-      /disk-full\/npc.yaml: unknown map "senior-summit"/,
-    );
+    expect(errorsAfterFiles({ 'quests/disk-full/npc.yaml': toFar })).toMatch(/disk-full\/npc.yaml: unknown map "far-city"/);
     // a planned map is no door target: a door needs a real spawn point
-    expect(errorsAfterMap('server-room', (m) => (obj(m, 'exit').properties[0].value = 'senior-summit'))).toMatch(/leads to unknown map "senior-summit"/);
+    copy();
+    writeFileSync(join(dir, 'roadmap.yaml'), plan(readFileSync(join(dir, 'roadmap.yaml'), 'utf8')));
+    const room = JSON.parse(readFileSync(join(dir, 'maps', 'server-room.json'), 'utf8'));
+    obj(room, 'exit').properties[0].value = 'far-city';
+    writeFileSync(join(dir, 'maps', 'server-room.json'), JSON.stringify(room));
+    expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n')).toMatch(/leads to unknown map "far-city"/);
   });
   it('every terminal starts a quest, and a gate battle has its gate', () => {
     expect(errorsAfterMap('server-room', (m) => (layer(m, 'objects').objects as Json[]).push({ name: 'rack-db-01', type: 'terminal', x: 88, y: 88, properties: [{ name: 'host', type: 'string', value: 'db-01' }] }))).toMatch(/terminal "rack-db-01" starts no quest/);
@@ -598,5 +603,54 @@ describe('the validator: certificates and the library (DESIGN.md, Certificates a
     expect(errorsAfter('library.yaml', (s) => s.replace('where: "hpbn.co"', 'where: "https://hpbn.co"'))).toMatch(/where must match pattern/);
     expect(errorsAfter('library.yaml', (s) => s.replace('source: "O\'Reilly, 2013"', 'source: "O\'Reilly, see https://example.org"'))).toMatch(/which the scan of dist\/ refuses/);
     expect(errorsAfter('library.yaml', (s) => s.replace(/nuggets:\n      - \{id: pods, quote: "[^"]+", source: "[^"]+", licence: "[^"]+", /, 'nuggets:\n      - {id: pods, quote: "x", source: "y", '))).toMatch(/must have required property 'licence'/);
+  });
+});
+
+describe('the validator: Senior Metropolis, its companies and the arcade (DESIGN.md, Senior Metropolis)', () => {
+  let dir = '';
+  type Json = Record<string, unknown>;
+  const copy = () => {
+    dir = mkdtempSync(join(tmpdir(), 'nines-content-'));
+    cpSync(CONTENT_DIR, dir, { recursive: true });
+  };
+  const errorsAfter = (file: string, fn: (s: string) => string) => {
+    copy();
+    const p = join(dir, file);
+    writeFileSync(p, fn(readFileSync(p, 'utf8')));
+    return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
+  };
+  const errorsAfterMap = (id: string, fn: (m: Json) => void) => {
+    copy();
+    const p = join(dir, 'maps', `${id}.json`);
+    const m = JSON.parse(readFileSync(p, 'utf8')) as Json;
+    fn(m);
+    writeFileSync(p, JSON.stringify(m));
+    return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
+  };
+  const obj = (m: Json, name: string): Json => ((m.layers as Json[]).find((l) => l.name === 'objects')!.objects as Json[]).find((o) => o.name === name)!;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('a company hires with a Senior battle in its own building, and its assignments need the job, in order', () => {
+    expect(errorsAfter('companies.yaml', (s) => s.replace('interview: rackwerf-interview', 'interview: tenant-firewall'))).toMatch(/the interview "tenant-firewall" must be a battle/);
+    expect(errorsAfter('quests/rackwerf-interview/quest.yaml', (s) => s.replace('stage: senior', 'stage: medior'))).toMatch(/the interview "rackwerf-interview" is medior; Metropolis hires seniors/);
+    expect(errorsAfter('companies.yaml', (s) => s.replace('map: rackwerf-office', 'map: stuiverstroom-office'))).toMatch(/the interview starts on rackwerf-office, not in the company's building \(stuiverstroom-office\)/);
+    expect(errorsAfter('quests/tenant-firewall/quest.yaml', (s) => s.replace(`available_when: 'hired("rackwerf")'`, `available_when: 'karma >= 0'`))).toMatch(/an assignment of "rackwerf" needs the job: available_when must ask hired\("rackwerf"\)/);
+    expect(errorsAfter('quests/badge-audit/quest.yaml', (s) => s.replace('requires: [tenant-firewall]', 'requires: [rackwerf-interview]'))).toMatch(/assignment 2 of "rackwerf" follows "tenant-firewall": requires must name it/);
+    expect(errorsAfter('companies.yaml', (s) => s.replace('assignments: [tenant-firewall, badge-audit]', 'assignments: [tenant-firewall, audit-trail]'))).toMatch(/quest "audit-trail" belongs to more than one company/);
+    expect(errorsAfter('quests/badge-audit/quest.yaml', (s) => s.replace('hired("rackwerf")', 'hired("rackwork")'))).toMatch(/hired\("rackwork"\): no such company/);
+  });
+  it('an arcade cabinet plays a game of arcade.yaml, whose cards have four different commands and ship nothing the dist scan refuses', () => {
+    expect(errorsAfterMap('exit-0-arcade', (m) => ((obj(m, 'cabinet-shell-sprint').properties as Json[])[0]!.value = 'pong'))).toMatch(/arcade cabinet "cabinet-shell-sprint" needs the property game: a game of arcade.yaml/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('answer: "df -h", decoys: ["du -sh"', 'answer: "df -h", decoys: ["df -h"'))).toMatch(/card "disk": the answer and its decoys must all differ/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('answer: "dig example.test"', 'answer: "curl https://example.test"'))).toMatch(/which the scan of dist\/ refuses/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('rounds: 8', 'rounds: 20'))).toMatch(/deals 20 cards a run but has 16/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('task: arcade.card.dns', 'task: arcade.card.dnss'))).toMatch(/unknown locale key "arcade\.card\.dnss"/);
+  });
+  it('the road back from the Metropolis keeps the Medior gate: no door into Medior City without town: medior', () => {
+    expect(errorsAfterMap('senior-metropolis', (m) => {
+      for (const n of ['back-to-city-1', 'back-to-city-2', 'back-to-city-3']) obj(m, n).properties = (obj(m, n).properties as Json[]).filter((p) => p.name !== 'town');
+    })).toMatch(/medior-city can be reached without winning the gate to medior/);
   });
 });

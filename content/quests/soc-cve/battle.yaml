@@ -1,0 +1,61 @@
+# Incident: a remote-code-execution advisory for the edge proxy, exploited in the wild. Facts
+# checked: establish exposure (version and whether the vulnerable feature is on) first; mitigate,
+# then patch internet-facing hosts first and verify; hunt for signs of exploitation from before the
+# advisory; a host that saw the exploit is treated as compromised (isolate, preserve evidence,
+# rotate its secrets) because patching does not remove an intruder and a reboot destroys memory
+# evidence; tell affected customers within contractual and legal deadlines (the GDPR gives a
+# controller 72 hours to notify the authority of a personal data breach).
+schema: 1
+kind: incident
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: first
+    type: tradeoff
+    attack: first.attack
+    prompt: [first.prompt.1]
+    stakes: 25
+    options:
+      - {id: exposure, grade: best, text: first.exposure.text, why: first.exposure.why}
+      - {id: all, grade: fair, text: first.all.text, why: first.all.why}
+      - {id: wait, grade: weak, text: first.wait.text, why: first.wait.why}
+      - {id: announce, grade: weak, text: first.announce.text, why: first.announce.why}
+  - id: plan
+    type: order
+    attack: plan.attack
+    prompt: [plan.prompt.1]
+    stakes: 25
+    items:
+      - {id: mitigate, text: plan.mitigate.text, why: plan.mitigate.why}
+      - {id: patch, text: plan.patch.text, why: plan.patch.why}
+      - {id: hunt, text: plan.hunt.text, why: plan.hunt.why}
+      - {id: report, text: plan.report.text, why: plan.report.why}
+  - id: hit
+    type: tradeoff
+    attack: hit.attack
+    prompt: [hit.prompt.1]
+    stakes: 25
+    options:
+      - {id: contain, grade: best, text: hit.contain.text, why: hit.contain.why, crit: true}
+      - {id: patch, grade: weak, text: hit.patch.text, why: hit.patch.why}
+      - {id: reboot, grade: weak, text: hit.reboot.text, why: hit.reboot.why}
+      - {id: status, grade: fair, text: hit.status.text, why: hit.status.why}
+  - id: tell
+    type: tradeoff
+    attack: tell.attack
+    prompt: [tell.prompt.1]
+    stakes: 25
+    options:
+      - {id: yes, grade: best, text: tell.yes.text, why: tell.yes.why}
+      - {id: later, grade: weak, text: tell.later.text, why: tell.later.why}
+      - {id: no, grade: weak, text: tell.no.text, why: tell.no.why}
+      - {id: everyone, grade: fair, text: tell.everyone.text, why: tell.everyone.why}
+hints:
+  - {id: hit, round: hit, when: 'attempts >= 1', text: hint.hit}
+  - {id: first, round: first, when: 'attempts >= 1', text: hint.first}
+  - {id: plan, round: plan, when: 'attempts >= 1', text: hint.plan}
+outro:
+  won: [won.1]
+  lost: [lost.1]

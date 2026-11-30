@@ -256,10 +256,11 @@ describe('a gate into a town without a map', () => {
     expect(townNotBuilt({ kind: 'npc' }, maps)).toBeNull();
     expect(townNotBuilt(undefined, maps)).toBeNull();
   });
-  it('holds for the shipped content: Medior City has its map now, so the gate opens a real road', () => {
-    const gate = content().quests.find((q) => q.battle?.trigger.kind === 'gate')!;
-    expect(townNotBuilt(gate.battle!.trigger, content().maps)).toBeNull();
-    // Senior Summit is still planned: a gate to it would say "opens later"
-    expect(townNotBuilt({ kind: 'gate', town: 'senior' }, content().maps)).toBe('senior');
+  it('holds for the shipped content: Medior City and Senior Metropolis have their maps, so both gates open a real road', () => {
+    const gates = content().quests.filter((q) => q.battle?.trigger.kind === 'gate');
+    expect(gates.map((q) => q.id).sort()).toEqual(['rate-limiter-interview', 'ticket-booking-interview']);
+    for (const gate of gates) expect(townNotBuilt(gate.battle!.trigger, content().maps)).toBeNull();
+    // a town whose map is not built would still say "opens later"
+    expect(townNotBuilt({ kind: 'gate', town: 'senior' }, content().maps.filter((m) => m.id !== 'senior-metropolis'))).toBe('senior');
   });
 });

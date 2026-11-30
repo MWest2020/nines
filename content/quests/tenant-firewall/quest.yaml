@@ -1,0 +1,20 @@
+# Rackwerf's first assignment (DESIGN.md, Senior Metropolis, Companies): a tenant's database open to
+# the internet, fixed in the code (terra), plus a console change to revert. Needs the job.
+schema: 1
+id: tenant-firewall
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: cloud
+paths: [platform, devops, systems]
+roadmap_node: cloud-tenant
+requires: [rackwerf-interview]
+available_when: 'hired("rackwerf")'
+giver: kees
+start: {map: rackwerf-office, object: rackwerf-desk-tenant}
+reward: {money: 650, xp: 80}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

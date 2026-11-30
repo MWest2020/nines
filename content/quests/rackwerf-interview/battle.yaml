@@ -1,0 +1,73 @@
+# Senior design interview: a hosting platform. Facts checked: failure domains (rack, power feed,
+# hall) and anti-affinity; with A and B feeds a rack must run on one feed alone (6 kW / 400 W = 15
+# servers; counting both feeds gives 30, and losing one overloads the other); the Kubernetes scheduler
+# places pods by their requests, not by live usage, so without requests and limits one tenant can
+# starve a node (noisy neighbours); maintenance rack by rack within anti-affinity, announced.
+schema: 1
+kind: design
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {encounter: opponent.encounter}
+rounds:
+  - id: ask
+    type: clarify
+    attack: ask.attack
+    prompt: [ask.prompt.1]
+    stakes: 20
+    pick: 2
+    options:
+      - {id: promise, grade: best, text: ask.promise.text, why: ask.promise.why}
+      - {id: domains, grade: best, text: ask.domains.text, why: ask.domains.why}
+      - {id: full, grade: fair, text: ask.full.text, why: ask.full.why}
+      - {id: brand, grade: weak, text: ask.brand.text, why: ask.brand.why}
+  - id: spread
+    type: tradeoff
+    attack: spread.attack
+    prompt: [spread.prompt.1]
+    stakes: 20
+    options:
+      - {id: anti, grade: best, text: spread.anti.text, why: spread.anti.why, crit: true}
+      - {id: together, grade: weak, text: spread.together.text, why: spread.together.why}
+      - {id: random, grade: fair, text: spread.random.text, why: spread.random.why}
+      - {id: biggest, grade: weak, text: spread.biggest.text, why: spread.biggest.why}
+  - id: power
+    type: estimate
+    attack: power.attack
+    prompt: [power.prompt.1, power.prompt.2]
+    stakes: 20
+    value: 15
+    working: power.working
+    options:
+      - {id: few, grade: fair, min: 0, max: 11, text: power.few.text, why: power.few.why}
+      - {id: fifteen, grade: best, min: 11, max: 21, text: power.fifteen.text, why: power.fifteen.why}
+      - {id: both, grade: weak, min: 21, max: 36, text: power.both.text, why: power.both.why}
+      - {id: lots, grade: weak, min: 36, text: power.lots.text, why: power.lots.why}
+  - id: shared
+    type: flaw
+    attack: shared.attack
+    prompt: [shared.prompt.1]
+    stakes: 20
+    proposal: [shared.proposal.1, shared.proposal.2, shared.proposal.3]
+    options:
+      - {id: limits, grade: best, text: shared.limits.text, why: shared.limits.why, crit: true}
+      - {id: scheduler, grade: weak, text: shared.scheduler.text, why: shared.scheduler.why}
+      - {id: cluster, grade: fair, text: shared.cluster.text, why: shared.cluster.why}
+      - {id: names, grade: weak, text: shared.names.text, why: shared.names.why}
+  - id: maintenance
+    type: tradeoff
+    attack: maintenance.attack
+    prompt: [maintenance.prompt.1]
+    stakes: 20
+    options:
+      - {id: rolling, grade: best, text: maintenance.rolling.text, why: maintenance.rolling.why}
+      - {id: night, grade: weak, text: maintenance.night.text, why: maintenance.night.why}
+      - {id: never, grade: weak, text: maintenance.never.text, why: maintenance.never.why}
+      - {id: ask, grade: fair, text: maintenance.ask.text, why: maintenance.ask.why}
+hints:
+  - {id: power, round: power, when: 'attempts >= 1', text: hint.power}
+  - {id: spread, round: spread, when: 'attempts >= 1', text: hint.spread}
+  - {id: shared, round: shared, when: 'attempts >= 1', text: hint.shared}
+outro:
+  won: [won.1]
+  lost: [lost.1]

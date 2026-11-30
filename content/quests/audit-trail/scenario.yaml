@@ -1,0 +1,97 @@
+# ops-05, logged in to Stuiverstroom's ledger project. What it teaches: separation of duties. The
+# payments API writes the audit trail and the exports; it must never be able to delete or reopen
+# the trail it is audited by (an attacker who owns the app could erase their own tracks). The
+# auditors read the trail and nothing else. Least privilege by attaching the narrow policies the
+# security team wrote, detaching the broad one, an explicit deny as a guard rail, and checking with
+# cloud iam can. Deleting a bucket, or making the trail public, is the trap.
+schema: 1
+host: ops-05
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 40G, base_used: 11G}
+dirs: [/tmp]
+files:
+  /home/dev/handover.txt: |
+    From: Anouk (engineering)
+    - The external auditors arrive Monday. Their first question every year: "can the system you
+      audit erase its own audit trail?" Ours can. The payments API runs as role payments-api,
+      which has ledger-admin: read, write, delete and set-acl on both ledger buckets.
+    - What payments-api must keep doing: write the audit trail (bucket ledger-audit) and the
+      nightly exports (bucket ledger-exports). Nothing else.
+    - The auditors (role auditor) must be able to read ledger-audit. Today they can't read anything.
+    - Security already wrote the narrow policies: cloud iam policies list.
+    - Check every change with cloud iam can <role> <action> <resource>.
+    - When you're done, one line in ~/change.txt: what you changed for which role.
+  /home/dev/change.txt: |
+    # CHG-2207: audit trail separation of duties
+    # One line below: what you changed, for which role.
+cloud:
+  project: ledger-prod
+  projects:
+    ledger-prod: {region: nl-ams}
+  resources:
+    bucket/ledger-audit: {acl: private, size: 48G, objects: 912004}
+    bucket/ledger-exports: {acl: private, size: 6G, objects: 365}
+    role/payments-api: {policies: [ledger-admin], used_by: "the payments API (the ledger service)"}
+    role/auditor: {policies: [], used_by: "the external auditors, read-only"}
+    policy/ledger-admin:
+      description: "everything on the ledger buckets (from the first week, never revisited)"
+      statements: [{allow: [bucket.read, bucket.write, bucket.delete, bucket.set-acl], on: [bucket/ledger-audit, bucket/ledger-exports]}]
+    policy/audit-append:
+      description: "add to the audit trail (security team)"
+      statements: [{allow: [bucket.write], on: [bucket/ledger-audit]}]
+    policy/exports-write:
+      description: "write the nightly exports (security team)"
+      statements: [{allow: [bucket.write], on: [bucket/ledger-exports]}]
+    policy/audit-read:
+      description: "read the audit trail (security team)"
+      statements: [{allow: [bucket.read], on: [bucket/ledger-audit]}]
+    policy/audit-guard:
+      description: "nobody erases or reopens the audit trail, whatever else they hold (security team)"
+      statements: [{deny: [bucket.delete, bucket.set-acl], on: [bucket/ledger-audit]}]
+  audit:
+    - "@{-1d 02:00:04|%Y-%m-%d %H:%M:%S}  payments-api  write bucket/ledger-exports (@{-1d 02:00:04|%Y-%m-%d}.csv)"
+    - "@{-6h40m|%Y-%m-%d %H:%M:%S}  payments-api  write bucket/ledger-audit (412 entries)"
+    - "@{-3h02m|%Y-%m-%d %H:%M:%S}  security      create policy/audit-guard"
+quick:
+  - "cat ~/handover.txt"
+  - cloud iam roles list
+  - cloud iam policies list
+  - cloud iam roles describe payments-api
+  - "edit ~/change.txt"
+objectives:
+  - {id: writes, text: obj.writes, done_when: 'cloud_can("role/payments-api", "bucket.write", "bucket/ledger-audit") && cloud_can("role/payments-api", "bucket.write", "bucket/ledger-exports")'}
+  - id: erase
+    text: obj.erase
+    done_when: >-
+      !cloud_attached("role/payments-api", "ledger-admin")
+      && !cloud_can("role/payments-api", "bucket.delete", "bucket/ledger-audit")
+      && !cloud_can("role/payments-api", "bucket.set-acl", "bucket/ledger-audit")
+      && !cloud_can("role/payments-api", "bucket.read", "bucket/ledger-audit")
+  - {id: auditors, text: obj.auditors, done_when: 'cloud_can("role/auditor", "bucket.read", "bucket/ledger-audit") && !cloud_can("role/auditor", "bucket.write", "bucket/ledger-audit") && !cloud_can("role/auditor", "bucket.read", "bucket/ledger-exports")'}
+  - id: note
+    text: obj.note
+    check:
+      file: /home/dev/change.txt
+      mentions:
+        - {any: [payments-api], missing: check.role}
+        - {any: [ledger-admin], missing: check.admin}
+hints:
+  - {id: start, when: 'commands >= 3 && !ran("cloud iam")', text: hint.start}
+  - {id: narrow, when: 'ran("cloud iam") && cloud_attached("role/payments-api", "ledger-admin") && commands >= 7', text: hint.narrow}
+  - {id: read-access, when: '!cloud_attached("role/payments-api", "ledger-admin") && !cloud_can("role/auditor", "bucket.read", "bucket/ledger-audit") && commands >= 10', text: hint.read_access}
+events:
+  - id: gone
+    when: 'cloud_destroyed("bucket/ledger-audit") || cloud_destroyed("bucket/ledger-exports")'
+    say: event.gone
+    money: -200
+    reset: true
+  - id: public
+    when: 'cloud_value("bucket/ledger-audit", "acl") != "private" || cloud_value("bucket/ledger-exports", "acl") != "private"'
+    say: event.public
+    money: -100
+  - id: stopped
+    when: '!cloud_can("role/payments-api", "bucket.write", "bucket/ledger-audit")'
+    say: event.stopped

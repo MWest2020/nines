@@ -1,0 +1,110 @@
+# ops-04, with tenant t-418's account and its terra code in ~/t-418 (a git repository). What it
+# teaches: a hole in the code is fixed in the code, not the console, or the next apply reopens it;
+# a database accepts traffic from the application's security group, not from the internet (a rule
+# can name another group as its source); a console change nobody wants (SSH from anywhere) is
+# reverted by applying the code; plan, read, apply, then commit. Closing 443 is the trap: the
+# tenant's shop goes dark.
+schema: 1
+host: ops-04
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 40G, base_used: 9G}
+dirs: [/tmp]
+files:
+  /home/dev/ticket.txt: |
+    Ticket RW-90311 · tenant t-418 (a ticket shop) · priority high
+    A researcher mailed the tenant: their database answers on port 5432 from the internet.
+    Kees: fix it in the code (~/t-418/main.yaml); the shop must stay up. Only the app servers
+    talk to the database. While you're in there: terra drift. Someone has been in the console.
+    When code, state and cloud agree, commit.
+  /home/dev/t-418/main.yaml: |
+    # tenant t-418, managed by terra. Change this file, terra plan, read it, terra apply --yes.
+    project: t-418
+    resources:
+      vpc/t418-vpc:
+        cidr: 10.60.0.0/16
+      subnet/t418-web:
+        vpc: t418-vpc
+        cidr: 10.60.1.0/24
+        public: true
+      subnet/t418-data:
+        vpc: t418-vpc
+        cidr: 10.60.2.0/24
+        public: false
+      sg/t418-app:
+        vpc: t418-vpc
+        ingress:
+          - "tcp 443 from 0.0.0.0/0"
+      sg/t418-db:
+        vpc: t418-vpc
+        ingress:
+          # opened "temporarily" for a migration in March
+          - "tcp 5432 from 0.0.0.0/0"
+      vm/t418-app-1:
+        size: s-2
+        subnet: t418-web
+        security_groups: [t418-app]
+      db/t418-db:
+        size: db-m
+        subnet: t418-data
+        security_groups: [t418-db]
+  /home/dev/t-418/README.md: |
+    # t-418
+    terra code for tenant t-418. terra plan, terra apply --yes, terra drift, terra state list.
+    A rule's source may be a CIDR or another security group: "tcp 5432 from sg/t418-app".
+git: {root: /home/dev/t-418}
+cloud:
+  project: t-418
+  projects:
+    t-418: {region: nl-ams}
+  resources:
+    vpc/t418-vpc: {cidr: 10.60.0.0/16}
+    subnet/t418-web: {vpc: t418-vpc, cidr: 10.60.1.0/24, public: true}
+    subnet/t418-data: {vpc: t418-vpc, cidr: 10.60.2.0/24, public: false}
+    sg/t418-app: {vpc: t418-vpc, ingress: ["tcp 443 from 0.0.0.0/0", "tcp 22 from 0.0.0.0/0"]}
+    sg/t418-db: {vpc: t418-vpc, ingress: ["tcp 5432 from 0.0.0.0/0"]}
+    vm/t418-app-1: {size: s-2, state: running, disk: 40G, subnet: t418-web, security_groups: [t418-app], owner: t-418}
+    db/t418-db: {size: db-m, state: running, storage: 100G, subnet: t418-data, security_groups: [t418-db]}
+  audit:
+    - "@{-9d 10:14:02|%Y-%m-%d %H:%M:%S}  terra       apply (7 resources)"
+    - "@{-2d 22:31:40|%Y-%m-%d %H:%M:%S}  t418-admin  allow sg/t418-app tcp 22 from 0.0.0.0/0"
+terra:
+  dir: /home/dev/t-418
+  state:
+    vpc/t418-vpc: null
+    subnet/t418-web: null
+    subnet/t418-data: null
+    sg/t418-app: {ingress: ["tcp 443 from 0.0.0.0/0"]}
+    sg/t418-db: null
+    vm/t418-app-1: null
+    db/t418-db: null
+quick:
+  - "cat ~/ticket.txt"
+  - "cd ~/t-418"
+  - terra plan
+  - terra drift
+  - cloud audit
+  - "edit ~/t-418/main.yaml"
+  - git status
+objectives:
+  - {id: db, text: obj.db, done_when: '!cloud_open("sg/t418-db", 5432, "0.0.0.0/0") && cloud_open("sg/t418-db", 5432, "sg/t418-app")'}
+  - {id: ssh, text: obj.ssh, done_when: '!cloud_open("sg/t418-app", 22, "0.0.0.0/0") && cloud_open("sg/t418-app", 443, "0.0.0.0/0")'}
+  - {id: sync, text: obj.sync, done_when: 'terra_pending == 0 && terra_drift == 0'}
+  - {id: commit, text: obj.commit, done_when: 'commits >= 1 && git_clean', procedure: true}
+hints:
+  - {id: start, when: 'commands >= 3 && !ran("terra plan") && !ran("terra drift")', text: hint.start}
+  - {id: source, when: 'file_contains("/home/dev/t-418/main.yaml", "5432 from 0.0.0.0/0") && commands >= 8', text: hint.source}
+  - {id: drift, when: 'cloud_open("sg/t418-app", 22, "0.0.0.0/0") && !ran("terra drift") && commands >= 10', text: hint.drift}
+  - {id: git, when: 'terra_pending == 0 && terra_drift == 0 && commits == 0 && commands >= 12', text: hint.git}
+events:
+  - id: dark
+    when: '!cloud_open("sg/t418-app", 443, "0.0.0.0/0")'
+    say: event.dark
+    money: -50
+  - id: db-gone
+    when: 'cloud_destroyed("db/t418-db")'
+    say: event.db_gone
+    money: -300
+    reset: true

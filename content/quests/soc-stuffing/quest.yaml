@@ -1,0 +1,19 @@
+# The SOC shift, incident 3 of 3 (DESIGN.md, Senior Metropolis, The SOC): credential stuffing on a
+# login service, then the handover.
+schema: 1
+id: soc-stuffing
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: incident
+paths: [sre, ethical, systems]
+roadmap_node: incident-stuffing
+requires: [soc-ddos]
+giver: hanna
+start: {map: soc-uilenwacht, object: soc-console-3}
+reward: {money: 550, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

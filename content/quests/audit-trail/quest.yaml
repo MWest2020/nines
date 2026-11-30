@@ -1,0 +1,21 @@
+# Stuiverstroom's second assignment (DESIGN.md, Senior Metropolis, Companies): an audit trail the
+# application can add to but never erase, and that the auditors can read. Separation of duties in
+# IAM, on the simulated cloud. Needs the job, after the edge.
+schema: 1
+id: audit-trail
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: cloud
+paths: [devops, platform, ethical, sre]
+roadmap_node: cloud-audit
+requires: [login-ratelimit]
+available_when: 'hired("stuiverstroom")'
+giver: anouk
+start: {map: stuiverstroom-office, object: stuiver-desk-ledger}
+reward: {money: 700, xp: 90}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

@@ -1,0 +1,19 @@
+# Training others (DESIGN.md, Senior Metropolis): Pim, a junior in Kernel Koffie, is stuck on a
+# flaky test. The battle is the mentoring itself: the best moves help Pim find it, not fix it for them.
+schema: 1
+id: mentor-pim
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: cicd
+paths: [swe, sre, devops, platform, systems, ethical]
+roadmap_node: cicd-mentoring
+requires: [ticket-booking-interview]
+giver: pim
+start: {map: kernel-koffie, object: npc-4}
+reward: {money: 550, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

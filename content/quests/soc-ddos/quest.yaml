@@ -1,0 +1,19 @@
+# The SOC shift, incident 2 of 3 (DESIGN.md, Senior Metropolis, The SOC): a traffic flood on a
+# customer's checkout.
+schema: 1
+id: soc-ddos
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: incident
+paths: [sre, ethical, systems]
+roadmap_node: incident-ddos
+requires: [soc-cve]
+giver: hanna
+start: {map: soc-uilenwacht, object: soc-console-2}
+reward: {money: 550, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

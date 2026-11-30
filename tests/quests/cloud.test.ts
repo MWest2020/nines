@@ -42,10 +42,10 @@ describe('the Cloud branch in the bundle', () => {
     }
     for (const stage of ['junior', 'medior', 'senior'] as const) expect(trailRows(b.roadmap, stage).map((r) => r.id)).toContain('cloud');
   });
-  it('Senior content waits for the Senior Summit map: valid, but no map shows its giver yet', () => {
-    expect(quest('dr-budget').quest.start.map).toBe('senior-summit');
-    expect(quest('dr-budget').npc?.spawn).toMatchObject({ map: 'senior-summit', slot: 'npc-3' });
-    expect(content().maps.some((m) => m.id === 'senior-summit')).toBe(false);
+  it('Senior content stands in Senior Metropolis: Margriet in front of Stuiverstroom', () => {
+    expect(quest('dr-budget').quest.start.map).toBe('senior-metropolis');
+    expect(quest('dr-budget').npc?.spawn).toMatchObject({ map: 'senior-metropolis', slot: 'npc-3' });
+    expect(content().maps.some((m) => m.id === 'senior-metropolis')).toBe(true);
   });
   it('opens in order: the bucket for everyone, the GPU after it, drift after the bucket and the gate', () => {
     let g = newGame('en', 3);
@@ -255,9 +255,9 @@ describe('where players find the branches', () => {
   it('the Career Trail lists Kubernetes and Cloud as rows of their own, with every stone a quest lights', () => {
     const view = trail(newGame('en', 1), rules());
     const cloud = view.nodes.filter((n) => n.branch === 'cloud');
-    expect(cloud.map((n) => n.id)).toEqual(['cloud-security', 'cloud-billing', 'cloud-iac', 'cloud-network', 'cloud-resilience']);
+    expect(cloud.map((n) => n.id)).toEqual(['cloud-security', 'cloud-billing', 'cloud-iac', 'cloud-network', 'cloud-resilience', 'cloud-audit', 'cloud-tenant']);
     // each stone has its quest; two Junior and Medior stones are also lit by a certificate's exam (DESIGN.md, Certificates)
-    expect(cloud.map((n) => n.litBy.map((l) => l.quest))).toEqual([['exam-cloud-pathfinder', 'public-bucket'], ['gpu-cost-leak'], ['terra-drift'], ['exam-cloud-cartographer', 'vpc-review'], ['dr-budget']]);
+    expect(cloud.map((n) => n.litBy.map((l) => l.quest))).toEqual([['exam-cloud-pathfinder', 'public-bucket'], ['gpu-cost-leak'], ['terra-drift'], ['exam-cloud-cartographer', 'vpc-review'], ['dr-budget'], ['audit-trail'], ['tenant-firewall']]);
     expect(view.nodes.find((n) => n.id === 'cloud-security')?.state).toBe('open');
     expect(view.nodes.find((n) => n.id === 'ckad-networking')?.litBy).toEqual([{ quest: 'exam-manifest-mechanic', state: 'locked' }, { quest: 'service-selector', state: 'locked' }]);
   });

@@ -1,0 +1,21 @@
+# Rackwerf's second assignment (DESIGN.md, Senior Metropolis, Data centre MX): physical security
+# from the logs. After the tailgating alarm, read the access-control server's door log and find
+# the badge that opened a cage without coming in through the man-trap. Needs the job.
+schema: 1
+id: badge-audit
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: security
+paths: [ethical, systems, sre]
+roadmap_node: security-badge-audit
+requires: [tenant-firewall]
+available_when: 'hired("rackwerf")'
+giver: kees
+start: {map: datacenter-mx, object: dc-rack-acs}
+reward: {money: 700, xp: 90}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

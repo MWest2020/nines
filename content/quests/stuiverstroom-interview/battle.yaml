@@ -1,0 +1,72 @@
+# Senior design interview: a payments API. Facts checked: a timeout is an unknown outcome, not a
+# failure; idempotency keys stored with the result turn a retry into a read of the first answer;
+# exactly-once delivery inside one system does not reach an HTTP client; a ledger is append-only
+# double-entry, balances derived; money in integer minor units; record before the outside call, then
+# reconcile against the bank's settlement; webhooks are at least once, signed, with an event id.
+schema: 1
+kind: design
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {encounter: opponent.encounter}
+rounds:
+  - id: ask
+    type: clarify
+    attack: ask.attack
+    prompt: [ask.prompt.1]
+    stakes: 20
+    pick: 2
+    options:
+      - {id: retry, grade: best, text: ask.retry.text, why: ask.retry.why}
+      - {id: volume, grade: best, text: ask.volume.text, why: ask.volume.why}
+      - {id: currency, grade: fair, text: ask.currency.text, why: ask.currency.why}
+      - {id: language, grade: weak, text: ask.language.text, why: ask.language.why}
+  - id: retry
+    type: tradeoff
+    attack: retry.attack
+    prompt: [retry.prompt.1]
+    stakes: 20
+    options:
+      - {id: key, grade: best, text: retry.key.text, why: retry.key.why, crit: true}
+      - {id: amount, grade: weak, text: retry.amount.text, why: retry.amount.why}
+      - {id: never, grade: weak, text: retry.never.text, why: retry.never.why}
+      - {id: queue, grade: fair, text: retry.queue.text, why: retry.queue.why}
+  - id: ledger
+    type: flaw
+    attack: ledger.attack
+    prompt: [ledger.prompt.1]
+    stakes: 20
+    proposal: [ledger.proposal.1, ledger.proposal.2, ledger.proposal.3]
+    options:
+      - {id: history, grade: best, text: ledger.history.text, why: ledger.history.why, crit: true}
+      - {id: race, grade: fair, text: ledger.race.text, why: ledger.race.why}
+      - {id: float, grade: weak, text: ledger.float.text, why: ledger.float.why}
+      - {id: slow, grade: weak, text: ledger.slow.text, why: ledger.slow.why}
+  - id: flow
+    type: order
+    attack: flow.attack
+    prompt: [flow.prompt.1]
+    stakes: 20
+    items:
+      - {id: lookup, text: flow.lookup.text, why: flow.lookup.why}
+      - {id: pending, text: flow.pending.text, why: flow.pending.why}
+      - {id: authorise, text: flow.authorise.text, why: flow.authorise.why}
+      - {id: book, text: flow.book.text, why: flow.book.why}
+      - {id: reconcile, text: flow.reconcile.text, why: flow.reconcile.why}
+  - id: hooks
+    type: tradeoff
+    attack: hooks.attack
+    prompt: [hooks.prompt.1]
+    stakes: 20
+    options:
+      - {id: least, grade: best, text: hooks.least.text, why: hooks.least.why}
+      - {id: once, grade: weak, text: hooks.once.text, why: hooks.once.why}
+      - {id: poll, grade: fair, text: hooks.poll.text, why: hooks.poll.why}
+      - {id: plain, grade: weak, text: hooks.plain.text, why: hooks.plain.why}
+hints:
+  - {id: retry, round: retry, when: 'attempts >= 1', text: hint.retry}
+  - {id: ledger, round: ledger, when: 'attempts >= 1', text: hint.ledger}
+  - {id: hooks, round: hooks, when: 'attempts >= 1', text: hint.hooks}
+outro:
+  won: [won.1]
+  lost: [lost.1]

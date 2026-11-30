@@ -1,0 +1,19 @@
+# The SOC shift, incident 1 of 3 (DESIGN.md, Senior Metropolis, The SOC): a vulnerability in the
+# edge proxy, exploited in the wild. Hanna gives it; the first console starts it.
+schema: 1
+id: soc-cve
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: incident
+paths: [sre, ethical, systems]
+roadmap_node: incident-cve
+requires: [ticket-booking-interview]
+giver: hanna
+start: {map: soc-uilenwacht, object: soc-console-1}
+reward: {money: 550, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

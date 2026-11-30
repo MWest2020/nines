@@ -1,0 +1,60 @@
+# Incident: credential stuffing. Facts checked: many accounts with one or two tries each, real
+# addresses and rotating sources is stuffing with pairs leaked elsewhere (brute force is many tries
+# on few accounts); accounts that logged in during the attack are treated as taken over (end their
+# sessions, force a reset, tell the owners); blocking addresses buys minutes against proxies;
+# layered defences: limits per account and per source, a challenge after failures, checking passwords
+# against known-breached lists (NIST SP 800-63B), MFA; a written handover.
+schema: 1
+kind: incident
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: what
+    type: tradeoff
+    attack: what.attack
+    prompt: [what.prompt.1]
+    stakes: 25
+    options:
+      - {id: stuffing, grade: best, text: what.stuffing.text, why: what.stuffing.why}
+      - {id: brute, grade: fair, text: what.brute.text, why: what.brute.why}
+      - {id: ddos, grade: weak, text: what.ddos.text, why: what.ddos.why}
+      - {id: bug, grade: weak, text: what.bug.text, why: what.bug.why}
+  - id: hits
+    type: tradeoff
+    attack: hits.attack
+    prompt: [hits.prompt.1]
+    stakes: 25
+    options:
+      - {id: reset, grade: best, text: hits.reset.text, why: hits.reset.why, crit: true}
+      - {id: lockall, grade: weak, text: hits.lockall.text, why: hits.lockall.why}
+      - {id: watch, grade: weak, text: hits.watch.text, why: hits.watch.why}
+      - {id: ips, grade: fair, text: hits.ips.text, why: hits.ips.why}
+  - id: slow
+    type: tradeoff
+    attack: slow.attack
+    prompt: [slow.prompt.1]
+    stakes: 25
+    options:
+      - {id: layers, grade: best, text: slow.layers.text, why: slow.layers.why}
+      - {id: captcha, grade: fair, text: slow.captcha.text, why: slow.captcha.why}
+      - {id: longer, grade: weak, text: slow.longer.text, why: slow.longer.why}
+      - {id: vague, grade: weak, text: slow.vague.text, why: slow.vague.why}
+  - id: handover
+    type: tradeoff
+    attack: handover.attack
+    prompt: [handover.prompt.1]
+    stakes: 25
+    options:
+      - {id: written, grade: best, text: handover.written.text, why: handover.written.why}
+      - {id: quiet, grade: weak, text: handover.quiet.text, why: handover.quiet.why}
+      - {id: logs, grade: fair, text: handover.logs.text, why: handover.logs.why}
+      - {id: nothing, grade: weak, text: handover.nothing.text, why: handover.nothing.why}
+hints:
+  - {id: what, round: what, when: 'attempts >= 1', text: hint.what}
+  - {id: hits, round: hits, when: 'attempts >= 1', text: hint.hits}
+  - {id: slow, round: slow, when: 'attempts >= 1', text: hint.slow}
+outro:
+  won: [won.1]
+  lost: [lost.1]

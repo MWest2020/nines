@@ -1,0 +1,19 @@
+# Stuiverstroom's hiring interview (DESIGN.md, Senior Metropolis, Companies): a payments API that
+# never charges twice. Winning it hires the player (content/companies.yaml).
+schema: 1
+id: stuiverstroom-interview
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: design
+paths: [swe, sre]
+roadmap_node: design-payments
+requires: [ticket-booking-interview]
+giver: anouk
+start: {map: stuiverstroom-office, object: npc-1}
+reward: {money: 600, xp: 80}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]
