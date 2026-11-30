@@ -160,17 +160,25 @@ jobs:
         env:
           RUN_NUMBER: ${{ github.run_number }}
         run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon --console=plain -PninesVersionCode="$RUN_NUMBER" -PninesLicensesCheck :app:ninesLicenses assembleDebug bundleRelease
-      # The manifest promise, checked on what was built: no INTERNET (or any other Android)
-      # permission, no backup, the target SDK Play requires. The APK's badging, and the release
-      # build's merged manifest (the AAB's manifest is a protobuf that aapt2 cannot read).
+      # The manifest promise, checked on what was built: exactly one Android permission, CAMERA
+      # (Mark, 30 Nov 2026, #43: live QR scanning, asked at runtime), with the camera feature not
+      # required; no INTERNET or any other permission, no backup, the target SDK Play requires. The
+      # APK's badging, and the release build's merged manifest (the AAB's manifest is a protobuf
+      # that aapt2 cannot read).
       - name: Check the permissions, backup and target SDK
         run: |
           aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
           apk=android/app/build/outputs/apk/debug/app-debug.apk
-          "$aapt2" dump badging "$apk" | tee badging.txt | grep -E "^package|targetSdkVersion|uses-permission"
-          # AndroidX's app-internal, signature-level permission is the only one allowed
-          if grep "^uses-permission" badging.txt | grep -v "^uses-permission: name='work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'$"; then
-            echo "::error::the app asks for a permission (above); the game needs none"; exit 1
+          "$aapt2" dump badging "$apk" | tee badging.txt | grep -E "^package|targetSdkVersion|uses-permission|uses-feature"
+          # CAMERA, and AndroidX's app-internal, signature-level permission: nothing else
+          if grep "^uses-permission" badging.txt | grep -v -e "^uses-permission: name='work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'$" -e "^uses-permission: name='android\.permission\.CAMERA'$"; then
+            echo "::error::the app asks for a permission other than CAMERA (above)"; exit 1
+          fi
+          grep -qx "uses-permission: name='android.permission.CAMERA'" badging.txt || { echo "::error::CAMERA is missing: live QR scanning needs it"; exit 1; }
+          # the camera is optional: a device without one can still install
+          # (aapt2 prints a required feature as "uses-feature:", an optional one as "uses-feature-not-required:")
+          if grep "^uses-feature: name='android\.hardware\.camera" badging.txt; then
+            echo "::error::the camera is a required feature (above); it must be android:required=false"; exit 1
           fi
           grep -q "^targetSdkVersion:'36'" badging.txt || { echo "::error::target SDK is not 36"; exit 1; }
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
@@ -178,9 +186,10 @@ jobs:
           grep -q "dataExtractionRules(0x0101063e)" manifest.txt || { echo "::error::no data extraction rules"; exit 1; }
           release=$(find android/app/build/intermediates/merged_manifest/release -name AndroidManifest.xml | head -1)
           test -n "$release" || { echo "::error::no merged release manifest"; exit 1; }
-          if tr '\n' ' ' < "$release" | grep -o '<uses-permission[^>]*>' | grep -v 'work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'; then
-            echo "::error::the release manifest asks for a permission (above)"; exit 1
+          if tr '\n' ' ' < "$release" | grep -o '<uses-permission[^>]*>' | grep -v -e 'work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' -e 'android:name="android\.permission\.CAMERA"'; then
+            echo "::error::the release manifest asks for a permission other than CAMERA (above)"; exit 1
           fi
+          tr '\n' ' ' < "$release" | grep -o '<uses-permission[^>]*>' | grep -q 'android:name="android\.permission\.CAMERA"' || { echo "::error::the release manifest has no CAMERA"; exit 1; }
           grep -q 'android:allowBackup="false"' "$release" || { echo "::error::release allowBackup is not false"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

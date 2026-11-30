@@ -23,23 +23,38 @@ describe('the privacy page', () => {
     expect(html.match(/mailto:mark@westerweel\.work/g)).toHaveLength(2);
   });
 
-  it('matches the Android app: no permissions (INTERNET removed) and no backup', () => {
+  it('matches the Android app: CAMERA only (INTERNET removed, the camera optional) and no backup', () => {
     const manifest = read('android', 'app', 'src', 'main', 'AndroidManifest.xml');
     const perms = [...manifest.matchAll(/<uses-permission[^>]*>/g)].map((m) => m[0]);
-    expect(perms).toEqual(['<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />']);
+    expect(perms).toEqual([
+      '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />',
+      '<uses-permission android:name="android.permission.CAMERA" />',
+    ]);
+    const features = [...manifest.matchAll(/<uses-feature[^>]*>/g)].map((m) => m[0]);
+    expect(features).toEqual([
+      '<uses-feature android:name="android.hardware.camera" android:required="false" />',
+      '<uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />',
+    ]);
     expect(manifest).toContain('android:allowBackup="false"');
     expect(read('android', 'app', 'src', 'main', 'res', 'xml', 'data_extraction_rules.xml')).toMatch(/<exclude/);
-    expect(html).toContain('asks for no Android permissions');
+    expect(html).toContain('asks for one Android permission: the camera');
+    expect(html).toContain('vraagt één Android-machtiging: de camera');
+    expect(html).not.toContain('asks for no Android permissions');
     expect(html).toContain('turns backup off');
   });
 
-  it('describes Transfer progress: the player moves the save, the app has no camera', () => {
+  it('describes Transfer progress and the camera: only on the scan screen, read on the device, nothing stored or sent', () => {
     expect(html).toContain('Transfer progress');
     expect(html).toContain('the camera is used only while the scan screen is open');
-    expect(html).toContain('Android app: the app does not use the camera.');
-    // and the app indeed hides the scan button (no CAMERA permission, above)
+    expect(html).toContain('are not stored or sent anywhere');
+    expect(html).toContain('only when you open "Scan QR codes"');
+    expect(html).toContain('de camera wordt alleen gebruikt zolang het scanscherm open is');
+    expect(html).toContain('nergens bewaard of heen gestuurd');
+    expect(html).not.toContain('the app does not use the camera');
+    // the app offers Scan, and asks for video only
     const overlay = read('src', 'game', 'ui', 'TransferOverlay.ts');
-    expect(overlay).toContain("if (!app) receiveRow!.append(btn('nx-scan'");
+    expect(overlay).toContain("btn('nx-scan', t('ui.transfer.scan'), () => startScan())");
+    expect(overlay).toMatch(/audio: false/);
   });
 
   it('matches the web game: the CSP keeps every request on the origin', () => {
