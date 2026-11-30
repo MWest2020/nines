@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/library.schema.json",
+  "title": "content/library.yaml",
+  "description": "The library (DESIGN.md, Certificates and the library): bookcases of further reading per topic, and the magazine table. A book is a real, verifiable book or documentation: its title, author and source as published (proper names, the same in both languages), how to get it (open: an openly licensed free edition, with its licence and where; free: free to read, all rights reserved, with where; paid: buy or borrow it) and one line, ours, on why it is worth it. Never invent a book or an author. A nugget is a short verbatim quote from documentation whose licence allows it, with its source, licence and where (and a row in ASSETS.md); otherwise paraphrase in the book's why. Magazines are our own in-world headlines: no real company, no date.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "shelves",
+    "magazines"
+  ],
+  "properties": {
+    "schema": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "shelves": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "books"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "books": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "title",
+                "author",
+                "source",
+                "access",
+                "why"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "author": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "description": "the publisher and year of the edition named, or the site that keeps it: proper names only, never a sentence (shown as written in both languages)"
+                },
+                "access": {
+                  "enum": [
+                    "open",
+                    "free",
+                    "paid"
+                  ]
+                },
+                "licence": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "where": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+\\.[a-z]+(/[A-Za-z0-9._/-]*)?$",
+                  "maxLength": 60,
+                  "description": "a domain and path as text, never a link (no scheme)"
+                },
+                "why": {
+                  "$ref": "common.schema.json#/$defs/localeKey"
+                },
+                "editors": {
+                  "type": "boolean",
+                  "description": "the names are the editors: shown with (eds.) / (red.)"
+                }
+              }
+            }
+          },
+          "nuggets": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "quote",
+                "source",
+                "licence",
+                "where",
+                "note"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240
+                },
+                "source": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "licence": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "where": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9.-]+\\.[a-z]+(/[A-Za-z0-9._/-]*)?$",
+                  "maxLength": 80
+                },
+                "note": {
+                  "$ref": "common.schema.json#/$defs/localeKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "magazines": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "headline",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "headline": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "text": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          }
+        }
+      }
+    }
+  }
+}

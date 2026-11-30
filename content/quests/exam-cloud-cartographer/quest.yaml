@@ -1,0 +1,21 @@
+# The Cloud Cartographer exam (content/certificates.yaml; DESIGN.md, Certificates and the library):
+# associate-level cloud architecture, provider-agnostic, our own questions (DESIGN.md, Cloud branch).
+# Gerrit asks it in the Career Office once its study is read.
+schema: 1
+id: exam-cloud-cartographer
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: cloud
+paths: [platform, devops, systems]
+roadmap_node: cloud-network
+requires: []
+available_when: 'studied("cloud-cartographer")'
+giver: gerrit
+start: {map: career-office, object: npc-2}
+reward: {money: 400, xp: 50}
+dialogue:
+  offer: [offer.1]
+  active: [active.1]
+  done: [done.1]

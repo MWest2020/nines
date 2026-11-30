@@ -81,6 +81,8 @@ src/
                     player's sheet from the drip layers (DESIGN.md, Drip)
     palette.ts      the palette by name (the art script has the same table; a test checks)
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
+    certs.ts        certificates: reading a study, granting a certificate or title when its quest is won,
+                    fitting a loaded save, the Certificates screen's view (DESIGN.md, Certificates)
     paywall.ts      the supporter gate (built, switched off; flags in paywall.json): which towns are
                     behind it, who passes (early players, an unlock)
     unlock.ts       the save's supporter unlock and the web unlock code (Ed25519, checked offline)
@@ -112,8 +114,9 @@ src/
     storage.ts      localStorage, or memory when the browser blocks it
     ui/             HudScene + DialogueBox, TrailScene, ShopScene (every counter), CreditsScene,
                     CareerScene (the career coach's screen), WardrobeScene, BoardScene (the meme
-                    board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, the pixel font (glyphs.json,
-                    shared with the art scripts)
+                    board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, CertsScene (the
+                    Certificates screen: seals and silhouettes), LibraryScene (a bookcase, the magazine
+                    table, a study), the pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
@@ -145,6 +148,7 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/doors_smoke.py   a sign read and every door walked through, in both towns; a sign on a phone
   e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
   e2e/paygate_smoke.py the supporter gate forced on in a test build: taxi, gate screen, codes, link
+  e2e/certs_smoke.py   a study read, an exam won, the Certificates screen, a bookcase and the magazines (desktop, phone)
 ```
 
 Dependencies point one way: `game → battle, core, sim, rules, terminal, world, content/types`;
@@ -349,8 +353,9 @@ production incident", at the level of a software-engineering interview. A quest 
 locales) is the same, so XP goes to the quest's branch, money comes from its `reward`, its
 `roadmap_node` lights up, and `requires` and `quest("id")` work as for any quest.
 
-**Kinds.** `design` (a system-design interview), `incident` (triage under pressure) and
-`stakeholder` (a demanding colleague: scope, trade-offs, saying no well). The kind picks the
+**Kinds.** `design` (a system-design interview), `incident` (triage under pressure),
+`stakeholder` (a demanding colleague: scope, trade-offs, saying no well) and `exam` (a certificate's
+exam, content/certificates.yaml: winning it grants the certificate, `core/certs.ts`). The kind picks the
 screen's framing and the name of the attacker's meter (DESIGN.md, Battles); the engine treats
 them alike.
 
@@ -531,6 +536,7 @@ with the state they read:
 | `karma`, `strikes` | numbers: -100..100, times caught since the last community service |
 | `probation`, `contractor` | booleans |
 | `path_chosen`, `career_path(id)` | booleans: a career path is chosen; it is this one (ids from `roadmap.yaml`) |
+| `has_cert(id)`, `studied(id)`, `certs` | booleans: the certificate is earned; its study was read to the end (its exam's `available_when`); a number: certificates earned (ids from `certificates.yaml`) |
 
 | Battle facts (`battle/engine.ts`) | Type |
 | --------------------------------- | ---- |
@@ -551,6 +557,8 @@ content/
   shop.yaml                       the shops (counters) and what they sell: homelab gear, AI credits, drip
   wardrobe.yaml                   drip: every piece the player can wear (free basics, swag, quest rewards)
   cafe.yaml                       Café Localhost: the meme board's memes and the jukebox's tunes
+  certificates.yaml               certificates (study pages, the exam quest, a seal) and titles
+  library.yaml                    the library: shelves of real books (and quoted nuggets), the magazines
   maps/<id>.json                  Tiled maps (JSON, tilesets embedded; schemas/map.schema.json)
   npcs/<id>/                      world NPCs that give no quest (optional)
     npc.yaml, <sprite>.png, locales/en.yaml, nl.yaml
@@ -570,7 +578,7 @@ NPC keys become `npc.<id>.<key>`.
 ### Schemas
 
 `/schemas` holds JSON Schema (draft 2020-12) files, all strict (`additionalProperties:
-false`): `quest`, `scenario`, `battle`, `npc`, `locale`, `roadmap`, `shop`, `wardrobe`, `cafe`, plus `common` for shared
+false`): `quest`, `scenario`, `battle`, `npc`, `locale`, `roadmap`, `shop`, `wardrobe`, `cafe`, `certificates`, `library`, plus `common` for shared
 definitions (ids, locale keys, conditions, absolute paths, sizes, authors). The `$id`s use
 the reserved `.invalid` host: they are names, never fetched.
 
@@ -707,7 +715,7 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
 - tileset images: relative to the map, inside the repository but outside `content/`, real PNGs
   of the size the map says, columns and tile count matching, each with a row in ASSETS.md;
 - objects: unique names; types `spawn`, `terminal`, `battle`, `door`, `shop`, `sign`, `wardrobe`,
-  `board`, `jukebox`, `taxi`; only `facing` on spawns, `host` on terminals (required), `text`,
+  `board`, `jukebox`, `taxi`, `study` (`cert`), `bookcase` (`shelf`), `magazines`; only `facing` on spawns, `host` on terminals (required), `text`,
   `title` or `rack`, `hosts` on signs, `shop` (a shop of shop.yaml) on shop counters, `town` on taxi
   stands, and `to_map`, `to_point` (and `facing`, `town`) on doors; a taxi stand's town is the town
   whose `map` this is, one stand per map, and the map has the spawn `taxi-stand`; a door with `town` is a gate,
@@ -746,6 +754,16 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   or a quest's `reward.drip` (not both), so it can be had; every shop is named in `shops`, sells
   something, and `homelab` exists; `has_item` may not name a piece (what you wear is never tested); the café's memes and tracks use
   existing keys, and every track's notes parse (`src/core/chiptune.ts`).
+
+- certificates and the library (DESIGN.md, Certificates and the library): ids and seals unique; every
+  key in both languages; an exam is a battle quest of its certificate's stage whose `available_when`
+  asks `studied("<id>")`, and examines one certificate; a title's quest exists and is no exam; every
+  certificate has a study desk and every desk names a certificate; every shelf stands in a bookcase
+  and every bookcase names a shelf; the magazines lie on a table. A book says how to get it
+  truthfully (`open`: its licence and where; `free`: where and no licence; `paid`: neither), and its
+  title, author, source, licence and where pass the same scan as locale strings (no URL: a `where` is
+  a domain and a path as text); a nugget needs its licence and where. `has_cert` and `studied` name
+  certificates that exist.
 
 **Content ahead of its map.** A town in `roadmap.yaml` names its map (`map: senior-summit`).
 While `content/maps` has no file of that name the map is *planned*: quests and NPCs may already
@@ -834,7 +852,7 @@ uses (no dependencies of its own); it never sees content files.
 ```json
 {
   "format": "nines-save",
-  "version": 7,
+  "version": 8,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -856,6 +874,9 @@ uses (no dependencies of its own); it never sees content files.
     "contractor": false,
     "earlyPlayer": true,
     "unlock": null,
+    "certs": ["shell-scout"],
+    "studied": ["shell-scout", "commit-keeper"],
+    "titles": [],
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
                "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
                "accessory": "headphones-gold"},
@@ -872,7 +893,9 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
 (times caught ever, which with the seed fixes the next risk roll), `probation` and `contractor`
 (DESIGN.md, Karma); `earlyPlayer` says the game started before any paywall existed (below);
 `unlock` is the supporter unlock (null, `"play"` or a web unlock code; The supporter gate, below);
-`outfit` is what the player wears (DESIGN.md, Drip; owned pieces are in `items`).
+`outfit` is what the player wears (DESIGN.md, Drip; owned pieces are in `items`); `certs` the
+certificates earned, `studied` the studies read to their end and `titles` the titles earned
+(DESIGN.md, Certificates and the library).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -894,7 +917,11 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
   gate, built switched off) added `unlock`; `MIGRATIONS[6]` gives an older save none (nobody had
   one) and never touches `earlyPlayer`. Loading keeps `"play"` or a string with the exact shape of a
   web unlock code (`core/unlock.ts repairUnlock`); anything else (true, a number, a garbled or
-  foreign code) is null, never a pass. Bad values are repaired (a missing, negative or fractional token count
+  foreign code) is null, never a pass. Version 8 (29 Nov 2026, certificates and the library) added
+  `certs`, `studied` and `titles`; `MIGRATIONS[7]` gives an older save empty lists (no exam existed).
+  Loading keeps strings only, each once; the store then grants what a done exam or the boss grants
+  (`core/certs.ts fitCerts`), so a save never shows a won exam without its certificate, and keeps an
+  id the content no longer has, like a quest that is gone. Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`
@@ -1525,6 +1552,11 @@ Pinned exactly, each version published at least two weeks before it was added (c
   old save as `nines.save.before-import.1`, and checks that the camera is off afterwards; reads the
   same codes as pictures (the Android route); pastes a copied code and cancels. It fails on any
   request outside the origin and on any page error. CI runs it after the Medior smoke test.
+- `tests/e2e/certs_smoke.py` (Python Playwright, the same helpers): on a desktop window in English
+  and an emulated Pixel 7 in Dutch, from a save at the library: reads the Shell Scout study to its
+  last page (the save has it studied), wins Willemijn's exam in the battle overlay (the save has the
+  certificate, €150 and 30 XP), opens the menu's Certificates screen (one seal, six silhouettes), a
+  bookcase and the magazine table; screenshots of each. CI runs it after the drip smoke test.
 - `tests/e2e/paygate_smoke.py` (Python Playwright, the same helpers): makes a throwaway Ed25519 key
   (`tools/unlock/test-codes.mjs`), builds the game with `NINES_PAYGATE=on` and that key into
   `test-results/dist-paygate` (never `dist/`, which deploys), and plays: a player who started after

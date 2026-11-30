@@ -1,0 +1,61 @@
+# Exam: threat modelling, patching, accounts and logs. Our own questions on the study's pages.
+schema: 1
+kind: exam
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: patch
+    type: tradeoff
+    prompt: [patch.prompt.1, patch.prompt.2]
+    stakes: 24
+    options:
+      - {id: vpn, grade: best, text: patch.vpn.text, why: patch.vpn.why}
+      - {id: test, grade: weak, text: patch.test.text, why: patch.test.why}
+      - {id: laptops, grade: fair, text: patch.laptops.text, why: patch.laptops.why}
+      - {id: oldest, grade: weak, text: patch.oldest.text, why: patch.oldest.why}
+  - id: model
+    type: order
+    prompt: [model.prompt.1]
+    stakes: 24
+    items:
+      - {id: what, text: model.what.text, why: model.what.why}
+      - {id: wrong, text: model.wrong.text, why: model.wrong.why}
+      - {id: do, text: model.do.text, why: model.do.why}
+      - {id: check, text: model.check.text, why: model.check.why}
+  - id: mfa
+    type: tradeoff
+    prompt: [mfa.prompt.1, mfa.prompt.2]
+    stakes: 24
+    options:
+      - {id: keys, grade: best, text: mfa.keys.text, why: mfa.keys.why}
+      - {id: sms, grade: fair, text: mfa.sms.text, why: mfa.sms.why}
+      - {id: rotate, grade: weak, text: mfa.rotate.text, why: mfa.rotate.why}
+      - {id: blame, grade: weak, text: mfa.blame.text, why: mfa.blame.why}
+  - id: shared
+    type: flaw
+    prompt: [shared.prompt.1, shared.prompt.2]
+    stakes: 24
+    proposal: [shared.proposal.1, shared.proposal.2]
+    options:
+      - {id: trace, grade: best, text: shared.trace.text, why: shared.trace.why}
+      - {id: short, grade: fair, text: shared.short.text, why: shared.short.why}
+      - {id: name, grade: weak, text: shared.name.text, why: shared.name.why}
+      - {id: fine, grade: weak, text: shared.fine.text, why: shared.fine.why}
+  - id: logs
+    type: tradeoff
+    prompt: [logs.prompt.1, logs.prompt.2]
+    stakes: 24
+    options:
+      - {id: ship, grade: best, text: logs.ship.text, why: logs.ship.why}
+      - {id: weekly, grade: fair, text: logs.weekly.text, why: logs.weekly.why}
+      - {id: less, grade: weak, text: logs.less.text, why: logs.less.why}
+      - {id: delete, grade: weak, text: logs.delete.text, why: logs.delete.why}
+hints:
+  - {id: patch, round: patch, when: 'attempts >= 1', text: hint.patch}
+  - {id: mfa, round: mfa, when: 'attempts >= 1', text: hint.mfa}
+  - {id: model, round: model, when: 'attempts >= 1 || misses >= 2', text: hint.model}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

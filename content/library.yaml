@@ -1,0 +1,71 @@
+# The library in Junior Village (DESIGN.md, Certificates and the library): one bookcase per topic
+# with further reading, and the magazine table. Every book is real: its title, author and source
+# as published, how to get it said truthfully, checked against the publisher's, author's or
+# project's own pages on 29 Nov 2026 (the pull request lists them). `source` is the publisher and
+# year of the edition named (or the site that keeps it): proper names only, never a sentence, since
+# it is shown as written in both languages. `editors: true` shows "(eds.)" / "(red.)" after the names.
+# Where two notices disagree we follow the work's own text: Kubernetes The Hard Way's README (CC
+# BY-NC-SA 4.0; its LICENSE file, Apache-2.0, covers the code), the OWASP Top 10:2021's Copyright
+# section (CC BY-SA 4.0). The Twelve-Factor App stays "free": 12factor.net says all rights reserved,
+# and only the 2024 community rewrite is CC BY 4.0. `open` names the free edition's
+# licence as its own notice states it; `free` is free to read with no open licence; `paid` is a book
+# to buy or borrow. The why is ours. A nugget quotes documentation whose licence allows it (CC BY
+# 4.0, attributed here and in ASSETS.md); everything else is paraphrased. Never invent a book.
+# Magazines are our own in-world headlines: no real company, no date, nothing that goes stale.
+schema: 1
+shelves:
+  - id: linux
+    title: shelf.linux
+    books:
+      - {id: tlcl, title: "The Linux Command Line", author: "William Shotts", source: "No Starch Press, 2026", access: open, licence: "CC BY-NC-ND 3.0 US", where: "linuxcommand.org", why: book.tlcl.why}
+      - {id: how-linux-works, title: "How Linux Works", author: "Brian Ward", source: "No Starch Press, 2021", access: paid, why: book.how-linux-works.why}
+      - {id: ulsah, title: "UNIX and Linux System Administration Handbook", author: "Evi Nemeth, Garth Snyder, Trent R. Hein, Ben Whaley and Dan Mackin", source: "Addison-Wesley, 2017", access: paid, why: book.ulsah.why}
+  - id: networking
+    title: shelf.networking
+    books:
+      - {id: systems-approach, title: "Computer Networks: A Systems Approach", author: "Larry Peterson and Bruce Davie", source: "Morgan Kaufmann, 2021", access: open, licence: "CC BY 4.0", where: "book.systemsapproach.org", why: book.systems-approach.why}
+      - {id: hpbn, title: "High Performance Browser Networking", author: "Ilya Grigorik", source: "O'Reilly, 2013", access: open, licence: "CC BY-NC-ND 4.0", where: "hpbn.co", why: book.hpbn.why}
+      - {id: beej, title: "Beej's Guide to Network Programming", author: "Brian \"Beej Jorgensen\" Hall", source: "beej.us", access: open, licence: "CC BY-NC-ND 3.0", where: "beej.us/guide/bgnet", why: book.beej.why}
+  - id: git
+    title: shelf.git
+    books:
+      - {id: pro-git, title: "Pro Git", author: "Scott Chacon and Ben Straub", source: "Apress, 2014", access: open, licence: "CC BY-NC-SA 3.0", where: "git-scm.com/book", why: book.pro-git.why}
+      - {id: git-reference, title: "Git Reference Manual", author: "The Git project", source: "git-scm.com", access: open, licence: "GPL-2.0", where: "git-scm.com/docs", why: book.git-reference.why}
+      - {id: version-control-with-git, title: "Version Control with Git", author: "Prem Kumar Ponuthorai and Jon Loeliger", source: "O'Reilly, 2022", access: paid, why: book.version-control-with-git.why}
+  - id: cicd
+    title: shelf.cicd
+    books:
+      - {id: continuous-delivery, title: "Continuous Delivery", author: "Jez Humble and David Farley", source: "Addison-Wesley, 2010", access: paid, why: book.continuous-delivery.why}
+      - {id: accelerate, title: "Accelerate", author: "Nicole Forsgren, Jez Humble and Gene Kim", source: "IT Revolution, 2018", access: paid, why: book.accelerate.why}
+      - {id: phoenix-project, title: "The Phoenix Project", author: "Gene Kim, Kevin Behr and George Spafford", source: "IT Revolution, 2013", access: paid, why: book.phoenix-project.why}
+  - id: security
+    title: shelf.security
+    books:
+      - {id: security-engineering, title: "Security Engineering", author: "Ross Anderson", source: "Wiley, 2020", access: free, where: "www.cl.cam.ac.uk/archive/rja14/book.html", why: book.security-engineering.why}
+      - {id: owasp-top-10, title: "OWASP Top 10:2021", author: "The OWASP Top 10 team", source: "OWASP Foundation, 2021", access: open, licence: "CC BY-SA 4.0", where: "top10.owasp.org/2021", why: book.owasp-top-10.why}
+      - {id: threat-modeling, title: "Threat Modeling: Designing for Security", author: "Adam Shostack", source: "Wiley, 2014", access: paid, why: book.threat-modeling.why}
+  - id: kubernetes
+    title: shelf.kubernetes
+    books:
+      - {id: kubernetes-docs, title: "Kubernetes Documentation", author: "The Kubernetes Authors", source: "kubernetes.io", access: open, licence: "CC BY 4.0", where: "kubernetes.io/docs", why: book.kubernetes-docs.why}
+      - {id: kubernetes-up-and-running, title: "Kubernetes: Up and Running", author: "Brendan Burns, Joe Beda, Kelsey Hightower and Lachlan Evenson", source: "O'Reilly, 2022", access: paid, why: book.kubernetes-up-and-running.why}
+      - {id: kubernetes-the-hard-way, title: "Kubernetes The Hard Way", author: "Kelsey Hightower", source: "GitHub", access: open, licence: "CC BY-NC-SA 4.0", where: "github.com/kelseyhightower/kubernetes-the-hard-way", why: book.kubernetes-the-hard-way.why}
+    nuggets:
+      - {id: pods, quote: "Pods are the smallest deployable units of computing that you can create and manage in Kubernetes.", source: "Kubernetes Documentation, Pods; The Kubernetes Authors", licence: "CC BY 4.0 (creativecommons.org/licenses/by/4.0)", where: "kubernetes.io/docs/concepts/workloads/pods", note: nugget.pods.note}
+      - {id: service, quote: "In Kubernetes, a Service is a method for exposing a network application that is running as one or more Pods in your cluster.", source: "Kubernetes Documentation, Service; The Kubernetes Authors", licence: "CC BY 4.0 (creativecommons.org/licenses/by/4.0)", where: "kubernetes.io/docs/concepts/services-networking/service", note: nugget.service.note}
+  - id: cloud
+    title: shelf.cloud
+    books:
+      - {id: sre-book, title: "Site Reliability Engineering", author: "Betsy Beyer, Chris Jones, Jennifer Petoff and Niall Richard Murphy", editors: true, source: "O'Reilly, 2016", access: open, licence: "CC BY-NC-ND 4.0", where: "sre.google/sre-book", why: book.sre-book.why}
+      - {id: sre-workbook, title: "The Site Reliability Workbook", author: "Betsy Beyer, Niall Richard Murphy, David K. Rensin, Kent Kawahara and Stephen Thorne", editors: true, source: "O'Reilly, 2018", access: open, licence: "CC BY-NC-ND 4.0", where: "sre.google/workbook/table-of-contents", why: book.sre-workbook.why}
+      - {id: twelve-factor, title: "The Twelve-Factor App", author: "Adam Wiggins", source: "12factor.net", access: free, where: "12factor.net", why: book.twelve-factor.why}
+      - {id: ddia, title: "Designing Data-Intensive Applications", author: "Martin Kleppmann and Chris Riccomini", source: "O'Reilly, 2026", access: paid, why: book.ddia.why}
+magazines:
+  - {id: microservices, headline: mag.microservices.headline, text: mag.microservices.text}
+  - {id: quick-change, headline: mag.quick-change.headline, text: mag.quick-change.text}
+  - {id: static-cluster, headline: mag.static-cluster.headline, text: mag.static-cluster.text}
+  - {id: ai-commit, headline: mag.ai-commit.headline, text: mag.ai-commit.text}
+  - {id: serverless, headline: mag.serverless.headline, text: mag.serverless.text}
+  - {id: cert-expiry, headline: mag.cert-expiry.headline, text: mag.cert-expiry.text}
+  - {id: homelab-bill, headline: mag.homelab-bill.headline, text: mag.homelab-bill.text}
+  - {id: it-depends, headline: mag.it-depends.headline, text: mag.it-depends.text}

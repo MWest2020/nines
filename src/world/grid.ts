@@ -113,13 +113,13 @@ export function objectsAt(w: WorldMap, x: number, y: number): WorldObject[] {
 }
 
 /**
- * What using the tile at (x, y) does: a terminal, battle, shop, mirror (wardrobe), meme board, jukebox
- * or taxi stand there first, else a sign that
+ * What using the tile at (x, y) does: a terminal, battle, shop, mirror (wardrobe), meme board, jukebox,
+ * taxi stand, study desk, bookcase or magazine table there first, else a sign that
  * covers it. A sign is read only from a solid tile (a plate, a board, a rack), never from a floor
  * or a door you could step on.
  */
 /** Objects that do something when used; a sign is read only when nothing of these is on the tile. */
-const USED: ReadonlySet<string> = new Set(['terminal', 'battle', 'shop', 'wardrobe', 'board', 'jukebox', 'taxi']);
+const USED: ReadonlySet<string> = new Set(['terminal', 'battle', 'shop', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines']);
 
 export function usableAt(w: WorldMap, x: number, y: number): WorldObject | undefined {
   const here = objectsAt(w, x, y);

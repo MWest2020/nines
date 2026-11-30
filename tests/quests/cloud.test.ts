@@ -256,9 +256,10 @@ describe('where players find the branches', () => {
     const view = trail(newGame('en', 1), rules());
     const cloud = view.nodes.filter((n) => n.branch === 'cloud');
     expect(cloud.map((n) => n.id)).toEqual(['cloud-security', 'cloud-billing', 'cloud-iac', 'cloud-network', 'cloud-resilience']);
-    expect(cloud.every((n) => n.litBy.length === 1)).toBe(true);
+    // each stone has its quest; two Junior and Medior stones are also lit by a certificate's exam (DESIGN.md, Certificates)
+    expect(cloud.map((n) => n.litBy.map((l) => l.quest))).toEqual([['exam-cloud-pathfinder', 'public-bucket'], ['gpu-cost-leak'], ['terra-drift'], ['exam-cloud-cartographer', 'vpc-review'], ['dr-budget']]);
     expect(view.nodes.find((n) => n.id === 'cloud-security')?.state).toBe('open');
-    expect(view.nodes.find((n) => n.id === 'ckad-networking')?.litBy).toEqual([{ quest: 'service-selector', state: 'locked' }]);
+    expect(view.nodes.find((n) => n.id === 'ckad-networking')?.litBy).toEqual([{ quest: 'exam-manifest-mechanic', state: 'locked' }, { quest: 'service-selector', state: 'locked' }]);
   });
 });
 

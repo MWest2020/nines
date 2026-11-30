@@ -1,0 +1,21 @@
+# The Manifest Mechanic exam (content/certificates.yaml; DESIGN.md, Certificates and the library):
+# Kubernetes for application developers, in the spirit of the CKAD's domains, our own questions only.
+# Gerrit asks it in the Career Office once its study is read.
+schema: 1
+id: exam-manifest-mechanic
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: kubernetes
+paths: [platform, devops, sre]
+roadmap_node: ckad-networking
+requires: []
+available_when: 'studied("manifest-mechanic")'
+giver: gerrit
+start: {map: career-office, object: npc-2}
+reward: {money: 400, xp: 50}
+dialogue:
+  offer: [offer.1]
+  active: [active.1]
+  done: [done.1]

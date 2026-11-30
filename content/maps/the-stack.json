@@ -1191,6 +1191,46 @@
        "value": 99
       }
      ]
+    },
+    {
+     "id": 60,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 100
+      }
+     ]
+    },
+    {
+     "id": 61,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 101
+      }
+     ]
+    },
+    {
+     "id": 62,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 102
+      }
+     ]
+    },
+    {
+     "id": 63,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 103
+      }
+     ]
     }
    ],
    "tilewidth": 16

@@ -1,0 +1,21 @@
+# The Threat Spotter exam (content/certificates.yaml; DESIGN.md, Certificates and the library):
+# security basics for the Medior security start, our own questions. Gerrit asks it in the Career Office
+# once its study is read. Defensive only: nothing here teaches an intrusion.
+schema: 1
+id: exam-threat-spotter
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: security
+paths: [ethical, systems, devops]
+roadmap_node: security-defaults
+requires: []
+available_when: 'studied("threat-spotter")'
+giver: gerrit
+start: {map: career-office, object: npc-2}
+reward: {money: 400, xp: 50}
+dialogue:
+  offer: [offer.1]
+  active: [active.1]
+  done: [done.1]

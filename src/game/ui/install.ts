@@ -11,7 +11,7 @@ import type { GameState } from '../../core/save';
 import type { HintOffer } from '../../core/tokens';
 import { type Conversation, findNpc, type TalkChoice } from '../../core/talk';
 import type { FiredEvent } from '../../sim/session';
-import { type DialogueLine, type DocId, type GameApi, setGameApi } from '../api';
+import { type DialogueLine, type DocId, type GameApi, type LibraryView, setGameApi } from '../api';
 import type { GameStore } from '../store';
 import { CareerScene } from './CareerScene';
 import { CreditsScene } from './CreditsScene';
@@ -23,12 +23,14 @@ import { TrailScene } from './TrailScene';
 import { WardrobeScene } from './WardrobeScene';
 import { BoardScene } from './BoardScene';
 import { JukeboxScene } from './JukeboxScene';
+import { CertsScene } from './CertsScene';
+import { LibraryScene } from './LibraryScene';
 import { openTransfer } from './TransferOverlay';
 import { openPaygate } from './PaygateOverlay';
 import { billingFor, inApp } from '../paygate';
 
 /** The UI scenes, in drawing order. They go after the world scenes in the game config. */
-export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene];
+export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene, CertsScene, LibraryScene];
 
 export class GameUi implements GameApi {
   private busy = 0;
@@ -162,6 +164,14 @@ export class GameUi implements GameApi {
 
   openTrail(): Promise<void> {
     return this.openScreen('trail');
+  }
+
+  openCerts(): Promise<void> {
+    return this.openScreen('certs');
+  }
+
+  openLibrary(view: LibraryView): Promise<void> {
+    return this.openScreen('library', { library: view });
   }
 
   openCredits(): Promise<void> {

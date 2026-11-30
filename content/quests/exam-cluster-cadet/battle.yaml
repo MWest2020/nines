@@ -1,0 +1,61 @@
+# Exam: Kubernetes basics. Our own questions on the study's four pages.
+schema: 1
+kind: exam
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: deleted
+    type: tradeoff
+    prompt: [deleted.prompt.1, deleted.prompt.2]
+    stakes: 24
+    options:
+      - {id: replaced, grade: best, text: deleted.replaced.text, why: deleted.replaced.why}
+      - {id: service, grade: fair, text: deleted.service.text, why: deleted.service.why}
+      - {id: gone, grade: weak, text: deleted.gone.text, why: deleted.gone.why}
+      - {id: node, grade: weak, text: deleted.node.text, why: deleted.node.why}
+  - id: service
+    type: tradeoff
+    prompt: [service.prompt.1, service.prompt.2]
+    stakes: 24
+    options:
+      - {id: stable, grade: best, text: service.stable.text, why: service.stable.why}
+      - {id: faster, grade: weak, text: service.faster.text, why: service.faster.why}
+      - {id: security, grade: fair, text: service.security.text, why: service.security.why}
+      - {id: required, grade: weak, text: service.required.text, why: service.required.why}
+  - id: state
+    type: tradeoff
+    prompt: [state.prompt.1]
+    stakes: 24
+    options:
+      - {id: apiserver, grade: fair, text: state.apiserver.text, why: state.apiserver.why}
+      - {id: etcd, grade: best, text: state.etcd.text, why: state.etcd.why}
+      - {id: nodes, grade: weak, text: state.nodes.text, why: state.nodes.why}
+      - {id: image, grade: weak, text: state.image.text, why: state.image.why}
+  - id: apply
+    type: order
+    prompt: [apply.prompt.1]
+    stakes: 24
+    items:
+      - {id: send, text: apply.send.text, why: apply.send.why}
+      - {id: store, text: apply.store.text, why: apply.store.why}
+      - {id: controller, text: apply.controller.text, why: apply.controller.why}
+      - {id: schedule, text: apply.schedule.text, why: apply.schedule.why}
+      - {id: kubelet, text: apply.kubelet.text, why: apply.kubelet.why}
+  - id: declare
+    type: tradeoff
+    prompt: [declare.prompt.1, declare.prompt.2]
+    stakes: 24
+    options:
+      - {id: back, grade: best, text: declare.back.text, why: declare.back.why}
+      - {id: keeps, grade: weak, text: declare.keeps.text, why: declare.keeps.why}
+      - {id: refuses, grade: weak, text: declare.refuses.text, why: declare.refuses.why}
+      - {id: merge, grade: fair, text: declare.merge.text, why: declare.merge.why}
+hints:
+  - {id: deleted, round: deleted, when: 'attempts >= 1', text: hint.deleted}
+  - {id: state, round: state, when: 'attempts >= 1', text: hint.state}
+  - {id: declare, round: declare, when: 'attempts >= 1 || misses >= 2', text: hint.declare}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

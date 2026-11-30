@@ -60,7 +60,7 @@ nothing to download or license.
 | Character frame | 16 x 16 (cameos may use 32 x 32) |
 | Character sheet | 3 columns (step, stand, step) x 4 rows (down, left, right, up): 48 x 64 px, or 96 x 128 px with 32 px frames. The validator enforces this. |
 | Walk | 4 frames per tile step at 8 fps (step, stand, step, stand); one tile per 250 ms |
-| Map | Junior Village 40 x 30 tiles; Medior City 44 x 34; The Stack 20 x 12; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery, Café Localhost |
+| Map | Junior Village 40 x 37 tiles (40 x 30 until the library's lane, 29 Nov 2026); Medior City 44 x 34; The Stack 20 x 12; every other interior 15 x 10 (one screen): the server room, the village office, the Homelab Store, the Career Office, Grachtgarant's lobby, the Byte Bakery, Café Localhost, the library |
 | Canvas text | 8 px pixel font, 10 px line height |
 | Touch targets | at least 48 x 48 CSS px for every DOM control (the touch controls, the terminal and battle overlays); D-pad 144 x 144 (48 px arms), use 64, back 56, menu and Career Trail 48. Buttons drawn on the canvas (the menu, shop and trail) scale with the view and are smaller on a phone: the D-pad moves their focus and the use button presses them |
 | Dialogue box | 232 x 48 px at the bottom of the view, 4 px margin, 3 lines of text; paper `#f8f0d8` on ink `#101820` (contrast about 16:1), the name in gold (about 13:1) |
@@ -345,6 +345,9 @@ same coach (https://github.com/MWest2020/nines/issues/24, default 2).
 | vpc-review | battle (design, cloud), Medior | systems, platform, devops, ethical |
 | dr-budget | battle (stakeholder, cloud), Senior (waits for its map) | sre, platform, devops |
 | service-selector, oom-killed | terminal (Kubernetes, CKAD), Medior | platform, sre, devops |
+| exam-shell-scout, exam-commit-keeper, exam-cluster-cadet, exam-cloud-pathfinder | battle (exam), Junior: the village's certificates | per topic (Certificates and the library, below) |
+| exam-manifest-mechanic, exam-cloud-cartographer, exam-threat-spotter | battle (exam), Medior: the city's certificates | per topic |
+| cert-off | battle (stakeholder), Junior: the local boss, Cora | sre, devops, systems, platform, swe |
 
 **The sixth slot.** Ethical hacker takes the sixth path. Kubernetes stays a branch every path can
 walk, as the default of https://github.com/MWest2020/nines/issues/23 says. If Mark wants a
@@ -470,6 +473,7 @@ two (ARCHITECTURE.md, Validation), so a map that breaks one does not build.
 | Junior Village | data centre | Server room / Serverruimte | the server room: rows A and B of racks, the rack plan on the wall |
 | Junior Village | office | Office / Kantoor | desks, the meeting room (Daan's Friday meeting, `meeting-room`), Iris, a notice board and the meeting room's whiteboard |
 | Junior Village | shop | Homelab Store / Homelabwinkel | the counter (the shop), shelves, a poster |
+| Junior Village | library (on the lane south of the park) | Library / Bibliotheek | seven bookcases, the study hall's four desks and Willemijn, the magazine table, Ans's desk, a notice board |
 | Medior City | career office | Career Office / Loopbaanbureau | Fatima at the front desk, waiting chairs, the six paths on a poster |
 | Medior City | co-working | The Stack / The Stack | desks and the colocation room (already built) |
 | Medior City | insurer | Grachtgarant / Grachtgarant | the lobby: Ruud at reception, the directory |
@@ -995,6 +999,81 @@ gate screen. **A third stop** (Senior Summit, or the
 "Senior Metropolis" Mark is writing up) only needs a stand on its map: the driver then lists every
 town whose road is open.
 
+### Certificates and the library
+
+Mark, 28 Nov 2026 (https://github.com/MWest2020/nines/issues/46): "can we do some certificates in
+junior and medior town. And some menu where we collected the certs like badges? I feel something for
+like 4 certs for junior town and a local boss in the internetcafe or library." And: "We need schools
+and libraries. Books on suggested further reading per topic would create nice depth for a library
+... a magazine table with cool recent happenings."
+
+**Certificates.** Our own certificates with our own names, themed on the topics of the real entry
+exams the game already follows (the Kubernetes and Cloud branches above), never named after a real
+certification, vendor or logo (a test refuses the usual names). Each is a short **study** (three to
+four pages read at a study desk) and an **exam**: an ordinary battle quest (kind `exam`, our own
+questions on the study's pages) that the examiner offers once the study is read to its last page
+(`available_when: studied("<id>")`). Winning grants the certificate (the save's `certs`, format 8),
+its money and XP in the stage's band, and lights a Career Trail stone of its branch, so a certificate
+sits on the trail like any quest. Losing costs nothing; try again.
+
+| Stage | Certificate (EN / NL) | Theme | Exam lights | Pays |
+| ----- | --------------------- | ----- | ----------- | ---- |
+| Junior | Shell Scout / Shellverkenner | Linux: permissions, services, a full disk | `linux-files` | €150, 30 XP |
+| Junior | Commit Keeper / Commitbewaarder | Git in a team: revert, leaked secrets, .gitignore, rebase | `git-basics` | €150, 30 XP |
+| Junior | Cluster Cadet / Clustercadet | KCNA-style basics: Pods, Deployments, Services, the control plane | `k8s-architecture` | €150, 30 XP |
+| Junior | Cloud Pathfinder / Cloudpadvinder | practitioner basics: shared responsibility, zones, the bill, least privilege | `cloud-security` | €150, 30 XP |
+| Medior | Manifest Mechanic / Manifestmonteur | CKAD-style: probes, requests and limits, Secrets, selectors | `ckad-networking` | €400, 50 XP |
+| Medior | Cloud Cartographer / Cloudcartograaf | associate-level architecture: subnets, security groups, RTO and RPO | `cloud-network` | €400, 50 XP |
+| Medior | Threat Spotter / Dreigingsspotter | security basics: threat modelling, patching by risk, accounts, logs | `security-defaults` | €400, 50 XP |
+
+Junior studies and exams are in the library's study hall (Willemijn); the Medior ones at the Career
+Office's exam desk in Medior City (Gerrit). The data is `content/certificates.yaml`; the rules are
+`src/core/certs.ts`.
+
+**The Certificates screen.** "Certificates" / "Certificaten" in the menu, second entry: every
+certificate as its **seal** (a rosette with ribbon tails and the topic's own pixel icon, drawn by
+`tools/art/draw-art.mjs`), a row per town and a row for titles. An earned seal is in colour; an
+unearned one is a silhouette, and the line below says where to get it (or, once studied, "take the
+exam"). Under the seals, the title line: the title in words once earned, else how to earn it. It is a certificate seal, not a badge handed out by a town leader (What we never do, above):
+earned by passing an exam at a desk, never by beating someone in their building
+(https://github.com/MWest2020/nines/issues/52, default: as built).
+
+**The local boss.** Cora, the cert hunter in Café Localhost, has fourteen certificates and has
+never touched prod. With the village's four certificates the player may challenge her to **the
+cert-off** (`content/quests/cert-off`, a stakeholder battle): seven rounds across the four topics,
+each with a production twist (truncate a log nginx still writes, find force-pushed commits in a
+reflog, roll back before you debug, read the bill before you delete), less confidence (80) and
+dearer mistakes than an exam. Winning pays €300 and 40 XP, the Localhost Legend hoodie and the
+**title** Localhost Legend / Legende van Localhost, shown on the Certificates screen in words, never
+as a seal: a seal is earned at an exam desk, and nothing is handed out for beating a town's boss.
+
+**The library and study hall** (Junior Village, a building on its own lane south of the park; the
+map grew to 40 x 37 for it). Inside: seven bookcases along the back wall (Linux, networking, Git,
+CI/CD, security, Kubernetes, cloud and operations), the study hall's four desks and Willemijn on the
+left, the magazine table, and Ans's library desk (she moved in from the village square, which frees
+the `cameo-2` slot for a guest again). A notice board says how it works.
+
+- **A bookcase** opens a card per book: title, author and source as published, how to get it
+  (openly licensed and free online, with the licence its own notice states and where; free to read;
+  or a book to buy or borrow), and one line of ours on why it is worth it. Openly licensed works come
+  first where they exist (The Linux Command Line, Pro Git, Computer Networks: A Systems Approach,
+  High Performance Browser Networking, Beej's Guide, the OWASP Top 10, the two SRE books, the
+  Kubernetes documentation). Every title, author and licence was checked against the publisher's,
+  author's or project's own page on 29 Nov 2026; never invent a book. A "where" is plain text, never
+  a link: the game opens nothing outside itself.
+- **Nuggets of gold**: two short verbatim quotes from the Kubernetes documentation (CC BY 4.0, with
+  their attribution on the card and in ASSETS.md, Quoted text). Documentation whose licence would
+  bring terms we do not take on (the Git manual's copyleft GPL-2.0, the SRE books' CC BY-NC-ND) is
+  paraphrased instead.
+- **The magazine table**: eight in-world headlines in our voice that parody the trade's habits
+  (47 microservices, a Kubernetes cluster for a one-page site, serverless on a server), no real
+  company and no date, so nothing goes stale.
+- The data is `content/library.yaml`, checked by its schema and the validator (ARCHITECTURE.md,
+  Validation).
+
+**Later** (roadmap): a library in Medior City, Senior certificates with Senior Summit, and more
+shelves as the branches grow.
+
 ### Later
 
 Not designed yet, kept in the roadmap so they are not lost: a meme café in Medior City too (the
@@ -1006,7 +1085,8 @@ wants it. Tech, memes and fun lead (Mark, 27 Nov 2026).
 
 Mark asked for battles (26 Nov 2026): "someone attacks you with questions about design choices
 or a production incident". Three kinds: a whiteboard interview, a production incident and a
-demanding product manager. The engine is in ARCHITECTURE.md, Battles.
+demanding product manager; a fourth, the exam, is a certificate's (Certificates and the library):
+header "Exam · <examiner>", the examiner's meter is Doubt. The engine is in ARCHITECTURE.md, Battles.
 
 **Framing, and why.** The best-known battle screen in games belongs to the franchise we stay
 away from: a "wild ..." announcement, two sprites facing each other with an HP bar over each,

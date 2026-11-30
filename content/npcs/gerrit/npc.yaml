@@ -1,0 +1,13 @@
+# Gerrit sits at the exam desk in Medior City's Career Office and takes the exams of the city's
+# three certificates (DESIGN.md, Certificates and the library). An exam is offered once its study
+# is read at one of the desks beside him.
+schema: 1
+id: gerrit
+author: {name: "Nines team"}
+name: npc.name
+sprite: {file: gerrit.png, frame: 16, source: "drawn by tools/art/draw-art.mjs (Nines team): dressed from the drip layers", license: CC0-1.0}
+spawn: {map: career-office, slot: npc-2, facing: up}
+dialogue:
+  - when: 'has_cert("manifest-mechanic") && has_cert("cloud-cartographer") && has_cert("threat-spotter")'
+    lines: [all.1]
+  - lines: [how.1, how.2]

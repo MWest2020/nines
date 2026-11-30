@@ -11,7 +11,7 @@ import type { Facing } from '../../world/grid';
 export const WORLD_EVENTS = {
   /** the player talks to an NPC: TalkEvent */
   talk: 'world:talk',
-  /** the player uses a terminal, a battle object, a shop counter, a mirror, the meme board, the jukebox or a taxi, or reads a sign: UseEvent */
+  /** the player uses a terminal, a battle object, a shop counter, a mirror, the meme board, the jukebox, a taxi, a study desk, a bookcase or the magazine table, or reads a sign: UseEvent */
   use: 'world:use',
   /** the world shows a map, at the start and after every door: EnterEvent */
   enter: 'world:enter',
@@ -56,7 +56,7 @@ export interface UseEvent {
 }
 
 /** The map objects the player can use (face them and press use, or tap them). */
-export const USABLE = ['terminal', 'battle', 'shop', 'sign', 'wardrobe', 'board', 'jukebox', 'taxi'] as const;
+export const USABLE = ['terminal', 'battle', 'shop', 'sign', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines'] as const;
 export type UsableKind = (typeof USABLE)[number];
 export const isUsable = (type: string): type is UsableKind => (USABLE as readonly string[]).includes(type);
 

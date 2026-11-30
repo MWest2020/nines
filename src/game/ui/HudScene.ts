@@ -160,12 +160,20 @@ export class HudScene extends Phaser.Scene {
       if (r.income > 0) this.toast(t('ui.toast.income', { amount: r.income }), C.leaf);
       const piece = r.drip ? store.content.wardrobe.pieces.find((p) => p.id === r.drip) : undefined;
       if (piece) this.toast(t('ui.toast.drip', { item: t(piece.title) }), C.lilac);
+      // a won exam's certificate, the local boss's title (DESIGN.md, Certificates and the library)
+      const cert = r.cert ? store.content.certificates.certificates.find((c) => c.id === r.cert) : undefined;
+      if (cert) this.toast(t('ui.toast.cert', { title: t(cert.title) }), C.gold);
+      const title = r.title ? store.content.certificates.titles.find((x) => x.id === r.title) : undefined;
+      if (title) this.toast(t('ui.toast.title', { title: t(title.title) }), C.gold);
     } else if (change.kind === 'money') {
       this.toast(change.delta < 0 ? t('ui.toast.money_lost', { amount: -change.delta }) : t('ui.toast.money_gained', { amount: change.delta }), change.delta < 0 ? C.orange : C.gold);
     } else if (change.kind === 'purchase') {
       const item = store.content.shop.items.find((i) => i.id === change.item);
       if (item?.consumable) this.toast(t('ui.toast.tokens', { n: item.effects.tokens ?? 0 }), C.lilac);
       else this.toast(t('ui.toast.bought', { item: item ? t(item.title) : change.item }), C.leaf);
+    } else if (change.kind === 'study') {
+      const cert = store.content.certificates.certificates.find((c) => c.id === change.cert);
+      if (cert) this.toast(t('ui.toast.studied', { title: t(cert.title) }), C.leaf);
     } else if (change.kind === 'taxi') {
       if (change.fare > 0) this.toast(t('ui.toast.money_lost', { amount: change.fare }), C.orange);
     } else if (change.kind === 'caught') {
@@ -204,7 +212,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // ---- the menu: Career Trail, wardrobe, language, controls, keys, work, credits, licences, privacy, transfer
+  // ---- the menu: Career Trail, certificates, wardrobe, language, controls, keys, work, credits, licences, privacy, transfer
 
   /** The menu button, in the bar or among the touch controls. */
   toggleMenu(): void {
@@ -216,9 +224,10 @@ export class HudScene extends Phaser.Scene {
     const { store, t } = this.ui;
     const release = this.ui.hold();
     const w = 140;
-    const x = (VIEW.width - w) / 2;
     const items: [string, () => void][] = [
       [t('ui.roadmap.title'), () => this.fromMenu(() => this.ui.openTrail())],
+      // DESIGN.md, Certificates and the library: the earned seals, the rest as silhouettes
+      [t('ui.certs.title'), () => this.fromMenu(() => this.ui.openCerts())],
       [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
@@ -237,19 +246,27 @@ export class HudScene extends Phaser.Scene {
     ];
     const note = store.slot.writable ? null : t('ui.save_off');
     // the rows fit the 172 px canvas, with the save note too: 15 px a row, fewer when there are
-    // more rows, never under the buttons' 13 px; eleven rows with the note take the room from the
-    // gap under the title instead
-    const row = Math.max(13, Math.min(15, Math.floor((CANVAS.height - 22 - (note ? 12 : 0)) / items.length)));
-    const top = Math.min(18, CANVAS.height - 2 - items.length * row - (note ? 12 : 0));
-    const h = top + 2 + items.length * row + (note ? 12 : 0);
+    // more rows, never under the buttons' 13 px. When one column no longer leaves room for the
+    // title (twelve rows with the note, or thirteen with the supporter row), the menu gets two
+    // columns, filled top to bottom, left column first.
+    const fits = (n: number) => CANVAS.height - 2 - n * 13 - (note ? 12 : 0) >= 14;
+    const cols = fits(items.length) ? 1 : 2;
+    const perCol = Math.ceil(items.length / cols);
+    const colW = cols === 1 ? w - 16 : 104;
+    const width = cols === 1 ? w : 2 * colW + 24;
+    const x = (VIEW.width - width) / 2;
+    const row = Math.max(13, Math.min(15, Math.floor((CANVAS.height - 22 - (note ? 12 : 0)) / perCol)));
+    const top = Math.min(18, CANVAS.height - 2 - perCol * row - (note ? 12 : 0));
+    const h = top + 2 + perCol * row + (note ? 12 : 0);
     const y = Math.round((CANVAS.height - h) / 2);
-    const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, w, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
+    const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, width, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
     const buttons = items.map(([label, fn], i) => {
-      const b = button(this, x + 8, y + top + i * row, label, fn, { w: w - 16 });
+      const col = Math.floor(i / perCol);
+      const b = button(this, x + 8 + col * (colW + 8), y + top + (i % perCol) * row, ellipsize(label, colW - 10), fn, { w: colW });
       objects.push(...b.objects);
       return b;
     });
-    if (note) objects.push(pixelText(this, x + 6, y + h - 12, ellipsize(note, w - 12), C.orange));
+    if (note) objects.push(pixelText(this, x + 6, y + h - 12, ellipsize(note, width - 12), C.orange));
     const layer = this.add.container(0, 0, objects).setDepth(40);
     const offKeys = keyboardNav(this, {
       move: (d) => this.menu && this.focusMenu(navigate(this.menu.buttons, this.menu.focus, d)),

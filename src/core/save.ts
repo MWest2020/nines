@@ -17,7 +17,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -67,6 +67,13 @@ export interface GameState {
   unlock: string | null;
   /** what the player wears (core/drip.ts, DESIGN.md, Drip): free looks and owned pieces */
   outfit: Outfit;
+  /** certificates earned (content/certificates.yaml ids; core/certs.ts, DESIGN.md, Certificates):
+   *  an exam battle won grants its certificate, once */
+  certs: string[];
+  /** certificates whose study the player read to the end: their exam is offered from then on */
+  studied: string[];
+  /** titles earned (certificates.yaml titles): the local boss's, shown with the certificates */
+  titles: string[];
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
 
@@ -101,6 +108,9 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     earlyPlayer: !paywall,
     unlock: null,
     outfit: { ...DEFAULT_OUTFIT },
+    certs: [],
+    studied: [],
+    titles: [],
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
@@ -129,6 +139,10 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // 7 (the supporter unlock, built switched off, 29 Nov 2026): nobody had an unlock before, so an
   // older save has none. It never touches `earlyPlayer`: an unlock is not an early player.
   6: (game) => ({ ...game, unlock: null }),
+  // 8 (certificates and the library, 29 Nov 2026): no exam existed before, so an older save has
+  // studied nothing and earned no certificate or title. A save whose exam quests are somehow done
+  // gets their certificates from the store (core/certs.ts fitCerts), never from here.
+  7: (game) => ({ ...game, certs: [], studied: [], titles: [] }),
 };
 
 /** A seed derived from text (FNV-1a), for saves that predate the seed: pure and repeatable. */
@@ -226,6 +240,10 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       unlock: repairUnlock(game['unlock']),
       // shape only: which pieces the player owns is checked by the store (core/drip.ts fitOutfit)
       outfit: repairOutfit(game['outfit']),
+      // ids as strings, each once; which ones the content knows is the store's check (core/certs.ts fitCerts)
+      certs: strings(game['certs']),
+      studied: strings(game['studied']),
+      titles: strings(game['titles']),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

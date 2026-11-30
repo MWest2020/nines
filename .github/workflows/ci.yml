@@ -62,10 +62,23 @@ jobs:
       # (tests/e2e/drip_smoke.py).
       - name: Buy and wear swag, take the taxi, visit the café
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/drip_smoke.py "$RUNNER_TEMP/drip-shots"'
+      # Certificates and the library: a study read to its end, the exam won in the battle overlay,
+      # the Certificates screen, a bookcase and the magazine table, on a desktop and on a phone
+      # (tests/e2e/certs_smoke.py).
+      - name: Study, pass an exam, see the certificate, read in the library
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/certs_smoke.py "$RUNNER_TEMP/certs-shots"'
       # Signs and doors: a name plate read in each town, every building door walked into and back
       # out, a rack label, and a sign and the A and B buttons on a phone (tests/e2e/doors_smoke.py).
       - name: Read the signs and walk through every door
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/doors_smoke.py "$RUNNER_TEMP/doors-shots"'
+      - name: Keep the certificates and library screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: certs-screenshots
+          path: ${{ runner.temp }}/certs-shots
+          if-no-files-found: ignore
+          retention-days: 14
       # the doors smoke test's screenshots (streets with name plates, interiors, signs read), to look at
       - name: Keep the signs and doors screenshots
         if: always()

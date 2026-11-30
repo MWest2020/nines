@@ -1,0 +1,62 @@
+# Exam: Linux from the command line. Our own questions on the study's four pages.
+schema: 1
+kind: exam
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: perms
+    type: flaw
+    prompt: [perms.prompt.1, perms.prompt.2]
+    stakes: 24
+    proposal: [perms.proposal.1, perms.proposal.2]
+    options:
+      - {id: others, grade: best, text: perms.others.text, why: perms.others.why}
+      - {id: group, grade: fair, text: perms.group.text, why: perms.group.why}
+      - {id: root, grade: weak, text: perms.root.text, why: perms.root.why}
+      - {id: exec, grade: weak, text: perms.exec.text, why: perms.exec.why}
+  - id: status
+    type: tradeoff
+    prompt: [status.prompt.1, status.prompt.2]
+    stakes: 24
+    options:
+      - {id: status, grade: best, text: status.status.text, why: status.status.why}
+      - {id: journal, grade: fair, text: status.journal.text, why: status.journal.why}
+      - {id: reboot, grade: weak, text: status.reboot.text, why: status.reboot.why}
+      - {id: reinstall, grade: weak, text: status.reinstall.text, why: status.reinstall.why}
+  - id: deleted
+    type: tradeoff
+    prompt: [deleted.prompt.1, deleted.prompt.2]
+    stakes: 24
+    options:
+      - {id: open, grade: best, text: deleted.open.text, why: deleted.open.why}
+      - {id: reboot, grade: fair, text: deleted.reboot.text, why: deleted.reboot.why}
+      - {id: cache, grade: weak, text: deleted.cache.text, why: deleted.cache.why}
+      - {id: trash, grade: weak, text: deleted.trash.text, why: deleted.trash.why}
+  - id: change
+    type: order
+    prompt: [change.prompt.1, change.prompt.2]
+    stakes: 24
+    items:
+      - {id: backup, text: change.backup.text, why: change.backup.why}
+      - {id: edit, text: change.edit.text, why: change.edit.why}
+      - {id: check, text: change.check.text, why: change.check.why}
+      - {id: restart, text: change.restart.text, why: change.restart.why}
+      - {id: verify, text: change.verify.text, why: change.verify.why}
+  - id: mode
+    type: tradeoff
+    prompt: [mode.prompt.1, mode.prompt.2]
+    stakes: 24
+    options:
+      - {id: right, grade: best, text: mode.right.text, why: mode.right.why}
+      - {id: swap, grade: weak, text: mode.swap.text, why: mode.swap.why}
+      - {id: all, grade: weak, text: mode.all.text, why: mode.all.why}
+      - {id: nowrite, grade: fair, text: mode.nowrite.text, why: mode.nowrite.why}
+hints:
+  - {id: perms, round: perms, when: 'attempts >= 1', text: hint.perms}
+  - {id: deleted, round: deleted, when: 'attempts >= 1 || misses >= 2', text: hint.deleted}
+  - {id: mode, round: mode, when: 'attempts >= 1', text: hint.mode}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

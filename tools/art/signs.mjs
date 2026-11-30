@@ -21,7 +21,7 @@ export const SIGNS_FILE = 'assets/tiles/nines-signs.png';
 export const SIGN_COLUMNS = 8;
 
 /** Building name plates, in the order they are drawn. The label is the locale key sign.<id>.label. */
-export const FACADES = ['server-room', 'office', 'homelab-store', 'career-office', 'the-stack', 'grachtgarant', 'bakery', 'cafe-localhost'];
+export const FACADES = ['server-room', 'office', 'homelab-store', 'career-office', 'the-stack', 'grachtgarant', 'bakery', 'cafe-localhost', 'library'];
 
 /** Rack labels: <row><rack>, rows A and B, eight racks each (DESIGN.md, Racks and hosts). */
 export const RACK_LABELS = ['A', 'B'].flatMap((row) => Array.from({ length: 8 }, (_, i) => `${row}${i + 1}`));

@@ -155,7 +155,7 @@ describe('the web unlock code', () => {
 
 describe('the unlock in the save (format 7)', () => {
   it('a new game and every older save have none; the migration never touches earlyPlayer', () => {
-    expect(SAVE_VERSION).toBe(7);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(7);
     expect(newGame('en').unlock).toBeNull();
     expect(MIGRATIONS[6]!({ a: 1, earlyPlayer: false })).toEqual({ a: 1, earlyPlayer: false, unlock: null });
     const v6 = JSON.parse(serialize(newGame('en', 1, true)));

@@ -759,7 +759,7 @@ def toggle_contractor(page: Page) -> None:
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    for _ in range(5):  # Career Trail, Wardrobe, Language, Controls, Keys, Work as
+    for _ in range(6):  # Career Trail, Certificates, Wardrobe, Language, Controls, Keys, Work as
         page.keyboard.press("ArrowDown")
         page.wait_for_timeout(120)
     page.keyboard.press("Enter")
@@ -773,10 +773,10 @@ def menu_documents(page: Page, shots: Path | None) -> None:
     """The menu's Open source licences and Privacy entries open the bundled pages in a frame (offline)."""
     box = page.locator("canvas").bounding_box()
     scale = box["width"] / 240
-    for steps, doc, expect in [(7, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (8, "privacy", ["mark@westerweel.work", "Nothing."])]:
+    for steps, doc, expect in [(8, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (9, "privacy", ["mark@westerweel.work", "Nothing."])]:
         page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
         page.wait_for_timeout(400)
-        for _ in range(steps):  # Career Trail, Wardrobe, Language, Controls, Keys, Work as, Credits, Licences, Privacy
+        for _ in range(steps):  # Career Trail, Certificates, Wardrobe, Language, Controls, Keys, Work as, Credits, Licences, Privacy
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")
@@ -1262,7 +1262,7 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
 
     # the menu button, the D-pad and the use button change the controls setting; back closes
     f.button(".tc-menu")
-    for _ in range(3):  # Career Trail, Wardrobe, Language, Controls
+    for _ in range(4):  # Career Trail, Certificates, Wardrobe, Language, Controls
         f.button(".tc-down")
     f.button(".tc-use")
     assert page.evaluate("localStorage.getItem('nines.controls')") == "on"

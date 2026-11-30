@@ -1,0 +1,62 @@
+# Exam: Git in a team. Our own questions on the study's four pages.
+schema: 1
+kind: exam
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: undo
+    type: tradeoff
+    prompt: [undo.prompt.1, undo.prompt.2]
+    stakes: 24
+    options:
+      - {id: revert, grade: best, text: undo.revert.text, why: undo.revert.why}
+      - {id: reset, grade: weak, text: undo.reset.text, why: undo.reset.why}
+      - {id: manual, grade: fair, text: undo.manual.text, why: undo.manual.why}
+      - {id: reclone, grade: weak, text: undo.reclone.text, why: undo.reclone.why}
+  - id: secret
+    type: tradeoff
+    prompt: [secret.prompt.1, secret.prompt.2]
+    stakes: 24
+    options:
+      - {id: revoke, grade: best, text: secret.revoke.text, why: secret.revoke.why}
+      - {id: rewrite, grade: fair, text: secret.rewrite.text, why: secret.rewrite.why}
+      - {id: commit, grade: weak, text: secret.commit.text, why: secret.commit.why}
+      - {id: ignore, grade: weak, text: secret.ignore.text, why: secret.ignore.why}
+  - id: flow
+    type: order
+    prompt: [flow.prompt.1]
+    stakes: 24
+    items:
+      - {id: branch, text: flow.branch.text, why: flow.branch.why}
+      - {id: commit, text: flow.commit.text, why: flow.commit.why}
+      - {id: pr, text: flow.pr.text, why: flow.pr.why}
+      - {id: review, text: flow.review.text, why: flow.review.why}
+      - {id: merge, text: flow.merge.text, why: flow.merge.why}
+  - id: gitignore
+    type: flaw
+    prompt: [gitignore.prompt.1, gitignore.prompt.2]
+    stakes: 24
+    proposal: [gitignore.proposal.1, gitignore.proposal.2]
+    options:
+      - {id: tracked, grade: best, text: gitignore.tracked.text, why: gitignore.tracked.why}
+      - {id: pattern, grade: fair, text: gitignore.pattern.text, why: gitignore.pattern.why}
+      - {id: main, grade: weak, text: gitignore.main.text, why: gitignore.main.why}
+      - {id: restart, grade: weak, text: gitignore.restart.text, why: gitignore.restart.why}
+  - id: rebase
+    type: tradeoff
+    prompt: [rebase.prompt.1]
+    stakes: 24
+    options:
+      - {id: local, grade: best, text: rebase.local.text, why: rebase.local.why}
+      - {id: merge, grade: fair, text: rebase.merge.text, why: rebase.merge.why}
+      - {id: force, grade: weak, text: rebase.force.text, why: rebase.force.why}
+      - {id: deletes, grade: weak, text: rebase.deletes.text, why: rebase.deletes.why}
+hints:
+  - {id: undo, round: undo, when: 'attempts >= 1', text: hint.undo}
+  - {id: secret, round: secret, when: 'attempts >= 1', text: hint.secret}
+  - {id: gitignore, round: gitignore, when: 'attempts >= 1 || misses >= 2', text: hint.gitignore}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

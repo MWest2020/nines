@@ -1,0 +1,61 @@
+# Exam: probes, resources, configuration and Services. Our own questions on the study's pages.
+schema: 1
+kind: exam
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: warmup
+    type: tradeoff
+    prompt: [warmup.prompt.1, warmup.prompt.2]
+    stakes: 24
+    options:
+      - {id: readiness, grade: best, text: warmup.readiness.text, why: warmup.readiness.why}
+      - {id: liveness, grade: weak, text: warmup.liveness.text, why: warmup.liveness.why}
+      - {id: sleep, grade: fair, text: warmup.sleep.text, why: warmup.sleep.why}
+      - {id: replicas, grade: weak, text: warmup.replicas.text, why: warmup.replicas.why}
+  - id: oom
+    type: tradeoff
+    prompt: [oom.prompt.1, oom.prompt.2]
+    stakes: 24
+    options:
+      - {id: cpu, grade: weak, text: oom.cpu.text, why: oom.cpu.why}
+      - {id: memory, grade: best, text: oom.memory.text, why: oom.memory.why}
+      - {id: nolimit, grade: fair, text: oom.nolimit.text, why: oom.nolimit.why}
+      - {id: probe, grade: weak, text: oom.probe.text, why: oom.probe.why}
+  - id: selector
+    type: flaw
+    prompt: [selector.prompt.1, selector.prompt.2]
+    stakes: 24
+    proposal: [selector.proposal.1, selector.proposal.2]
+    options:
+      - {id: labels, grade: best, text: selector.labels.text, why: selector.labels.why}
+      - {id: port, grade: fair, text: selector.port.text, why: selector.port.why}
+      - {id: tier, grade: weak, text: selector.tier.text, why: selector.tier.why}
+      - {id: ingress, grade: weak, text: selector.ingress.text, why: selector.ingress.why}
+  - id: secret
+    type: tradeoff
+    prompt: [secret.prompt.1, secret.prompt.2]
+    stakes: 24
+    options:
+      - {id: rbac, grade: best, text: secret.rbac.text, why: secret.rbac.why}
+      - {id: open, grade: fair, text: secret.open.text, why: secret.open.why}
+      - {id: configmap, grade: weak, text: secret.configmap.text, why: secret.configmap.why}
+      - {id: image, grade: weak, text: secret.image.text, why: secret.image.why}
+  - id: env
+    type: tradeoff
+    prompt: [env.prompt.1, env.prompt.2]
+    stakes: 24
+    options:
+      - {id: wait, grade: weak, text: env.wait.text, why: env.wait.why}
+      - {id: rollout, grade: best, text: env.rollout.text, why: env.rollout.why}
+      - {id: delete, grade: fair, text: env.delete.text, why: env.delete.why}
+      - {id: edit, grade: weak, text: env.edit.text, why: env.edit.why}
+hints:
+  - {id: warmup, round: warmup, when: 'attempts >= 1', text: hint.warmup}
+  - {id: oom, round: oom, when: 'attempts >= 1', text: hint.oom}
+  - {id: env, round: env, when: 'attempts >= 1 || misses >= 2', text: hint.env}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

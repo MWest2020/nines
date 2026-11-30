@@ -1,0 +1,63 @@
+# Exam: subnets, security groups, recovery targets. Our own questions; no provider is named.
+schema: 1
+kind: exam
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+rounds:
+  - id: dbrule
+    type: tradeoff
+    prompt: [dbrule.prompt.1, dbrule.prompt.2]
+    stakes: 24
+    options:
+      - {id: appsg, grade: best, text: dbrule.appsg.text, why: dbrule.appsg.why}
+      - {id: vpc, grade: fair, text: dbrule.vpc.text, why: dbrule.vpc.why}
+      - {id: world, grade: weak, text: dbrule.world.text, why: dbrule.world.why}
+      - {id: admins, grade: weak, text: dbrule.admins.text, why: dbrule.admins.why}
+  - id: subnet
+    type: estimate
+    prompt: [subnet.prompt.1, subnet.prompt.2]
+    stakes: 24
+    value: 251
+    working: subnet.working
+    options:
+      - {id: lt128, grade: weak, text: subnet.lt128.text, why: subnet.lt128.why, min: 0, max: 128}
+      - {id: 128-250, grade: fair, text: subnet.128-250.text, why: subnet.128-250.why, min: 128, max: 250}
+      - {id: 250-256, grade: best, text: subnet.250-256.text, why: subnet.250-256.why, min: 250, max: 256}
+      - {id: gt256, grade: weak, text: subnet.gt256.text, why: subnet.gt256.why, min: 256}
+  - id: rto
+    type: tradeoff
+    prompt: [rto.prompt.1, rto.prompt.2]
+    stakes: 24
+    options:
+      - {id: standby, grade: best, text: rto.standby.text, why: rto.standby.why}
+      - {id: active, grade: fair, text: rto.active.text, why: rto.active.why}
+      - {id: nightly, grade: weak, text: rto.nightly.text, why: rto.nightly.why}
+      - {id: bigger, grade: weak, text: rto.bigger.text, why: rto.bigger.why}
+  - id: nat
+    type: flaw
+    prompt: [nat.prompt.1, nat.prompt.2]
+    stakes: 24
+    proposal: [nat.proposal.1, nat.proposal.2]
+    options:
+      - {id: exposed, grade: best, text: nat.exposed.text, why: nat.exposed.why}
+      - {id: cost, grade: fair, text: nat.cost.text, why: nat.cost.why}
+      - {id: slow, grade: weak, text: nat.slow.text, why: nat.slow.why}
+      - {id: fine, grade: weak, text: nat.fine.text, why: nat.fine.why}
+  - id: acl
+    type: tradeoff
+    prompt: [acl.prompt.1, acl.prompt.2]
+    stakes: 24
+    options:
+      - {id: stateless, grade: best, text: acl.stateless.text, why: acl.stateless.why}
+      - {id: allout, grade: fair, text: acl.allout.text, why: acl.allout.why}
+      - {id: restart, grade: weak, text: acl.restart.text, why: acl.restart.why}
+      - {id: dns, grade: weak, text: acl.dns.text, why: acl.dns.why}
+hints:
+  - {id: subnet, round: subnet, when: 'attempts >= 1', text: hint.subnet}
+  - {id: rto, round: rto, when: 'attempts >= 1', text: hint.rto}
+  - {id: acl, round: acl, when: 'attempts >= 1 || misses >= 2', text: hint.acl}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

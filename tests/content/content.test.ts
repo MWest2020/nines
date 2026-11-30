@@ -548,3 +548,55 @@ describe('the validator checks drip, shops, the café and taxis', () => {
     expect(errorsAfterMap('medior-city', (m) => (obj(m, 'taxi-stand').name = 'cab-rank'))).toMatch(/needs the spawn point "taxi-stand"/);
   });
 });
+
+describe('the validator: certificates and the library (DESIGN.md, Certificates and the library)', () => {
+  let dir = '';
+  type Json = Record<string, unknown>;
+  const copy = () => {
+    dir = mkdtempSync(join(tmpdir(), 'nines-content-'));
+    cpSync(CONTENT_DIR, dir, { recursive: true });
+  };
+  const errorsAfter = (file: string, fn: (s: string) => string) => {
+    copy();
+    const p = join(dir, file);
+    writeFileSync(p, fn(readFileSync(p, 'utf8')));
+    return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
+  };
+  const errorsAfterMap = (id: string, fn: (m: Json) => void) => {
+    copy();
+    const p = join(dir, 'maps', `${id}.json`);
+    const m = JSON.parse(readFileSync(p, 'utf8')) as Json;
+    fn(m);
+    writeFileSync(p, JSON.stringify(m));
+    return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
+  };
+  const obj = (m: Json, name: string): Json => ((m.layers as Json[]).find((l) => l.name === 'objects')!.objects as Json[]).find((o) => o.name === name)!;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('an exam opens after its study, is a battle of its certificate\'s stage, and examines one certificate', () => {
+    expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace(`available_when: 'studied("shell-scout")'`, `available_when: 'karma >= 0'`))).toMatch(/the exam of "shell-scout" opens after its study: available_when must ask studied\("shell-scout"\)/);
+    expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace('stage: junior', 'stage: medior'))).toMatch(/certificate "shell-scout" is junior, its exam "exam-shell-scout" medior/);
+    expect(errorsAfter('certificates.yaml', (s) => s.replace('exam: exam-commit-keeper', 'exam: exam-shell-scout'))).toMatch(/"exam-shell-scout" is the exam of more than one certificate/);
+    expect(errorsAfter('certificates.yaml', (s) => s.replace('exam: exam-commit-keeper', 'exam: disk-full'))).toMatch(/the exam "disk-full" must be a battle/);
+    expect(errorsAfter('certificates.yaml', (s) => s.replace('seal: 1', 'seal: 0'))).toMatch(/seal 0 is used twice/);
+    expect(errorsAfter('certificates.yaml', (s) => s.replace('title: cert.shell-scout.title', 'title: cert.shell-scout.name'))).toMatch(/unknown locale key "cert\.shell-scout\.name"/);
+  });
+  it('conditions name certificates that exist', () => {
+    expect(errorsAfter('npcs/gerrit/npc.yaml', (s) => s.replace('has_cert("threat-spotter")', 'has_cert("cissp")'))).toMatch(/has_cert\("cissp"\): no such certificate/);
+    expect(errorsAfter('quests/exam-shell-scout/quest.yaml', (s) => s.replace('studied("shell-scout")', 'studied("shell-scuot")'))).toMatch(/studied\("shell-scuot"\): no such certificate/);
+  });
+  it('every certificate has a study desk, every desk a certificate, every shelf a bookcase and every bookcase a shelf', () => {
+    expect(errorsAfterMap('library', (m) => ((obj(m, 'study-shell-scout').properties as Json[])[0]!.value = 'kcna-prep'))).toMatch(/study desk "study-shell-scout" needs the property cert: a certificate of certificates.yaml[\s\S]*certificate "shell-scout" has no study desk/);
+    expect(errorsAfterMap('library', (m) => ((obj(m, 'bookcase-git').properties as Json[])[0]!.value = 'gti'))).toMatch(/bookcase "bookcase-git" needs the property shelf[\s\S]*shelf "git" stands in no bookcase/);
+    expect(errorsAfterMap('library', (m) => (obj(m, 'magazines').type = 'board'))).toMatch(/the magazines lie on no table/);
+  });
+  it('a book says how to get it truthfully, names no link, and quotes only with a licence', () => {
+    expect(errorsAfter('library.yaml', (s) => s.replace('access: open, licence: "CC BY-NC-SA 3.0", where: "git-scm.com/book"', 'access: open, where: "git-scm.com/book"'))).toMatch(/book "pro-git": an open edition needs its licence and where it is/);
+    expect(errorsAfter('library.yaml', (s) => s.replace('source: "Addison-Wesley, 2010", access: paid', 'source: "Addison-Wesley, 2010", access: paid, where: "continuousdelivery.com"'))).toMatch(/book "continuous-delivery": a paid book has no free edition/);
+    expect(errorsAfter('library.yaml', (s) => s.replace('where: "hpbn.co"', 'where: "https://hpbn.co"'))).toMatch(/where must match pattern/);
+    expect(errorsAfter('library.yaml', (s) => s.replace('source: "O\'Reilly, 2013"', 'source: "O\'Reilly, see https://example.org"'))).toMatch(/which the scan of dist\/ refuses/);
+    expect(errorsAfter('library.yaml', (s) => s.replace(/nuggets:\n      - \{id: pods, quote: "[^"]+", source: "[^"]+", licence: "[^"]+", /, 'nuggets:\n      - {id: pods, quote: "x", source: "y", '))).toMatch(/must have required property 'licence'/);
+  });
+});

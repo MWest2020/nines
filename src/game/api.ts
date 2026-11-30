@@ -17,6 +17,10 @@ import type { Conversation } from '../core/talk';
 import type { FiredEvent } from '../sim/session';
 import type { GameStore } from './store';
 
+/** What a library screen shows (ui/LibraryScene.ts): a bookcase's shelf, the magazine table, or a
+ *  certificate's study at a study desk. */
+export type LibraryView = { shelf: string } | { magazines: true } | { study: string };
+
 /** The static pages the menu opens (src/game/ui/DocOverlay.ts). */
 export type DocId = 'privacy' | 'licenses';
 
@@ -54,6 +58,10 @@ export interface GameApi {
   /** A choice panel (the dialogue choices' look): resolves with the index picked; back picks the last. */
   choose(labels: readonly string[]): Promise<number>;
   openTrail(): Promise<void>;
+  /** The Certificates screen: earned seals, the rest as silhouettes with where to get them. */
+  openCerts(): Promise<void>;
+  /** A bookcase's further reading, the magazine table, or a certificate's study (LibraryScene). */
+  openLibrary(view: LibraryView): Promise<void>;
   openCredits(): Promise<void>;
   /** The privacy page or the open-source licences, in a frame over the world (DocOverlay.ts). */
   openDoc(doc: DocId): Promise<void>;

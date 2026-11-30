@@ -1,0 +1,1100 @@
+{
+ "compressionlevel": -1,
+ "height": 10,
+ "infinite": false,
+ "layers": [
+  {
+   "data": [
+1116,1113,1113,1113,1113,1113,1113,1113,1113,1113,1113,1113,1113,1113,1116,
+1116,1114,1114,1114,1114,1114,1114,1114,1114,1114,1114,1114,1114,1114,1116,
+1116,643,643,643,643,643,643,643,643,643,643,643,643,643,1116,
+1116,643,643,643,643,643,643,643,643,643,643,643,643,643,1116,
+1116,643,643,643,643,643,643,643,643,643,643,643,643,643,1116,
+1116,643,643,643,643,643,643,643,643,643,643,643,643,643,1116,
+1116,643,643,643,643,643,643,643,643,643,643,643,643,643,1116,
+1116,643,643,643,643,643,643,643,643,643,643,643,643,643,1116,
+1116,643,643,643,643,643,643,643,643,643,643,643,643,643,1116,
+1116,1116,1116,1116,1116,1116,1116,1118,1116,1116,1116,1116,1116,1116,1116],
+   "height": 10,
+   "id": 1,
+   "name": "ground",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 15,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,1137,0,0,0,0,0,0,0,
+0,1133,1134,1133,1134,0,0,0,0,0,1134,1133,1134,635,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,1136,1136,1136,1136,0,0,0,702,1135,701,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,1132,1132,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,636,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+   "height": 10,
+   "id": 2,
+   "name": "detail",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 15,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+   "height": 10,
+   "id": 3,
+   "name": "props",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 15,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+   "height": 10,
+   "id": 4,
+   "name": "above",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": true,
+   "width": 15,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "data": [
+1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,
+1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,1105,
+1105,1105,1105,1105,1105,0,0,0,0,0,1105,1105,1105,1105,1105,
+1105,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
+1105,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
+1105,1105,1105,1105,1105,0,0,0,1105,1105,1105,0,0,0,1105,
+1105,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
+1105,0,0,0,0,0,0,0,0,0,0,1105,1105,0,1105,
+1105,0,0,0,0,0,0,0,0,0,0,0,0,1105,1105,
+1105,1105,1105,1105,1105,1105,1105,0,1105,1105,1105,1105,1105,1105,1105],
+   "height": 10,
+   "id": 5,
+   "name": "collision",
+   "opacity": 1,
+   "type": "tilelayer",
+   "visible": false,
+   "width": 15,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 6,
+   "name": "objects",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1,
+     "name": "entrance",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "up"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 136
+    },
+    {
+     "height": 0,
+     "id": 2,
+     "name": "exit",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "junior-village"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "library-exit"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 152
+    },
+    {
+     "height": 0,
+     "id": 3,
+     "name": "bookcase-linux",
+     "point": true,
+     "properties": [
+      {
+       "name": "shelf",
+       "type": "string",
+       "value": "linux"
+      }
+     ],
+     "rotation": 0,
+     "type": "bookcase",
+     "visible": true,
+     "width": 0,
+     "x": 24,
+     "y": 40
+    },
+    {
+     "height": 0,
+     "id": 4,
+     "name": "bookcase-networking",
+     "point": true,
+     "properties": [
+      {
+       "name": "shelf",
+       "type": "string",
+       "value": "networking"
+      }
+     ],
+     "rotation": 0,
+     "type": "bookcase",
+     "visible": true,
+     "width": 0,
+     "x": 40,
+     "y": 40
+    },
+    {
+     "height": 0,
+     "id": 5,
+     "name": "bookcase-git",
+     "point": true,
+     "properties": [
+      {
+       "name": "shelf",
+       "type": "string",
+       "value": "git"
+      }
+     ],
+     "rotation": 0,
+     "type": "bookcase",
+     "visible": true,
+     "width": 0,
+     "x": 56,
+     "y": 40
+    },
+    {
+     "height": 0,
+     "id": 6,
+     "name": "bookcase-cicd",
+     "point": true,
+     "properties": [
+      {
+       "name": "shelf",
+       "type": "string",
+       "value": "cicd"
+      }
+     ],
+     "rotation": 0,
+     "type": "bookcase",
+     "visible": true,
+     "width": 0,
+     "x": 72,
+     "y": 40
+    },
+    {
+     "height": 0,
+     "id": 7,
+     "name": "bookcase-security",
+     "point": true,
+     "properties": [
+      {
+       "name": "shelf",
+       "type": "string",
+       "value": "security"
+      }
+     ],
+     "rotation": 0,
+     "type": "bookcase",
+     "visible": true,
+     "width": 0,
+     "x": 168,
+     "y": 40
+    },
+    {
+     "height": 0,
+     "id": 8,
+     "name": "bookcase-kubernetes",
+     "point": true,
+     "properties": [
+      {
+       "name": "shelf",
+       "type": "string",
+       "value": "kubernetes"
+      }
+     ],
+     "rotation": 0,
+     "type": "bookcase",
+     "visible": true,
+     "width": 0,
+     "x": 184,
+     "y": 40
+    },
+    {
+     "height": 0,
+     "id": 9,
+     "name": "bookcase-cloud",
+     "point": true,
+     "properties": [
+      {
+       "name": "shelf",
+       "type": "string",
+       "value": "cloud"
+      }
+     ],
+     "rotation": 0,
+     "type": "bookcase",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 40
+    },
+    {
+     "height": 16,
+     "id": 10,
+     "name": "library-board",
+     "properties": [
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.library.board"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 112,
+     "y": 16
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "study-shell-scout",
+     "point": true,
+     "properties": [
+      {
+       "name": "cert",
+       "type": "string",
+       "value": "shell-scout"
+      }
+     ],
+     "rotation": 0,
+     "type": "study",
+     "visible": true,
+     "width": 0,
+     "x": 24,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "study-commit-keeper",
+     "point": true,
+     "properties": [
+      {
+       "name": "cert",
+       "type": "string",
+       "value": "commit-keeper"
+      }
+     ],
+     "rotation": 0,
+     "type": "study",
+     "visible": true,
+     "width": 0,
+     "x": 40,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "study-cluster-cadet",
+     "point": true,
+     "properties": [
+      {
+       "name": "cert",
+       "type": "string",
+       "value": "cluster-cadet"
+      }
+     ],
+     "rotation": 0,
+     "type": "study",
+     "visible": true,
+     "width": 0,
+     "x": 56,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 14,
+     "name": "study-cloud-pathfinder",
+     "point": true,
+     "properties": [
+      {
+       "name": "cert",
+       "type": "string",
+       "value": "cloud-pathfinder"
+      }
+     ],
+     "rotation": 0,
+     "type": "study",
+     "visible": true,
+     "width": 0,
+     "x": 72,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "npc-1",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "up"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 40,
+     "y": 120
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "magazines",
+     "point": true,
+     "rotation": 0,
+     "type": "magazines",
+     "visible": true,
+     "width": 0,
+     "x": 152,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "npc-2",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 104
+    }
+   ],
+   "opacity": 1,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "nextlayerid": 7,
+ "nextobjectid": 18,
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "tiledversion": "1.10.2",
+ "tileheight": 16,
+ "tilesets": [
+  {
+   "columns": 27,
+   "firstgid": 1,
+   "image": "../../assets/kenney/rpg-urban-pack/tilemap_packed.png",
+   "imageheight": 288,
+   "imagewidth": 432,
+   "margin": 0,
+   "name": "kenney-rpg-urban",
+   "spacing": 0,
+   "tilecount": 486,
+   "tileheight": 16,
+   "tilewidth": 16
+  },
+  {
+   "columns": 12,
+   "firstgid": 487,
+   "image": "../../assets/kenney/tiny-town/tilemap_packed.png",
+   "imageheight": 176,
+   "imagewidth": 192,
+   "margin": 0,
+   "name": "kenney-tiny-town",
+   "spacing": 0,
+   "tilecount": 132,
+   "tileheight": 16,
+   "tilewidth": 16
+  },
+  {
+   "columns": 27,
+   "firstgid": 619,
+   "image": "../../assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png",
+   "imageheight": 305,
+   "imagewidth": 458,
+   "margin": 0,
+   "name": "kenney-roguelike-indoors",
+   "spacing": 1,
+   "tilecount": 486,
+   "tileheight": 16,
+   "tilewidth": 16
+  },
+  {
+   "columns": 8,
+   "firstgid": 1105,
+   "image": "../../assets/tiles/nines-tiles.png",
+   "imageheight": 64,
+   "imagewidth": 128,
+   "margin": 0,
+   "name": "nines-tiles",
+   "spacing": 0,
+   "tilecount": 32,
+   "tileheight": 16,
+   "tiles": [
+    {
+     "id": 0,
+     "properties": [
+      {
+       "name": "collides",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    }
+   ],
+   "tilewidth": 16
+  },
+  {
+   "columns": 8,
+   "firstgid": 1137,
+   "image": "../../assets/tiles/nines-signs.png",
+   "imageheight": 208,
+   "imagewidth": 128,
+   "margin": 0,
+   "name": "nines-signs",
+   "spacing": 0,
+   "tilecount": 104,
+   "tileheight": 16,
+   "tiles": [
+    {
+     "id": 2,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A1"
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A2"
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A3"
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A4"
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A5"
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A6"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A7"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "A8"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B1"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B2"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B3"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B4"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B5"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B6"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B7"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "properties": [
+      {
+       "name": "rack_label",
+       "type": "string",
+       "value": "B8"
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 64
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 65
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 66
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 67
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 68
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 69
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 70
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 71
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 72
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 73
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 74
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 75
+      }
+     ]
+    },
+    {
+     "id": 36,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 76
+      }
+     ]
+    },
+    {
+     "id": 37,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 77
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 78
+      }
+     ]
+    },
+    {
+     "id": 39,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 79
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 80
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 81
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 82
+      }
+     ]
+    },
+    {
+     "id": 43,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 83
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 84
+      }
+     ]
+    },
+    {
+     "id": 45,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 85
+      }
+     ]
+    },
+    {
+     "id": 46,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 86
+      }
+     ]
+    },
+    {
+     "id": 47,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 87
+      }
+     ]
+    },
+    {
+     "id": 48,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 88
+      }
+     ]
+    },
+    {
+     "id": 49,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 89
+      }
+     ]
+    },
+    {
+     "id": 50,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 90
+      }
+     ]
+    },
+    {
+     "id": 51,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 91
+      }
+     ]
+    },
+    {
+     "id": 52,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 92
+      }
+     ]
+    },
+    {
+     "id": 53,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 93
+      }
+     ]
+    },
+    {
+     "id": 54,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 94
+      }
+     ]
+    },
+    {
+     "id": 55,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 95
+      }
+     ]
+    },
+    {
+     "id": 56,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 96
+      }
+     ]
+    },
+    {
+     "id": 57,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 97
+      }
+     ]
+    },
+    {
+     "id": 58,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 98
+      }
+     ]
+    },
+    {
+     "id": 59,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 99
+      }
+     ]
+    },
+    {
+     "id": 60,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 100
+      }
+     ]
+    },
+    {
+     "id": 61,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 101
+      }
+     ]
+    },
+    {
+     "id": 62,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 102
+      }
+     ]
+    },
+    {
+     "id": 63,
+     "properties": [
+      {
+       "name": "nl",
+       "type": "int",
+       "value": 103
+      }
+     ]
+    }
+   ],
+   "tilewidth": 16
+  }
+ ],
+ "tilewidth": 16,
+ "type": "map",
+ "version": "1.10",
+ "width": 15
+}
