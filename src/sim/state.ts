@@ -50,6 +50,8 @@ export interface GitState {
   log: { hash: string; msg: string; at: number }[];
 }
 
+export type ShellName = 'bash' | 'zsh';
+
 export interface SimState {
   host: string;
   user: string;
@@ -115,6 +117,19 @@ export interface SimState {
   rootShell: { user: string; home: string; cwd: string } | null;
   /** sudo asked for the password once and got it (sudo -k forgets) */
   sudoOk: boolean;
+  /** the shell the player types into (DESIGN.md, Your own shell): bash, or zsh once installed and
+   *  started (zsh, or chsh for the next terminal) */
+  shell: ShellName;
+  /** the login shell /etc/passwd names for the player: chsh -s changes it, the game keeps it */
+  loginShell: ShellName;
+  /** alias name -> what it stands for (alias ll='ls -l'), from ~/.bashrc, ~/.zshrc or typed */
+  aliases: Record<string, string>;
+  /** shell function name -> its body, one command list (greet() { echo hi; }) */
+  functions: Record<string, string>;
+  /** a shell started from this one (zsh typed in bash): what exit goes back to */
+  shells: { shell: ShellName; aliases: Record<string, string>; functions: Record<string, string>; vars: Record<string, string>; exported: string[] }[];
+  /** $1, $2, ... while a shell function runs */
+  argv: string[];
   /** the player's real now when the terminal opened (src/sim/time.ts); the machine's clock is
    *  this plus 7 seconds per command */
   clock: SimClock;
@@ -186,7 +201,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
   const fs: Record<string, FsNode> = { '/': { type: 'dir' } };
   // the shared base first; the scenario's own dirs and files go on top of it
   for (const d of BASE_DIRS) ensureDir(fs, d);
-  const base = baseFiles(spec);
+  const base = baseFiles(spec, catalog.distros.rhel?.mirror ?? '');
   for (const [p, content] of Object.entries(base)) writeFile(fs, p, content);
   for (const m of spec.mounts) ensureDir(fs, normalize(m.path));
   for (const d of spec.dirs ?? []) ensureDir(fs, normalize(d));
@@ -300,6 +315,12 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     lastExit: 0,
     rootShell: null,
     sudoOk: false,
+    shell: 'bash',
+    loginShell: 'bash',
+    aliases: {},
+    functions: {},
+    shells: [],
+    argv: [],
     clock,
   };
 }

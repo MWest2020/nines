@@ -58,9 +58,9 @@ export interface GameApi {
   /** A choice panel (the dialogue choices' look): resolves with the index picked; back picks the last. */
   choose(labels: readonly string[]): Promise<number>;
   openTrail(): Promise<void>;
-  /** The Certificates screen: earned seals, the rest as silhouettes with where to get them. */
-  openCerts(): Promise<void>;
-  /** A bookcase's further reading, the magazine table, or a certificate's study (LibraryScene). */
+  /** The Badges screen: earned badges, the rest as silhouettes with where to get them. */
+  openBadges(): Promise<void>;
+  /** A bookcase's further reading, the magazine table, or a badge's study (LibraryScene). */
   openLibrary(view: LibraryView): Promise<void>;
   /** An arcade cabinet's game (content/arcade.yaml; ArcadeScene, DESIGN.md, Senior Metropolis). */
   openArcade(game: string): Promise<void>;

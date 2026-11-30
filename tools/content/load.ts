@@ -30,7 +30,7 @@ import {
   type ScenarioSpec,
   HOMELAB_SHOP,
   type CafeSpec,
-  type CertificatesSpec,
+  type BadgesSpec,
   type LibrarySpec,
   type CompaniesSpec,
   type ArcadeSpec,
@@ -137,7 +137,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['has_cert', 'studied', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
+const NAME_ARGS = new Set(['has_badge', 'studied', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -183,7 +183,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'certificates', 'library', 'companies', 'arcade', 'wild'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'library', 'companies', 'arcade', 'wild'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -200,6 +200,9 @@ const OTHER_DENIED = [
   "\\bit'?s\\s+(super[\\s-]?effective|not\\s+very\\s+effective)", '\\bhet\\s+is\\s+(super[\\s-]?effectief|niet\\s+erg\\s+effectief)',
   '\\bfainted\\b', 'flauwgevallen', '\\bgym\\s?leader', '\\belite\\s?four\\b', '\\btrainer\\s+battle',
   '\\bfight\\b[^\\n]{0,40}\\bbag\\b[^\\n]{0,40}\\brun\\b',
+  // badges are earned at a study desk's exam (AGENTS.md rule 1, Mark's exception of 30 Nov 2026):
+  // never a badge case, never a gym's badge, never one for beating a town's leader
+  '\\bbadge\\s?case\\b', 'badge\\s?koffer', '\\bgym\\s?badges?\\b', '\\bbadges?\\b[^\\n]{0,30}\\b(town|gym)\\s?leaders?\\b', '\\b(town|gym)\\s?leaders?\\b[^\\n]{0,30}\\bbadges?\\b',
 ];
 const DENIED = new RegExp([...OTHER_DENIED, ...WILD_PHRASES].join('|'), 'i');
 /** Everything but the "wild ... appeared" phrase: what content/wild-encounters.yaml is still held to. */
@@ -316,7 +319,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
-    /^(roadmap|shop|packages|wardrobe|cafe|certificates|library|companies|arcade)\.yaml$/,
+    /^(roadmap|shop|packages|wardrobe|cafe|badges|library|companies|arcade)\.yaml$/,
     /^wild-encounters\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
@@ -376,21 +379,28 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     for (const [distro, d] of Object.entries(packages.distros) as [Distro, PackageCatalog['distros'][Distro]][]) {
       for (const b of d.base) if (!packages.packages[b]?.[distro]) err(f, `distros.${distro}.base: "${b}" is not a package on ${distro}`);
     }
-    const shown: Record<Distro, Set<string>> = { debian: new Set(), alpine: new Set() };
+    const shown: Record<Distro, Set<string>> = { debian: new Set(), alpine: new Set(), rhel: new Set() };
     for (const [name, p] of Object.entries(packages.packages)) {
-      if (!p.debian && !p.alpine) err(f, `package "${name}" is built for no distro (debian or alpine)`);
+      if (!p.debian && !p.alpine && !p.rhel) err(f, `package "${name}" is built for no distro (debian, alpine or rhel)`);
       for (const c of p.commands) if (!has(COMMANDS, c)) err(f, `package "${name}": "${c}" is not a command of this terminal (src/sim/shell)`);
-      for (const distro of ['debian', 'alpine'] as const) {
+      for (const distro of ['debian', 'alpine', 'rhel'] as const) {
         const n = p[distro]?.name ?? name;
         if (!p[distro]) continue;
         if (shown[distro].has(n)) err(f, `package name "${n}" is used twice on ${distro}`);
         shown[distro].add(n);
       }
     }
+    // a name a build provides must not be another package's name on that distro (dnf install vim
+    // is vim-enhanced; a package really called vim there would make that ambiguous)
+    for (const [name, p] of Object.entries(packages.packages)) {
+      for (const distro of ['debian', 'alpine', 'rhel'] as const) {
+        for (const x of p[distro]?.provides ?? []) if (shown[distro].has(x) && (p[distro]?.name ?? name) !== x) err(f, `package "${name}" provides "${x}" on ${distro}, which is another package's name there`);
+      }
+    }
   }
   const wardrobe = read<WardrobeSpec>(join(contentDir, 'wardrobe.yaml'), 'wardrobe');
   const cafe = read<CafeSpec>(join(contentDir, 'cafe.yaml'), 'cafe');
-  const certificates = read<CertificatesSpec>(join(contentDir, 'certificates.yaml'), 'certificates');
+  const badges = read<BadgesSpec>(join(contentDir, 'badges.yaml'), 'badges');
   const library = read<LibrarySpec>(join(contentDir, 'library.yaml'), 'library');
   const companies = read<CompaniesSpec>(join(contentDir, 'companies.yaml'), 'companies');
   const arcade = read<ArcadeSpec>(join(contentDir, 'arcade.yaml'), 'arcade');
@@ -519,19 +529,19 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     }
   }
 
-  // ---- certificates and the library (DESIGN.md, Certificates and the library); the exams and
+  // ---- badges and the library (DESIGN.md, Badges, certificates and the library); the exams and
   // the desks are checked against the quests and the maps further down
-  const certIds = certificates?.certificates.map((c) => c.id) ?? [];
-  if (certificates) {
-    const f = join(contentDir, 'certificates.yaml');
-    const ids = [...certIds, ...certificates.titles.map((x) => x.id)];
-    for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `duplicate certificate or title id "${id}"`);
-    const seals = certificates.certificates.map((c) => c.seal);
-    for (const n of new Set(seals)) if (seals.filter((x) => x === n).length > 1) err(f, `seal ${n} is used twice: every certificate has its own seal`);
-    for (const c of certificates.certificates) [c.title, c.description, c.where, ...c.study].forEach((k) => needGlobal(f, k));
-    for (const x of certificates.titles) [x.title, x.description, x.where].forEach((k) => needGlobal(f, k));
-    const exams = certificates.certificates.map((c) => c.exam);
-    for (const e of new Set(exams)) if (exams.filter((x) => x === e).length > 1) err(f, `quest "${e}" is the exam of more than one certificate`);
+  const badgeIds = badges?.badges.map((c) => c.id) ?? [];
+  if (badges) {
+    const f = join(contentDir, 'badges.yaml');
+    const ids = [...badgeIds, ...badges.titles.map((x) => x.id)];
+    for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `duplicate badge or title id "${id}"`);
+    const seals = badges.badges.map((c) => c.seal);
+    for (const n of new Set(seals)) if (seals.filter((x) => x === n).length > 1) err(f, `seal ${n} is used twice: every badge has its own picture`);
+    for (const c of badges.badges) [c.title, c.description, c.where, ...c.study].forEach((k) => needGlobal(f, k));
+    for (const x of badges.titles) [x.title, x.description, x.where].forEach((k) => needGlobal(f, k));
+    const exams = badges.badges.map((c) => c.exam);
+    for (const e of new Set(exams)) if (exams.filter((x) => x === e).length > 1) err(f, `quest "${e}" is the exam of more than one badge`);
   }
   if (library) {
     const f = join(contentDir, 'library.yaml');
@@ -656,7 +666,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
                   : o.type === 'taxi'
                     ? ['town']
                     : o.type === 'study'
-                      ? ['cert']
+                      ? ['badge']
                       : o.type === 'bookcase'
                         ? ['shelf']
                         : o.type === 'arcade'
@@ -690,7 +700,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         }
         for (const k of [text, title]) if (typeof k === 'string') needGlobal(file, k);
       }
-      if (o.type === 'study' && (typeof props.get('cert') !== 'string' || (certificates && !certIds.includes(String(props.get('cert')))))) err(file, `study desk "${o.name}" needs the property cert: a certificate of certificates.yaml`);
+      if (o.type === 'study' && (typeof props.get('badge') !== 'string' || (badges && !badgeIds.includes(String(props.get('badge')))))) err(file, `study desk "${o.name}" needs the property badge: a badge of badges.yaml`);
       if (o.type === 'bookcase' && (typeof props.get('shelf') !== 'string' || (library && !library.shelves.some((x) => x.id === props.get('shelf'))))) err(file, `bookcase "${o.name}" needs the property shelf: a shelf of library.yaml`);
       if (o.type === 'arcade' && (typeof props.get('game') !== 'string' || (arcade && !arcade.games.some((x) => x.id === props.get('game'))))) err(file, `arcade cabinet "${o.name}" needs the property game: a game of arcade.yaml`);
       if (o.type === 'shop' && props.has('shop') && shop && !shop.shops.some((x) => x.id === props.get('shop'))) err(file, `shop "${o.name}": no shop "${String(props.get('shop'))}" in shop.yaml`);
@@ -1339,7 +1349,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (name === 'xp' && !branchIds.includes(arg)) return 'no such branch';
       if (name === 'career_path' && !(roadmap?.paths ?? []).some((p) => p.id === arg)) return 'no such career path';
       if (name === 'flag' && !progressFlags.has(arg)) return 'no event sets that flag';
-      if ((name === 'has_cert' || name === 'studied') && !certIds.includes(arg)) return 'no such certificate (content/certificates.yaml)';
+      if ((name === 'has_badge' || name === 'studied') && !badgeIds.includes(arg)) return 'no such badge (content/badges.yaml)';
       if (name === 'hired' && !companyIds.includes(arg)) return 'no such company (content/companies.yaml)';
       return null;
     });
@@ -1467,18 +1477,18 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     for (const p of wardrobe.pieces) if (!p.free && !sold.has(p.id) && !given.has(p.id)) errors.push(`content/wardrobe.yaml: piece "${p.id}" is neither free, sold (a drip item in shop.yaml) nor a quest's reward.drip, so nobody can wear it`);
   }
 
-  // ---- certificates against the quests and the maps: an exam is a battle of the same stage that
-  // opens only after its study; every certificate has a study desk; every shelf a bookcase
-  if (certificates) {
-    const f = 'content/certificates.yaml';
-    for (const c of certificates.certificates) {
+  // ---- badges against the quests and the maps: an exam is a battle of the same stage that
+  // opens only after its study; every badge has a study desk; every shelf a bookcase
+  if (badges) {
+    const f = 'content/badges.yaml';
+    for (const c of badges.badges) {
       const q = quests.find((x) => x.id === c.exam);
       if (!q) {
-        errors.push(`${f}: certificate "${c.id}": exam "${c.exam}" is not a quest`);
+        errors.push(`${f}: badge "${c.id}": exam "${c.exam}" is not a quest`);
         continue;
       }
-      if (!q.battle) errors.push(`${f}: certificate "${c.id}": the exam "${c.exam}" must be a battle (battle.yaml), the game's own way of being questioned`);
-      if (q.quest.stage !== c.stage) errors.push(`${f}: certificate "${c.id}" is ${c.stage}, its exam "${c.exam}" ${q.quest.stage}`);
+      if (!q.battle) errors.push(`${f}: badge "${c.id}": the exam "${c.exam}" must be a battle (battle.yaml), the game's own way of being questioned`);
+      if (q.quest.stage !== c.stage) errors.push(`${f}: badge "${c.id}" is ${c.stage}, its exam "${c.exam}" ${q.quest.stage}`);
       let opens = false;
       try {
         opens = q.quest.available_when !== undefined && callsIn(compile(q.quest.available_when, PROGRESS_FACTS).ast).some((x) => x.name === 'studied' && x.first?.kind === 'lit' && x.first.value === c.id);
@@ -1486,11 +1496,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         // reported with the quest
       }
       if (!opens) errors.push(`content/quests/${c.exam}/quest.yaml: the exam of "${c.id}" opens after its study: available_when must ask studied("${c.id}")`);
-      if (worlds.size > 0 && ![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'study' && o.props.cert === c.id))) errors.push(`${f}: certificate "${c.id}" has no study desk (a map object study with cert: ${c.id})`);
+      if (worlds.size > 0 && ![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'study' && o.props.badge === c.id))) errors.push(`${f}: badge "${c.id}" has no study desk (a map object study with badge: ${c.id})`);
     }
-    for (const t of certificates.titles) {
+    for (const t of badges.titles) {
       if (!quests.some((x) => x.id === t.quest)) errors.push(`${f}: title "${t.id}": quest "${t.quest}" does not exist`);
-      if (certificates.certificates.some((c) => c.exam === t.quest)) errors.push(`${f}: title "${t.id}": "${t.quest}" is an exam; a title comes from a quest of its own`);
+      if (badges.badges.some((c) => c.exam === t.quest)) errors.push(`${f}: title "${t.id}": "${t.quest}" is an exam; a title comes from a quest of its own`);
     }
   }
   // ---- companies against the quests and the maps: the interview is a Senior battle in the
@@ -1534,7 +1544,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     if (![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'magazines'))) errors.push('content/library.yaml: the magazines lie on no table (a map object magazines)');
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !certificates || !library || !companies || !arcade) return { bundle: null, errors, sprites, tilesets };
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !badges || !library || !companies || !arcade) return { bundle: null, errors, sprites, tilesets };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -1550,7 +1560,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l], ...wildLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, certificates, library, companies, arcade, wild: wildQuests, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, badges, library, companies, arcade, wild: wildQuests, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,

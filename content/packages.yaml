@@ -1,11 +1,11 @@
 # The package catalogue every simulated machine's package manager installs from (apt on a
-# Debian-like machine, apk on an Alpine-like one). Nothing is downloaded: installing a package
+# Debian-like machine, apk on an Alpine-like one, dnf/yum on an enterprise-Linux-like one). Nothing is downloaded: installing a package
 # only makes its commands available on that machine (src/sim/pkg.ts). A package lists, per
 # distro it exists on, its version, its installed size in kB and the dependencies apt prints;
 # `commands` are the simulator's commands it provides. A command no package provides is part
 # of every machine. `essential` packages are always installed and cannot be removed.
 #
-# A scenario picks its distro (`distro: debian | alpine`, default debian) and may add packages
+# A scenario picks its distro (`distro: debian | alpine | rhel`, default debian) and may add packages
 # to the base (`packages: {installed: [...]}`) or take base ones away (`packages: {missing: [...]}`).
 schema: 1
 distros:
@@ -20,6 +20,15 @@ distros:
     codename: v3.20
     mirror: "https://dl-cdn.nines.invalid/alpine/v3.20"
     base: [busybox, alpine-baselayout, apk-tools, ca-certificates]
+  # an enterprise-Linux-like machine (DESIGN.md, RHEL-like machines): our own generic name, never a
+  # vendor's. dnf and yum install from baseos and appstream; rpm queries what is installed. On such a
+  # machine vim is the package vim-enhanced (which provides "vim", so dnf install vim works) and a
+  # minimal install has only vi (vim-minimal).
+  rhel:
+    pretty: "Nines Enterprise Linux 9.4"
+    codename: "9.4"
+    mirror: "https://mirror.nines.invalid/nel/9.4"
+    base: [vim-minimal, less, procps, iproute2, ca-certificates]
 packages:
   # ---- always there
   coreutils:
@@ -27,26 +36,31 @@ packages:
     essential: true
     commands: [ls, cat, mv, rm, cp, mkdir, touch, rmdir, df, du, head, tail, wc, sort, uniq, cut, tee, echo, date, uname, id, whoami, env, printenv, 'true', 'false', pwd, hostname, uptime]
     debian: {version: "9.1-1", size: 18062}
+    rhel: {version: "8.32-35.el9", size: 5964}
   bash:
     summary: GNU Bourne Again SHell
     essential: true
     commands: []
     debian: {version: "5.2.15-2+b7", size: 7163}
+    rhel: {version: "5.1.8-9.el9", size: 7738}
   grep:
     summary: GNU grep, egrep and fgrep
     essential: true
     commands: [grep]
     debian: {version: "3.8-5", size: 1608}
+    rhel: {version: "3.6-5.el9", size: 864}
   findutils:
     summary: utilities for finding files--find, xargs
     essential: true
     commands: [find]
     debian: {version: "4.9.0-4", size: 1880}
+    rhel: {version: "1:4.8.0-6.el9", size: 1637}
   systemd:
     summary: system and service manager
     essential: true
     commands: [systemctl, journalctl]
     debian: {version: "252.30-1~deb12u2", size: 23514}
+    rhel: {version: "252-32.el9_4", size: 13421}
   dpkg:
     summary: Debian package management system
     essential: true
@@ -62,6 +76,7 @@ packages:
     essential: true
     commands: [sudo]
     debian: {version: "1.9.13p3-1+deb12u1", size: 6199}
+    rhel: {version: "1.9.5p2-10.el9_3", size: 4863}
   busybox:
     summary: Size optimized toolbox of many common UNIX utilities
     essential: true
@@ -83,47 +98,76 @@ packages:
     commands: [nano]
     debian: {version: "7.2-1+deb12u1", size: 2718, depends: [libncursesw6]}
     alpine: {version: "8.0-r0", size: 588}
+    rhel: {version: "5.6.1-5.el9", size: 2614}
   git:
     summary: fast, scalable, distributed revision control system
     commands: [git]
     debian: {version: "1:2.39.5-0+deb12u1", size: 44464, depends: [git-man, liberror-perl, libcurl3-gnutls]}
     alpine: {version: "2.45.2-r0", size: 13180, depends: [pcre2, libcurl]}
+    rhel: {version: "2.43.5-1.el9_4", size: 89, depends: [git-core, git-core-doc, perl-Git, perl-Error], repo: appstream}
   less:
     summary: pager program similar to more
     commands: []
     debian: {version: "590-2.1~deb12u2", size: 694}
     alpine: {version: "643-r2", size: 284}
+    rhel: {version: "590-4.el9_4", size: 368}
   procps:
     summary: /proc file system utilities
     commands: []
     debian: {version: "2:4.0.2-3", size: 2389}
     alpine: {name: procps-ng, version: "4.0.4-r0", size: 516}
+    rhel: {name: procps-ng, version: "3.3.17-14.el9", size: 1008}
   iproute2:
     summary: networking and traffic control tools
     commands: []
     debian: {version: "6.1.0-3", size: 3734}
     alpine: {version: "6.9.0-r0", size: 1500}
+    rhel: {name: iproute, version: "6.2.0-6.el9_4", size: 2283}
   ca-certificates:
     summary: Common CA certificates
     commands: []
     debian: {version: "20230311", size: 386}
     alpine: {version: "20240705-r0", size: 680}
+    rhel: {version: "2024.2.69_v8.0.303-91.4.el9_4", size: 2398}
+  dnf:
+    summary: Package manager
+    essential: true
+    commands: [dnf, yum]
+    rhel: {version: "4.14.0-9.el9", size: 2218}
+  rpm:
+    summary: The RPM package management system
+    essential: true
+    commands: [rpm]
+    rhel: {version: "4.16.1.3-29.el9", size: 2878}
+  vim-minimal:
+    summary: A minimal version of the VIM editor
+    commands: [vi]
+    rhel: {version: "2:8.2.2637-20.el9_1", size: 1451, provides: [vi]}
   # ---- installable
+  zsh:
+    summary: Powerful interactive shell
+    commands: [zsh]
+    debian: {version: "5.9-4+b5", size: 2580, depends: [zsh-common]}
+    alpine: {version: "5.9-r4", size: 1024}
+    rhel: {version: "5.8-9.el9", size: 8018}
   vim:
     summary: Vi IMproved - enhanced vi editor
     commands: [vim, vi, view]
     debian: {version: "2:9.0.1378-2", size: 3901, depends: [vim-common, vim-runtime, libgpm2, libsodium23]}
     alpine: {version: "9.1.0414-r0", size: 3232, depends: [xxd, vim-common]}
+    rhel: {name: vim-enhanced, version: "2:8.2.2637-20.el9_1", size: 4135, depends: [vim-common, vim-filesystem, gpm-libs], provides: [vim], repo: appstream}
   curl:
     summary: command line tool for transferring data with URL syntax
     commands: [curl]
     debian: {version: "7.88.1-10+deb12u8", size: 499, depends: [libcurl4]}
     alpine: {version: "8.9.1-r1", size: 252, depends: [libcurl, nghttp2-libs]}
+    rhel: {version: "7.76.1-29.el9_4", size: 459, depends: [libcurl]}
   wget:
     summary: retrieves files from the web
     commands: [wget]
     debian: {version: "1.21.3-1+b2", size: 3758}
     alpine: {version: "1.24.5-r0", size: 488}
+    rhel: {version: "1.21.1-7.el9", size: 3176, repo: appstream}
   htop:
     summary: interactive processes viewer
     commands: [htop]
@@ -134,16 +178,19 @@ packages:
     commands: [tree]
     debian: {version: "2.1.0-1", size: 111}
     alpine: {version: "2.1.1-r0", size: 76}
+    rhel: {version: "1.8.0-10.el9", size: 113}
   jq:
     summary: lightweight and flexible command-line JSON processor
     commands: [jq]
     debian: {version: "1.6-2.1", size: 102, depends: [libjq1, libonig5]}
     alpine: {version: "1.7.1-r0", size: 340, depends: [oniguruma]}
+    rhel: {version: "1.6-16.el9", size: 406, depends: [oniguruma], repo: appstream}
   net-tools:
     summary: NET-3 networking toolkit
     commands: [netstat, ifconfig, route]
     debian: {version: "2.10-0.1", size: 1001}
     alpine: {version: "2.10-r3", size: 384}
+    rhel: {version: "2.0-0.62.20160912git.el9", size: 945}
   ncdu:
     summary: ncurses disk usage viewer
     commands: [ncdu]
@@ -173,8 +220,10 @@ packages:
     commands: []
     debian: {version: "3.3a-3", size: 1060, depends: [libevent-core-2.1-7, libutempter0]}
     alpine: {version: "3.4-r1", size: 668}
+    rhel: {version: "3.2a-5.el9", size: 1061, depends: [libevent], repo: appstream}
   python3:
     summary: interactive high-level object-oriented language (default python3 version)
     commands: []
     debian: {version: "3.11.2-1+b1", size: 80, depends: [python3.11, libpython3-stdlib]}
     alpine: {version: "3.12.7-r0", size: 37888}
+    rhel: {version: "3.9.18-3.el9_4", size: 37, depends: [python3-libs, python3-pip-wheel, python3-setuptools-wheel]}

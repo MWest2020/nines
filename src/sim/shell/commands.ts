@@ -26,6 +26,8 @@ import { terra } from './terra';
 import { EXTRA_COMMANDS } from './extras';
 import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
+import { DNF_COMMANDS } from './dnf';
+import { makeType, RC_COMMANDS } from './rc';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -721,13 +723,14 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'apt', 'apk', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
   'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
-  'head', 'wc', 'sort', 'uniq', 'cut', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg',
+  'head', 'wc', 'sort', 'uniq', 'cut', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
   'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
+  'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test',
 ];
 
 /** nginx is a command only where nginx is installed. */
@@ -766,7 +769,7 @@ const man: Command = (ctx, args) => {
   return ok([`${name.toUpperCase()}(1)`, '', 'NAME', `       ${name} - ${ctx.t(`help.${name}`)}`, '', 'SYNOPSIS', `       ${usage}`, '', ctx.t('sh.man_note')]);
 };
 
-const ALIASES: Record<string, string> = { vi: 'vim', view: 'vim', printenv: 'env', killall: 'pkill', 'apt-get': 'apt', 'apt-cache': 'apt' };
+const ALIASES: Record<string, string> = { vi: 'vim', view: 'vim', printenv: 'env', killall: 'pkill', 'apt-get': 'apt', 'apt-cache': 'apt', yum: 'dnf', '.': 'source', '[': 'test' };
 
 export const COMMANDS: Record<string, Command> = {
   help,
@@ -800,6 +803,8 @@ export const COMMANDS: Record<string, Command> = {
   ...PROC_COMMANDS,
   ...FILE_COMMANDS,
   ...PKG_COMMANDS,
+  ...DNF_COMMANDS,
+  ...RC_COMMANDS,
   ...EXTRA_COMMANDS,
 };
 
@@ -813,6 +818,7 @@ export function commandAvailable(catalog: PackageCatalog, s: SimState, name: str
 }
 
 COMMANDS['which'] = makeWhich((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
+COMMANDS['type'] = makeType((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
 // nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)

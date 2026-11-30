@@ -5,20 +5,22 @@
 import type { Translate } from '../core/i18n';
 import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
 import { type Compiled, compile, test } from '../rules/expr';
-import { own, setOwn } from '../rules/own';
+import { has, own, setOwn } from '../rules/own';
 import { SCENARIO_FACTS } from '../rules/registries';
 import { type CheckNote, grade } from './check';
 import { scenarioEnv } from './facts';
 import { applyManifest, rollout } from './shell/kubectl';
 import { normalize, resolve } from './path';
 import { nginxConfigText } from './shell/nginx';
-import { COMMANDS, commandAvailable, type Ctx, SUBCOMMANDS, type Ui } from './shell/commands';
+import { type CmdResult, COMMANDS, commandAvailable, type Ctx, SUBCOMMANDS, type Ui } from './shell/commands';
 import { environment } from './shell/basic';
 import { asText, setVar, writable, writeText } from './shell/files';
 import { expandWord, literal, parseLine, type Pipeline, type Step, type Word } from './shell/parse';
-import { alpineHint, EMPTY_CATALOG, notFoundLines } from './pkg';
+import { alpineHint, commandInstalled, EMPTY_CATALOG, notFoundLines } from './pkg';
+import { defineFunction, expandAliases, functionDef, PLAYER_DOTFILES, RC_FILE, rcLines, renderPrompt, SHELL_PATH } from './shell/rc';
 import { expandTimes, FIXED_CLOCK, machineNow, type SimClock, storyDay } from './time';
-import { createState, type SimState, writeFile } from './state';
+import { utf8Length } from './size';
+import { createState, type ShellName, type SimState, writeFile } from './state';
 import { expandGlob } from './vfs';
 
 export interface FiredEvent {
@@ -82,6 +84,16 @@ export interface Session {
   catalog: PackageCatalog;
   /** a question the terminal waits on (sudo's password, apt's [Y/n]); the next line answers it */
   pending: Pending | null;
+  /** what reading the rc file printed when the terminal opened (errors, a skipped block, echo) */
+  startup: string[];
+  /** the player's dotfiles that the scenario does not define: changes to these go back to the save */
+  ownDotfiles: string[];
+  /** how deep sourcing and function calls are nested right now (a file that sources itself ends) */
+  depth: number;
+  /** commands run inside files and functions in this step: bounded, so f() { f; f; f; } ends */
+  steps: number;
+  /** the rc file is being read as the terminal opens: only lines without side effects run */
+  starting: boolean;
 }
 
 export const DEFAULT_OUTAGE = { say: 'sh.outage', money: -100 };
@@ -124,7 +136,10 @@ export function compileScenario(spec: ScenarioSpec): CompiledScenario {
 /** `flags`: the save's progress flags; the machine starts with those its scenario `carry`s. */
 /** `packages`: the catalogue (content/packages.yaml); without it there is no package manager and
  *  every command is there. */
-export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost?: number; skipProcedures?: boolean; flags?: Record<string, boolean>; packages?: PackageCatalog; clock?: SimClock }): Session {
+/** `dotfiles`: the player's own shell configuration from the save (file name in the home -> text),
+ *  written into the home unless the scenario has its own; `shell`: the login shell they chose with
+ *  chsh (zsh only where this machine has zsh). */
+export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost?: number; skipProcedures?: boolean; flags?: Record<string, boolean>; packages?: PackageCatalog; clock?: SimClock; dotfiles?: Record<string, string>; shell?: ShellName }): Session {
   const catalog = opts.packages ?? EMPTY_CATALOG;
   // times in content are relative to the player's now (src/sim/time.ts): resolved once, here
   const clock = storyDay(opts.clock ?? FIXED_CLOCK, scenarioStrings(raw));
@@ -132,18 +147,84 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
   const initial = createState(spec, opts.flags ?? {}, catalog, clock);
   // the nginx that is running at the start runs the shipped config
   if (initial.services['nginx']?.state === 'active') initial.nginxLoaded = nginxConfigText(initial);
-  return {
+  // the player's dotfiles follow them into every machine (DESIGN.md, Your own shell); a scenario
+  // that brings its own (a broken .bashrc to fix) keeps it, and that file stays the scenario's
+  const ownDotfiles: string[] = [];
+  for (const name of PLAYER_DOTFILES) {
+    const path = `${initial.home}/${name}`;
+    if (spec.files?.[path] !== undefined) continue;
+    ownDotfiles.push(name);
+    const text = opts.dotfiles?.[name];
+    if (typeof text === 'string') writeFile(initial.fs, path, stripControl(text), undefined, clock.now - 86_400_000);
+  }
+  const session: Session = {
     spec,
     t: opts.t,
     hintBoost: opts.hintBoost ?? 0,
     skipProcedures: opts.skipProcedures ?? false,
     initial,
-    state: structuredClone(initial),
+    state: initial,
     compiled: compileScenario(spec),
     won: false,
     catalog,
     pending: null,
+    startup: [],
+    ownDotfiles,
+    depth: 0,
+    steps: 0,
+    starting: false,
   };
+  // the login shell: zsh where the player chose it and this machine has it, else bash
+  if (opts.shell === 'zsh') {
+    if (commandInstalled(catalog, initial, 'zsh')) {
+      initial.shell = 'zsh';
+      initial.loginShell = 'zsh';
+      const n = initial.fs['/etc/passwd'];
+      if (n?.type === 'file' && n.content !== undefined) {
+        const content = n.content.split('\n').map((l) => (l.startsWith(`${initial.user}:`) ? l.split(':').slice(0, 6).concat(SHELL_PATH.zsh).join(':') : l)).join('\n');
+        initial.fs['/etc/passwd'] = { ...n, content, size: utf8Length(content) };
+      }
+    } else session.startup.push(opts.t('sh.no_zsh'));
+  }
+  // the shell reads its rc file before the first prompt; what it learns (aliases, the prompt) is part
+  // of the machine as it starts, so a reset after an outage keeps it
+  let start = initial;
+  const rc = `${initial.home}/${RC_FILE[initial.shell]}`;
+  if (initial.fs[rc]?.type === 'file') {
+    // on a copy: an rc file that takes the machine down (rm -rf / in .bashrc) is not run at all
+    const trial = structuredClone(initial);
+    session.starting = true;
+    const r = sourceInto(session, trial, { path: rc });
+    session.starting = false;
+    session.steps = 0;
+    session.startup.push(...r.out);
+    if (r.outage) session.startup.push(opts.t('sh.rc_outage', { file: `~/${RC_FILE[initial.shell]}` }));
+    else {
+      // what the rc file ran is not something the player did
+      start = { ...trial, counters: { commands: 0, fails: 0 }, lastExit: 0, ran: [], touched: [], swept: [], opened: [], read: [], unknown: [], restarted: [], history: [] };
+    }
+  }
+  session.initial = start;
+  session.state = structuredClone(start);
+  return session;
+}
+
+/**
+ * The player's shell configuration as this machine has it now, for the save: each own dotfile (one
+ * the scenario does not define) with its text, or null when it is not there, and the login shell.
+ * The save compares (core/save.ts withShell), so a file put back the way it was is saved as such.
+ * The login shell comes along once chsh ran on this machine.
+ */
+export function shellChanges(session: Session): { dotfiles: Record<string, string | null>; shell?: ShellName } {
+  const dotfiles: Record<string, string | null> = {};
+  const home = session.initial.home;
+  for (const name of session.ownDotfiles) {
+    const now = session.state.fs[`${home}/${name}`];
+    setOwn(dotfiles, name, now?.type === 'file' ? (now.content ?? '') : null);
+  }
+  // the login shell only once chsh ran here: a machine without zsh starts bash, and that is no choice
+  const chose = session.state.ran.includes('chsh') || session.state.loginShell !== session.initial.loginShell;
+  return { dotfiles, ...(chose ? { shell: session.state.loginShell } : {}) };
 }
 
 /** Every string of a scenario (and its keys), for finding the story's day. */
@@ -177,10 +258,10 @@ export function expandScenario(spec: ScenarioSpec, clock: SimClock): ScenarioSpe
   return walk(spec, '') as ScenarioSpec;
 }
 
-/** The prompt, e.g. "dev@web-01:~/shop$ "; root's ends in "#". */
+/** The prompt, e.g. "dev@web-01:~/shop$ "; root's ends in "#". The player's PS1 (bash) or PROMPT
+ *  (zsh) when they set one (src/sim/shell/rc.ts), zsh's "dev@web-01 ~ % " in zsh. */
 export function prompt(s: SimState): string {
-  const where = s.cwd === s.home ? '~' : s.cwd.startsWith(s.home + '/') ? '~' + s.cwd.slice(s.home.length) : s.cwd;
-  return `${s.user}@${s.host}:${where}${s.user === 'root' ? '#' : '$'} `;
+  return renderPrompt(s, (name) => varValue(s, name));
 }
 
 /** Back to the initial machine, keeping what the player has learned (counters, hints, events). */
@@ -362,6 +443,9 @@ export const stripControl = (text: string): string => text.replace(CONTROL, '');
 /** A question the terminal is waiting on: sudo's password, apt's [Y/n], su's password. */
 export interface Pending {
   kind: 'sudo' | 'confirm' | 'su';
+  /** a confirm whose default is no (dnf's [y/N]), and what the tool says on no */
+  no?: true;
+  abort?: string;
   steps: Step[];
   /** the pipeline to run again once answered (sudo, confirm) or to skip (su, a refusal) */
   step: number;
@@ -425,6 +509,7 @@ function bangBang(line: string, last: string | undefined): string | null {
 
 export function run(session: Session, rawLine: string): RunResult {
   if (session.pending) return answer(session, rawLine);
+  session.steps = 0;
   let line = stripControl(rawLine);
   const work = structuredClone(session.state);
   if (line.trim() === '') return settle(session, work, [], 0, undefined, []);
@@ -443,7 +528,16 @@ export function run(session: Session, rawLine: string): RunResult {
     line = expanded;
   }
   if (work.history.length < 500) work.history.push(line);
-  const parsed = parseLine(line);
+  // greet() { echo hi; }: a shell function (src/sim/shell/rc.ts)
+  const def = functionDef(line);
+  if (def) {
+    work.counters.commands++;
+    const e = defineFunction(work, def.name, def.body);
+    if (e) work.counters.fails++;
+    work.lastExit = e ? 1 : 0;
+    return settle(session, work, e ? [...out, e] : out, work.lastExit, undefined, []);
+  }
+  const parsed = parseLine(expandAliases(line, work.aliases));
   if (!parsed.ok) {
     if (parsed.error === 'syntax') out.push(`bash: syntax error near unexpected token \`${parsed.near}'`);
     else out.push(parsed.error === 'unsupported' ? t('sh.unsupported', { op: parsed.op }) : t(`sh.${parsed.error}`));
@@ -467,12 +561,13 @@ export function answer(session: Session, rawText: string): RunResult {
   const p = session.pending;
   if (!p) return run(session, rawText);
   session.pending = null;
+  session.steps = 0;
   const text = stripControl(rawText);
   const work = structuredClone(session.state);
   const out: string[] = [];
   if (p.kind === 'confirm') {
-    if (text.trim() === '' || /^y(es)?$/i.test(text.trim())) return finish(session, work, out, execute(session, work, p.steps, p.step, { confirmed: true, again: true }), false);
-    out.push('Abort.');
+    if ((text.trim() === '' && !p.no) || /^y(es)?$/i.test(text.trim())) return finish(session, work, out, execute(session, work, p.steps, p.step, { confirmed: true, again: true }), false);
+    out.push(p.abort ?? 'Abort.');
     work.lastExit = 1;
     return finish(session, work, out, execute(session, work, p.steps, p.step + 1, {}), false);
   }
@@ -567,7 +662,7 @@ function executeSteps(session: Session, work: SimState, steps: Step[], from: num
       return res;
     }
     if (r.ask) {
-      res.pending = { kind: r.ask.kind, steps, step: k, tries: 0, prompt: r.ask.prompt };
+      res.pending = { kind: r.ask.kind, steps, step: k, tries: 0, prompt: r.ask.prompt, ...(r.ask.no ? { no: true as const } : {}), ...(r.ask.abort ? { abort: r.ask.abort } : {}) };
       return res;
     }
     work.lastExit = r.exit;
@@ -583,7 +678,7 @@ interface PipeResult {
   failed: boolean;
   ui?: Ui;
   outage: boolean;
-  ask?: { kind: Pending['kind']; prompt: string };
+  ask?: { kind: Pending['kind']; prompt: string; no?: true; abort?: string };
 }
 
 const ASSIGN = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
@@ -592,8 +687,10 @@ const ASSIGN = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
 function varValue(work: SimState, name: string): string {
   if (name === '?') return String(work.lastExit);
   if (name === '$') return String(work.logins.find((l) => l.self)?.pid ?? 2101);
-  if (name === '0') return '-bash';
-  if (/^[0-9]$/.test(name)) return '';
+  if (name === '0') return work.shell === 'zsh' ? 'zsh' : '-bash';
+  if (/^[0-9]$/.test(name)) return work.argv[Number(name) - 1] ?? '';
+  if (name === '@' || name === '*') return work.argv.join(' ');
+  if (name === '#') return String(work.argv.length);
   const v = own(work.vars, name);
   if (v !== undefined) return v;
   return environment({ s: work }).find(([k]) => k === name)?.[1] ?? '';
@@ -810,6 +907,18 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
       return { out, exit, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'su', prompt: 'Password: ' } };
     }
     const name = args[0]!;
+    if ((name === 'exit' || name === 'logout') && work.shells.length > 0 && !work.rootShell) {
+      // back to the shell this one was started from, with its aliases, functions and variables
+      const back = work.shells.pop()!;
+      if (work.shell === 'bash') out.push('exit');
+      work.shell = back.shell;
+      work.aliases = back.aliases;
+      work.functions = back.functions;
+      work.vars = back.vars;
+      work.exported = back.exported;
+      exit = 0;
+      continue;
+    }
     if ((name === 'exit' || name === 'logout') && work.rootShell) {
       const back = work.rootShell;
       work.user = back.user;
@@ -823,40 +932,53 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
     }
 
     const ctx = { ...makeCtx(session, work), root, interactive, confirmed: resume.confirmed === true };
-    const cmd = own(COMMANDS, name);
-    if (cmd) touch(work, name, args.slice(1));
-    if (!cmd || !commandAvailable(session.catalog, work, name)) {
-      const lines = cmd || session.catalog.packages[name] === undefined ? notFoundLines(session.catalog, work, name, root) : null;
-      if (lines) {
-        append(out, lines);
-        const hint = alpineHint(session.catalog, work, name);
-        if (hint) out.push(t('sh.alpine_hint', { cmd: hint }));
-      } else out.push(t('sh.not_found', { cmd: name }));
-      // the gaps players hit (src/sim/unknown.ts collects them in the page); a command this
-      // machine lacks but others have (nginx, vim before apt install) is not a gap
-      if (!cmd && !work.unknown.includes(name) && work.unknown.length < 100) work.unknown.push(name);
-      exit = 127;
-      failed = true;
-      continue;
-    }
-    const record = (x: string) => {
-      if (!work.ran.includes(x)) work.ran.push(x);
-    };
-    record(name);
-    const sub = subcommandOf(name, args.slice(1));
-    if (sub) record(`${name} ${sub}`);
+    const fn = own(work.functions, name);
+    let r: CmdResult;
+    if (fn !== undefined) {
+      // a shell function: its body runs here, with $1, $2 ... set (src/sim/shell/rc.ts)
+      const e = callFunction(session, work, name, args.slice(1));
+      r = { out: e.out, exit: e.exit, ...(e.failed && e.exit !== 0 ? { fail: true } : { fail: false }), ...(e.ui ? { ui: e.ui } : {}), ...(e.outage ? { outage: true as const } : {}) };
+    } else {
+      const cmd = own(COMMANDS, name);
+      if (cmd) touch(work, name, args.slice(1));
+      if (!cmd || !commandAvailable(session.catalog, work, name)) {
+        const lines = cmd || session.catalog.packages[name] === undefined ? notFoundLines(session.catalog, work, name, root) : null;
+        if (lines) {
+          append(out, lines);
+          const hint = alpineHint(session.catalog, work, name);
+          if (hint) out.push(t(work.pkg.distro === 'rhel' ? 'sh.rhel_hint' : 'sh.alpine_hint', { cmd: hint }));
+        } else out.push(t('sh.not_found', { cmd: name }));
+        // the gaps players hit (src/sim/unknown.ts collects them in the page); a command this
+        // machine lacks but others have (nginx, vim before apt install) is not a gap
+        if (!cmd && !work.unknown.includes(name) && work.unknown.length < 100) work.unknown.push(name);
+        exit = 127;
+        failed = true;
+        continue;
+      }
+      const record = (x: string) => {
+        if (!work.ran.includes(x)) work.ran.push(x);
+      };
+      record(name);
+      const sub = subcommandOf(name, args.slice(1));
+      if (sub) record(`${name} ${sub}`);
 
-    // NAME=value before a command: for that command only
-    const saved = assigns.map((m) => [m[1]!, own(work.vars, m[1]!), work.exported.includes(m[1]!)] as const);
-    for (const m of assigns) {
-      setVar(work, m[1]!, m[2]!);
-      if (!work.exported.includes(m[1]!)) work.exported.push(m[1]!);
-    }
-    const r = cmd(ctx, args.slice(1), input ?? fromPipe);
-    for (const [k, v, wasExported] of saved) {
-      if (v === undefined) delete work.vars[k];
-      else setVar(work, k, v);
-      if (!wasExported) work.exported = work.exported.filter((x) => x !== k);
+      // NAME=value before a command: for that command only
+      const saved = assigns.map((m) => [m[1]!, own(work.vars, m[1]!), work.exported.includes(m[1]!)] as const);
+      for (const m of assigns) {
+        setVar(work, m[1]!, m[2]!);
+        if (!work.exported.includes(m[1]!)) work.exported.push(m[1]!);
+      }
+      r = cmd(ctx, args.slice(1), input ?? fromPipe);
+      for (const [k, v, wasExported] of saved) {
+        if (v === undefined) delete work.vars[k];
+        else setVar(work, k, v);
+        if (!wasExported) work.exported = work.exported.filter((x) => x !== k);
+      }
+      // source, ., zsh, bash: the session reads the file into this shell
+      if (r.source && !r.outage) {
+        const sr = sourceInto(session, work, r.source);
+        r = { ...r, out: [...r.out, ...sr.out], exit: sr.exit, fail: false, ...(sr.outage ? { outage: true as const } : {}) };
+      }
     }
     if (r.outage) {
       append(out, r.out);
@@ -865,7 +987,7 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
     if (r.ui) ui = { ...ui, ...r.ui };
     if (r.ask) {
       append(out, r.out);
-      return { out, exit: 0, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'confirm', prompt: r.ask } };
+      return { out, exit: 0, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'confirm', prompt: r.ask, ...(r.askNo ? { no: true as const } : {}), ...(r.abort ? { abort: r.abort } : {}) } };
     }
     exit = r.exit;
     const isErr = r.fail ?? r.exit !== 0;
@@ -912,6 +1034,105 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
     if (!last) stdin = capped(piped);
   }
   return { out, exit, failed, ...(ui ? { ui } : {}), outage: false };
+}
+
+/** One line of shell text (an rc file's, a function's body), aliases expanded, run in this shell. */
+function runText(session: Session, work: SimState, text: string): Exec {
+  if (++session.steps > MAX_STEPS) {
+    return { out: session.steps === MAX_STEPS + 1 ? [session.t('sh.too_many_steps', { n: MAX_STEPS })] : [], exit: 1, failed: true, outage: false };
+  }
+  const parsed = parseLine(expandAliases(stripControl(text), work.aliases));
+  if (!parsed.ok) {
+    const msg = parsed.error === 'syntax' ? `bash: syntax error near unexpected token \`${parsed.near}'` : parsed.error === 'unsupported' ? session.t('sh.unsupported', { op: parsed.op }) : session.t(`sh.${parsed.error}`);
+    return { out: [msg], exit: 2, failed: true, outage: false };
+  }
+  const r = execute(session, work, parsed.steps, 0, {});
+  // a question inside a file or a function (sudo's password, dnf's [y/N]) is not asked: no
+  return r.pending ? { ...r, pending: undefined, exit: 1, failed: true } : r;
+}
+
+/**
+ * Read a file into this shell (source, ., and the rc file a shell reads when it starts): its
+ * functions are defined, its other lines run as typed ones would, and blocks this terminal does not
+ * run (if, for, while, case) are skipped with a line that says so. `shell`: a new shell starts over
+ * this one first (zsh typed in bash), and exit goes back. Nesting is bounded, so a file that sources
+ * itself ends.
+ */
+export function sourceInto(session: Session, work: SimState, src: { path: string; shell?: ShellName }): { out: string[]; exit: number; outage: boolean } {
+  const out: string[] = [];
+  if (src.shell) {
+    if (work.shells.length >= 8) return { out: [`${src.shell}: too many shells inside each other (8)`], exit: 1, outage: false };
+    work.shells.push({ shell: work.shell, aliases: { ...work.aliases }, functions: { ...work.functions }, vars: { ...work.vars }, exported: [...work.exported] });
+    work.shell = src.shell;
+  }
+  const n = work.fs[src.path];
+  if (n?.type !== 'file' || n.content === undefined) return { out, exit: 0, outage: false };
+  if (session.depth >= 8) return { out: [`bash: ${src.path}: sourced too deeply (does it source itself?)`], exit: 1, outage: false };
+  const shown = src.path.startsWith(work.home + '/') ? '~' + src.path.slice(work.home.length) : src.path;
+  let exit = 0;
+  session.depth++;
+  try {
+    for (const l of rcLines(n.content)) {
+      if (out.length >= 200) break;
+      if (l.kind === 'skip') {
+        out.push(session.t('sh.rc_skipped', { file: shown, line: l.n, what: l.what }));
+        continue;
+      }
+      if (l.kind === 'function') {
+        const e = defineFunction(work, l.name, l.body);
+        if (e) out.push(e);
+        continue;
+      }
+      // as the terminal opens, the rc file only configures the shell: a line that would change the
+      // machine (a file written, a package installed, a function run) waits for the player
+      if (session.starting && !quietLine(l.text, work)) {
+        out.push(session.t('sh.rc_not_at_start', { file: shown, line: l.n }));
+        continue;
+      }
+      const r = runText(session, work, l.text);
+      append(out, r.out);
+      exit = r.exit;
+      work.lastExit = r.exit;
+      if (r.outage) return { out, exit, outage: true };
+    }
+  } finally {
+    session.depth--;
+  }
+  return { out, exit, outage: false };
+}
+
+/** At most this many commands run inside files and functions per line the player types. */
+export const MAX_STEPS = 2000;
+
+/** What an rc file may run as the terminal opens: commands that only configure the shell. */
+const QUIET_AT_START = new Set(['alias', 'unalias', 'export', 'unset', 'source', '.', 'set', 'shopt', 'setopt', 'unsetopt', 'autoload', 'bindkey', 'zstyle', 'compinit', 'test', '[', 'echo', 'true', 'false', 'umask']);
+
+/** A line of only those commands (or NAME=value), without redirections. */
+function quietLine(text: string, work: SimState): boolean {
+  const parsed = parseLine(expandAliases(stripControl(text), work.aliases));
+  if (!parsed.ok) return true;
+  return parsed.steps.every((st) =>
+    st.pipeline.every((sc) => {
+      if (sc.redirects.length > 0) return false;
+      const words = sc.words.map((w) => literal(w));
+      const first = words.find((w) => w === null || !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w));
+      return first === undefined || (first !== null && QUIET_AT_START.has(first) && !has(work.functions, first));
+    }),
+  );
+}
+
+/** Call a shell function: its body runs with $1, $2 ... set to the arguments, at most 16 deep. */
+function callFunction(session: Session, work: SimState, name: string, args: string[]): Exec {
+  if (session.depth >= 16) return { out: [`bash: ${name}: maximum function nesting level exceeded (16)`], exit: 1, failed: true, outage: false };
+  const saved = work.argv;
+  work.argv = args.slice(0, 20);
+  session.depth++;
+  try {
+    return runText(session, work, own(work.functions, name) ?? '');
+  } finally {
+    session.depth--;
+    work.argv = saved;
+  }
 }
 
 /** The editor's Save. The path comes from the editor ui returned by `edit` (or kubectl edit). */

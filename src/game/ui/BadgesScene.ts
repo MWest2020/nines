@@ -1,11 +1,12 @@
-// The Certificates screen (DESIGN.md, Certificates and the library), from the menu: every
-// certificate as its seal (assets/sprites/certificates.png, drawn by tools/art/draw-art.mjs), a row
-// per town, and the title below in words (a title is never a seal: AGENTS.md rule 1). An earned seal
-// is in colour; an unearned one is a silhouette, and the line under the rows says where to get it. Focus moves over the seals with the arrows or the
-// D-pad; the line shows the focused one. Our own screen: seals on certificates, words on buttons.
+// The Badges screen (DESIGN.md, Badges, certificates and the library), from the menu: every badge
+// (assets/sprites/badges.png, drawn by tools/art/draw-art.mjs), a row per town, and the title below
+// in words (a title is never a badge: nothing is handed out for beating a town's boss, AGENTS.md
+// rule 1). An earned badge is in colour; an unearned one is a silhouette, and the line under the rows
+// says where to get it. Focus moves over the badges with the arrows or the D-pad; the line shows the
+// focused one. Our own screen: badges earned at a study desk, words on buttons.
 
 import type Phaser from 'phaser';
-import type { CaseView } from '../../core/certs';
+import type { CaseView } from '../../core/badges';
 import { SEAL, SEALS_KEY } from '../world/sprites';
 import { ellipsize, measure, wrap } from './font';
 import { pixelText } from './pixelfont';
@@ -19,7 +20,7 @@ const ROW_Y = P.y + 18;
 const ROW_H = 25;
 const SEALS_X = P.x + 82;
 const STEP = 30;
-/** The title line under the rows of seals (two lines), the job line (DESIGN.md, Senior
+/** The title line under the rows of badges (two lines), the job line (DESIGN.md, Senior
  *  Metropolis), then the focused seal's details. */
 const TITLE_Y = ROW_Y + 2 * ROW_H + 3;
 const JOB_Y = TITLE_Y + 21;
@@ -34,25 +35,25 @@ interface Slot {
   where: string;
 }
 
-export class CertsScene extends Screen {
+export class BadgesScene extends Screen {
   private slots: Slot[] = [];
 
   constructor() {
-    super('certs');
+    super('badges');
   }
 
   protected draw(): Phaser.GameObjects.GameObject[] {
     const { store, t } = this.api;
-    const view: CaseView = store.certCase();
+    const view: CaseView = store.badgeCase();
     const out: Phaser.GameObjects.GameObject[] = [panel(this, P.x, P.y, P.w, P.h, 13)];
-    out.push(pixelText(this, P.x + 6, P.y + 2, t('ui.certs.title'), C.paper));
-    const count = t('ui.certs.count', { n: view.earned, of: view.total });
+    out.push(pixelText(this, P.x + 6, P.y + 2, t('ui.badges.title'), C.paper));
+    const count = t('ui.badges.count', { n: view.earned, of: view.total });
     out.push(pixelText(this, P.x + P.w - 6 - measure(count), P.y + 2, count, C.gold));
 
     this.slots = [];
     const rows: { label: string; items: (Slot & { seal: number })[] }[] = view.stages.map((s) => ({
-      label: t(`ui.certs.stage.${s.stage}`),
-      items: s.certs.map((c) => ({ ...c, title: t(c.title), description: t(c.description), where: t(c.where) })),
+      label: t(`ui.badges.stage.${s.stage}`),
+      items: s.badges.map((c) => ({ ...c, title: t(c.title), description: t(c.description), where: t(c.where) })),
     }));
     rows.forEach((row, r) => {
       const y = ROW_Y + r * ROW_H;
@@ -62,7 +63,7 @@ export class CertsScene extends Screen {
         const index = this.slots.length;
         this.slots.push(item);
         const img = this.add.image(x, y, SEALS_KEY, item.seal).setOrigin(0);
-        // an unearned seal is a silhouette: its shape, none of its colours
+        // an unearned badge is a silhouette: its shape, none of its colours
         if (!item.earned) img.setTintFill(hex(item.studied ? C.slate : C.shadow));
         const ring = this.add.graphics();
         const focus = {
@@ -86,7 +87,7 @@ export class CertsScene extends Screen {
 
     // the title, in words: the earned one in gold, else how to earn it
     const earned = view.titles.filter((x) => x.earned);
-    const label = t('ui.certs.titles');
+    const label = t('ui.badges.titles');
     out.push(pixelText(this, P.x + 8, TITLE_Y, label, C.mist));
     const tx = P.x + 8 + measure(label) + 6;
     if (earned.length > 0) out.push(pixelText(this, tx, TITLE_Y, ellipsize(earned.map((x) => t(x.title)).join(t('ui.list_sep')), P.x + P.w - 8 - tx), C.gold));
@@ -94,19 +95,19 @@ export class CertsScene extends Screen {
 
     // the jobs, in words: the title and the company, else where to get hired
     const jobs = store.jobsHeld();
-    const jobLabel = t('ui.certs.jobs');
+    const jobLabel = t('ui.badges.jobs');
     out.push(pixelText(this, P.x + 8, JOB_Y, jobLabel, C.mist));
     const jx = P.x + 8 + measure(jobLabel) + 6;
     // the jobs in words, up to two lines (you may work for two companies)
     const jw = P.x + P.w - 8 - jx;
-    const said = jobs.slice(0, 2).map((j) => t('ui.certs.job', { title: t(j.title), company: t(j.name) }));
+    const said = jobs.slice(0, 2).map((j) => t('ui.badges.job', { title: t(j.title), company: t(j.name) }));
     // one job may wrap onto a second line; two jobs take a line each
-    const jobLines = said.length === 0 ? [ellipsize(t('ui.certs.jobs_none'), jw)] : said.length === 1 ? wrap(said[0]!, jw).slice(0, 2) : said.map((x) => ellipsize(x, jw));
+    const jobLines = said.length === 0 ? [ellipsize(t('ui.badges.jobs_none'), jw)] : said.length === 1 ? wrap(said[0]!, jw).slice(0, 2) : said.map((x) => ellipsize(x, jw));
     out.push(pixelText(this, jx, JOB_Y, jobLines.join('\n'), jobs.length > 0 ? C.gold : C.grey));
     this.detailTop = detailY(jobLines.length);
 
     const close = t('ui.close');
-    // Close sits at the end of the Medior row (three seals), so the lines under the rows have the full width
+    // Close sits at the end of the Medior row (three badges), so the lines under the rows have the full width
     out.push(...this.addButton(button(this, P.x + P.w - 8 - buttonWidth(close), ROW_Y + ROW_H + 6, close, () => this.close())));
     this.detail = this.add.container(0, 0);
     out.push(this.detail);
@@ -116,14 +117,14 @@ export class CertsScene extends Screen {
   private detail: Phaser.GameObjects.Container | null = null;
   private detailTop = detailY(1);
 
-  /** The line under the rows: the focused seal's name, whether it is earned, and what it is or where to get it. */
+  /** The line under the rows: the focused badge's name, whether it is earned, and what it is or where to get it. */
   private showDetail(i: number): void {
     const slot = this.slots[i];
     if (!slot || !this.detail) return;
     const { t } = this.api;
     this.detail.removeAll(true);
     // the name, and after it whether it is earned; then what it covers, or where to get it
-    const status = slot.earned ? t('ui.certs.earned') : slot.studied ? t('ui.certs.studied') : t('ui.certs.locked');
+    const status = slot.earned ? t('ui.badges.earned') : slot.studied ? t('ui.badges.studied') : t('ui.badges.locked');
     const name = ellipsize(slot.title, P.w - 16 - measure(status) - 8);
     this.detail.add(pixelText(this, P.x + 8, this.detailTop + 2, name, slot.earned ? C.gold : C.paper));
     this.detail.add(pixelText(this, P.x + 8 + measure(name) + 8, this.detailTop + 2, status, slot.earned ? C.leaf : slot.studied ? C.gold : C.grey));

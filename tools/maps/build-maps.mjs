@@ -779,7 +779,7 @@ function homelabStore() {
 
 // Medior City's Career Office: Fatima's front desk, chairs to wait on, a poster of the six paths
 // ---- the library and study hall in Junior Village (DESIGN.md, Certificates and the library):
-// bookcases per topic along the back wall, the study desks of the four Junior certificates and
+// bookcases per topic along the back wall, the study desks of the four Junior badges and
 // Willemijn, who takes their exams, on the left; the magazine table and Ans's desk on the right
 const SHELVES = ['linux', 'networking', 'git', 'cicd', null, null, null, null, null, 'security', 'kubernetes', 'cloud'];
 const JUNIOR_STUDIES = ['shell-scout', 'commit-keeper', 'cluster-cadet', 'cloud-pathfinder'];
@@ -791,9 +791,9 @@ function library() {
     m.object(`bookcase-${shelf}`, 'bookcase', 1 + i, 2, { shelf });
   });
   signAt(m, 'library-board', 'detail', 7, 1, S(SIGNS.board), 'sign.library.board'); // the notice board: how it works
-  JUNIOR_STUDIES.forEach((cert, i) => {
+  JUNIOR_STUDIES.forEach((badge, i) => {
     m.put('detail', 1 + i, 5, N(31), true);
-    m.object(`study-${cert}`, 'study', 1 + i, 5, { cert });
+    m.object(`study-${badge}`, 'study', 1 + i, 5, { badge });
   });
   m.object('npc-1', 'spawn', 2, 7, { facing: 'up' }); // Willemijn, the study hall's examiner
   // the magazine table with two chairs
@@ -820,10 +820,10 @@ function careerOffice() {
   m.put('detail', 12, 2, IN(16), true);
   m.put('detail', 12, 7, IN(17), true);
   m.object('npc-1', 'spawn', 7, 2); // Fatima, behind the desk
-  // the Medior certificates' study desks, and Gerrit, who takes their exams (DESIGN.md, Certificates)
-  MEDIOR_STUDIES.forEach((cert, i) => {
+  // the Medior badges' study desks, and Gerrit, who takes their exams (DESIGN.md, Certificates)
+  MEDIOR_STUDIES.forEach((badge, i) => {
     m.put('detail', 9 + i, 5, N(31), true);
-    m.object(`study-${cert}`, 'study', 9 + i, 5, { cert });
+    m.object(`study-${badge}`, 'study', 9 + i, 5, { badge });
   });
   m.object('npc-2', 'spawn', 10, 7, { facing: 'up' }); // Gerrit, the exam desk
   return m;

@@ -693,7 +693,7 @@ describe('kubectl for Medior City: readiness, rollouts from apply, rollout statu
 describe('every command', () => {
   it('has usage and a help line in both languages, and runs on a fresh machine without throwing', () => {
     for (const name of Object.keys(COMMANDS)) {
-      if (['vi', 'view', 'printenv', 'killall', 'apt-get', 'apt-cache'].includes(name)) continue; // aliases
+      if (['vi', 'view', 'printenv', 'killall', 'apt-get', 'apt-cache', '.', '['].includes(name)) continue; // aliases
       expect(USAGE[name], name).toBeTruthy();
       expect(t(`help.${name}`), name).not.toBe(`help.${name}`);
       const s = session(FIXTURE);

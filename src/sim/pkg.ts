@@ -1,8 +1,9 @@
 // The package manager (Mark, 28 Nov 2026: "niet alleen edit, maar ook vim kunnen installeren of
-// packages installeren"). A machine is Debian-like (apt, apt-get, apt-cache, dpkg) or Alpine-like
-// (apk). The catalogue is data (content/packages.yaml); installing a package only records it in
+// packages installeren"). A machine is Debian-like (apt, apt-get, apt-cache, dpkg), Alpine-like
+// (apk) or enterprise-Linux-like (dnf, yum, rpm; Mark, 30 Nov 2026: "I would at least want a sudo
+// dnf install vim to be possible"). The catalogue is data (content/packages.yaml); installing a package only records it in
 // the machine's state, which makes the commands it provides available. Nothing is downloaded.
-// Output imitates apt 2.6 and apk 2.14 closely enough that what the player learns transfers.
+// Output imitates apt 2.6, apk 2.14 and dnf 4.14 closely enough that what the player learns transfers.
 // Pure and deterministic, like the rest of the simulator.
 
 import type { Distro, PackageBuild, PackageCatalog, ScenarioSpec } from '../content/types';
@@ -26,6 +27,7 @@ export const EMPTY_CATALOG: PackageCatalog = {
   distros: {
     debian: { pretty: 'Nines Linux', codename: 'bookworm', mirror: '', base: [] },
     alpine: { pretty: 'Nines Alpine', codename: 'v3.20', mirror: '', base: [] },
+    rhel: { pretty: 'Nines Enterprise Linux', codename: '9.4', mirror: '', base: [] },
   },
   packages: {},
 };
@@ -33,17 +35,22 @@ export const EMPTY_CATALOG: PackageCatalog = {
 /** Commands that belong to one distro's package manager. */
 const DEBIAN_ONLY = new Set(['apt', 'apt-get', 'apt-cache', 'dpkg']);
 const ALPINE_ONLY = new Set(['apk']);
+const RHEL_ONLY = new Set(['dnf', 'yum', 'rpm']);
 
 export const buildOf = (c: PackageCatalog, distro: Distro, name: string): PackageBuild | undefined => own(c.packages, name)?.[distro];
 
 /** The name the player sees for a catalogue entry on this distro (procps is procps-ng on Alpine). */
 export const shownName = (c: PackageCatalog, distro: Distro, name: string): string => buildOf(c, distro, name)?.name ?? name;
 
-/** The catalogue key for what the player typed on this distro, if the distro has it. */
+/** The catalogue key for what the player typed on this distro, if the distro has it: its name
+ *  there, or a name it provides (dnf install vim is vim-enhanced). A name wins over a provide. */
 export function resolvePackage(c: PackageCatalog, distro: Distro, typed: string): string | undefined {
   for (const [key, p] of Object.entries(c.packages)) {
     const b = p[distro];
     if (b && (b.name ?? key) === typed) return key;
+  }
+  for (const [key, p] of Object.entries(c.packages)) {
+    if (p[distro]?.provides?.includes(typed)) return key;
   }
   return undefined;
 }
@@ -80,8 +87,10 @@ export const isInstalled = (s: SimState, name: string): boolean => has(s.pkg.ins
  */
 export function commandInstalled(c: PackageCatalog, s: SimState, cmd: string): boolean {
   if (c === EMPTY_CATALOG || Object.keys(c.packages).length === 0) return true;
-  if (s.pkg.distro === 'alpine' && DEBIAN_ONLY.has(cmd)) return false;
-  if (s.pkg.distro === 'debian' && ALPINE_ONLY.has(cmd)) return false;
+  const d = s.pkg.distro;
+  if (d !== 'debian' && DEBIAN_ONLY.has(cmd)) return false;
+  if (d !== 'alpine' && ALPINE_ONLY.has(cmd)) return false;
+  if (d !== 'rhel' && RHEL_ONLY.has(cmd)) return false;
   const from = providers(c, s.pkg.distro, cmd);
   return from.length === 0 || from.some((p) => isInstalled(s, p));
 }
@@ -95,14 +104,19 @@ export function notFoundLines(c: PackageCatalog, s: SimState, cmd: string, root:
   if (from.length === 0) return null;
   const pkg = shownName(c, s.pkg.distro, from[0]!);
   if (s.pkg.distro === 'alpine') return [`-ash: ${cmd}: not found`];
+  if (s.pkg.distro === 'rhel') return [`-bash: ${cmd}: command not found`];
   return [`Command '${cmd}' not found, but can be installed with:`, `${root ? '' : 'sudo '}apt install ${pkg}`];
 }
 
-/** For Alpine: busybox's ash says only "not found"; the game adds where to look. */
+/** For Alpine and enterprise Linux: the shell says only "not found"; the game adds where to look. */
 export function alpineHint(c: PackageCatalog, s: SimState, cmd: string): string | null {
-  if (s.pkg.distro !== 'alpine') return null;
-  const from = providers(c, 'alpine', cmd);
-  return from.length === 0 ? null : `apk add ${shownName(c, 'alpine', from[0]!)}`;
+  const d = s.pkg.distro;
+  if (d === 'debian') return null;
+  const from = providers(c, d, cmd);
+  if (from.length === 0) return null;
+  // dnf finds a package by what it provides, so the command's own name is what to type when it can
+  const name = d === 'rhel' && resolvePackage(c, d, cmd) === from[0] ? cmd : shownName(c, d, from[0]!);
+  return d === 'alpine' ? `apk add ${name}` : `sudo dnf install ${name}`;
 }
 
 // ------------------------------------------------------------------ installing and removing

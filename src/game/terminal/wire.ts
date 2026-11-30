@@ -53,6 +53,10 @@ function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string):
       practice: state === 'done',
       hints: { offer: (key) => api.hintOffer(quest.id, key), ask: (key) => api.askHint(quest.id, key), flavour: () => duckLine(api) },
       packages: api.store.content.packages,
+      // the player's own shell follows them into every terminal (DESIGN.md, Your own shell)
+      dotfiles: api.store.game.dotfiles,
+      shell: api.store.game.shell,
+      keepShell: (change) => api.store.keepShell(change),
       // achievements live in the save's flags ("achievement.escaped_vim"), so they need no new save version
       achieved: (id) => api.store.game.flags[`achievement.${id}`] === true,
       achieve: (id) => {

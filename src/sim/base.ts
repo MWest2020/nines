@@ -67,12 +67,14 @@ export function usersOf(spec: ScenarioSpec): User[] {
 export const uidOf = (spec: ScenarioSpec, name: string): number | undefined => usersOf(spec).find((u) => u.name === name)?.uid;
 
 /** The base files, path -> content. The scenario's own files replace any of them. */
-export function baseFiles(spec: ScenarioSpec): Record<string, string> {
+export function baseFiles(spec: ScenarioSpec, mirror = ''): Record<string, string> {
   const users = usersOf(spec);
   const passwd = users.map((u) => `${u.name}:x:${u.uid}:${u.uid === 65534 ? 65534 : u.uid}:${u.gecos}:${u.home}:${u.shell}`).join('\n') + '\n';
+  const rhel = spec.distro === 'rhel';
   const groups = [
-    ...users.filter((u) => u.uid < 1000 || u.uid === 65534).map((u) => `${u.name === 'nobody' ? 'nogroup' : u.name}:x:${u.uid}:`),
-    `sudo:x:27:${spec.user}`,
+    ...users.filter((u) => u.uid < 1000 || u.uid === 65534).map((u) => `${u.name === 'nobody' ? (rhel ? 'nobody' : 'nogroup') : u.name}:x:${u.uid}:`),
+    // an enterprise Linux gives sudo to the wheel group; Debian to sudo
+    rhel ? `wheel:x:10:${spec.user}` : `sudo:x:27:${spec.user}`,
     `adm:x:4:${spec.user}`,
     ...users.filter((u) => u.uid >= 1000 && u.uid < 65534).map((u) => `${u.name}:x:${u.uid}:`),
   ].join('\n') + '\n';
@@ -82,7 +84,8 @@ export function baseFiles(spec: ScenarioSpec): Record<string, string> {
     '/etc/passwd': passwd,
     '/etc/group': groups,
     '/etc/shells': '/bin/sh\n/bin/bash\n',
-    '/etc/os-release': [
+    ...(rhel ? RHEL_FILES(spec, mirror) : {}),
+    '/etc/os-release': rhel ? RHEL_OS_RELEASE : [
       'PRETTY_NAME="Nines Linux 1.0 (junior)"',
       'NAME="Nines Linux"',
       'VERSION_ID="1.0"',
@@ -91,11 +94,34 @@ export function baseFiles(spec: ScenarioSpec): Record<string, string> {
       'ID_LIKE=debian',
       '',
     ].join('\n'),
-    '/etc/motd': `Welcome to ${spec.host} (Nines Linux 1.0, ${KERNEL.release} ${KERNEL.machine}).\nBe kind to this machine; it is the only one it has.\n`,
+    '/etc/motd': rhel ? `Welcome to ${spec.host} (Nines Enterprise Linux 9.4, ${KERNEL.release} ${KERNEL.machine}).\nBe kind to this machine; it is the only one it has.\n` : `Welcome to ${spec.host} (Nines Linux 1.0, ${KERNEL.release} ${KERNEL.machine}).\nBe kind to this machine; it is the only one it has.\n`,
     // where nginx is installed, its package's own include files are there too
     ...(spec.files?.['/etc/nginx/nginx.conf'] !== undefined ? NGINX_PACKAGE_FILES : {}),
   };
 }
+
+/** An enterprise-Linux-like machine's os-release (DESIGN.md, RHEL-like machines): our own generic
+ *  name; ID_LIKE names the family, as every such distro's does, so scripts and players know what
+ *  kind of machine it is. */
+const RHEL_OS_RELEASE = [
+  'NAME="Nines Enterprise Linux"',
+  'VERSION="9.4"',
+  'ID="nines-el"',
+  'ID_LIKE="rhel centos fedora"',
+  'VERSION_ID="9.4"',
+  'PLATFORM_ID="platform:el9"',
+  'PRETTY_NAME="Nines Enterprise Linux 9.4"',
+  'ANSI_COLOR="0;32"',
+  '',
+].join('\n');
+
+/** What such a machine has besides: its release file and the dnf configuration. */
+const RHEL_FILES = (spec: ScenarioSpec, mirror: string): Record<string, string> => ({
+  '/etc/nines-release': 'Nines Enterprise Linux release 9.4\n',
+  '/etc/dnf/dnf.conf': '[main]\ngpgcheck=1\ninstallonly_limit=3\nclean_requirements_on_remove=True\nbest=True\nskip_if_unavailable=False\n',
+  '/etc/yum.repos.d/nines.repo': ['baseos', 'appstream', 'extras'].map((r) => `[${r}]\nname=Nines Enterprise Linux $releasever - ${r}\nbaseurl=${mirror}/${r}/$basearch/os/\ngpgcheck=1\nenabled=1\n`).join('\n'),
+  '/etc/sudoers.d/wheel': `%wheel ALL=(ALL) ALL\n# ${spec.user} is in wheel (/etc/group)\n`,
+});
 
 /** The include files the nginx package ships (abridged), for configs that include them. */
 const NGINX_PACKAGE_FILES: Record<string, string> = {

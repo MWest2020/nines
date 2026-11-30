@@ -14,7 +14,7 @@ import { questKey, type QuestEntry } from '../../content/types';
 import type { Translate } from '../../core/i18n';
 import { ARREST_AFTER, clampRisk, DAMAGE_MULTIPLIER } from '../../core/karma';
 import type { PackageCatalog } from '../../content/types';
-import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, stripControl } from '../../sim/session';
+import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, shellChanges, stripControl } from '../../sim/session';
 import { resolve } from '../../sim/path';
 import { ModalEditor, type ModalMode } from './ModalEditor';
 import { deviceClock } from './clock';
@@ -52,6 +52,11 @@ export interface TerminalHost {
   clock?(): SimClock;
   /** the server rack the machine stands in (JV-A3): the header reads "web-01 · rack JV-A3" */
   rack?: string;
+  /** the player's dotfiles and login shell from the save (DESIGN.md, Your own shell) */
+  dotfiles?: Record<string, string>;
+  shell?: 'bash' | 'zsh';
+  /** the player changed their dotfiles or chose a login shell: keep it in the save */
+  keepShell?(change: { dotfiles: Record<string, string | null>; shell?: 'bash' | 'zsh' }): void;
   /** apply money, karma and flags from fired events; returns what actually changed */
   applyEvents(events: readonly FiredEvent[]): EventsApplied;
   /** the last objective was met: pay the reward (a hustle rolls its `risk` first). Null when it
@@ -372,7 +377,7 @@ export class TerminalOverlay {
 
   private newSession(): Session {
     const host = this.host;
-    return createSession(this.quest.scenario!, { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}), clock: host.clock ? host.clock() : deviceClock() });
+    return createSession(this.quest.scenario!, { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}), clock: host.clock ? host.clock() : deviceClock(), ...(host.dotfiles ? { dotfiles: host.dotfiles } : {}), ...(host.shell ? { shell: host.shell } : {}) });
   }
 
   /** The machine's motd, and on a practice run the line that says so; then the first objectives. */
@@ -380,6 +385,8 @@ export class TerminalOverlay {
     // a motd may say when something happened: its times follow the machine's clock too
     this.print([expandTimes(this.t(questKey(this.quest.id, this.quest.scenario!.motd)), this.session.state.clock), ''], SGR.dim);
     if (this.practicing) this.print([this.t('ui.terminal.practice'), ''], SGR.prompt);
+    // what the player's ~/.bashrc or ~/.zshrc said while it was read (DESIGN.md, Your own shell)
+    if (this.session.startup.length > 0) this.print([...this.session.startup, ''], SGR.dim);
     this.handle(run(this.session, ''));
   }
 
@@ -576,6 +583,8 @@ export class TerminalOverlay {
   // ---- what a step did: consequences, hints, objectives, the win
 
   private handle(r: RunResult): void {
+    // a changed dotfile or login shell goes back to the save, so it follows the player
+    this.host.keepShell?.(shellChanges(this.session));
     if (r.events.length > 0) {
       const applied = this.host.applyEvents(r.events);
       r.events.forEach((ev, i) => {

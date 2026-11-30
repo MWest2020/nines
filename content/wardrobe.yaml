@@ -39,5 +39,5 @@ pieces:
   # ---- earned in Café Localhost (quest rewards)
   - {id: wifi-tee, slot: top, shape: tee-heart, colours: {main: ice, shade: sky, accent: night}, title: drip.wifi_tee, description: drip.wifi_tee.desc}
   - {id: formatter-cap, slot: accessory, shape: cap, colours: {main: plum, shade: ink}, title: drip.formatter_cap, description: drip.formatter_cap.desc}
-  # the cert-off's reward (content/quests/cert-off; DESIGN.md, Certificates and the library)
+  # the cert-off's reward (content/quests/cert-off; DESIGN.md, Badges, certificates and the library)
   - {id: legend-hoodie, slot: top, shape: hoodie-logo, colours: {main: brick, shade: ink, accent: gold}, title: drip.legend_hoodie, description: drip.legend_hoodie.desc}

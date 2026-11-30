@@ -17,7 +17,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -67,13 +67,21 @@ export interface GameState {
   unlock: string | null;
   /** what the player wears (core/drip.ts, DESIGN.md, Drip): free looks and owned pieces */
   outfit: Outfit;
-  /** certificates earned (content/certificates.yaml ids; core/certs.ts, DESIGN.md, Certificates):
-   *  an exam battle won grants its certificate, once */
+  /** badges earned (content/badges.yaml ids; core/badges.ts, DESIGN.md, Badges, certificates and
+   *  the library): an exam battle won grants its badge, once. Format 8 and 9 called them `certs`. */
+  badges: string[];
+  /** certificates earned: hands-on terminal exams modelled on real exams' objectives (since format
+   *  10; empty until the exams arrive, in the second part of wave B, #58) */
   certs: string[];
-  /** certificates whose study the player read to the end: their exam is offered from then on */
+  /** badges whose study the player read to the end: their exam is offered from then on */
   studied: string[];
-  /** titles earned (certificates.yaml titles): the local boss's, shown with the certificates */
+  /** titles earned (badges.yaml titles): the local boss's, shown with the badges */
   titles: string[];
+  /** the player's own shell configuration (DESIGN.md, Your own shell): file name in the home
+   *  directory (".bashrc", ".zshrc") -> its text, written into every terminal's home at start */
+  dotfiles: Record<string, string>;
+  /** the login shell the player chose with chsh (bash until then); zsh where a machine has it */
+  shell: 'bash' | 'zsh';
   /** companies that hired the player (content/companies.yaml ids; core/jobs.ts, DESIGN.md, Senior
    *  Metropolis), in the order they did: a won interview hires once and gives the job title */
   jobs: string[];
@@ -113,9 +121,12 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     earlyPlayer: !paywall,
     unlock: null,
     outfit: { ...DEFAULT_OUTFIT },
+    badges: [],
     certs: [],
     studied: [],
     titles: [],
+    dotfiles: {},
+    shell: 'bash',
     jobs: [],
     arcade: {},
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
@@ -148,13 +159,56 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   6: (game) => ({ ...game, unlock: null }),
   // 8 (certificates and the library, 29 Nov 2026): no exam existed before, so an older save has
   // studied nothing and earned no certificate or title. A save whose exam quests are somehow done
-  // gets their certificates from the store (core/certs.ts fitCerts), never from here.
+  // gets their certificates from the store (core/badges.ts fitBadges), never from here.
   7: (game) => ({ ...game, certs: [], studied: [], titles: [] }),
   // 9 (Senior Metropolis, 30 Nov 2026): no company hired anyone before and the arcade did not
   // exist, so an older save holds no job and no score. A save whose interviews are somehow done
   // gets its jobs from the store (core/jobs.ts fitJobs), never from here.
   8: (game) => ({ ...game, jobs: [], arcade: {} }),
+  // 10 (badges and certificates, 30 Nov 2026, Mark: "Right now, what certificates are, should be
+  // badges"): what format 8 and 9 called certificates are badges now, so `certs` moves to `badges`
+  // as it is, and the new certificates (hands-on exams) start empty. Nobody had dotfiles before.
+  9: (game) => ({ ...game, badges: Array.isArray(game['certs']) ? game['certs'] : [], certs: [], dotfiles: {}, shell: 'bash' }),
 };
+
+/** The dotfiles a save may carry, and how big each may be (a shell file the shell writes is at most
+ *  1 MiB; a dotfile is far smaller, and a save stays small). */
+export const DOTFILES = ['.bashrc', '.zshrc', '.bash_aliases', '.profile', '.vimrc', '.nanorc'] as const;
+export const DOTFILE_MAX = 16 * 1024;
+
+/** Only known dotfile names, only strings, each at most DOTFILE_MAX characters. */
+export function repairDotfiles(v: unknown): Record<string, string> {
+  if (!isObj(v)) return {};
+  const out: Record<string, string> = {};
+  for (const name of DOTFILES) {
+    const x = Object.prototype.hasOwnProperty.call(v, name) ? v[name] : undefined;
+    if (typeof x === 'string' && x.length <= DOTFILE_MAX) out[name] = x;
+  }
+  return out;
+}
+
+/**
+ * The player's shell configuration after a terminal changed it (DESIGN.md, Your own shell): each
+ * changed dotfile with its new text (null: deleted), and the login shell chsh chose. Unknown names
+ * and oversized files are left out, as repairDotfiles would. The same game comes back when nothing
+ * changed, so nothing is saved twice.
+ */
+export function withShell(game: GameState, change: { dotfiles: Record<string, string | null>; shell?: 'bash' | 'zsh' }): GameState {
+  let dotfiles = game.dotfiles;
+  for (const name of DOTFILES) {
+    if (!Object.prototype.hasOwnProperty.call(change.dotfiles, name)) continue;
+    const text = change.dotfiles[name];
+    if (text === null) {
+      if (name in dotfiles) {
+        const { [name]: _gone, ...rest } = dotfiles;
+        dotfiles = rest;
+      }
+    } else if (typeof text === 'string' && text.length <= DOTFILE_MAX && dotfiles[name] !== text) dotfiles = { ...dotfiles, [name]: text };
+  }
+  const shell = change.shell ?? game.shell;
+  if (dotfiles === game.dotfiles && shell === game.shell) return game;
+  return { ...game, dotfiles, shell };
+}
 
 /** A seed derived from text (FNV-1a), for saves that predate the seed: pure and repeatable. */
 export function seedFrom(text: string): number {
@@ -251,10 +305,14 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       unlock: repairUnlock(game['unlock']),
       // shape only: which pieces the player owns is checked by the store (core/drip.ts fitOutfit)
       outfit: repairOutfit(game['outfit']),
-      // ids as strings, each once; which ones the content knows is the store's check (core/certs.ts fitCerts)
+      // ids as strings, each once; which ones the content knows is the store's check (core/badges.ts
+      // fitBadges; the certificates get theirs with the exams)
+      badges: strings(game['badges']),
       certs: strings(game['certs']),
       studied: strings(game['studied']),
       titles: strings(game['titles']),
+      dotfiles: repairDotfiles(game['dotfiles']),
+      shell: game['shell'] === 'zsh' ? 'zsh' : 'bash',
       // ids as strings, each once; which companies exist is the store's check (core/jobs.ts fitJobs)
       jobs: strings(game['jobs']),
       // whole, non-negative scores only: a broken one is dropped, never rounded into a record

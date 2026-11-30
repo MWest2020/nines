@@ -1,5 +1,5 @@
-# The Commit Keeper exam (content/certificates.yaml; DESIGN.md, Certificates and the library): Willemijn
-# asks it in the library's study hall once its study is read. Winning grants the certificate.
+# The Commit Keeper exam (content/badges.yaml; DESIGN.md, Badges, certificates and the library): Willemijn
+# asks it in the library's study hall once its study is read. Winning grants the badge.
 schema: 1
 id: exam-commit-keeper
 author: {name: "Nines team"}

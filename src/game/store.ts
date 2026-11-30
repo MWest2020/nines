@@ -10,13 +10,13 @@ import * as rules from '../core/game';
 import { createTranslator, type Translate } from '../core/i18n';
 import type { SaveSlot } from '../core/persist';
 import { progressEnv } from '../core/progress';
-import type { GameState } from '../core/save';
+import { type GameState, withShell } from '../core/save';
 import * as karma from '../core/karma';
 import * as tokens from '../core/tokens';
 import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
 import * as arcade from '../core/arcade';
-import * as certs from '../core/certs';
+import * as badges from '../core/badges';
 import * as jobs from '../core/jobs';
 import * as drip from '../core/drip';
 import * as taxi from '../core/taxi';
@@ -37,7 +37,7 @@ export type Change =
   | { kind: 'outfit'; choice: drip.WardrobeChoice; value: string | null }
   | { kind: 'taxi'; to: string; fare: number }
   | { kind: 'unlock'; on: boolean }
-  | { kind: 'study'; cert: string }
+  | { kind: 'study'; badge: string }
   | { kind: 'arcade'; game: string; score: number; best: boolean }
   | { kind: 'other' };
 
@@ -62,8 +62,8 @@ export class GameStore {
     // mended piece by piece with free basics (core/drip.ts fitOutfit)
     const outfit = drip.fitOutfit(this.state, content.wardrobe);
     if (JSON.stringify(outfit) !== JSON.stringify(this.state.outfit)) this.state = { ...this.state, outfit };
-    // a won exam always shows its certificate (core/certs.ts fitCerts)
-    this.state = certs.fitCerts(this.state, content);
+    // a won exam always shows its badge (core/badges.ts fitBadges)
+    this.state = badges.fitBadges(this.state, content);
     // a won company interview always shows its job (core/jobs.ts fitJobs)
     this.state = jobs.fitJobs(this.state, content);
     this.translate = createTranslator(content.locales, game.locale);
@@ -223,17 +223,26 @@ export class GameStore {
     return r.ok;
   }
 
-  // ---- certificates and the library (core/certs.ts)
+  // ---- the player's shell (DESIGN.md, Your own shell)
 
-  /** A certificate's study was read to its last page: its exam is offered from now on (saved). */
-  study(certId: string): boolean {
-    const r = certs.study(this.state, this.content, certId);
-    if (r.ok && r.first) this.commit(r.game, { kind: 'study', cert: certId }, true);
+  /** A terminal changed the player's dotfiles or login shell: keep them (saved), so they follow the
+   *  player into every terminal. */
+  keepShell(change: { dotfiles: Record<string, string | null>; shell?: 'bash' | 'zsh' }): void {
+    const next = withShell(this.state, change);
+    if (next !== this.state) this.commit(next, { kind: 'other' }, true);
+  }
+
+  // ---- badges and the library (core/badges.ts)
+
+  /** A badge's study was read to its last page: its exam is offered from now on (saved). */
+  study(badgeId: string): boolean {
+    const r = badges.study(this.state, this.content, badgeId);
+    if (r.ok && r.first) this.commit(r.game, { kind: 'study', badge: badgeId }, true);
     return r.ok;
   }
 
-  certCase(): certs.CaseView {
-    return certs.certCase(this.state, this.content);
+  badgeCase(): badges.CaseView {
+    return badges.badgeCase(this.state, this.content);
   }
 
   // ---- jobs and the arcade (core/jobs.ts, core/arcade.ts; DESIGN.md, Senior Metropolis)

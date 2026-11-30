@@ -13,7 +13,7 @@ import { formatTime } from '../time';
 import { abs, type Command, fail, fileLines, flags, isResult, nowOf, ok, USAGE } from './util';
 
 /** Built into the shell: `which` says so instead of naming a file. */
-export const BUILTINS = new Set(['cd', 'pwd', 'echo', 'history', 'exit', 'logout', 'help', 'kill', 'export', 'unset', 'true', 'false']);
+export const BUILTINS = new Set(['cd', 'pwd', 'echo', 'history', 'exit', 'logout', 'help', 'kill', 'export', 'unset', 'true', 'false', 'alias', 'unalias', 'source', '.', 'type', 'test', '[', 'set', 'shopt', 'setopt', 'unsetopt', 'autoload', 'bindkey', 'zstyle', 'compinit']);
 
 const whoami: Command = (ctx) => ok([ctx.root ? 'root' : ctx.s.user]);
 
@@ -49,7 +49,7 @@ const uname: Command = (ctx, args) => {
 /** The environment a login shell would have, with what the player exported (export NAME=value). */
 export function environment(ctx: { s: Parameters<Command>[0]['s'] }): [string, string][] {
   const base: [string, string][] = [
-    ['SHELL', '/bin/bash'],
+    ['SHELL', ctx.s.loginShell === 'zsh' ? '/bin/zsh' : '/bin/bash'],
     ['PWD', ctx.s.cwd],
     ['LOGNAME', ctx.s.user],
     ['HOME', ctx.s.home],

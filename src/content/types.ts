@@ -180,7 +180,7 @@ export interface ScenarioSpec {
   user: string;
   home: string;
   cwd?: string;
-  /** the machine's flavour: apt and dpkg (debian, the default) or apk (alpine) */
+  /** the machine's flavour: apt and dpkg (debian, the default), apk (alpine) or dnf, yum and rpm (rhel) */
   distro?: Distro;
   /** changes to the distro's base packages (content/packages.yaml) */
   packages?: { installed?: string[]; missing?: string[] };
@@ -332,26 +332,27 @@ export interface CafeSpec {
   tracks: TrackSpec[];
 }
 
-// ---- certificates (schemas/certificates.schema.json): DESIGN.md, Certificates and the library
+// ---- badges (schemas/badges.schema.json): DESIGN.md, Badges, certificates and the library
 
-/** An in-world certificate: our own name, themed on a real exam's topics, never a vendor's. */
-export interface CertificateSpec {
+/** An in-world badge (called a certificate before 30 Nov 2026): our own name, themed on a real
+ *  exam's topics, never a vendor's. Earned at a study desk's exam, never from a town's boss. */
+export interface BadgeSpec {
   id: string;
   /** locale keys: its name, what it covers, and where to get it (shown on its silhouette) */
   title: string;
   description: string;
   where: string;
   stage: Stage;
-  /** the exam: a battle quest; winning it grants the certificate (core/certs.ts) */
+  /** the exam: a battle quest; winning it grants the badge (core/badges.ts) */
   exam: string;
-  /** the study: pages (locale keys) read at a study desk, a map object `study` with `cert: <id>`;
+  /** the study: pages (locale keys) read at a study desk, a map object `study` with `badge: <id>`;
    *  reading to the last page opens the exam */
   study: string[];
-  /** its seal: a frame of assets/sprites/certificates.png (tools/art/draw-art.mjs) */
+  /** its seal: a frame of assets/sprites/badges.png (tools/art/draw-art.mjs) */
   seal: number;
 }
 
-/** A title, earned by winning a quest (the local boss): shown in words with the certificates,
+/** A title, earned by winning a quest (the local boss): shown in words with the badges,
  *  never as a seal (a title is not a badge from a town's boss: AGENTS.md rule 1). */
 export interface TitleSpec {
   id: string;
@@ -361,9 +362,9 @@ export interface TitleSpec {
   quest: string;
 }
 
-export interface CertificatesSpec {
+export interface BadgesSpec {
   schema: 1;
-  certificates: CertificateSpec[];
+  badges: BadgeSpec[];
   titles: TitleSpec[];
 }
 
@@ -474,7 +475,7 @@ export interface LibrarySpec {
 
 // ---- battles (schemas/battle.schema.json): an encounter in which someone questions the player
 
-/** exam: a certificate's exam (content/certificates.yaml), asked by an examiner. */
+/** exam: a badge's exam (content/badges.yaml), asked by an examiner. */
 export type BattleKind = 'design' | 'incident' | 'stakeholder' | 'exam';
 /** best = full credit, fair = half, weak = none. */
 export type Grade = 'best' | 'fair' | 'weak';
@@ -607,7 +608,9 @@ export interface Credit {
 }
 
 /** Everything the game needs, bundled as JSON at build time (virtual:nines-content). */
-export type Distro = 'debian' | 'alpine';
+/** debian (apt), alpine (apk) or rhel: an enterprise-Linux-like machine with dnf, yum and rpm,
+ *  generically named (Nines Enterprise Linux), never a vendor's (DESIGN.md, RHEL-like machines). */
+export type Distro = 'debian' | 'alpine' | 'rhel';
 
 /** One package as built for one distro (content/packages.yaml). */
 export interface PackageBuild {
@@ -617,6 +620,11 @@ export interface PackageBuild {
   /** installed size in kB */
   size: number;
   depends?: string[];
+  /** other names this build answers to (dnf install vim installs vim-enhanced, as on a real
+   *  enterprise Linux, whose vim-enhanced provides vim) */
+  provides?: string[];
+  /** the rpm repository it comes from (dnf's Repository column): baseos, appstream or extras */
+  repo?: string;
 }
 
 export interface PackageSpec {
@@ -626,6 +634,7 @@ export interface PackageSpec {
   commands: string[];
   debian?: PackageBuild;
   alpine?: PackageBuild;
+  rhel?: PackageBuild;
 }
 
 export interface DistroSpec {
@@ -653,8 +662,8 @@ export interface ContentBundle {
   shop: ShopSpec;
   wardrobe: WardrobeSpec;
   cafe: CafeSpec;
-  /** content/certificates.yaml: the certificates, their studies and exams, and the titles */
-  certificates: CertificatesSpec;
+  /** content/badges.yaml: the badges, their studies and exams, and the titles */
+  badges: BadgesSpec;
   /** content/library.yaml: the library's shelves (further reading) and its magazine table */
   library: LibrarySpec;
   /** content/companies.yaml: Senior Metropolis's employers, their interviews and assignments */

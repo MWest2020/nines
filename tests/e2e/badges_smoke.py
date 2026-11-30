@@ -1,10 +1,10 @@
-"""Browser smoke test for certificates and the library (DESIGN.md, Certificates and the library), on
+"""Browser smoke test for badges and the library (DESIGN.md, Badges, certificates and the library), on
 the built site (dist/, served under /nines/ like GitHub Pages), by real key presses and clicks. CI
 runs it after the drip smoke test (same requirements.txt). By hand, after `npm run build`, under
 the memory cap from AGENTS.md:
 
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
-    uv run -q --with-requirements tests/e2e/requirements.txt python -u tests/e2e/certs_smoke.py [screenshot-dir]
+    uv run -q --with-requirements tests/e2e/requirements.txt python -u tests/e2e/badges_smoke.py [screenshot-dir]
 
 Twice, on a desktop window in English and on an emulated Pixel 7 in Dutch, from a save in front of
 the library in Junior Village:
@@ -12,8 +12,8 @@ the library in Junior Village:
   1. into the library; the Shell Scout study desk: its four pages, and the last one opens the exam
      (the save's `studied`);
   2. Willemijn offers the exam; the battle overlay plays it to a win with the best answers; the
-     save has the certificate, its money and its XP;
-  3. the menu's Certificates screen: one seal in colour, the rest as silhouettes;
+     save has the badge, its money and its XP (a format-8 save: its certs became badges);
+  3. the menu's Badges screen: one badge in colour, the rest as silhouettes;
   4. the Linux bookcase: a book card (The Linux Command Line), and the magazine table.
 
 Screenshots of each step. It fails on any request that leaves the origin and on any page error.
@@ -151,17 +151,17 @@ def play(page: Page, prefix: str, dutch: bool, shots: list[str]) -> None:
     page.wait_for_timeout(500)
     read_dialogue(page)  # Willemijn's done lines
     g = game_save(page)
-    check(g["certs"] == ["shell-scout"], f"the certificate is in the save {g['certs']}")
+    check(g["badges"] == ["shell-scout"], f"the badge is in the save {g['badges']}")
     check(g["quests"].get("exam-shell-scout") == "done", "the exam is done")
     check(g["money"] == money + 150 and g["xp"].get("linux") == 30, f"€150 and 30 XP: {g['money']} {g['xp']}")
 
-    print(f"{prefix}: the Certificates screen")
-    open_menu_entry(page, 1)  # Career Trail, Certificates
-    check(panel_open(page), "the menu's Certificates entry opens the screen")
-    shot(page, prefix, "certificates.png", shots)
-    page.keyboard.press("ArrowRight")  # the next seal: a silhouette with where to get it
+    print(f"{prefix}: the Badges screen")
+    open_menu_entry(page, 1)  # Career Trail, Badges
+    check(panel_open(page), "the menu's Badges entry opens the screen")
+    shot(page, prefix, "badges.png", shots)
+    page.keyboard.press("ArrowRight")  # the next badge: a silhouette with where to get it
     page.wait_for_timeout(300)
-    shot(page, prefix, "certificates-silhouette.png", shots)
+    shot(page, prefix, "badges-silhouette.png", shots)
     page.keyboard.press("Escape")
     page.wait_for_timeout(500)
 
@@ -208,7 +208,7 @@ def main() -> None:
     finally:
         httpd.shutdown()
     check(outside == [], f"no request left the origin {outside}")
-    print("certificates smoke passed; screenshots:")
+    print("badges smoke passed; screenshots:")
     for s in shots:
         print("  " + s)
 

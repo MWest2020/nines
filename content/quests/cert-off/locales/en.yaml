@@ -1,6 +1,6 @@
 title: "The cert-off"
-summary: "Cora has fourteen certificates and never touched prod. With the village's four, challenge her at her own game."
-offer.1: "Cora: Four certificates. All four from the study hall. I checked twice."
+summary: "Cora has fourteen certificates and never touched prod. Once you have passed the study hall's four exams, challenge her at her own game."
+offer.1: "Cora: All four study-hall exams passed. I checked twice."
 offer.2: "Cora: Cert-off. My questions, my café. Seven rounds, and I don't do easy ones."
 active.1: "Cora: Rematch? I've been studying. Obviously."
 done.1: "Cora: You win. You answered like someone who has been paged at 3 AM. I answer like someone who read about it."

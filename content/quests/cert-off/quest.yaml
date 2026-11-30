@@ -1,7 +1,7 @@
-# Junior Village's local boss (DESIGN.md, Certificates and the library): Cora, the cert hunter in Café
-# Localhost, challenges a player who holds the village's four certificates to a cert-off. A harder
+# Junior Village's local boss (DESIGN.md, Badges, certificates and the library): Cora, the cert hunter in Café
+# Localhost, challenges a player who holds the village's four badges to a cert-off. A harder
 # battle (less confidence, dearer mistakes) across the four topics, each with a production twist.
-# Winning pays, gives the title Localhost Legend (content/certificates.yaml titles) and a hoodie.
+# Winning pays, gives the title Localhost Legend (content/badges.yaml titles) and a hoodie.
 schema: 1
 id: cert-off
 author: {name: "Nines team"}
@@ -12,7 +12,7 @@ branch: incident
 paths: [sre, devops, systems, platform, swe]
 roadmap_node: incident-first
 requires: []
-available_when: 'has_cert("shell-scout") && has_cert("commit-keeper") && has_cert("cluster-cadet") && has_cert("cloud-pathfinder")'
+available_when: 'has_badge("shell-scout") && has_badge("commit-keeper") && has_badge("cluster-cadet") && has_badge("cloud-pathfinder")'
 giver: cora
 start: {map: cafe-localhost, object: npc-2}
 reward: {money: 300, xp: 40, drip: legend-hoodie}

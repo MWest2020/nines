@@ -14,9 +14,9 @@ import topUrl from '../../../assets/sprites/drip/top.png?url';
 import hairUrl from '../../../assets/sprites/drip/hair.png?url';
 import faceUrl from '../../../assets/sprites/drip/face.png?url';
 import accessoryUrl from '../../../assets/sprites/drip/accessory.png?url';
-import sealsUrl from '../../../assets/sprites/certificates.png?url';
+import sealsUrl from '../../../assets/sprites/badges.png?url';
 
-/** The certificates' seals (assets/sprites/certificates.png): one SEAL x SEAL frame per certificate and title. */
+/** The badges (assets/sprites/badges.png): one SEAL x SEAL frame per badge. */
 export const SEALS_KEY = 'certs:seals';
 export const SEAL = 24;
 
