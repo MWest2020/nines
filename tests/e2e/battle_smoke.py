@@ -473,7 +473,8 @@ def check_dutch(browser, origin: str, outside: list) -> None:
     plates = page.locator(".nb-plates").inner_text()
     check("Zelfvertrouwen" in plates and "Scope" in plates, "meters: Zelfvertrouwen and Scope")
     if PHONE != "landscape":
-        check("Daan schuift een stoel aan" in page.locator(".nb-caption").inner_text(), "the opening line in Dutch")
+        opening_nl = "Een wilde productmanager verschijnt!" if WILD else "Daan schuift een stoel aan"
+        check(opening_nl in page.locator(".nb-caption").inner_text(), f"the opening line in Dutch: {opening_nl}")
     check(page.locator("[data-action='send']").inner_text() == "Versturen", "Send is Versturen")
     check("Hint" not in side, "no hint on a first try")
     for a in answer_for(card_ids(page), FRIDAY_WORST):
