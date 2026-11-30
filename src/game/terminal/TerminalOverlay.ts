@@ -49,6 +49,8 @@ export interface TerminalHost {
   achieve?(id: string): boolean;
   /** has the player got this achievement already? */
   achieved?(id: string): boolean;
+  /** the save the kept machine belongs to (the game's seed): a machine kept for another save starts fresh */
+  saveId?: number;
   /** where the machine is kept between visits (src/sim/keep.ts); default localStorage, null: not kept */
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   /** the device's now, read when a machine starts (src/game/terminal/clock.ts); tests pass a fixed one */
@@ -207,6 +209,8 @@ export class TerminalOverlay {
     let kept: KeptTerminal | null = null;
     try {
       kept = readKept(this.storage?.getItem(keepKey(quest.id)) ?? null, quest.id, scenario, fresh.initial);
+      // a machine of another save (an import, a new game) or of another kind of run starts fresh
+      if (kept && (kept.save !== (host.saveId ?? 0) || kept.practice !== (host.practice === true))) kept = null;
       this.session = kept ? resumeSession(scenario, kept, this.sessionOpts()) : fresh;
     } catch {
       kept = null;
@@ -365,7 +369,8 @@ export class TerminalOverlay {
     const title = el('span', 'nt-host');
     const cancel = el('button', 'nt-btn', t('ui.editor.cancel'));
     cancel.type = 'button';
-    cancel.addEventListener('click', () => this.closeEditor(false));
+    // a changed buffer asks twice, like Esc, so a stray tap does not throw the work away (#58)
+    cancel.addEventListener('click', () => this.editorEscape());
     const save = el('button', 'nt-btn nt-primary', t('ui.save'));
     save.type = 'button';
     save.addEventListener('click', () => this.closeEditor(true));
@@ -456,7 +461,8 @@ export class TerminalOverlay {
   /** Write the machine as it is now, unless it is finished or there is nowhere to keep it. */
   private persist(): void {
     window.clearTimeout(this.keepTimer);
-    if (!this.storage || this.keepOff) return;
+    // once closed, nothing more: the editor's own closing must not overwrite what was just kept
+    if (!this.storage || this.keepOff || this.closedAlready) return;
     const editor = this.editorKept();
     // a machine looked at and left untouched starts fresh next time, without a welcome back
     if (this.untouched() && !editor) {
@@ -470,8 +476,10 @@ export class TerminalOverlay {
           hints: this.hints,
           history: this.history.entries,
           screen: this.screenText(),
-          input: this.input.value,
+          // an answer to a question (sudo's password) is never kept: it would come back as a command
+          input: this.asking ? '' : this.input.value,
           editor,
+          save: this.host.saveId ?? 0,
         }),
       );
       if (json) this.storage.setItem(keepKey(this.quest.id), json);
@@ -541,6 +549,8 @@ export class TerminalOverlay {
 
   /** ✕ and the back button: leave, after "Leave? Your work is kept." when there is work to keep. */
   private requestClose(): void {
+    // paced output (apt install) is still printing: its step is not settled, so wait for it
+    if (this.busy) return;
     if (this.keepOff || !this.storage || this.untouched() || !this.dialog.hidden || this.dialogs.length > 0) {
       this.close();
       return;
@@ -957,9 +967,9 @@ export class TerminalOverlay {
       const alt = d.alt;
       const second = el('button', 'nt-btn nt-again', alt.label);
       second.type = 'button';
+      // Stay goes on to whatever waits behind the question; Start over clears the queue itself
       second.addEventListener('click', () => {
         this.leaving = false;
-        this.dialogs = [];
         alt.then();
       });
       row.append(second);

@@ -51,6 +51,8 @@ function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string):
       flags,
       // a done quest's machine is a practice run: it says so, and pays nothing
       practice: state === 'done',
+      // a kept machine belongs to this save (src/sim/keep.ts)
+      saveId: api.store.game.seed,
       hints: { offer: (key) => api.hintOffer(quest.id, key), ask: (key) => api.askHint(quest.id, key), flavour: () => duckLine(api) },
       packages: api.store.content.packages,
       // the player's own shell follows them into every terminal (DESIGN.md, Your own shell)

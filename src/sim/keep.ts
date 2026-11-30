@@ -48,6 +48,8 @@ export interface KeptTerminal {
   /** what was typed on the input line and not yet run */
   input: string;
   editor: KeptEditor | null;
+  /** the save it belongs to (the game's seed): a kept machine never crosses into another save */
+  save: number;
 }
 
 /** The scenario's fingerprint: a hash of its JSON as the bundle has it. */
@@ -62,6 +64,7 @@ export interface KeepParts {
   screen: readonly string[];
   input: string;
   editor: KeptEditor | null;
+  save: number;
 }
 
 /** What to keep of a session now. `raw` is the scenario as the bundle has it (before times resolve). */
@@ -78,6 +81,7 @@ export function keep(quest: string, raw: ScenarioSpec, session: Session, parts: 
     screen: parts.screen.slice(-KEEP_LINES),
     input: parts.input,
     editor: parts.editor,
+    save: parts.save,
   };
 }
 
@@ -112,7 +116,7 @@ export function readKept(json: string | null, quest: string, raw: ScenarioSpec, 
   const want = Object.keys(fresh).sort();
   if (want.join() !== Object.keys(st).sort().join()) return null;
   for (const k of want) if (kind((fresh as unknown as Record<string, unknown>)[k]) !== kind(st[k]) && kind((fresh as unknown as Record<string, unknown>)[k]) !== 'null' && kind(st[k]) !== 'null') return null;
-  if (typeof v['practice'] !== 'boolean' || !strings(v['hints']) || !strings(v['history']) || !strings(v['screen']) || typeof v['input'] !== 'string') return null;
+  if (typeof v['practice'] !== 'boolean' || !strings(v['hints']) || !strings(v['history']) || !strings(v['screen']) || typeof v['input'] !== 'string' || typeof v['save'] !== 'number') return null;
   const e = v['editor'];
   let editor: KeptEditor | null = null;
   if (isObject(e)) {
@@ -131,6 +135,7 @@ export function readKept(json: string | null, quest: string, raw: ScenarioSpec, 
     screen: v['screen'].slice(-KEEP_LINES),
     input: v['input'],
     editor,
+    save: v['save'],
   };
 }
 

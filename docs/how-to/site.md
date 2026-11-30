@@ -1,7 +1,7 @@
 # The website: worldofnines.com
 
 The website around the game: a home page, `/contribute/`, `/for-organisations/` (the old `/for-schools/` redirects there) and `/privacy/` in
-English, the same pages in Dutch under `/nl/` (`/nl/bijdragen/`, `/nl/voor-scholen/`,
+English, the same pages in Dutch under `/nl/` (`/nl/bijdragen/`, `/nl/voor-organisaties/`,
 `/nl/privacy/`), and the game itself under `/play/`. Hosted on Cloudflare Pages (Mark, 28 Nov 2026:
 "ja doe maar cloudflare pages"), project `worldofnines`. The GitHub Pages copy of the game at
 https://mwest2020.github.io/nines/ stays as a fallback; it has no custom domain, and nothing points

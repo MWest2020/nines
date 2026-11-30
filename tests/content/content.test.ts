@@ -257,6 +257,8 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replaceAll('    extra: true\n', ''))).toMatch(/8 rounds; a street, NPC or quest battle has at most 6/);
     // the café's boss may run longer, but only while it is a boss
     expect(errorsAfter('quests/cert-off/battle.yaml', (s) => s.replace('boss: true\n', ''))).toMatch(/7 rounds; a street, NPC or quest battle has at most 6/);
+    // and only a local boss (a quest that grants a title) may be a boss
+    expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replace('kind: design', 'kind: design\nboss: true'))).toMatch(/boss: true is for a local boss/);
     // an exam may run longer too
     expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replaceAll('    extra: true\n', '').replace('kind: design', 'kind: exam'))).not.toMatch(/at most 6/);
     // the first fight still needs a few rounds

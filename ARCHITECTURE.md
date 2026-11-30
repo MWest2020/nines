@@ -171,7 +171,7 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
 ```
 
 Dependencies point one way: `game → battle, core, sim, rules, terminal, world, content/types`;
-`terminal → sim, rules`; `sim → rules`; `battle → core, rules`; `core → battle/seed.ts` (the
+`terminal → sim, rules`; `sim → rules` (and `sim/keep.ts → battle/seed.ts`, its hash only); `battle → core, rules`; `core → battle/seed.ts` (the
 seeded roll only: that file imports nothing); `core/taxi.ts → world/grid.ts` (the WorldMap type only); `tools → battle, sim, rules, world` (to validate content with the same code
 the game runs). Nothing in
 `rules`, `sim`, `core`, `battle`, `world` or `terminal` imports Phaser or touches `window`, `document` or `localStorage`
@@ -476,7 +476,7 @@ hintBoost})`, `presentRound(b, s)` → round, cards in display order, how many t
 `answerRound(b, s, ids)` → new state and a `RoundResult` (quality, grade, meter changes,
 explanations, the best answer, status); `retryBattle(b, s)`. An answer of the wrong shape or an
 answer to a finished battle throws `BattleError`: the UI builds answers, so that is a bug.
-Battle sessions are not saved, like terminal sessions; the quest's state is.
+Battle sessions are not saved (terminal sessions are kept apart, Saves below); the quest's state is.
 
 **Validation** of a battle, besides its schema: every locale key exists in both languages;
 ids are unique; a pick round has an option graded best and `pick` below the number of options;
@@ -1054,7 +1054,7 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   (Mark, 30 Nov 2026, #58), so the save format stays at its version and Transfer progress does
   not carry them: `src/sim/keep.ts` writes one JSON per quest under `nines.terminal.<quest>`
   (format `nines-terminal`, version 1) after every command and editor save, a moment after typing
-  in the editor, on leaving and when the page is hidden: the `SimState` (files, history, packages,
+  in the built-in editor (vim and nano on a save), on leaving and when the page is hidden: the `SimState` (files, history, packages,
   cwd, variables), whose `clock` restarts the session on the same story day, the unlocked hints,
   the input history and line, the last 200 lines of the screen, and an open editor (the built-in
   one's text and original, or vim's or nano's whole state). It is removed when the quest is
@@ -1062,7 +1062,9 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   is not kept. Reading it back refuses another format, version or quest, a scenario whose
   fingerprint (a hash of its bundled JSON) changed, and a state whose parts differ from what this
   version builds, so content and game updates can never strand a player in a half-finished
-  scenario: the machine starts fresh. Larger than 1.5 MB, it is not written. Quest ids are
+  scenario: the machine starts fresh. It also carries the save's seed and whether it was a
+  practice run: a machine kept for another save (an import, a new game) or another kind of run
+  starts fresh too. Over 1.5 million characters of JSON, it is not written. Quest ids are
   stable; a save that mentions a quest the content no longer has keeps the entry and ignores it.
 - **When.** After a quest completes, after a purchase, after a hint is paid for, after wearing something, after a taxi ride, on a locale change, when entering a map,
   and on `visibilitychange` to hidden (covers closing the tab and Android backgrounding).
@@ -1294,8 +1296,8 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   - **Opening.** Using a `terminal` object runs `openQuestTerminal(api, quest)` from
     `bridge.ts`. A locked quest only says so; an available one is accepted first, so a player
     may fix the machine before talking to its giver. A done quest's machine opens again as a
-    replay that pays nothing. One terminal at a time, a fresh machine every time (sessions are
-    not saved). The overlay holds the UI busy (`api.hold()`) while open.
+    replay that pays nothing. One terminal at a time; a machine left half-way comes back as it was
+    (`src/sim/keep.ts`; Saves, What is not saved), else a fresh one. The overlay holds the UI busy (`api.hold()`) while open.
   - **Input.** Our own `<input>`: Enter runs the line, Tab completes (`terminal/complete.ts`;
     several matches are listed in the output, like bash), ↑/↓ walk the history, Ctrl-C drops
     the line (`^C`), Ctrl-L clears. Keys typed in the overlay stop at its root, so Phaser's

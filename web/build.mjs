@@ -590,7 +590,9 @@ export function build({ out = join(ROOT, 'dist-site'), game = true, paywall = PA
   // (Mark, 30 Nov 2026, #58: the page is for organisations now, schools and companies)
   o.write(
     '/_redirects',
-    ['/privacy.html /privacy/ 301', '/nl/privacy.html /nl/privacy/ 301', '/for-schools/ /for-organisations/ 301', '/nl/voor-scholen/ /nl/voor-organisaties/ 301', ''].join('\n'),
+    ['/privacy.html /privacy/ 301', '/nl/privacy.html /nl/privacy/ 301', ...['/for-schools', '/for-schools/', '/for-schools/*'].map((p) => `${p} /for-organisations/ 301`),
+      ...['/nl/voor-scholen', '/nl/voor-scholen/', '/nl/voor-scholen/*'].map((p) => `${p} /nl/voor-organisaties/ 301`),
+      ''].join('\n'),
   );
 
   // the game, under /play/ (dist/ uses relative URLs only, so it runs from any folder)

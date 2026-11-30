@@ -9,7 +9,7 @@ import { createSession, run, saveFile } from '../../src/sim/session';
 import { newVim, vimKey } from '../../src/terminal/vim';
 import { content, FIXTURE, session, sh, steps, t } from '../helpers';
 
-const PARTS: KeepParts = { practice: false, hints: [], history: [], screen: [], input: '', editor: null };
+const PARTS: KeepParts = { practice: false, hints: [], history: [], screen: [], input: '', editor: null, save: 4242 };
 const scenario = (id: string): ScenarioSpec => content().quests.find((q) => q.id === id)!.scenario!;
 const opts = { t, packages: content().packages };
 /** Keep, store as JSON, read back and resume, as the overlay does between two visits. */
@@ -96,6 +96,7 @@ describe('a kept terminal that no longer fits is refused (the terminal starts fr
 
   it('accepts its own', () => {
     expect(read(good)?.state.cwd).toBe('/tmp');
+    expect(read(good)?.save).toBe(4242);
     expect(good).toMatchObject({ format: KEEP_FORMAT, version: KEEP_VERSION, fingerprint: fingerprint(raw) });
   });
   it('nothing kept, broken JSON, another format or version, another quest', () => {
@@ -115,6 +116,7 @@ describe('a kept terminal that no longer fits is refused (the terminal starts fr
     expect(read({ ...good, state: { ...good.state, fs: [] } })).toBeNull();
     expect(read({ ...good, state: { ...good.state, history: 'ls' } })).toBeNull();
     expect(read({ ...good, hints: [1] })).toBeNull();
+    expect(read({ ...good, save: 'other' })).toBeNull();
   });
   it('an editor of an unknown kind is dropped, the machine kept', () => {
     const k = read({ ...good, editor: { kind: 'emacs', path: '/x', text: '' } }) as KeptTerminal;

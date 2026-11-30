@@ -1548,6 +1548,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (badges.badges.some((c) => c.exam === t.quest)) errors.push(`${f}: title "${t.id}": "${t.quest}" is an exam; a title comes from a quest of its own`);
     }
   }
+  // ---- a boss (boss: true, which may run past 6 rounds; #58) is a local boss that grants a title
+  for (const q of quests) {
+    if (q.battle?.boss === true && !(badges?.titles ?? []).some((t) => t.quest === q.id)) {
+      errors.push(`content/quests/${q.id}/battle.yaml: boss: true is for a local boss, a quest that grants a title in content/badges.yaml; a street or NPC battle has at most 6 rounds`);
+    }
+  }
   // ---- certificates against the quests: the exam is a terminal quest with a clock (exam.minutes)
   if (certificates) {
     for (const c of certificates.certificates) {
