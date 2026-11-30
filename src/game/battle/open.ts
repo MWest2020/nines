@@ -108,7 +108,8 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
   const result: { paid: Reward | null } = { paid: null };
   const later = gateLater(api, entry);
   try {
-    const battle = compileBattle(entry.id, entry.battle);
+    // a battle won before is fought again in its long version, extra rounds included (#58)
+    const battle = compileBattle(entry.id, entry.battle, { practice: api.store.questState(entry.id) === 'done' });
     const npc = findNpc(api.store.content, entry.quest.giver);
     const attacker = api.t(questKey(entry.id, entry.battle.attacker));
     const last = await runBattle({
@@ -137,3 +138,40 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
   // the end screen already said that a gate's town opens later
   if (result.paid) await api.showQuestDone(result.paid);
 }
+
+/**
+ * One round of a battle on its own, every card of it on screen: for the browser check that every
+ * choice is readable at every size (tests/e2e/cards_smoke.py; Mark, 30 Nov 2026, #58: "choices
+ * should always be readable"). Nothing is recorded or paid; Escape closes it. Exposed only with
+ * localStorage nines.debug = 1 (src/main.ts), like the unknown-commands list.
+ */
+export async function previewRound(game: Phaser.Game, api: GameApi, questId: string, index: number): Promise<void> {
+  const entry = api.store.content.quests.find((q) => q.id === questId);
+  const round = entry?.battle?.rounds[index];
+  if (!entry?.battle || !round || open) return;
+  open = true;
+  const release = api.hold();
+  try {
+    const battle = compileBattle(entry.id, { ...entry.battle, rounds: [{ ...round, extra: false }] });
+    const npc = findNpc(api.store.content, entry.quest.giver);
+    const attacker = api.t(questKey(entry.id, entry.battle.attacker));
+    await runBattle({
+      t: api.t,
+      screen: openScreen(battle, { seed: api.store.game.seed }),
+      attacker,
+      speaker: npc ? api.t(npc.key(npc.spec.name)) : attacker,
+      portrait: portraitOf(game, api, npc?.spec.id),
+      figure: figureOf(game, api, npc?.spec.id),
+      wild: api.store.content.wild,
+      myPortrait: headOf(game, PLAYER_KEY),
+      record: () => [],
+    });
+  } finally {
+    open = false;
+    release();
+  }
+}
+
+/** Every battle and how many rounds it has, extra rounds included (for previewRound). */
+export const battleRounds = (api: GameApi): Record<string, number> =>
+  Object.fromEntries(api.store.content.quests.flatMap((q) => (q.battle ? [[q.id, q.battle.rounds.length] as const] : [])));

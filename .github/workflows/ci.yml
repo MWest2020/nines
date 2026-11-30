@@ -53,6 +53,11 @@ jobs:
         run: |
           PHONE=portrait "$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/battle_smoke.py "$RUNNER_TEMP/battle-shots"
           PHONE=landscape "$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/battle_smoke.py "$RUNNER_TEMP/battle-shots"
+      # Every choice readable (Mark, 30 Nov 2026, #58): every round of every battle opened on its
+      # own, every card measured for clipping, overflow, size and contrast on a desktop, a Pixel 7
+      # in portrait and landscape and a 360 px phone, in English and Dutch (tests/e2e/cards_smoke.py).
+      - name: Check that every battle card is readable at every size
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/cards_smoke.py "$RUNNER_TEMP/cards-shots"'
       # Medior City: the gate shut, the gate interview won, the walk through it, the career coach's
       # path choice and one path quest played in the terminal (tests/e2e/medior_smoke.py).
       - name: Walk into Medior City, choose a path, play its first quest

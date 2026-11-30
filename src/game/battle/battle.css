@@ -449,6 +449,15 @@
 
 .nb-step-text {
   flex: 1;
+  min-width: 0;
+}
+
+/* a choice is always readable (Mark, 30 Nov 2026, #58): it wraps, a long command or path breaks
+   rather than running out of the card, and nothing is cut off with an ellipsis */
+.nb-card-text,
+.nb-step-text {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .nb-arrow {
