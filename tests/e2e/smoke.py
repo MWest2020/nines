@@ -342,7 +342,7 @@ def disk_full(page: Page, shots: Path | None) -> None:
     page.locator(".nt-overlay").wait_for(state="visible", timeout=5000)
     dialog.wait_for(state="visible", timeout=5000)
     assert "Welcome back" in dialog.inner_text(), dialog.inner_text()
-    assert "ls -lh nginx" in term_text(page), term_text(page)
+    wait_term(page, "ls -lh nginx")  # the screen as it was, redrawn
     if shots:
         page.screenshot(path=str(shots / "terminal-welcome-back.png"))
     page.keyboard.press("Enter")  # Carry on has the focus
