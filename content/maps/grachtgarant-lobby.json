@@ -243,6 +243,48 @@
    "spacing": 1,
    "tilecount": 486,
    "tileheight": 16,
+   "tiles": [
+    {
+     "id": 7,
+     "properties": [
+      {
+       "name": "counter",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 324,
+     "properties": [
+      {
+       "name": "counter",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 325,
+     "properties": [
+      {
+       "name": "counter",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 326,
+     "properties": [
+      {
+       "name": "counter",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    }
+   ],
    "tilewidth": 16
   },
   {
@@ -262,6 +304,26 @@
      "properties": [
       {
        "name": "collides",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "properties": [
+      {
+       "name": "counter",
+       "type": "bool",
+       "value": true
+      }
+     ]
+    },
+    {
+     "id": 38,
+     "properties": [
+      {
+       "name": "counter",
        "type": "bool",
        "value": true
       }
