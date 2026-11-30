@@ -5,7 +5,7 @@ schema: 1
 towns:
   - {id: junior, stage: junior, title: town.junior, map: junior-village}
   - {id: medior, stage: medior, title: town.medior, map: medior-city}
-  - {id: senior, stage: senior, title: town.senior, map: senior-summit}
+  - {id: senior, stage: senior, title: town.senior, map: senior-metropolis}
 branches:
   - {id: linux, title: branch.linux}
   - {id: networking, title: branch.networking}
@@ -72,5 +72,20 @@ nodes:
   - {id: cloud-iac, branch: cloud, stage: medior, title: node.cloud.iac, requires: [cloud-security]}
   - {id: cloud-network, branch: cloud, stage: medior, title: node.cloud.network, requires: [cloud-security]}
   - {id: cloud-resilience, branch: cloud, stage: senior, title: node.cloud.resilience, requires: [cloud-iac]}
-  - {id: design-ticket-booking, branch: design, stage: senior, title: node.design.ticket_booking, requires: [design-rate-limiter]}
+  - {id: design-ticket-booking, branch: design, stage: medior, title: node.design.ticket_booking, requires: [design-url-shortener]}
   - {id: design-collab-editor, branch: design, stage: senior, title: node.design.collab_editor, requires: [design-rate-limiter]}
+  # Senior Metropolis (DESIGN.md, Senior Metropolis): the companies' interviews and assignments, the
+  # SOC shift, the data centre and mentoring. Six rows: design, incident, cloud, linux (with
+  # security), cicd, and the rows they share.
+  - {id: design-payments, branch: design, stage: senior, title: node.design.payments, requires: [design-ticket-booking]}
+  - {id: design-hosting, branch: design, stage: senior, title: node.design.hosting, requires: [design-ticket-booking]}
+  - {id: design-mentoring, branch: design, stage: senior, title: node.design.mentoring, requires: [design-ticket-booking]}
+  - {id: incident-cve, branch: incident, stage: senior, title: node.incident.cve, requires: [incident-pager]}
+  - {id: incident-ddos, branch: incident, stage: senior, title: node.incident.ddos, requires: [incident-cve]}
+  - {id: incident-stuffing, branch: incident, stage: senior, title: node.incident.stuffing, requires: [incident-ddos]}
+  - {id: security-physical, branch: security, stage: senior, title: node.security.physical, requires: [security-defaults]}
+  - {id: security-ratelimit, branch: security, stage: senior, title: node.security.ratelimit, requires: [linux-tls]}
+  - {id: security-badge-audit, branch: security, stage: senior, title: node.security.badge_audit, requires: [security-physical]}
+  - {id: cloud-audit, branch: cloud, stage: senior, title: node.cloud.audit, requires: [cloud-iac]}
+  - {id: cloud-tenant, branch: cloud, stage: senior, title: node.cloud.tenant, requires: [cloud-network]}
+  - {id: cicd-mentoring, branch: cicd, stage: senior, title: node.cicd.mentoring, requires: [cicd-code-review]}

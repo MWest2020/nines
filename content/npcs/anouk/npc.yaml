@@ -1,0 +1,14 @@
+# Anouk, head of engineering at Stuiverstroom (DESIGN.md, Senior Metropolis): she runs the hiring
+# interview and hands out the payments team's assignments. A tinted placeholder.
+schema: 1
+id: anouk
+author: {name: "Nines team"}
+name: npc.name
+tint: "#306838"
+spawn: {map: stuiverstroom-office, slot: npc-1, facing: down}
+dialogue:
+  - when: 'quest("audit-trail") == "done"'
+    lines: [done.1]
+  - when: 'hired("stuiverstroom")'
+    lines: [hired.1]
+  - lines: [idle.1, idle.2]

@@ -1,0 +1,14 @@
+# Kees, head of infrastructure at Rackwerf (DESIGN.md, Senior Metropolis): the hiring interview and
+# the hosting team's assignments. A tinted placeholder.
+schema: 1
+id: kees
+author: {name: "Nines team"}
+name: npc.name
+tint: "#2860a0"
+spawn: {map: rackwerf-office, slot: npc-1, facing: down}
+dialogue:
+  - when: 'quest("badge-audit") == "done"'
+    lines: [done.1]
+  - when: 'hired("rackwerf")'
+    lines: [hired.1]
+  - lines: [idle.1, idle.2]

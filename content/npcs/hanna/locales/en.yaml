@@ -1,0 +1,4 @@
+npc.name: "Hanna"
+idle.1: "Night shift starts when I say so. Three consoles, three incidents, one notebook. Write down what you saw before what you did."
+idle.2: "Nobody here is graded on staying calm. We're graded on what we write down."
+done.1: "A full shift, logged and handed over. Come back whenever the wall goes red; it always does."

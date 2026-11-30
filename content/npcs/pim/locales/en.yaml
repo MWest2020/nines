@@ -1,0 +1,3 @@
+npc.name: "Pim"
+idle.1: "Oh, hi. I've been staring at this failing test since lunch. Is it weird to ask someone?"
+done.1: "I found the next bug myself. Well, I asked the right question first. Thanks."

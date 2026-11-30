@@ -1,0 +1,12 @@
+# Hanna, shift lead at the Uilenwacht SOC (DESIGN.md, Senior Metropolis, The SOC): a shift is three
+# incidents at the consoles, one after the other. A tinted placeholder.
+schema: 1
+id: hanna
+author: {name: "Nines team"}
+name: npc.name
+tint: "#4880c8"
+spawn: {map: soc-uilenwacht, slot: npc-1, facing: up}
+dialogue:
+  - when: 'quest("soc-stuffing") == "done"'
+    lines: [done.1]
+  - lines: [idle.1, idle.2]

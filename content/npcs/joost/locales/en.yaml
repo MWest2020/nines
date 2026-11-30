@@ -1,0 +1,4 @@
+npc.name: "Joost"
+idle.1: "Sign the log, show your ID, wear the red badge where I can see it. Then the man-trap: one badge, one person."
+idle.2: "The firewall gets all the attention. Meanwhile somebody with a pizza box walks through the door you held open."
+done.1: "You'd be surprised how much of security is doors. Thanks for keeping ours shut."

@@ -1,0 +1,9 @@
+# Gijs, a Merge Conflict regular: has seen this before. Dressed from the drip layers.
+schema: 1
+id: gijs
+author: {name: "Nines team"}
+name: npc.name
+sprite: {file: gijs.png, frame: 16, source: "drawn by tools/art/draw-art.mjs (Nines team): dressed from the drip layers", license: CC0-1.0}
+spawn: {map: merge-conflict, slot: npc-3, facing: down}
+dialogue:
+  - lines: [idle.1, idle.2]

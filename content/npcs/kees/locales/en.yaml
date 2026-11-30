@@ -1,0 +1,5 @@
+npc.name: "Kees"
+idle.1: "Fourteen hundred tenants, three halls, one rule: change the code, not the console."
+idle.2: "We hire people who think in failure domains. Want to find out if that's you?"
+hired.1: "Welcome aboard. A tenant ticket waits at the desk here, and Joost next door could use you in the data centre."
+done.1: "Firewalls in code and doors in the log. You'd be surprised how rare both are."

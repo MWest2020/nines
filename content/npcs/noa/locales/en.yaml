@@ -1,0 +1,3 @@
+npc.name: "Noa"
+idle.1: "I'm writing an RFC about where we go for lunch. Section four covers rollback."
+idle.2: "A design doc is a way to have the argument before the outage instead of during it."

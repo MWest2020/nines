@@ -1,0 +1,10 @@
+# Roos keeps the high scores of the Exit 0 Arcade (DESIGN.md, Senior Metropolis, The arcade). A
+# tinted placeholder.
+schema: 1
+id: roos
+author: {name: "Nines team"}
+name: npc.name
+tint: "#a868a8"
+spawn: {map: exit-0-arcade, slot: npc-1, facing: down}
+dialogue:
+  - lines: [idle.1, idle.2]
