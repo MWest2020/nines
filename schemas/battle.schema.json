@@ -10,7 +10,7 @@
     "schema": { "$ref": "common.schema.json#/$defs/schemaVersion" },
     "kind": {
       "enum": ["design", "incident", "stakeholder", "exam"],
-      "description": "design = a system-design interview, incident = triage under pressure, stakeholder = a demanding colleague (scope, trade-offs, saying no well), exam = a certificate's exam (content/badges.yaml), asked by an examiner"
+      "description": "design = a system-design interview, incident = triage under pressure, stakeholder = a demanding colleague (scope, trade-offs, saying no well), exam = a badge's exam (content/badges.yaml), asked by an examiner"
     },
     "attacker": { "$ref": "common.schema.json#/$defs/localeKey", "description": "who is asking, as shown in the header" },
     "intro": { "$ref": "common.schema.json#/$defs/lines", "description": "the opening lines, e.g. the pager message" },
