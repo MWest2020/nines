@@ -22,7 +22,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "dist-site"
-PAGES = ["/", "/contribute/", "/for-schools/", "/privacy/", "/nl/", "/nl/bijdragen/", "/nl/voor-scholen/", "/nl/privacy/", "/404.html"]
+PAGES = ["/", "/contribute/", "/for-organisations/", "/privacy/", "/nl/", "/nl/bijdragen/", "/nl/voor-organisaties/", "/nl/privacy/", "/404.html"]
 WIDTHS = {"phone": (390, 844), "laptop": (1280, 800)}
 
 

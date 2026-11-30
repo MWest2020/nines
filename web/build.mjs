@@ -222,7 +222,7 @@ function header(locale, page) {
           <ul>
             <li><a href="${PLAY}" class="nav-play">${c.nav.play}</a></li>
             <li><a href="${r('contribute')}"${current('contribute')}>${c.nav.contribute}</a></li>
-            <li><a href="${r('schools')}"${current('schools')}>${c.nav.schools}</a></li>
+            <li><a href="${r('organisations')}"${current('organisations')}>${c.nav.organisations}</a></li>
             <li><a class="lang" href="${otherPath}" hreflang="${other}" lang="${other}" aria-label="${COPY[other].langShort}, ${c.nav.switchLabel}"><span class="lang-short">${COPY[other].langShort}</span><span class="lang-long">${c.nav.switchLabel}</span></a></li>
           </ul>
         </nav>
@@ -368,6 +368,13 @@ function homePage(locale, assets, hero) {
           ${h.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n          ')}
         </div>
       </section>
+
+      <section class="orgs" aria-labelledby="orgs-title">
+        <div class="wrap wrap-narrow">
+          <h2 id="orgs-title" class="h-pixel">${h.orgsTitle}</h2>
+          <p>${h.orgsText} <a href="${ROUTES.organisations[locale]}">${h.orgsLink}</a></p>
+        </div>
+      </section>
       <script type="application/json" id="hero-data">${data}</script>
     </main>${footer(locale)}`;
 }
@@ -401,12 +408,14 @@ function contributePage(locale, assets) {
     </main>${footer(locale)}`;
 }
 
-function schoolsPage(locale, assets) {
-  const c = COPY[locale].schools;
-  return `${head({ locale, page: 'schools', title: `${c.title} · Nines`, description: c.description, path: ROUTES.schools[locale], assets })}${header(locale, 'schools')}
+function organisationsPage(locale, assets) {
+  const c = COPY[locale].organisations;
+  return `${head({ locale, page: 'organisations', title: `${c.title} · Nines`, description: c.description, path: ROUTES.organisations[locale], assets })}${header(locale, 'organisations')}
     <main id="main" class="doc">
       <div class="doc-head"><div class="wrap wrap-narrow"><h1 class="h-pixel">${c.title}</h1><p class="lead">${c.lead}</p></div></div>
       <div class="wrap wrap-narrow doc-body">
+        <h2 class="h-pixel">${c.usesTitle}</h2>
+        <dl class="uses">${c.uses.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
         <h2 class="h-pixel">${c.coversTitle}</h2>
         <ul class="ticks">${c.covers.map((s) => `<li>${s}</li>`).join('')}</ul>
         <h2 class="h-pixel">${c.howTitle}</h2>
@@ -545,7 +554,7 @@ export function build({ out = join(ROOT, 'dist-site'), game = true, paywall = PA
     const page = (p) => ROUTES[p][l] + 'index.html';
     o.write(page('home'), homePage(l, assets, hero));
     o.write(page('contribute'), contributePage(l, assets));
-    o.write(page('schools'), schoolsPage(l, assets));
+    o.write(page('organisations'), organisationsPage(l, assets));
     o.write(page('privacy'), privacyPage(l, assets));
   }
   o.write('/404.html', notFoundPage(assets));
@@ -571,14 +580,18 @@ export function build({ out = join(ROOT, 'dist-site'), game = true, paywall = PA
       '/assets/*',
       '  Cache-Control: public, max-age=31536000, immutable',
       // the website pages need no device features; the game under /play/ sets its own rules
-      ...['/', '/nl/*', '/contribute/*', '/for-schools/*', '/privacy/*', '/404.html'].flatMap((p) => [p, '  Permissions-Policy: camera=(), microphone=(), geolocation=()']),
+      ...['/', '/nl/*', '/contribute/*', '/for-organisations/*', '/privacy/*', '/404.html'].flatMap((p) => [p, '  Permissions-Policy: camera=(), microphone=(), geolocation=()']),
       '/play/sw.js',
       '  Cache-Control: no-cache',
       '',
     ].join('\n'),
   );
-  // the Play listing's privacy URL and the old GitHub Pages file names
-  o.write('/_redirects', ['/privacy.html /privacy/ 301', '/nl/privacy.html /nl/privacy/ 301', ''].join('\n'));
+  // the Play listing's privacy URL, the old GitHub Pages file names and the old schools pages
+  // (Mark, 30 Nov 2026, #58: the page is for organisations now, schools and companies)
+  o.write(
+    '/_redirects',
+    ['/privacy.html /privacy/ 301', '/nl/privacy.html /nl/privacy/ 301', '/for-schools/ /for-organisations/ 301', '/nl/voor-scholen/ /nl/voor-organisaties/ 301', ''].join('\n'),
+  );
 
   // the game, under /play/ (dist/ uses relative URLs only, so it runs from any folder)
   if (game) {

@@ -96,7 +96,7 @@ describe('the built site', () => {
   });
 
   it('carries the crawler files, the card images, the icons and Cloudflare Pages settings', () => {
-    expect(page('/sitemap.xml')).toContain('<loc>https://worldofnines.com/nl/voor-scholen/</loc>');
+    expect(page('/sitemap.xml')).toContain('<loc>https://worldofnines.com/nl/voor-organisaties/</loc>');
     expect(page('/robots.txt')).toContain('Sitemap: https://worldofnines.com/sitemap.xml');
     expect(page('/_redirects')).toContain('/privacy.html /privacy/ 301');
     expect(page('/_headers')).toContain('/assets/*');
@@ -105,6 +105,18 @@ describe('the built site', () => {
     for (const f of ['/card-en.png', '/card-nl.png', '/favicon.ico', '/apple-touch-icon.png', '/404.html']) expect(r.files.has(f), f).toBe(true);
     const card = r.files.get('/card-en.png') as Buffer;
     expect([card.readUInt32BE(16), card.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it('puts the player first and has a page for organisations, schools and companies (Mark, 30 Nov 2026, #58)', () => {
+    expect(page('/')).toContain('Join the world of Nines');
+    expect(page('/nl/')).toContain('Stap in de wereld van Nines');
+    expect(page('/for-organisations/')).toMatch(/in-house academy/);
+    expect(page('/nl/voor-organisaties/')).toMatch(/bedrijfsacademie/);
+    for (const p of ['/for-organisations/', '/nl/voor-organisaties/']) expect(page(p)).toMatch(/Please ask us first|Vraag het ons eerst/);
+    // old links keep working
+    expect(page('/_redirects')).toContain('/for-schools/ /for-organisations/ 301');
+    expect(page('/_redirects')).toContain('/nl/voor-scholen/ /nl/voor-organisaties/ 301');
+    expect(page('/')).not.toContain('For schools<');
   });
 
   it('loads its own files only: a strict CSP on every page and no third-party hosts', () => {
