@@ -9,7 +9,8 @@
 // caption each turn, answer cards with move labels, and short hit effects. The rules and meters
 // are the engine's, unchanged (src/battle/fight.ts names things; it decides nothing).
 //
-// What it is not, on purpose (AGENTS.md, rule 1): no "wild ... appeared" catchphrase, no two
+// What it is not, on purpose (AGENTS.md, rule 1): no "wild ... appeared" catchphrase (except the
+// few lines behind the wildEncounters release flag, Mark's exception of 30 Nov 2026), no two
 // figures facing each other on a field, no rounded white HP boxes, no four-item command menu, no
 // cursor triangle, no letters on buttons, no effectiveness or fainting lines. One opponent in a
 // room, a chat transcript beside it, square ink plates with words and numbers.
@@ -45,6 +46,8 @@ export interface OverlayOptions {
   myPortrait?: () => HTMLCanvasElement | null;
   /** the opponent standing in the war room: the giver's whole standing frame, or null for none */
   figure?: () => HTMLCanvasElement | null;
+  /** battles with a flagged "A wild ... appeared!" opening line (the bundle's `wild`; src/core/flags.ts) */
+  wild?: readonly string[];
   /** AI tokens: an unlocked hint shows its price and is revealed once paid. Without a gate,
    *  hints show at once. */
   hints?: HintGate;
@@ -495,7 +498,7 @@ class BattleOverlay {
 
   /** The line that opens the fight: the battle's own, or the kind's with the opponent's name. */
   private encounter(): string {
-    return this.t(F.opponentOf(this.s.quest, this.s.battle.spec).encounter, { name: this.foeName() });
+    return this.t(F.opponentOf(this.s.quest, this.s.battle.spec, this.opts.wild).encounter, { name: this.foeName() });
   }
 
   /** Short effects after an answer (never with reduced motion: CSS turns them off, the numbers stay). */

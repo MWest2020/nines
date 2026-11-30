@@ -6,6 +6,7 @@
 // here, so a battle written before the fight screen existed shows as a fight unchanged.
 
 import { type BattleKind, type BattleRound, type BattleSpec, type MoveType, questKey } from '../content/types';
+import { WILD_ENCOUNTERS } from '../core/flags';
 import type { RoundResult } from './engine';
 
 export const MOVE_TYPES: readonly MoveType[] = [
@@ -63,13 +64,21 @@ export interface OpponentKeys {
   encounter: string;
 }
 
-/** The opponent's keys, with the defaults filled in. */
-export function opponentOf(quest: string, spec: BattleSpec): OpponentKeys {
+/** The locale key of a battle's flagged opening line (content/wild-encounters.yaml). */
+export const wildKey = (quest: string): string => `wild.${quest}`;
+
+/**
+ * The opponent's keys, with the defaults filled in. `wild` lists the battles that have a flagged
+ * "A wild ... appeared!" line (the bundle's `wild`, src/core/flags.ts); while the release flag is
+ * on, such a battle opens with it instead of its own line. With the flag off, nothing changes.
+ */
+export function opponentOf(quest: string, spec: BattleSpec, wild: readonly string[] = [], wildOn: boolean = WILD_ENCOUNTERS): OpponentKeys {
   const o = spec.opponent ?? {};
+  const own = o.encounter !== undefined ? questKey(quest, o.encounter) : `ui.battle.encounter.${spec.kind}`;
   return {
     name: o.name !== undefined ? questKey(quest, o.name) : spec.kind === 'incident' ? questKey(quest, spec.attacker) : null,
     meter: o.meter !== undefined ? questKey(quest, o.meter) : `ui.battle.pressure.${spec.kind}`,
-    encounter: o.encounter !== undefined ? questKey(quest, o.encounter) : `ui.battle.encounter.${spec.kind}`,
+    encounter: wildOn && wild.includes(quest) ? wildKey(quest) : own,
   };
 }
 

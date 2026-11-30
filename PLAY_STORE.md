@@ -162,7 +162,7 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 | Government app | No |
 | Financial features | My app does not provide any financial features |
 | Health | My app does not have any health features |
-| Advertising ID | No, the app does not use an advertising ID (the manifest has no permissions at all, `AD_ID` included) |
+| Advertising ID | No, the app does not use an advertising ID (the manifest's only user permission is `CAMERA`; no `AD_ID`) |
 | Contains in-app purchases | No (for now; the switch-on of the supporter gate makes it Yes: In-app product, below) |
 | Contains ads | No |
 
@@ -173,9 +173,12 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 - Why that is true: the save (progress, settings) is written to the WebView's `localStorage` inside
   the app's private storage and never leaves the device; Play counts data that is only processed on
   the device as not collected.
-- The app asks for **no Android permissions**: the manifest removes `android.permission.INTERNET`, so
-  the OS itself stops any network connection (`aapt2 dump badging` lists only AndroidX's app-internal
-  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which is not a user permission; CI checks this).
+- The app asks for **one Android permission, `android.permission.CAMERA`**, and nothing else; the
+  manifest removes `android.permission.INTERNET`, so the OS itself stops any network connection
+  (`aapt2 dump badging` lists CAMERA and AndroidX's app-internal
+  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which is not a user permission; CI fails on anything
+  else, and on a camera that is a required feature: `android.hardware.camera` is
+  `android:required="false"`, so phones without a camera can still install).
 - No account, no login, no analytics, no advertising ID, no crash reporting SDK. The bundled
   libraries (Capacitor's WebView shell, AndroidX, Kotlin, Cordova's framework) send nothing; their
   licences are in the app under Open source licences.
@@ -183,18 +186,29 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
   the player exports the save to a file they save themselves (Android's save-as screen), shows QR
   codes, or copies a code; the app sends nothing, and no developer or third party receives it.
   Play counts data as collected only when it leaves the device to the developer or a third party,
-  and a transfer the user starts to a place they choose is neither. The app does **not** use the
-  camera and adds **no permission**: it reads `.nines` files, pictures of QR codes and pasted codes.
-  Live QR scanning in the app would need `android.permission.CAMERA`
-  (https://github.com/MWest2020/nines/issues/43, Mark's call); if it comes, that pull request
-  updates the manifest check, the privacy page and this section (camera frames processed on the
-  device only are still not "collected").
+  and a transfer the user starts to a place they choose is neither.
+- **The camera** (Mark, 30 Nov 2026, https://github.com/MWest2020/nines/issues/43: "JA") does not
+  change these answers either. It scans the other device's progress QR codes live in Transfer
+  progress, and nothing else: the app asks for it at runtime, only when the player opens "Scan QR
+  codes" (Android's own permission dialog, through Capacitor's WebView; no camera plugin), reads
+  the frames in memory on the device (BarcodeDetector or `jsqr`), keeps only the progress code it
+  finds, and stops the camera when the scan view closes or the app goes to the background. No frame
+  is stored, and the app cannot send one: it has no INTERNET permission. Google's Data safety
+  guidance: data that is only processed on the device and never sent off it is not "collected", so
+  the form stays **No** for "Photos and videos" and every other type. A "no" to the permission is
+  fine: the scan view says so and offers a picture of the codes, a `.nines` file or a pasted code.
+- **Permissions on the listing.** Play shows "Camera" under the app's permissions. `CAMERA` is a
+  dangerous (runtime) permission, asked in context as Play's permissions policy wants, but not one
+  of those that need a **Play Console declaration form** (SMS, call log, all-files access, photo and
+  video access, background location, package visibility and the like), so there is no form;
+  the only place the camera is explained is the privacy page and, if Play ever asks, this section.
 - Backups: `android:allowBackup="false"`, and on Android 12+ the data extraction rules exclude
   everything from cloud backup and device-to-device transfer. Uninstalling removes the save.
 - The supporter unlock (In-app product, below) does not change these answers while it is switched
   off: this build has no billing library and no billing permission. At the switch-on, see below.
 - Privacy policy: `site/privacy.html` (NL/EN), served at the Pages root and shown in the game's
-  menu. `tests/store-docs.test.ts` checks its claims against the manifest. Any network feature
+  menu; it says what the camera does in both languages. `tests/store-docs.test.ts` checks its
+  claims against the manifest (CAMERA and nothing else, the camera feature optional). Any network feature
   updates the page, this section and the form in the same pull request (AGENTS.md, rule 3).
 
 ### Content rating (IARC questionnaire)

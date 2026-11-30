@@ -118,6 +118,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       speaker: npc ? api.t(npc.key(npc.spec.name)) : attacker,
       portrait: portraitOf(game, api, npc?.spec.id),
       figure: figureOf(game, api, npc?.spec.id),
+      wild: api.store.content.wild,
       // the player's own sheet is composed from their outfit, so the portrait wears it too
       myPortrait: headOf(game, PLAYER_KEY),
       hints: { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },

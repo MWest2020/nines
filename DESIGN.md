@@ -1192,6 +1192,21 @@ Metropolis, more companies and longer assignment chains (a third assignment each
 (phishing, ransomware, an insider), more mini-games (a log-grep race, packet stacking, a YAML-indent
 rhythm game), and a library in the city.
 
+### Partner organisations: a building, a village or a city (idea)
+
+Mark, 30 Nov 2026, on who may use Nines (issue #47): "Iedereen vragen. Ik denk datwe laten een
+gebouw toekennen of een dorp/stad aan orgs." Everyone who wants to use Nines with a group asks
+first, schools and non-profits included (the site's for-schools page and the README say so, as a
+request: PolyForm Noncommercial itself still lets them use it for noncommercial purposes). What we
+can offer in return is a partnership: the organisation gets its own building in the game (a
+school, a training centre, an office with its name plate and its own quests in its own stack), or
+for a bigger partner a whole village or city on the road. It fits how the world already grows:
+a building is a door, an interior and a cameo-style quest folder (Signs and doors; CONTRIBUTING.md),
+a town is a map and a stop on the road. Not designed further yet: what a partner may put inside
+(their own quests as CC0 content, their branding within rule 1 and the CC0-only art rule), whether
+it is in everyone's game or only in theirs, and what it costs a company (noncommercial partners
+free). Roadmap, later.
+
 ### Later
 
 Not designed yet, kept in the roadmap so they are not lost: a meme café in Medior City too (the
@@ -1257,6 +1272,19 @@ only the presentation is a fight. The engine is unchanged; `src/battle/fight.ts`
   default takes the opponent's name. The validator refuses "wild" near "appear(ed)" and any line
   that opens with "A wild" / "Een wilde". The line shows in the caption and is in the
   transcript for screen readers (and on screen in landscape, where there is no caption).
+- **Release flag: "A wild ..." in some battles (Mark, 30 Nov 2026, issue #46).** Asked whether
+  the catchphrase may come back, Mark wrote: "Yeah, I think that's what we want in some cases. See
+  it like that, a release flag. if we like it, keep, otherwise drop it". He knowingly overrides
+  the review's IP caution and AGENTS.md rule 1 for this one phrase, behind a flag. So
+  `wildEncounters` (`src/core/flags.json`, on) swaps the opening line of five battles, where it is
+  funniest, for one in that shape: `A wild product manager appeared! Daan wants a quick one before
+  the weekend.` (Daan's Friday scope), `A wild CFO appeared! Ten minutes, no agenda.` (the DR
+  budget), `A wild incident appeared! checkout-api is on fire.` (the night pager), `A wild CVE
+  appeared! ...` and `A wild DDoS attack appeared! ...` (the SOC shift, as Mark put it on 28 Nov);
+  in Dutch `Een wilde productmanager verschijnt! ...` and so on. Only the phrase: the war room,
+  plates, moves and everything under **Never** stay as they are. The lines live in
+  `content/wild-encounters.yaml` and nowhere else (ARCHITECTURE.md, Battles). If we keep it, it
+  stays a short list of lines; if not, delete the file and the flag.
 - **Plates, not HP boxes.** Two square ink plates under the scene: the opponent's name, its
   meter's word and number (the battle's own word, `opponent.meter`: Scope, Error rate, Risk,
   Attack surface; else Doubt, Impact or Pressure by kind), and **You · Confidence**. Each

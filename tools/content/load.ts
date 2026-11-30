@@ -9,7 +9,8 @@
 //      folder holds data files only.
 
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { join, posix, relative } from 'node:path';
+import { dirname, join, posix, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Ajv2020Import from 'ajv/dist/2020.js';
 import { parse as parseYaml } from 'yaml';
 import {
@@ -85,6 +86,18 @@ export interface TilesetRef {
 export interface LoadOptions {
   /** the repository root, where tileset images and ASSETS.md live (default: the content folder's parent) */
   root?: string;
+  /** the release flag wildEncounters (default: src/core/flags.json); while it is
+   *  off, content/wild-encounters.yaml is refused like any other "A wild" line */
+  wildEncounters?: boolean;
+}
+
+/** The flagged "A wild ... appeared!" lines (release flag wildEncounters, src/core/flags.ts). */
+export const WILD_FILE = 'wild-encounters.yaml';
+
+/** The release flag as committed in src/core/flags.json (next to the game code, wherever the content is read from). */
+export function wildEncountersFlag(): boolean {
+  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'core', 'flags.json');
+  return (JSON.parse(readFileSync(file, 'utf8')) as { wildEncounters?: unknown }).wildEncounters === true;
 }
 
 /** Rows of ASSETS.md as path -> cells: | `path` | source | author | licence | notes | */
@@ -170,25 +183,27 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'certificates', 'library', 'companies', 'arcade'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'certificates', 'library', 'companies', 'arcade', 'wild'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
  * Words that would point at someone else's IP. Content must never need them. The second half
  * is the franchise's battle language, in English and Dutch: its "a wild ... appeared!"
  * catchphrase (also any line that opens with "A wild ...", whatever the verb), its effectiveness and fainting lines, its town leaders and its battle menu.
- * Battles say "PAGER: ..." or "Incoming: ..." instead (DESIGN.md, Battles).
+ * Battles say "PAGER: ..." or "Incoming: ..." instead (DESIGN.md, Battles). One scoped exception
+ * (Mark, 30 Nov 2026, issue #46): the flagged lines in content/wild-encounters.yaml, accepted only
+ * while the release flag wildEncounters is on (src/core/flags.ts), and still held to the rest.
  */
-const DENIED = new RegExp(
-  [
-    'pok[eé]\\s?mon', 'pikachu', 'pok[eé]\\s?dex', 'pok[eé]\\s?ball', 'nintendo', 'game\\s?freak', 'game\\s?boy',
-    '\\bwilde?\\b[^!?\\n]{0,40}\\b(appear|versch(ijnt|een|enen))', '^\\s*(an?|een)\\s+wilde?\\b', '\\bversch(ijnt|een|enen)\\b[^!?\\n]{0,20}\\bwilde?\\b',
-    "\\bit'?s\\s+(super[\\s-]?effective|not\\s+very\\s+effective)", '\\bhet\\s+is\\s+(super[\\s-]?effectief|niet\\s+erg\\s+effectief)',
-    '\\bfainted\\b', 'flauwgevallen', '\\bgym\\s?leader', '\\belite\\s?four\\b', '\\btrainer\\s+battle',
-    '\\bfight\\b[^\\n]{0,40}\\bbag\\b[^\\n]{0,40}\\brun\\b',
-  ].join('|'),
-  'i',
-);
+const WILD_PHRASES = ['\\bwilde?\\b[^!?\\n]{0,40}\\b(appear|versch(ijnt|een|enen))', '^\\s*(an?|een)\\s+wilde?\\b', '\\bversch(ijnt|een|enen)\\b[^!?\\n]{0,20}\\bwilde?\\b'];
+const OTHER_DENIED = [
+  'pok[eé]\\s?mon', 'pikachu', 'pok[eé]\\s?dex', 'pok[eé]\\s?ball', 'nintendo', 'game\\s?freak', 'game\\s?boy',
+  "\\bit'?s\\s+(super[\\s-]?effective|not\\s+very\\s+effective)", '\\bhet\\s+is\\s+(super[\\s-]?effectief|niet\\s+erg\\s+effectief)',
+  '\\bfainted\\b', 'flauwgevallen', '\\bgym\\s?leader', '\\belite\\s?four\\b', '\\btrainer\\s+battle',
+  '\\bfight\\b[^\\n]{0,40}\\bbag\\b[^\\n]{0,40}\\brun\\b',
+];
+const DENIED = new RegExp([...OTHER_DENIED, ...WILD_PHRASES].join('|'), 'i');
+/** Everything but the "wild ... appeared" phrase: what content/wild-encounters.yaml is still held to. */
+const DENIED_BUT_WILD = new RegExp(OTHER_DENIED.join('|'), 'i');
 
 /** Look-alike letters (Cyrillic, Greek) that would slip a name past the denylist, as Latin. */
 const LOOKALIKES: Record<string, string> = {
@@ -197,14 +212,24 @@ const LOOKALIKES: Record<string, string> = {
   α: 'a', ε: 'e', ι: 'i', ο: 'o', ρ: 'p', κ: 'k', ν: 'v', τ: 't', Α: 'A', Ε: 'E', Ι: 'I', Ο: 'O', Ρ: 'P', Κ: 'K', Ν: 'N', Τ: 'T',
 };
 
+const plainText = (text: string): string =>
+  text
+    .normalize('NFKC')
+    .replace(/[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]/g, '')
+    .replace(/[\u0370-\u03FF\u0400-\u04FF\u0500-\u052F]/g, (c) => LOOKALIKES[c] ?? c);
+
 /** True when text uses a denied name or phrase, also when hidden by invisible or look-alike characters. */
 export const DENYLIST = {
   test(text: string): boolean {
-    const plain = text
-      .normalize('NFKC')
-      .replace(/[\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]/g, '')
-      .replace(/[\u0370-\u03FF\u0400-\u04FF\u0500-\u052F]/g, (c) => LOOKALIKES[c] ?? c);
-    return DENIED.test(plain);
+    return DENIED.test(plainText(text));
+  },
+};
+
+/** The denylist without the "A wild ... appeared" phrase: only for the flagged lines in
+ *  content/wild-encounters.yaml, and only while the release flag is on (Mark, 30 Nov 2026). */
+export const DENYLIST_BUT_WILD = {
+  test(text: string): boolean {
+    return DENIED_BUT_WILD.test(plainText(text));
   },
 };
 
@@ -292,6 +317,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
     /^(roadmap|shop|packages|wardrobe|cafe|certificates|library|companies|arcade)\.yaml$/,
+    /^wild-encounters\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/[a-z0-9-]+\.png$/,
@@ -1256,6 +1282,44 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     quests.push({ id, quest, ...(scenario && rawScenario ? { scenario: rawScenario } : {}), ...(battle ? { battle } : {}), ...(npc ? { npc } : {}) });
   }
 
+  // ---- the release flag wildEncounters (src/core/flags.ts; AGENTS.md rule 1, Mark's exception of
+  // 30 Nov 2026): a few battles' "A wild ... appeared!" lines, here and nowhere else, only while
+  // the flag is on. Off, the file is refused: delete it (or switch the flag back on).
+  const wildQuests: string[] = [];
+  const wildLocales: Record<LocaleId, LocaleMap> = { en: {}, nl: {} };
+  const wildFile = join(contentDir, WILD_FILE);
+  if (existsSync(wildFile)) {
+    const wildOn = options.wildEncounters ?? wildEncountersFlag();
+    if (!wildOn) {
+      err(wildFile, 'the release flag wildEncounters is off (src/core/flags.json), so these lines are refused like any other "A wild" line (IP rule, AGENTS.md): delete this file, or switch the flag on');
+    } else {
+      let data: unknown = null;
+      try {
+        data = parseYaml(readFileSync(wildFile, 'utf8'), { uniqueKeys: true, prettyErrors: true });
+      } catch (e) {
+        err(wildFile, `YAML: ${(e as Error).message.split('\n')[0]}`);
+      }
+      const validate = ajv.getSchema(`${SCHEMA_BASE}wild.schema.json`)!;
+      if (data !== null && !validate(data)) {
+        for (const e of validate.errors ?? []) err(wildFile, `${e.instancePath || '/'} ${e.message ?? 'is invalid'}`);
+      } else if (data !== null) {
+        for (const [id, lines] of Object.entries(data as Record<string, Record<LocaleId, string>>)) {
+          const q = quests.find((x) => x.id === id);
+          if (!q?.battle) err(wildFile, `"${id}" is not a quest with a battle`);
+          for (const l of LOCALES) {
+            const v = lines[l];
+            if (DENYLIST_BUT_WILD.test(v)) err(wildFile, `${id}.${l} uses a name or phrase we must not use (IP rule, AGENTS.md)`);
+            if (CONTROL.test(v)) err(wildFile, `${id}.${l} contains control characters`);
+            const shipped = DIST_REFUSES.find((re) => re.test(v));
+            if (shipped) err(wildFile, `${id}.${l} contains ${shipped}, which the scan of dist/ refuses (tools/check-dist.mjs); reword it`);
+            wildLocales[l][`wild.${id}`] = v;
+          }
+          wildQuests.push(id);
+        }
+      }
+    }
+  }
+
   // ---- every PNG is a sprite some npc.yaml declares (with its source and licence)
   const declared = new Set(sprites.map((x) => x.file));
   for (const file of contentFiles) {
@@ -1483,10 +1547,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const n of npcs) credit(n.npc.author, `npc:${n.npc.id}`);
 
   const merged = {} as Record<LocaleId, LocaleMap>;
-  for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l] };
+  for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l], ...wildLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, certificates, library, companies, arcade, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, certificates, library, companies, arcade, wild: wildQuests, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,

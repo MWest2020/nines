@@ -41,6 +41,11 @@ app (`android/`, Capacitor) builds in CI, and a test on a real phone is next.
   noncommercial and carry `LICENSE` with its `Required Notice:` line. This covers everything in
   the repository, the game's own quests and texts included, unless ASSETS.md or CONTRIBUTING.md
   says otherwise.
+- **Using Nines with a group** (a class, a bootcamp, a team): please ask us first, whoever you
+  are, schools and non-profits included (Mark, 30 Nov 2026). The licence already allows
+  noncommercial use by schools and charities; we ask because we like to know, and because an
+  organisation can get its own building, village or city in the game as a partnership. Commercial
+  use needs our permission under the licence anyway.
 - **Content contributions in `/content`** (text and sprites): CC0-1.0 (CONTRIBUTING.md).
 - **Assets and third-party code:** see [ASSETS.md](ASSETS.md). The Kenney packs and our own art
   are CC0. The bundled libraries keep their own licences: MIT for xterm, Phaser and Capacitor,
