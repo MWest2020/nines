@@ -2,8 +2,11 @@
 
 App id (package name): `work.westerweel.nines` (Mark, 26 Nov 2026; `NINES_APP_ID` overrides it
 for a test build). **Free first, no paywall yet** (Mark, 28 Nov 2026: "oftewel kosteloos eerst",
-then "ja"): no price, no in-app purchases, no ads. Mark creates the app in Play Console and
-approves every upload and submission; agents prepare everything and never upload.
+then "ja"): no price, no in-app purchases, no ads. Mark created the app in Play Console (30 Nov
+2026) and gave the agents' service account access. Since then **agents upload to internal testing
+only**, with the Play Developer API (Mark, 30 Nov 2026: internal testing is what he agreed to).
+Closed testing, open testing (beta, alpha), production and every submission for review stay
+Mark's: agents ask first and never touch those tracks.
 
 **A contribution will come** (Mark, 28 Nov 2026: "dat blijft het niet. vragen bijdrage voor
 doorontwikkeling"): free now, later parts ask a contribution for further development. The site
@@ -239,11 +242,16 @@ answers to get a lower one.
 
 ## Steps for Mark: create the app and the first internal test
 
-Everything below happens in Play Console in a browser, signed in with the developer account. An
-agent never does these steps. The AAB is built by an agent on the agents' host:
-`~/.local/share/nines/android/nines-0.1.0-2-release-signed.aab` (version 0.1.0, version code 2).
-Copy it to the computer you use for Play Console first (for example with scp). Never upload
-`nines-0.1.0-1-release-signed.aab`: it predates the licence notices and the privacy page.
+Everything below happens in Play Console in a browser, signed in with the developer account.
+
+**Done by an agent on 30 Nov 2026, through the API** (edit `11808024145493118642`): the English
+and Dutch title, short and full description (step 7, 9), the icon, both feature graphics and seven
+phone screenshots per language (8, 9), and the first internal release: version code 4
+(`nines-0.1.0-4-release-signed.aab`, version 0.1.0, built from main after #55) with the release
+notes, status completed (19 to 22, 24). The contact details are the ones Mark set
+(`hallo@bazibo.nl`, `http://worldofnines.com`); the agent left them alone. Steps A and 19 to 24
+below are kept for reference; what is left for Mark is B, D, 18, 25 and 26. Never upload
+`nines-0.1.0-1-release-signed.aab`.
 
 **A. Create the app**
 
@@ -448,12 +456,19 @@ build is unsigned and says so; with only some set, it stops. A signed build also
    verified", and `keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab`
    shows the upload key's SHA-256 above (the name in the certificate proves nothing; the
    fingerprint does).
-6. **Only Mark** uploads the AAB in Play Console, first to Internal testing ("Steps for Mark"
-   above). The first upload enrols the app in Play App Signing and registers this upload key.
+6. Upload to **internal testing only** with the Play Developer API (the service account in
+   `~/.config/bubbels/play-service-account.json`; one edit: the bundle, the internal track with
+   the release notes, commit). Any other track, and any submission for review, is Mark's call: ask
+   first. The first upload (version code 4, 30 Nov 2026) enrolled the app in Play App Signing with
+   this upload key.
 
 Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded; do not
 upload it), 2 (`nines-0.1.0-2-release-signed.aab`, built from main after #35 merged: the first one
-for Play, with the early-player save, the licence notices and the privacy page).
+for Play, with the early-player save, the licence notices and the privacy page; never uploaded),
+3 (`nines-0.1.0-3-release-signed.aab`, 29 Nov 2026, save format 7; never uploaded), 4
+(`nines-0.1.0-4-release-signed.aab`, built from main after #55 with CAMERA and the
+wildEncounters flag; uploaded to internal testing on 30 Nov 2026, release "0.1.0 (4)", status
+completed). The next upload needs 5 or higher.
 
 CI (`.github/workflows/ci.yml`, job `android`) builds a debug APK and an unsigned release AAB on
 every pull request and push to `main` and keeps both as workflow artifacts for 30 days. The CI
