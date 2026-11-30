@@ -164,6 +164,21 @@ export class ModalEditor {
     this.focus();
   }
 
+  /** The open editor's whole state, to keep it with the terminal (src/sim/keep.ts); null when closed. */
+  snapshot(): { kind: ModalMode; path: string; state: VimState | NanoState } | null {
+    if (!this.isOpen) return null;
+    const state = this.mode === 'vim' ? this.vim : this.nano;
+    return state ? { kind: this.mode, path: this.path, state: structuredClone(state) } : null;
+  }
+
+  /** Open again on a kept state (snapshot()): the same text, cursor, mode and unsaved changes. */
+  restore(kept: { kind: ModalMode; path: string; state: unknown }): void {
+    this.open(kept.kind, kept.path, '', false);
+    if (kept.kind === 'vim') this.vim = { ...newVim(kept.path, ''), ...(kept.state as Partial<VimState>) };
+    else this.nano = { ...newNano(kept.path, ''), ...(kept.state as Partial<NanoState>) };
+    this.render();
+  }
+
   /** The buffer was saved and the session reopened it (kubectl edit with an error): new text. */
   reload(content: string, note: string): void {
     if (this.mode === 'vim') {
