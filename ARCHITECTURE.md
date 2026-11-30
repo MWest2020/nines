@@ -1667,6 +1667,13 @@ Pinned exactly, each version published at least two weeks before it was added (c
   cannot be scrolled into full view, text under 12 px and contrast under 4.5:1, on a desktop
   (EN, NL), a Pixel 7 in portrait (EN, NL) and landscape (NL) and a 360 x 640 phone (NL). CI runs
   it after the battle smoke tests.
+- `tests/e2e/insets_smoke.py` (Python Playwright; Mark's Samsung S23, 30 Nov 2026: Send under the
+  back button): an S23-sized phone (360 x 780, DPR 3) in portrait and landscape, with no system
+  bar, a gesture bar and the 3-button navigation given as Capacitor's `--safe-area-inset-*`
+  variables; on the world, a battle round, a terminal, Transfer progress, the licences page, the
+  shop and the wardrobe (opened with `ninesOpen`, debug only) it fails when an on-screen button
+  intersects A or B while they show, reaches into the insets or is covered at its centre, or
+  when the canvas reaches under the controls. CI runs it after the cards smoke test.
 - `tests/e2e/medior_smoke.py` (Python Playwright, the helpers of the two scripts above): serves
   `dist/` under `/nines/` and, in one page, walks into the shut gate (the save stays in Junior
   Village), wins the gate interview, walks through the gate into Medior City, talks to Petra,

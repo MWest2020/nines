@@ -1557,6 +1557,15 @@ the hints in a narrower column on the right; the end screen takes both left colu
 
 ### Mobile controls
 
+**Out of each other's way** (Mark's Samsung S23, 30 Nov 2026: in a battle the Send button sat
+under the back button). Every overlay keeps its buttons inside the system bars' insets: env()
+where the WebView reports it, else the `--safe-area-inset-*` variables Capacitor's SystemBars
+sets (`--inset-*` in index.html). While a DOM overlay with its own buttons is open (a battle, a
+terminal, Transfer progress, a document, the supporter gate), the D-pad, A and B are hidden; the
+shop and the wardrobe draw on the canvas, which the layout keeps beside the controls.
+`tests/e2e/insets_smoke.py` checks it on a 360 x 780 phone.
+
+
 Touch devices get a D-pad, a round A button (use, talk, read) and a round B button (back), with
 the letters in the game's own pixel font: gold for A, paper for B, on the controls' shadow blue (Mark, 28 Nov
 2026; A/B is a generic gamepad convention, and no console's shape, colours or layout is copied).

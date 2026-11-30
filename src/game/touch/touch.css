@@ -6,7 +6,7 @@
   position: fixed;
   visibility: hidden;
   pointer-events: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--inset-top) var(--inset-right) var(--inset-bottom) var(--inset-left);
 }
 
 .tc {
@@ -29,6 +29,16 @@
 
 .tc[hidden] {
   display: none;
+}
+
+/* A DOM overlay with its own buttons (battle, terminal, transfer, documents, the supporter gate)
+   replaces the controls while it is open: A and B are not just covered but gone, so nothing of
+   theirs can sit over Send or Close (src/game/touch/controls.ts watches for aria-modal). */
+.tc.tc-under-modal {
+  visibility: hidden;
+}
+.tc.tc-under-modal * {
+  pointer-events: none;
 }
 
 .tc-dpad,

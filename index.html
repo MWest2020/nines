@@ -18,6 +18,15 @@
       /* src/game/touch/controls.ts sizes and places the canvas (a whole-number scale where it fits) */
       #game { position: absolute; left: 0; top: 0; width: 100vw; height: 100dvh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
       canvas { display: block; image-rendering: pixelated; }
+      /* The system bars' insets (a notch, the gesture bar, Android's 3-button navigation): env() where
+         the WebView reports it, else the --safe-area-inset-* variables Capacitor's SystemBars sets.
+         Every overlay keeps its buttons inside them (Mark's S23, 30 Nov 2026: Send under the back button). */
+      :root {
+        --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+        --inset-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+        --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+        --inset-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+      }
     </style>
   </head>
   <body>
