@@ -1,0 +1,22 @@
+# The CK8D certificate's hands-on exam (content/certificates.yaml; DESIGN.md,
+# Certificates): modelled on the public CKAD exam objectives, in our own words and tasks. Build and
+# fix workloads: a Deployment, configuration and a Secret, probes and limits, a CronJob, a bad
+# image; 50 minutes. Prepared through the Manifest Mechanic badge and the CKAD quests.
+schema: 1
+id: exam-ck8d
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: kubernetes
+paths: [platform, devops, swe, sre]
+roadmap_node: ckad-config-security
+requires: []
+available_when: 'has_badge("manifest-mechanic")'
+giver: gerrit
+start: {map: career-office, object: exam-desk-2}
+reward: {money: 500, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

@@ -28,6 +28,10 @@ import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
 import { DNF_COMMANDS } from './dnf';
 import { makeType, RC_COMMANDS } from './rc';
+import { ADMIN_COMMANDS, applyContexts, keepContexts, lsLabel } from './admin';
+import { groupOfNode, modeString, ownerOf } from '../admin';
+import { STORAGE_COMMANDS } from './storage';
+import { ANSIBLE_COMMANDS, useCommands } from './ansible';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -38,23 +42,37 @@ export { type CmdResult, type Command, type Ctx, type EditorMode, type Ui, USAGE
 // ------------------------------------------------------------------ files
 
 const ls: Command = (ctx, args) => {
-  const r = flags(ctx, 'ls', args, { bool: 'laAh1F' });
+  const r = flags(ctx, 'ls', args, { bool: 'laAh1FdZR' });
   if (isResult(r)) return r;
   const { f, rest } = r;
   const targets = rest.length > 0 ? rest : ['.'];
   const out: string[] = [];
   let exit = 0;
+  // on a machine with SELinux every path has a label, which ls -l marks with a dot; an ACL with a +
+  const se = ctx.s.selinux !== null;
   const entry = (p: string, name: string): string => {
     const n = ctx.s.fs[p]!;
     const shown = n.type === 'dir' ? `${name}/` : name;
-    if (!f['l']) return shown;
+    const zLabel = f['Z'] ? `${lsLabel(ctx, p)} ` : '';
+    if (!f['l']) return `${zLabel}${shown}`;
     const size = n.type === 'dir' ? 4096 : n.size;
     const sizeText = f['h'] ? formatHuman(size) : String(size);
     // ls's date: month, day and time within half a year, the year instead for older files
     const at = mtimeOf(ctx.s, p);
     const date = Math.abs(nowOf(ctx.s) - at) < 182 * 86_400_000 ? timeOf(ctx.s, '%b %e %H:%M', at) : timeOf(ctx.s, '%b %e  %Y', at);
-    return `${n.type === 'dir' ? 'drwxr-xr-x' : '-rw-r--r--'} ${n.type === 'dir' ? 2 : 1} root root ${sizeText.padStart(f['h'] ? 5 : 10)} ${date} ${shown}`;
+    const mark = n.acl && Object.keys(n.acl).length > 0 ? '+' : se ? '.' : '';
+    return `${modeString(n)}${mark} ${n.type === 'dir' ? 2 : 1} ${ownerOf(n, ctx.s, p)} ${groupOfNode(n, ctx.s, p)} ${zLabel}${sizeText.padStart(f['h'] ? 5 : 10)} ${date} ${shown}`;
   };
+  if (f['d']) {
+    for (const a of targets) {
+      const p = abs(ctx, a);
+      if (!ctx.s.fs[p]) {
+        out.push(ctx.t('sh.ls_no_such', { path: a }));
+        exit = 2;
+      } else out.push(entry(p, a).replace(/\/$/, ''));
+    }
+    return exit === 0 ? ok(out) : fail(out, exit);
+  }
   const files = targets.filter((a) => ctx.s.fs[abs(ctx, a)]?.type === 'file');
   const dirs = targets.filter((a) => isDir(ctx.s, abs(ctx, a)));
   for (const a of targets) {
@@ -349,7 +367,10 @@ const mv: Command = (ctx, args) => {
       continue;
     }
     if (ctx.s.fs[target]) remove(ctx.s, target);
+    // a moved file keeps its SELinux label (cp would take the new place's): a classic surprise
+    const carried = keepContexts(ctx, src, subtree(ctx.s, src));
     move(ctx.s, src, target);
+    applyContexts(ctx, target, carried);
   }
   fixCwd(ctx.s);
   return bad ? fail(out) : ok(out);
@@ -380,7 +401,7 @@ function statusBlock(ctx: Ctx, unit: string): string[] {
     svc.state === 'active' ? 'active (running)' : svc.state === 'failed' ? 'failed (Result: exit-code)' : 'inactive (dead)';
   return [
     `${svc.state === 'active' ? '●' : '×'} ${unit}.service - ${svc.description}`,
-    `     Loaded: loaded (/lib/systemd/system/${unit}.service; ${svc.enabled ? 'enabled' : 'disabled'}; preset: enabled)`,
+    `     Loaded: loaded (${ctx.s.pkg.distro === 'rhel' ? '/usr/lib' : '/lib'}/systemd/system/${unit}.service; ${svc.enabled ? 'enabled' : 'disabled'}; preset: ${ctx.s.pkg.distro === 'rhel' ? 'disabled' : 'enabled'})`,
     `     Active: ${active}`,
     '',
     ...svc.logs.slice(-10),
@@ -421,6 +442,11 @@ const systemctl: Command = (ctx, args) => {
       }
       if (rule === undefined || test(rule, ctx.env)) {
         svc.state = 'active';
+        if (unit === 'firewalld' && ctx.s.firewall) {
+          // a (re)started firewalld loads the permanent configuration
+          ctx.s.firewall.running = true;
+          ctx.s.firewall.runtime = structuredClone(ctx.s.firewall.permanent);
+        }
         if (unit === 'nginx') ctx.s.nginxLoaded = nginxConfigText(ctx.s);
         svc.logs.push(
           ...(spec?.logs_on_success?.map((l) => stamp(ctx.s, l)) ?? [
@@ -445,6 +471,7 @@ const systemctl: Command = (ctx, args) => {
       const now = clock(ctx.s);
       if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Deactivated successfully.`);
       svc.state = 'inactive';
+      if (unit === 'firewalld' && ctx.s.firewall) ctx.s.firewall.running = false;
       return ok();
     }
     case 'reload': {
@@ -464,6 +491,24 @@ const systemctl: Command = (ctx, args) => {
     case 'is-active':
       if (!svc) return { out: ['inactive'], exit: 3, fail: false };
       return { out: [svc.state], exit: svc.state === 'active' ? 0 : 3, fail: false };
+    case 'is-enabled':
+      if (!svc) return fail([`Failed to get unit file state for ${unit}.service: No such file or directory`], 1);
+      return { out: [svc.enabled ? 'enabled' : 'disabled'], exit: svc.enabled ? 0 : 1, fail: false };
+    case 'enable':
+    case 'disable': {
+      if (!svc) return fail([`Failed to ${sub} unit: Unit file ${unit}.service does not exist.`], 1);
+      if (!ctx.root) return fail([`Failed to ${sub} unit: Access denied`], 1);
+      const was = svc.enabled;
+      svc.enabled = sub === 'enable';
+      const link = `/etc/systemd/system/multi-user.target.wants/${unit}.service`;
+      const out = was === svc.enabled ? [] : sub === 'enable' ? [`Created symlink ${link} → /usr/lib/systemd/system/${unit}.service.`] : [`Removed "${link}".`];
+      // --now starts or stops it as well
+      if (r.f['now']) {
+        const again = systemctl(ctx, [sub === 'enable' ? 'start' : 'stop', unit], null);
+        return { ...again, out: [...out, ...again.out] };
+      }
+      return ok(out);
+    }
     default:
       return fail([ctx.t('sh.usage', { usage: USAGE['systemctl']! })]);
   }
@@ -805,8 +850,12 @@ export const COMMANDS: Record<string, Command> = {
   ...PKG_COMMANDS,
   ...DNF_COMMANDS,
   ...RC_COMMANDS,
+  ...ADMIN_COMMANDS,
+  ...STORAGE_COMMANDS,
+  ...ANSIBLE_COMMANDS,
   ...EXTRA_COMMANDS,
 };
+useCommands(COMMANDS);
 
 /** A command this machine has: nginx, cloud and terra where the scenario sets them up, and a
  *  command a package provides only where that package is installed (src/sim/pkg.ts). */

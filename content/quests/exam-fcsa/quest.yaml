@@ -1,0 +1,22 @@
+# The FCSA certificate's hands-on exam (content/certificates.yaml; DESIGN.md, Certificates):
+# modelled on the public RHCSA exam objectives, in our own words and tasks. Ten tasks on an
+# enterprise-Linux-like machine, checked by how the machine ends up, never by the commands typed;
+# 75 minutes, generous. Prepared through the Shell Scout and Threat Spotter badges.
+schema: 1
+id: exam-fcsa
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: linux
+paths: [systems, sre, devops, platform]
+roadmap_node: linux-admin
+requires: []
+available_when: 'has_badge("shell-scout") && has_badge("threat-spotter")'
+giver: gerrit
+start: {map: career-office, object: exam-desk-3}
+reward: {money: 500, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

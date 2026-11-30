@@ -1,0 +1,100 @@
+# exam-02: a developer's machine with kubectl to the exam cluster, namespace apps. Six tasks on
+# ~/exam.txt, checked on the cluster's copy of each object: kubectl create or a manifest both count.
+schema: 1
+host: exam-02
+user: student
+home: /home/student
+motd: motd
+exam: {minutes: 50}
+packages: {installed: [vim]}
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+dirs: [/tmp]
+files:
+  /home/student/exam.txt: |
+    Hands-on exam: CK8D (exam-02)        50 minutes.
+    kubectl talks to the exam cluster; everything happens in the namespace apps. Manifests: ~/exam.
+
+     1. A Deployment frontend: image nginx:1.27, 2 replicas.
+     2. A ConfigMap frontend-config with MODE=production.
+     3. A Secret db-creds with a key password (any value).
+     4. The Deployment checkout gets a readiness probe (HTTP GET /healthz on port 8080) and limits
+        of 256Mi memory and 500m CPU.
+     5. A CronJob report that runs the image busybox every 15 minutes.
+     6. The pods of the Deployment catalog cannot pull their image. Fix it.
+
+    Tip: kubectl create deployment x --image=y --dry-run=client -o yaml > x.yaml writes a start.
+  /home/student/exam/checkout.yaml: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: checkout
+      namespace: apps
+    spec:
+      replicas: 2
+      selector:
+        matchLabels:
+          app: checkout
+      template:
+        metadata:
+          labels:
+            app: checkout
+        spec:
+          containers:
+            - name: checkout
+              image: registry.example.test/checkout:1.9.0
+              ports:
+                - containerPort: 8080
+  /home/student/exam/catalog.yaml: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: catalog
+      namespace: apps
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: catalog
+      template:
+        metadata:
+          labels:
+            app: catalog
+        spec:
+          containers:
+            - name: catalog
+              image: ngnix:1.27
+cluster: [/home/student/exam/checkout.yaml, /home/student/exam/catalog.yaml]
+deployments:
+  checkout:
+    namespace: apps
+    replicas: 2
+    status: Running
+    image: registry.example.test/checkout:1.9.0
+    logs:
+      - "@{-20m|!%Y-%m-%dT%H:%M:%SZ} INFO  checkout 1.9.0 listening on :8080"
+  catalog:
+    namespace: apps
+    replicas: 1
+    status: ImagePullBackOff
+    image: ngnix:1.27
+    logs:
+      - "Error from server (BadRequest): container \"catalog\" in pod is waiting to start: trying and failing to pull image"
+    restart:
+      succeeds_if: 'applied_value("deployment/apps/catalog", "image") == "nginx:1.27" || applied_value("deployment/apps/catalog", "image") == "docker.io/library/nginx:1.27"'
+objectives:
+  - {id: frontend, text: obj.frontend, done_when: 'applied_value("deployment/apps/frontend", "image") == "nginx:1.27" && applied_value("deployment/apps/frontend", "replicas") == "2"'}
+  - {id: configmap, text: obj.configmap, done_when: 'applied_value("configmap/apps/frontend-config", "MODE") == "production"'}
+  - {id: secret, text: obj.secret, done_when: 'applied_contains("secret/apps/db-creds", "password")'}
+  - {id: probe, text: obj.probe, done_when: 'applied_contains("deployment/apps/checkout", "readinessProbe") && applied_contains("deployment/apps/checkout", "/healthz") && applied_quantity("deployment/apps/checkout", "limits.memory") == 268435456 && applied_quantity("deployment/apps/checkout", "limits.cpu") == 0.5'}
+  - {id: cronjob, text: obj.cronjob, done_when: 'applied_value("cronjob/apps/report", "schedule") == "*/15 * * * *" && applied_contains("cronjob/apps/report", "busybox")'}
+  - {id: catalog, text: obj.catalog, done_when: 'pods_running("catalog")'}
+hints:
+  - {id: sheet, when: 'commands >= 3 && !opened("/home/student/exam.txt")', text: hint.sheet}
+  - {id: image, when: '!pods_running("catalog") && ran("kubectl describe") && commands >= 12', text: hint.image}
+quick:
+  - "cat ~/exam.txt"
+  - kubectl get all -n apps
+  - kubectl get cronjobs -n apps
+  - kubectl describe pods -n apps
+  - vim ~/exam/checkout.yaml

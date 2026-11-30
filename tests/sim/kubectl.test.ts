@@ -41,7 +41,9 @@ describe('kubectl get', () => {
     expect(all).toMatch(/\nreplicaset\.apps\/shop-api-/);
     expect(sh(s, 'kubectl get pods -n shop -l app=shop-api').split('\n')).toHaveLength(3);
     expect(sh(s, 'kubectl get pods -n shop -l app=other')).toBe('No resources found in shop namespace.');
-    expect(sh(s, 'kubectl get secrets')).toBe('error: the server doesn\'t have a resource type "secrets"');
+    expect(sh(s, 'kubectl get widgets')).toBe('error: the server doesn\'t have a resource type "widgets"');
+    // a kind it knows only from what was applied lists nothing until something is
+    expect(sh(s, 'kubectl get secrets')).toBe('No resources found in default namespace.');
     expect(sh(s, 'kubectl get')).toMatch(/^You must specify the type of resource to get/);
     expect(sh(s, 'kubectl get pods -o json')).toMatch(/-o wide, -o yaml and -o name/);
   });

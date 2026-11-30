@@ -59,7 +59,22 @@ export interface QuestSpec {
 }
 
 /** `mtime`: when it last changed, relative to now (src/sim/time.ts): -2h, -1d 03:12 */
-export type FileSpec = string | { size?: Size; content?: string; mtime?: string };
+/** A file: its text, or its size, time and (for the RHCSA-style machines) its mode ("0644"), owner,
+ *  group and SELinux type ("default_t"); left out, they are 644 or 755, root, root and the type the
+ *  machine's policy gives that path. */
+export type FileSpec = string | { size?: Size; content?: string; mtime?: string; mode?: string; owner?: string; group?: string; context?: string };
+
+/** A machine an Ansible control node manages (DESIGN.md, Certificates: the RHCE-style exam): a small
+ *  machine of its own, which ansible-playbook changes and host_*() facts read. */
+export interface NodeSpec {
+  distro?: Distro;
+  packages?: { installed?: string[]; missing?: string[] };
+  files?: Record<string, FileSpec>;
+  dirs?: string[];
+  services?: Record<string, ServiceSpec>;
+  /** firewalld's services allowed at the start */
+  firewall?: { services?: string[]; ports?: string[] };
+}
 
 export interface RestartRule {
   succeeds_if?: string;
@@ -216,6 +231,22 @@ export interface ScenarioSpec {
   /** suggested command lines for the terminal's quick-command strip */
   quick?: string[];
   outage?: { say?: string; money?: number };
+  /** SELinux on this machine (distro rhel; DESIGN.md, Certificates): its mode, file-context rules
+   *  already added, and booleans */
+  selinux?: { mode?: 'enforcing' | 'permissive' | 'disabled'; fcontext?: { pattern: string; type: string }[]; booleans?: Record<string, boolean> };
+  /** firewalld's public zone at the start (distro rhel): services and ports allowed, runtime and permanent */
+  firewall?: { services?: string[]; ports?: string[]; running?: boolean };
+  /** block devices with no partitions on them yet, for LVM: "/dev/vdb": 2G */
+  disks?: Record<string, Size>;
+  /** NetworkManager's connection profiles (nmcli), name -> settings ("ipv4.method": auto) */
+  network?: Record<string, Record<string, string>>;
+  /** machines this one manages with Ansible: host name -> its machine */
+  nodes?: Record<string, NodeSpec>;
+  /** a certificate's hands-on exam: the minutes it may take (the overlay shows the clock; when it
+   *  runs out the attempt ends and nothing is lost but the attempt) */
+  exam?: { minutes: number };
+  /** the Ansible project folder on a control node: ansible_group() reads its inventory */
+  ansible?: { dir: string };
 }
 
 /** A choice after an NPC's lines (src/core/talk.ts): what it costs or sets, and the reply. */
@@ -366,6 +397,28 @@ export interface BadgesSpec {
   schema: 1;
   badges: BadgeSpec[];
   titles: TitleSpec[];
+}
+
+// ---- certificates (schemas/certificates.schema.json): DESIGN.md, Badges, certificates and the library
+
+/** A certificate: a hands-on terminal exam modelled on a real exam's public objectives, under our own
+ *  name (Mark, 1 Dec 2026: CK8A, CK8D, FCSA, FCE). Names are data here, not locale keys. */
+export interface CertificateSpec {
+  id: string;
+  name: string;
+  full_name: string;
+  /** the real exam and its owner, for the small "modelled on" line */
+  modelled_on: { exam: string; owner: string };
+  description: string;
+  domains: string;
+  where: string;
+  /** the exam: a terminal quest with exam.minutes; passing it grants the certificate (core/certs.ts) */
+  exam: string;
+}
+
+export interface CertificatesSpec {
+  schema: 1;
+  certificates: CertificateSpec[];
 }
 
 // ---- companies (schemas/companies.schema.json): DESIGN.md, Senior Metropolis
@@ -635,6 +688,10 @@ export interface PackageSpec {
   debian?: PackageBuild;
   alpine?: PackageBuild;
   rhel?: PackageBuild;
+  /** the service it runs (httpd, firewalld): installing it adds the unit, stopped and disabled */
+  service?: { name: string; description: string };
+  /** folders the package creates (httpd's /var/www/html) */
+  dirs?: string[];
 }
 
 export interface DistroSpec {
@@ -664,6 +721,8 @@ export interface ContentBundle {
   cafe: CafeSpec;
   /** content/badges.yaml: the badges, their studies and exams, and the titles */
   badges: BadgesSpec;
+  /** content/certificates.yaml: the certificates and their hands-on exams */
+  certificates: CertificatesSpec;
   /** content/library.yaml: the library's shelves (further reading) and its magazine table */
   library: LibrarySpec;
   /** content/companies.yaml: Senior Metropolis's employers, their interviews and assignments */

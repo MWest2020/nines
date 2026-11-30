@@ -163,6 +163,8 @@ export class HudScene extends Phaser.Scene {
       // a won exam's badge, the local boss's title (DESIGN.md, Badges, certificates and the library)
       const badge = r.badge ? store.content.badges.badges.find((c) => c.id === r.badge) : undefined;
       if (badge) this.toast(t('ui.toast.badge', { title: t(badge.title) }), C.gold);
+      const cert = r.cert ? store.content.certificates.certificates.find((c) => c.id === r.cert) : undefined;
+      if (cert) this.toast(t('ui.toast.cert', { title: cert.name }), C.gold);
       const title = r.title ? store.content.badges.titles.find((x) => x.id === r.title) : undefined;
       if (title) this.toast(t('ui.toast.title', { title: t(title.title) }), C.gold);
       // a won company interview: hired (DESIGN.md, Senior Metropolis)

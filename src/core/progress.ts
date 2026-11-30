@@ -46,6 +46,7 @@ export function progressEnv(game: GameState, quests: readonly QuestSpec[]): Env 
       contractor: () => game.contractor,
       path_chosen: () => game.path !== null,
       badges: () => game.badges.length,
+      certs: () => game.certs.length,
     },
     funcs: {
       quest: (id) => questState(game, quests, String(id)),
@@ -54,6 +55,7 @@ export function progressEnv(game: GameState, quests: readonly QuestSpec[]): Env 
       flag: (name) => game.flags[String(name)] === true,
       career_path: (id) => game.path === String(id),
       has_badge: (id) => game.badges.includes(String(id)),
+      has_cert: (id) => game.certs.includes(String(id)),
       studied: (id) => game.studied.includes(String(id)),
       hired: (id) => game.jobs.includes(String(id)),
     },

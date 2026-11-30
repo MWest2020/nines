@@ -1,0 +1,58 @@
+# exam-04, the Career Office's fourth exam desk: an Ansible control node with three managed nodes
+# (node1 and node2 for the web, node3 for the database). The player writes ansible.cfg and an
+# inventory in ~/ansible, then playbooks; every task is checked on the nodes (host_*), so any
+# playbook that gets them there counts, ad-hoc commands included.
+schema: 1
+host: exam-04
+user: student
+home: /home/student
+distro: rhel
+motd: motd
+exam: {minutes: 60}
+packages: {installed: [ansible-core]}
+ansible: {dir: /home/student/ansible}
+mounts:
+  - {path: /, device: /dev/vda1, size: 20G, base_used: 4G}
+dirs: [/home/student/ansible, /home/student/ansible/templates, /tmp]
+nodes:
+  node1: {}
+  node2: {}
+  node3: {}
+files:
+  /home/student/exam.txt: |
+    Hands-on exam: FCE (exam-04)        60 minutes.
+    Work in ~/ansible. The managed nodes are node1, node2 and node3; Ansible reaches them as root
+    over ssh (remote_user root, or become: true). Every task is checked on the nodes.
+
+     1. ~/ansible/ansible.cfg uses the inventory ~/ansible/inventory, in which node1 and node2
+        are in the group web and node3 in the group db.
+     2. httpd is installed on the web servers, mariadb-server on the database server.
+     3. httpd runs and starts at boot on the web servers, mariadb on the database server.
+     4. The firewall of the web servers lets http in, now and permanently.
+     5. /var/www/html/index.html on each web server says "Welcome to <its host name>", from a
+        template (the fact ansible_hostname).
+     6. A user devops exists on all three nodes and is in the group wheel.
+     7. /etc/my.cnf.d/server.cnf on the database server holds the line bind-address=127.0.0.1.
+
+    ansible-doc -l lists the modules this terminal has; ansible all -m ping checks the inventory.
+  /home/student/ansible/README: |
+    ansible.cfg, the inventory, your playbooks and templates/ go here.
+objectives:
+  - {id: inventory, text: obj.inventory, done_when: 'ansible_group("web", "node1") && ansible_group("web", "node2") && ansible_group("db", "node3") && !ansible_group("web", "node3")'}
+  - {id: packages, text: obj.packages, done_when: 'host_installed("node1", "httpd") && host_installed("node2", "httpd") && host_installed("node3", "mariadb-server")'}
+  - {id: services, text: obj.services, done_when: 'host_service("node1", "httpd") == "active" && host_enabled("node1", "httpd") && host_service("node2", "httpd") == "active" && host_enabled("node2", "httpd") && host_service("node3", "mariadb") == "active" && host_enabled("node3", "mariadb")'}
+  - {id: firewall, text: obj.firewall, done_when: 'host_firewall("node1", "http") && host_firewall("node2", "http")'}
+  - {id: template, text: obj.template, done_when: 'host_file_contains("node1", "/var/www/html/index.html", "Welcome to node1") && host_file_contains("node2", "/var/www/html/index.html", "Welcome to node2")'}
+  - {id: users, text: obj.users, done_when: 'host_in_group("node1", "devops", "wheel") && host_in_group("node2", "devops", "wheel") && host_in_group("node3", "devops", "wheel")'}
+  - {id: lineinfile, text: obj.lineinfile, done_when: 'host_file_contains("node3", "/etc/my.cnf.d/server.cnf", "bind-address=127.0.0.1")'}
+hints:
+  - {id: sheet, when: 'commands >= 3 && !opened("/home/student/exam.txt")', text: hint.sheet}
+  - {id: cfg, when: 'ran("ansible-playbook") && !ansible_group("web", "node1") && commands >= 10', text: hint.cfg}
+  - {id: become, when: 'ran("ansible-playbook") && !host_installed("node1", "httpd") && fails >= 3', text: hint.become}
+quick:
+  - "cat ~/exam.txt"
+  - cd ~/ansible
+  - sudo dnf install vim
+  - ansible-inventory --graph
+  - ansible all -m ping
+  - ansible-playbook site.yml

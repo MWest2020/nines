@@ -11,8 +11,44 @@ import { FIXED_CLOCK, resolveSpec, type SimClock } from './time';
 import { dirname, isUnder, normalize } from './path';
 import { parseSize, utf8Length } from './size';
 
+/** Who may do what with a path (src/sim/admin.ts): the mode bits (0o2770), owner and group, ACL
+ *  entries ("user:sarah" -> "r-x", "default:group:ops" -> "rwx"), and the SELinux type it carries
+ *  when it differs from what the policy gives its path. Left out: 644 or 755, root, root, none. */
+export interface FsMeta {
+  mode?: number;
+  owner?: string;
+  group?: string;
+  acl?: Record<string, string>;
+  context?: string;
+}
+
 /** A file's `mtime` is epoch ms (src/sim/time.ts); without one it dates from the machine's boot. */
-export type FsNode = { type: 'dir' } | { type: 'file'; size: number; content?: string; mtime?: number };
+export type FsNode = ({ type: 'dir' } | { type: 'file'; size: number; content?: string; mtime?: number }) & FsMeta;
+
+/** SELinux (distro rhel): the mode now, the file-context rules semanage added, and booleans (now and
+ *  persistent, setsebool -P). */
+export interface SelinuxState {
+  mode: 'enforcing' | 'permissive' | 'disabled';
+  fcontext: { pattern: string; type: string }[];
+  booleans: Record<string, boolean>;
+  persistent: Record<string, boolean>;
+}
+
+/** firewalld's zone: what is allowed now (runtime) and after a reload (permanent). */
+export interface FirewallState {
+  running: boolean;
+  runtime: { services: string[]; ports: string[] };
+  permanent: { services: string[]; ports: string[] };
+}
+
+/** LVM and block devices: disks (MiB), physical volumes, volume groups and logical volumes. */
+export interface LvmState {
+  disks: Record<string, number>;
+  pvs: string[];
+  vgs: Record<string, { pvs: string[] }>;
+  /** "vg/lv" -> size in MiB and the file system mkfs put on it */
+  lvs: Record<string, { size: number; fs?: string }>;
+}
 
 export interface Mount {
   path: string;
@@ -130,6 +166,17 @@ export interface SimState {
   shells: { shell: ShellName; aliases: Record<string, string>; functions: Record<string, string>; vars: Record<string, string>; exported: string[] }[];
   /** $1, $2, ... while a shell function runs */
   argv: string[];
+  /** SELinux, firewalld and NetworkManager: on an enterprise-Linux-like machine (or where the
+   *  scenario sets them up); null elsewhere */
+  selinux: SelinuxState | null;
+  firewall: FirewallState | null;
+  /** nmcli's connection profiles, name -> settings */
+  network: Record<string, Record<string, string>> | null;
+  lvm: LvmState;
+  /** machines an Ansible control node manages, host -> its machine (no nodes of their own) */
+  nodes: Record<string, SimState>;
+  /** Kubernetes nodes kubectl cordon or drain marked unschedulable */
+  cordoned: string[];
   /** the player's real now when the terminal opened (src/sim/time.ts); the machine's clock is
    *  this plus 7 seconds per command */
   clock: SimClock;
@@ -145,9 +192,23 @@ export function ensureDir(fs: Record<string, FsNode>, p: string): void {
   for (const m of missing) fs[m] = { type: 'dir' };
 }
 
+/** A node's mode, owner, group, ACL and SELinux type, to carry over when its content changes. */
+export function metaOf(n: FsNode | undefined): FsMeta {
+  if (!n) return {};
+  const m: FsMeta = {};
+  if (n.mode !== undefined) m.mode = n.mode;
+  if (n.owner !== undefined) m.owner = n.owner;
+  if (n.group !== undefined) m.group = n.group;
+  if (n.acl !== undefined) m.acl = { ...n.acl };
+  if (n.context !== undefined) m.context = n.context;
+  return m;
+}
+
+/** Write a file; an existing file keeps its mode, owner, group, ACL and SELinux type, as a write does. */
 export function writeFile(fs: Record<string, FsNode>, p: string, content: string, size?: number, mtime?: number): void {
   ensureDir(fs, dirname(p));
-  fs[p] = mtime === undefined ? { type: 'file', size: size ?? utf8Length(content), content } : { type: 'file', size: size ?? utf8Length(content), content, mtime };
+  const keep = metaOf(fs[p]?.type === 'file' ? fs[p] : undefined);
+  fs[p] = mtime === undefined ? { type: 'file', size: size ?? utf8Length(content), content, ...keep } : { type: 'file', size: size ?? utf8Length(content), content, mtime, ...keep };
 }
 
 /** A string that changes whenever a file's content (or, for size-only files, its size) does. */
@@ -213,7 +274,16 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
       const size = f.size !== undefined ? parseSize(f.size) : utf8Length(content ?? '');
       ensureDir(fs, dirname(p));
       const mtime = f.mtime !== undefined ? resolveSpec(clock, f.mtime) : null;
-      fs[p] = { type: 'file', size, ...(content !== undefined ? { content } : {}), ...(mtime !== null ? { mtime } : {}) };
+      fs[p] = {
+        type: 'file',
+        size,
+        ...(content !== undefined ? { content } : {}),
+        ...(mtime !== null ? { mtime } : {}),
+        ...(f.mode !== undefined ? { mode: parseInt(f.mode, 8) } : {}),
+        ...(f.owner !== undefined ? { owner: f.owner } : {}),
+        ...(f.group !== undefined ? { group: f.group } : {}),
+        ...(f.context !== undefined ? { context: f.context } : {}),
+      };
     }
   }
   const home = normalize(spec.home);
@@ -235,6 +305,14 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
       enabled: s.enabled ?? true,
       logs: [...(s.logs ?? [])],
     };
+  }
+
+  // a package that runs a service and is there from the start runs it (firewalld, crond)
+  const pkg = initialPackages(spec, catalog);
+  for (const [key, p] of Object.entries(catalog.packages)) {
+    if (p.service && pkg.installed[key] !== undefined && services[p.service.name] === undefined) {
+      setOwn(services, p.service.name, { description: p.service.description, state: p.service.name === 'firewalld' && spec.firewall?.running === false ? 'inactive' : 'active', enabled: true, logs: [] });
+    }
   }
 
   const pods: Pod[] = [];
@@ -309,7 +387,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     killed: [],
     history: [],
     unknown: [],
-    pkg: initialPackages(spec, catalog),
+    pkg,
     vars: {},
     exported: [],
     lastExit: 0,
@@ -321,6 +399,73 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     functions: {},
     shells: [],
     argv: [],
+    ...machineExtras(spec, catalog, clock),
+    cordoned: [],
     clock,
+  };
+}
+
+const MIB: Record<string, number> = { K: 1 / 1024, M: 1, G: 1024, T: 1024 * 1024 };
+
+/** "2G", "512M" -> MiB. */
+export function mib(size: string | number): number {
+  if (typeof size === 'number') return Math.round(size / 1024 / 1024);
+  const m = /^(\d+(?:\.\d+)?)\s*([KMGT])?i?B?$/i.exec(size.trim());
+  if (!m) return 0;
+  return Math.round(Number(m[1]) * (MIB[(m[2] ?? 'M').toUpperCase()] ?? 1));
+}
+
+/** The default NetworkManager profile of a machine: one wired connection on DHCP. */
+const DEFAULT_NETWORK = (): Record<string, Record<string, string>> => ({
+  eth0: { 'connection.id': 'eth0', 'connection.interface-name': 'eth0', 'connection.autoconnect': 'yes', 'ipv4.method': 'auto', 'ipv4.addresses': '', 'ipv4.gateway': '', 'ipv4.dns': '' },
+});
+
+/** SELinux, firewalld, NetworkManager and LVM as the scenario sets them up: on an
+ *  enterprise-Linux-like machine they are there by default (enforcing, the public zone with ssh
+ *  and cockpit, one DHCP connection); elsewhere only where the scenario asks. And the nodes. */
+function machineExtras(spec: ScenarioSpec, catalog: PackageCatalog, clock: SimClock): Pick<SimState, 'selinux' | 'firewall' | 'network' | 'lvm' | 'nodes'> {
+  const rhel = spec.distro === 'rhel';
+  const selinux: SelinuxState | null = rhel || spec.selinux
+    ? { mode: spec.selinux?.mode ?? 'enforcing', fcontext: [...(spec.selinux?.fcontext ?? [])], booleans: { ...(spec.selinux?.booleans ?? {}) }, persistent: { ...(spec.selinux?.booleans ?? {}) } }
+    : null;
+  const services = spec.firewall?.services ?? ['cockpit', 'dhcpv6-client', 'ssh'];
+  const ports = spec.firewall?.ports ?? [];
+  const firewall: FirewallState | null = rhel || spec.firewall
+    ? { running: spec.firewall?.running ?? true, runtime: { services: [...services], ports: [...ports] }, permanent: { services: [...services], ports: [...ports] } }
+    : null;
+  const network = rhel || spec.network ? (spec.network ? structuredClone(spec.network) : DEFAULT_NETWORK()) : null;
+  const disks: Record<string, number> = {};
+  for (const [dev, size] of Object.entries(spec.disks ?? {})) setOwn(disks, dev, mib(size));
+  const nodes: Record<string, SimState> = {};
+  for (const [host, n] of Object.entries(spec.nodes ?? {})) {
+    const nodeSpec: ScenarioSpec = {
+      schema: 1,
+      host,
+      user: 'root',
+      home: '/root',
+      distro: n.distro ?? 'rhel',
+      ...(n.packages ? { packages: n.packages } : {}),
+      motd: '',
+      mounts: [{ path: '/', device: '/dev/vda1', size: '20G', base_used: '3G' }],
+      ...(n.dirs ? { dirs: n.dirs } : {}),
+      ...(n.files ? { files: n.files } : {}),
+      ...(n.services ? { services: n.services } : {}),
+      ...(n.firewall ? { firewall: n.firewall } : {}),
+      objectives: [],
+    };
+    setOwn(nodes, host, createState(nodeSpec, {}, catalog, clock));
+  }
+  return { selinux, firewall, network, lvm: { disks, pvs: [], vgs: {}, lvs: {} }, nodes };
+}
+
+/** The scenario a node was made from, for running a module's command on it (src/sim/ansible.ts). */
+export function nodeSpecOf(spec: ScenarioSpec, host: string): ScenarioSpec | null {
+  const n = spec.nodes?.[host];
+  if (!n) return null;
+  return {
+    schema: 1, host, user: 'root', home: '/root', distro: n.distro ?? 'rhel', motd: '',
+    mounts: [{ path: '/', device: '/dev/vda1', size: '20G', base_used: '3G' }],
+    ...(n.services ? { services: n.services } : {}),
+    objectives: [],
   };
 }

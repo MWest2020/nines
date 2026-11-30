@@ -259,7 +259,10 @@ of a fix when several are correct.
 `distro: rhel` (an enterprise-Linux-like machine: dnf, yum and rpm; DESIGN.md, RHEL-like machines).
 It has the base packages from `content/packages.yaml` (nano, git, less and a few more on Debian;
 busybox's vi on Alpine; vi, less and a few more on rhel) and can install the rest with `sudo apt
-install` (or `apk add`, or `sudo dnf install`). Add to or take from
+install` (or `apk add`, or `sudo dnf install`). A rhel machine also has SELinux, firewalld,
+NetworkManager and the administrator's tools of the certificate exams (users, ACLs, LVM, cron, tar;
+DESIGN.md, Certificates: hands-on exams), and a scenario may give it `disks`, `selinux`, `firewall`,
+`network`, or `nodes` for Ansible. `exam: {minutes}` is for the game's own certificate exams. Add to or take from
 the base with `packages: {installed: [curl], missing: [nano]}`; a condition can ask
 `installed("vim")`. Give sudo a password with `sudo: {password: ...}` only when the quest is about
 it; without one sudo asks nothing. A new package is a few lines of data in

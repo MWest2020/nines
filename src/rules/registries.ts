@@ -29,6 +29,10 @@ export const SCENARIO_FACTS: Registry = {
     terra_pending: { args: [], returns: 'number' },
     /** managed resources changed outside terra since the last apply (terra drift) */
     terra_drift: { args: [], returns: 'number' },
+    /** SELinux's mode now: enforcing, permissive or disabled (disabled on a machine without it) */
+    selinux: { args: [], returns: 'string', values: ['enforcing', 'permissive', 'disabled'] },
+    /** the machine's host name now (hostnamectl set-hostname, nmcli general hostname) */
+    hostname: { args: [], returns: 'string' },
   },
   funcs: {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },
@@ -78,6 +82,62 @@ export const SCENARIO_FACTS: Registry = {
     cloud_can: { args: ['string', 'string', 'string'], returns: 'boolean' },
     /** the security group lets TCP traffic to the port in from exactly this source (a CIDR or sg/name) */
     cloud_open: { args: ['string', 'number', 'string'], returns: 'boolean' },
+    // ---- an RHCSA-style machine (src/sim/admin.ts; DESIGN.md, Certificates)
+    /** the unit starts at boot (systemctl enable) */
+    enabled: { args: ['string'], returns: 'boolean' },
+    /** firewalld lets this service ("http") or port ("8080/tcp") in now (runtime) */
+    firewall_allows: { args: ['string'], returns: 'boolean' },
+    /** ... and after a reload or reboot (--permanent) */
+    firewall_permanent: { args: ['string'], returns: 'boolean' },
+    /** a path's mode as stat %a prints it: "644", "2770"; "" when it does not exist */
+    file_mode: { args: ['string'], returns: 'string', pathArgs: [0] },
+    file_owner: { args: ['string'], returns: 'string', pathArgs: [0] },
+    file_group: { args: ['string'], returns: 'string', pathArgs: [0] },
+    /** the SELinux type a path carries now ("httpd_sys_content_t") */
+    file_context: { args: ['string'], returns: 'string', pathArgs: [0] },
+    /** the type the policy and semanage's rules give a path: what restorecon would set (persistence) */
+    fcontext: { args: ['string'], returns: 'string', pathArgs: [0] },
+    /** the permissions an ACL entry gives ("user:sarah" -> "r-x"), "" without one */
+    acl: { args: ['string', 'string'], returns: 'string', pathArgs: [0] },
+    user_exists: { args: ['string'], returns: 'boolean' },
+    group_exists: { args: ['string'], returns: 'boolean' },
+    /** the user is in the group (primary or supplementary) */
+    user_in_group: { args: ['string', 'string'], returns: 'boolean' },
+    /** the user's login shell from /etc/passwd, "" for no such user */
+    user_shell: { args: ['string'], returns: 'string' },
+    /** the user's crontab has a job at this schedule ("23 14 * * *") running this command */
+    cron_job: { args: ['string', 'string', 'string'], returns: 'boolean' },
+    /** a logical volume's size in MiB ("vgdata/data"), 0 when there is none */
+    lv_size: { args: ['string'], returns: 'number' },
+    /** the file system mkfs put on a logical volume, "" for none */
+    lv_fs: { args: ['string'], returns: 'string' },
+    /** the device mounted at a folder now, "" for none */
+    mounted: { args: ['string'], returns: 'string', pathArgs: [0] },
+    /** /etc/fstab mounts this folder from a volume with a matching file system (survives a reboot) */
+    fstab_mounts: { args: ['string'], returns: 'boolean', pathArgs: [0] },
+    /** a NetworkManager profile's setting ("eth0", "ipv4.addresses"), "" when unset */
+    nm_value: { args: ['string', 'string'], returns: 'string' },
+    /** an archive tar made holds this member ("etc/hosts") */
+    archive_has: { args: ['string', 'string'], returns: 'boolean', pathArgs: [0] },
+    /** an SELinux boolean is on, now and persistently (setsebool -P) */
+    sebool: { args: ['string'], returns: 'boolean' },
+    // ---- Kubernetes, more (the CKA- and CKAD-style exams)
+    /** a node is schedulable (not cordoned or drained) */
+    node_schedulable: { args: ['string'], returns: 'boolean' },
+    /** a Deployment's desired replicas (kubectl scale, or its manifest) */
+    replicas: { args: ['string'], returns: 'number' },
+    // ---- machines an Ansible control node manages (scenario `nodes`)
+    host_installed: { args: ['string', 'string'], returns: 'boolean' },
+    host_service: { args: ['string', 'string'], returns: 'string', values: SERVICE_STATES },
+    host_enabled: { args: ['string', 'string'], returns: 'boolean' },
+    host_file_contains: { args: ['string', 'string', 'string'], returns: 'boolean' },
+    host_exists: { args: ['string', 'string'], returns: 'boolean' },
+    host_in_group: { args: ['string', 'string', 'string'], returns: 'boolean' },
+    host_firewall: { args: ['string', 'string'], returns: 'boolean' },
+    host_mode: { args: ['string', 'string'], returns: 'string' },
+    host_owner: { args: ['string', 'string'], returns: 'string' },
+    /** the project's inventory (scenario `ansible.dir`: its ansible.cfg, else ./inventory) puts the host in the group */
+    ansible_group: { args: ['string', 'string'], returns: 'boolean' },
   },
 };
 
@@ -98,6 +158,8 @@ export const PROGRESS_FACTS: Registry = {
     path_chosen: { args: [], returns: 'boolean' },
     /** badges earned (content/badges.yaml; core/badges.ts) */
     badges: { args: [], returns: 'number' },
+    /** certificates earned (content/certificates.yaml; core/certs.ts): hands-on exams passed */
+    certs: { args: [], returns: 'number' },
   },
   funcs: {
     /** the chosen career path is this one (a path id from roadmap.yaml) */
@@ -108,6 +170,8 @@ export const PROGRESS_FACTS: Registry = {
     flag: { args: ['string'], returns: 'boolean' },
     /** the badge is earned: its exam was won */
     has_badge: { args: ['string'], returns: 'boolean' },
+    /** the certificate is earned: its hands-on exam was passed */
+    has_cert: { args: ['string'], returns: 'boolean' },
     /** the badge's study was read to its last page: its exam is offered */
     studied: { args: ['string'], returns: 'boolean' },
     /** the company (content/companies.yaml) hired the player: its interview was won */

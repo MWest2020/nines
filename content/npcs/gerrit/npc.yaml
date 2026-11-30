@@ -9,5 +9,5 @@ sprite: {file: gerrit.png, frame: 16, source: "drawn by tools/art/draw-art.mjs (
 spawn: {map: career-office, slot: npc-2, facing: up}
 dialogue:
   - when: 'has_badge("manifest-mechanic") && has_badge("cloud-cartographer") && has_badge("threat-spotter")'
-    lines: [all.1]
-  - lines: [how.1, how.2]
+    lines: [all.1, exams.1]
+  - lines: [how.1, how.2, exams.1]

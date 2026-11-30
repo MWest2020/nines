@@ -30,10 +30,16 @@
         "properties": {
           "summary": { "type": "string", "minLength": 1, "maxLength": 100 },
           "essential": { "type": "boolean", "description": "always installed, and refused by remove" },
-          "commands": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$" }, "uniqueItems": true, "maxItems": 40 },
+          "commands": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9.-]{0,30}$" }, "uniqueItems": true, "maxItems": 40 },
           "debian": { "$ref": "#/$defs/build" },
           "alpine": { "$ref": "#/$defs/build" },
-          "rhel": { "$ref": "#/$defs/build" }
+          "rhel": { "$ref": "#/$defs/build" },
+          "service": {
+            "type": "object", "additionalProperties": false, "required": ["name", "description"],
+            "properties": { "name": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9@._-]{0,40}$" }, "description": { "type": "string", "maxLength": 80 } },
+            "description": "the service it runs: installing adds the unit, stopped and disabled"
+          },
+          "dirs": { "type": "array", "maxItems": 8, "items": { "type": "string", "pattern": "^/[A-Za-z0-9._/-]*$" }, "description": "folders the package creates" }
         }
       }
     }

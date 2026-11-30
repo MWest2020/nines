@@ -14,6 +14,9 @@ import { nginxTest } from './shell/nginx';
 import { isUnder, join } from './path';
 import { signature, type SimState } from './state';
 import { diskUsage, sizeOf } from './vfs';
+import { aclOf, contextFor, contextOf, firewallAllows, groupOf, groupOfNode, groupsOfUser, hasCronJob, modeOctal, ownerOf, userOf } from './admin';
+import { inventoryHas } from './ansible';
+import { fstabMounts, mountedAt, tarEntries } from './shell/storage';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
   if (!spec.git?.pipeline || !s.git) return null;
@@ -76,6 +79,8 @@ export function scenarioEnv(src: FactSource): Env {
         const st = s();
         return st.cloud && st.terra ? drift(st.cloud, st.terra).length : 0;
       },
+      selinux: () => s().selinux?.mode ?? 'disabled',
+      hostname: () => s().host,
     },
     funcs: {
       disk_usage: (p) => diskUsage(s(), String(p)),
@@ -135,11 +140,88 @@ export function scenarioEnv(src: FactSource): Env {
         const st = s();
         return st.touched.some((x) => x === want || isUnder(x, want)) || st.swept.some((x) => x === want || isUnder(want, x));
       },
+      ...adminFacts(s, src),
       opened: (p) => {
         const want = String(p);
         const st = s();
         return st.opened.some((x) => x === want || isUnder(x, want)) || st.read.some((x) => isUnder(want, x));
       },
+    },
+  };
+}
+
+/** The RHCSA-, CKA- and RHCE-style facts (DESIGN.md, Certificates), over a machine and its nodes. */
+function adminFacts(s: () => SimState, src: FactSource): Env['funcs'] {
+  const node = (h: unknown): SimState | undefined => own(s().nodes, String(h));
+  const at = (st: SimState, p: unknown) => st.fs[String(p)];
+  return {
+    enabled: (name) => own(s().services, String(name))?.enabled === true,
+    firewall_allows: (what) => firewallAllows(s(), String(what)),
+    firewall_permanent: (what) => firewallAllows(s(), String(what), true),
+    file_mode: (p) => {
+      const n = at(s(), p);
+      return n ? modeOctal(n) : '';
+    },
+    file_owner: (p) => {
+      const n = at(s(), p);
+      return n ? ownerOf(n, s(), String(p)) : '';
+    },
+    file_group: (p) => {
+      const n = at(s(), p);
+      return n ? groupOfNode(n, s(), String(p)) : '';
+    },
+    file_context: (p) => (at(s(), p) ? contextOf(s(), String(p)) : ''),
+    fcontext: (p) => contextFor(s(), String(p)),
+    acl: (p, who) => aclOf(at(s(), p), String(who)),
+    user_exists: (u) => userOf(s(), String(u)) !== undefined,
+    group_exists: (g) => groupOf(s(), String(g)) !== undefined,
+    user_in_group: (u, g) => groupsOfUser(s(), String(u)).includes(String(g)),
+    user_shell: (u) => userOf(s(), String(u))?.shell ?? '',
+    cron_job: (u, when, cmd) => hasCronJob(s(), String(u), String(when), String(cmd)),
+    lv_size: (lv) => own(s().lvm.lvs, String(lv))?.size ?? 0,
+    lv_fs: (lv) => own(s().lvm.lvs, String(lv))?.fs ?? '',
+    mounted: (p) => mountedAt(s(), String(p)),
+    fstab_mounts: (p) => fstabMounts(s(), String(p)),
+    nm_value: (c, k) => own(own(s().network ?? {}, String(c)) ?? {}, String(k)) ?? '',
+    archive_has: (a, m) => (tarEntries(s(), String(a)) ?? []).some((e) => e.path.replace(/\/$/, '') === String(m).replace(/^\/|\/$/g, '')),
+    sebool: (b) => {
+      const se = s().selinux;
+      return se ? own(se.booleans, String(b)) === true && own(se.persistent, String(b)) === true : false;
+    },
+    node_schedulable: (n) => !s().cordoned.includes(String(n)),
+    replicas: (d) => own(s().rollouts, String(d))?.replicas ?? 0,
+    host_installed: (h, p) => {
+      const n = node(h);
+      return n ? own(n.pkg.installed, String(p)) !== undefined : false;
+    },
+    host_service: (h, svc) => own(node(h)?.services ?? {}, String(svc))?.state ?? 'inactive',
+    host_enabled: (h, svc) => own(node(h)?.services ?? {}, String(svc))?.enabled === true,
+    host_file_contains: (h, p, t) => {
+      const f = node(h)?.fs[String(p)];
+      return f?.type === 'file' && (f.content ?? '').includes(String(t));
+    },
+    host_exists: (h, p) => node(h)?.fs[String(p)] !== undefined,
+    host_in_group: (h, u, g) => {
+      const n = node(h);
+      return n ? groupsOfUser(n, String(u)).includes(String(g)) : false;
+    },
+    host_firewall: (h, what) => {
+      const n = node(h);
+      return n ? firewallAllows(n, String(what)) && firewallAllows(n, String(what), true) : false;
+    },
+    host_mode: (h, p) => {
+      const n = node(h);
+      const f = n?.fs[String(p)];
+      return f ? modeOctal(f) : '';
+    },
+    host_owner: (h, p) => {
+      const n = node(h);
+      const f = n?.fs[String(p)];
+      return n && f ? ownerOf(f, n, String(p)) : '';
+    },
+    ansible_group: (g, h) => {
+      const dir = src.spec.ansible?.dir;
+      return dir ? inventoryHas(s(), dir, src.spec.home, String(g), String(h)) : false;
     },
   };
 }

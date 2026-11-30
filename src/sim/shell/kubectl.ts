@@ -14,7 +14,7 @@ import { test } from '../../rules/expr';
 import { own, setOwn } from '../../rules/own';
 import { manifestId, manifestValue, objectKey, parseQuantity, resourceName, significant } from '../manifest';
 import { join } from '../path';
-import { makePods, podSuffix, type Pod, type SimState } from '../state';
+import { makePods, podSuffix, type Pod, type SimState, writeFile } from '../state';
 import { listDir } from '../vfs';
 import { utf8Length } from '../size';
 import { pidOf } from '../base';
@@ -238,11 +238,107 @@ function getConfigMaps(ctx: Ctx, ns: string | null): string[] {
   return table([[...(ns === null ? ['NAMESPACE'] : []), 'NAME', 'DATA', 'AGE'], ...rows]);
 }
 
-function getNodes(wide: boolean): string[] {
+function getNodes(ctx: Ctx, wide: boolean): string[] {
   return table([
     ['NAME', 'STATUS', 'ROLES', 'AGE', 'VERSION', ...(wide ? ['INTERNAL-IP', 'OS-IMAGE', 'KERNEL-VERSION'] : [])],
-    ...NODES.map((n) => [n.name, 'Ready', n.role, '30d', K8S_VERSION, ...(wide ? [n.ip, 'Nines Linux 1.0', '6.8.0-nines'] : [])]),
+    ...NODES.map((n) => [n.name, ctx.s.cordoned.includes(n.name) ? 'Ready,SchedulingDisabled' : 'Ready', n.role, '30d', K8S_VERSION, ...(wide ? [n.ip, 'Nines Linux 1.0', '6.8.0-nines'] : [])]),
   ]);
+}
+
+/** Kinds kubectl get lists from what was applied (kubectl apply -f, kubectl create). */
+const APPLIED: Record<string, string> = {
+  pvc: 'persistentvolumeclaim', persistentvolumeclaim: 'persistentvolumeclaim', persistentvolumeclaims: 'persistentvolumeclaim',
+  pv: 'persistentvolume', persistentvolume: 'persistentvolume', persistentvolumes: 'persistentvolume',
+  secret: 'secret', secrets: 'secret',
+  role: 'role', roles: 'role', rolebinding: 'rolebinding', rolebindings: 'rolebinding',
+  clusterrole: 'clusterrole', clusterroles: 'clusterrole', clusterrolebinding: 'clusterrolebinding', clusterrolebindings: 'clusterrolebinding',
+  netpol: 'networkpolicy', networkpolicy: 'networkpolicy', networkpolicies: 'networkpolicy',
+  job: 'job', jobs: 'job', cj: 'cronjob', cronjob: 'cronjob', cronjobs: 'cronjob',
+  ing: 'ingress', ingress: 'ingress', ingresses: 'ingress',
+  sa: 'serviceaccount', serviceaccount: 'serviceaccount', serviceaccounts: 'serviceaccount',
+  sc: 'storageclass', storageclass: 'storageclass', storageclasses: 'storageclass',
+};
+/** Kinds that live outside a namespace. */
+const CLUSTER_SCOPED = new Set(['persistentvolume', 'clusterrole', 'clusterrolebinding', 'storageclass', 'namespace']);
+
+function getApplied(ctx: Ctx, kind: string, name: string | undefined, ns: string | null, output: string | undefined): CmdResult {
+  const scoped = CLUSTER_SCOPED.has(kind);
+  const rows = objects(ctx, kind, scoped ? null : ns).filter(([, n]) => name === undefined || n === name);
+  if (rows.length === 0) {
+    if (name !== undefined) return fail([`Error from server (NotFound): ${kind}s "${name}" not found`]);
+    return ok([scoped || ns === null ? 'No resources found' : `No resources found in ${ns} namespace.`]);
+  }
+  if (output === 'yaml') return ok(rows.flatMap(([, , text], i) => [...(i > 0 ? ['---'] : []), ...text.replace(/\n$/, '').split('\n')]));
+  if (output === 'name') return ok(rows.map(([, n]) => `${resourceName(kind)}/${n}`));
+  return ok(table([[...(ns === null && !scoped ? ['NAMESPACE'] : []), 'NAME', 'AGE'], ...rows.map(([n, nm]) => [...(ns === null && !scoped ? [n] : []), nm, '12s'])]));
+}
+
+/** kubectl create namespace|configmap|secret generic|deployment, as a manifest applied (or printed with --dry-run). */
+function create(ctx: Ctx, args: string[], ns: string): CmdResult {
+  const words = args.filter((a) => !a.startsWith('-'));
+  const opt = (name: string): string[] => args.flatMap((a, i) => (a.startsWith(`--${name}=`) ? [a.slice(name.length + 3)] : a === `--${name}` && args[i + 1] !== undefined ? [args[i + 1]!] : []));
+  const dry = args.some((a) => a.startsWith('--dry-run'));
+  let [what, ...rest] = words.slice(1);
+  if (what === 'secret') [what, ...rest] = [`secret-${rest[0] ?? ''}`, ...rest.slice(1)];
+  const name = rest[0];
+  if (!what || !name || !/^[a-z0-9][a-z0-9.-]*$/.test(name)) return fail(['error: exactly one NAME is required, got 0', "See 'kubectl create -h' for help and examples"]);
+  const literals = opt('from-literal').map((kv) => {
+    const eq = kv.indexOf('=');
+    return eq > 0 ? ([kv.slice(0, eq), kv.slice(eq + 1)] as const) : null;
+  });
+  if (literals.some((l) => l === null)) return fail(['error: invalid literal source, expected key=value']);
+  const meta = (kind: string, apiVersion: string, namespaced: boolean) => [`apiVersion: ${apiVersion}`, `kind: ${kind}`, 'metadata:', `  name: ${name}`, ...(namespaced ? [`  namespace: ${ns}`] : [])];
+  let text: string[];
+  switch (what) {
+    case 'namespace':
+    case 'ns':
+      text = meta('Namespace', 'v1', false);
+      break;
+    case 'configmap':
+    case 'cm':
+      text = [...meta('ConfigMap', 'v1', true), ...(literals.length > 0 ? ['data:', ...literals.map((l) => `  ${l![0]}: "${l![1]}"`)] : [])];
+      break;
+    case 'secret-generic':
+      text = [...meta('Secret', 'v1', true), 'type: Opaque', ...(literals.length > 0 ? ['data:', ...literals.map((l) => `  ${l![0]}: ${btoa(String.fromCharCode(...new TextEncoder().encode(l![1])))}`)] : [])];
+      break;
+    case 'deployment':
+    case 'deploy': {
+      const image = opt('image')[0];
+      if (!image) return fail(['error: required flag(s) "image" not set']);
+      const replicas = Number(opt('replicas')[0] ?? '1') || 1;
+      text = [...meta('Deployment', 'apps/v1', true), 'spec:', `  replicas: ${replicas}`, '  selector:', '    matchLabels:', `      app: ${name}`, '  template:', '    metadata:', '      labels:', `        app: ${name}`, '    spec:', '      containers:', `        - name: ${image.split(/[/:]/).slice(-2)[0] ?? name}`, `          image: ${image}`];
+      break;
+    }
+    default:
+      return fail([`error: unknown command "${what}" for "kubectl create" (this terminal creates namespace, configmap, secret generic and deployment; write anything else as a manifest and kubectl apply -f it)`]);
+  }
+  const manifest = text.join('\n') + '\n';
+  if (dry) return ok(manifest.replace(/\n$/, '').split('\n'));
+  const tmp = `/tmp/.kubectl-create-${name}.yaml`;
+  writeFile(ctx.s.fs, tmp, manifest);
+  const res = applyManifest(ctx, tmp, tmp, ns);
+  delete ctx.s.fs[tmp];
+  if (res.bad) return fail([res.line]);
+  if (res.rollout) rollout(ctx, res.rollout);
+  return ok([res.line.replace(/ (configured|unchanged)$/, ' created')]);
+}
+
+/** kubectl cordon, uncordon and drain: a node stops (or starts again) taking new pods. */
+function cordon(ctx: Ctx, verb: 'cordon' | 'uncordon' | 'drain', node: string | undefined, args: string[]): CmdResult {
+  if (!node) return fail([`error: resource(s) were provided, but no name was specified`]);
+  if (!NODES.some((n) => n.name === node)) return fail([`Error from server (NotFound): nodes "${node}" not found`]);
+  const was = ctx.s.cordoned.includes(node);
+  if (verb === 'uncordon') {
+    ctx.s.cordoned = ctx.s.cordoned.filter((n) => n !== node);
+    return ok([`node/${node} ${was ? 'uncordoned' : 'already uncordoned'}`]);
+  }
+  if (!was) ctx.s.cordoned.push(node);
+  if (verb === 'cordon') return ok([`node/${node} ${was ? 'already cordoned' : 'cordoned'}`]);
+  if (!args.includes('--ignore-daemonsets')) {
+    return fail([`node/${node} cordoned`, 'error: unable to drain node "' + node + '" due to error: cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): kube-system/kube-proxy-' + podSuffix(node, 5), 'There are pending nodes to be drained:', ` ${node}`]);
+  }
+  const evicted = ctx.s.pods.filter((_, i) => i % NODES.length === NODES.findIndex((n) => n.name === node));
+  return ok([`node/${node} cordoned`, `Warning: ignoring DaemonSet-managed Pods: kube-system/kube-proxy-${podSuffix(node, 5)}`, ...evicted.map((p) => `evicting pod ${p.namespace}/${p.name}`), ...evicted.map((p) => `pod/${p.name} evicted`), `node/${node} drained`]);
 }
 
 /** What happened lately, from the pods' states: newest last, like kubectl get events. */
@@ -376,7 +472,7 @@ function getOf(ctx: Ctx, kind: Kind, ns: string | null, wide: boolean, label: st
     case 'events': return getEvents(ctx, ns);
     case 'configmaps': return getConfigMaps(ctx, ns);
     case 'replicasets': return getReplicaSets(ctx, ns);
-    case 'nodes': return getNodes(wide);
+    case 'nodes': return getNodes(ctx, wide);
     default: return [];
   }
 }
@@ -758,6 +854,7 @@ export const kubectl: Command = (ctx, args) => {
     long: {
       namespace: 'value', 'all-namespaces': 'bool', tail: 'value', previous: 'bool', output: 'value', filename: 'value', follow: 'bool',
       replicas: 'value', all: 'bool', selector: 'value', watch: 'bool', 'to-revision': 'value', force: 'bool', 'grace-period': 'value', 'show-labels': 'bool',
+      'dry-run': 'value', 'from-literal': 'value', image: 'value', 'ignore-daemonsets': 'bool', 'delete-emptydir-data': 'bool',
     },
   });
   if (isResult(r)) return r;
@@ -773,6 +870,11 @@ export const kubectl: Command = (ctx, args) => {
   const watchNote = f['w'] === true || f['watch'] === true ? [ctx.t('sh.follow_note')] : [];
   switch (rest[0]) {
     case 'get': {
+      // a kind kubectl knows only from what was applied: PVCs, Roles, Secrets, Jobs...
+      const word = rest[1] ?? '';
+      const [kindWord, nameFromSlash] = word.includes('/') ? word.split('/') : [word, undefined];
+      const applied = own(APPLIED, kindWord ?? '');
+      if (applied) return getApplied(ctx, applied, nameFromSlash ?? rest[2], all ? null : ns, output);
       const res = get(ctx, rest, all ? null : ns, output, label, f['show-labels'] === true);
       return watchNote.length > 0 && res.exit === 0 ? { ...res, out: [...res.out, ...watchNote] } : res;
     }
@@ -821,6 +923,12 @@ export const kubectl: Command = (ctx, args) => {
     }
     case 'rollout':
       return rolloutCmd(ctx, rest, ns);
+    case 'create':
+      return create(ctx, args, ns);
+    case 'cordon':
+    case 'uncordon':
+    case 'drain':
+      return cordon(ctx, rest[0], rest[1]?.replace(/^nodes?\//, ''), args);
     case 'scale':
       return scale(ctx, rest, ns, f['replicas']);
     case 'delete':

@@ -149,6 +149,8 @@ export class TerminalOverlay {
   /** locale keys (in this quest's folder) of the hints unlocked so far, oldest first */
   private hints: string[] = [];
   private won = false;
+  /** the exam clock's interval, while it runs */
+  private examTimer: ReturnType<typeof setInterval> | null = null;
   private closedAlready = false;
   /** False until the key that opened the terminal is released: its Enter must not run a line. */
   private ready = false;
@@ -228,6 +230,28 @@ export class TerminalOverlay {
     this.practiceTag = el('span', 'nt-tag nt-practice', t('ui.terminal.practice_tag'));
     this.practiceTag.hidden = !host.practice;
     head.append(this.practiceTag);
+    // a certificate's hands-on exam has a clock (scenario exam.minutes): generous, and when it runs
+    // out the attempt ends with nothing else lost (DESIGN.md, Badges, certificates and the library)
+    const exam = scenario.exam;
+    if (exam && !host.practice) {
+      const tag = el('span', 'nt-tag nt-clock');
+      head.append(tag);
+      const ends = Date.now() + exam.minutes * 60_000;
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
+        tag.textContent = t('ui.terminal.exam_clock', { left: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
+        tag.classList.toggle('nt-clock-low', left < 300);
+        if (left === 0 && !this.won && this.examTimer !== null) {
+          clearInterval(this.examTimer);
+          this.examTimer = null;
+          this.print(['', t('ui.terminal.exam_over')], SGR.gold);
+          this.input.disabled = true;
+          this.setQuickEnabled(false);
+        }
+      };
+      this.examTimer = setInterval(tick, 1000);
+      tick();
+    }
     this.objToggle = el('button', 'nt-objtoggle');
     this.objToggle.type = 'button';
     this.objCount = el('span', 'nt-count');
@@ -605,6 +629,11 @@ export class TerminalOverlay {
     this.renderSide(r);
     this.promptEl.textContent = this.asking ? this.asking.text : prompt(this.session.state);
     if (r.justWon) {
+      // the exam is passed: its clock stops
+      if (this.examTimer !== null) {
+        clearInterval(this.examTimer);
+        this.examTimer = null;
+      }
       this.won = true;
       const end = this.host.complete(this.risk);
       if (end?.kind === 'caught') {
@@ -892,6 +921,7 @@ export class TerminalOverlay {
   close(): void {
     if (this.closedAlready) return;
     this.closedAlready = true;
+    if (this.examTimer !== null) clearInterval(this.examTimer);
     this.unback();
     this.modal.dismiss();
     this.resize?.disconnect();

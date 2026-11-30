@@ -31,6 +31,7 @@ import {
   HOMELAB_SHOP,
   type CafeSpec,
   type BadgesSpec,
+  type CertificatesSpec,
   type LibrarySpec,
   type CompaniesSpec,
   type ArcadeSpec,
@@ -137,7 +138,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['has_badge', 'studied', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
+const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -183,7 +184,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'library', 'companies', 'arcade', 'wild'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'certificates', 'library', 'companies', 'arcade', 'wild'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -319,7 +320,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
-    /^(roadmap|shop|packages|wardrobe|cafe|badges|library|companies|arcade)\.yaml$/,
+    /^(roadmap|shop|packages|wardrobe|cafe|badges|certificates|library|companies|arcade)\.yaml$/,
     /^wild-encounters\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
@@ -401,6 +402,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const wardrobe = read<WardrobeSpec>(join(contentDir, 'wardrobe.yaml'), 'wardrobe');
   const cafe = read<CafeSpec>(join(contentDir, 'cafe.yaml'), 'cafe');
   const badges = read<BadgesSpec>(join(contentDir, 'badges.yaml'), 'badges');
+  const certificates = read<CertificatesSpec>(join(contentDir, 'certificates.yaml'), 'certificates');
+  const certIds = certificates?.certificates.map((c) => c.id) ?? [];
+
   const library = read<LibrarySpec>(join(contentDir, 'library.yaml'), 'library');
   const companies = read<CompaniesSpec>(join(contentDir, 'companies.yaml'), 'companies');
   const arcade = read<ArcadeSpec>(join(contentDir, 'arcade.yaml'), 'arcade');
@@ -543,7 +547,18 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const exams = badges.badges.map((c) => c.exam);
     for (const e of new Set(exams)) if (exams.filter((x) => x === e).length > 1) err(f, `quest "${e}" is the exam of more than one badge`);
   }
-  if (library) {
+  if (certificates) {
+    const f = join(contentDir, 'certificates.yaml');
+    for (const key of ['id', 'name', 'exam'] as const) {
+      const vals = certificates.certificates.map((c) => c[key]);
+      for (const v of new Set(vals)) if (vals.filter((x) => x === v).length > 1) err(f, `${key} "${v}" is used by more than one certificate`);
+    }
+    for (const c of certificates.certificates) {
+      [c.description, c.domains, c.where].forEach((k) => needGlobal(f, k));
+      if (DENYLIST.test(`${c.name} ${c.full_name}`)) err(f, `certificate "${c.id}": its name uses a name or phrase we must not use (IP rule, AGENTS.md)`);
+      if (c.name.toUpperCase() === c.modelled_on.exam.toUpperCase()) err(f, `certificate "${c.id}": its name is the real exam's; ours is our own (Mark, 1 Dec 2026)`);
+    }
+  }  if (library) {
     const f = join(contentDir, 'library.yaml');
     const shelfIds = library.shelves.map((x) => x.id);
     for (const id of new Set(shelfIds)) if (shelfIds.filter((x) => x === id).length > 1) err(f, `duplicate shelf "${id}"`);
@@ -1232,7 +1247,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         ...Object.values(scenario.services ?? {}).flatMap((s) => (s.restart?.succeeds_if ? [s.restart.succeeds_if] : [])),
         ...Object.values(scenario.deployments ?? {}).flatMap((d) => (d.restart?.succeeds_if ? [d.restart.succeeds_if] : [])),
       ];
-      const services = Object.keys(scenario.services ?? {});
+      // a service a package of this machine's distro brings (httpd) may be named before it is installed
+      const services = [...Object.keys(scenario.services ?? {}), ...Object.values(packages?.packages ?? {}).flatMap((p) => (p.service && p[scenario.distro ?? 'debian'] ? [p.service.name] : []))];
+      const nodes = Object.keys(scenario.nodes ?? {});
       const deployments = Object.keys(scenario.deployments ?? {});
       const eventFlags = (scenario.events ?? []).flatMap((e) => (e.set_flag ? [e.set_flag] : []));
       eventFlags.forEach((f) => progressFlags.add(f));
@@ -1242,6 +1259,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         checkNames(sFile, src, SCENARIO_FACTS, (name, arg) => {
           if (name === 'service' && !services.includes(arg)) return `no such service in this scenario`;
           if (name === 'pods_running' && !deployments.includes(arg)) return `no such deployment in this scenario`;
+          if (name.startsWith('host_') && !nodes.includes(arg)) return `no such node in this scenario (nodes)`;
+          if (name === 'ansible_group' && !scenario.ansible) return `this scenario has no ansible project (ansible.dir)`;
+          if ((name === 'lv_size' || name === 'lv_fs') && !/^[A-Za-z0-9_.+-]+\/[A-Za-z0-9_.+-]+$/.test(arg)) return `name a logical volume as vg/lv, e.g. vgdata/data`;
           if (name === 'restarted' && !services.includes(arg) && !deployments.includes(arg)) return `no such service or deployment`;
           if (name === 'flag' && !flags.includes(arg)) return `no event in this scenario sets that flag, and the scenario does not carry it`;
           if (name === 'session_active' && !logins.includes(arg)) return `no such session in this scenario`;
@@ -1350,6 +1370,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (name === 'career_path' && !(roadmap?.paths ?? []).some((p) => p.id === arg)) return 'no such career path';
       if (name === 'flag' && !progressFlags.has(arg)) return 'no event sets that flag';
       if ((name === 'has_badge' || name === 'studied') && !badgeIds.includes(arg)) return 'no such badge (content/badges.yaml)';
+      if (name === 'has_cert' && !certIds.includes(arg)) return 'no such certificate (content/certificates.yaml)';
       if (name === 'hired' && !companyIds.includes(arg)) return 'no such company (content/companies.yaml)';
       return null;
     });
@@ -1503,6 +1524,14 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (badges.badges.some((c) => c.exam === t.quest)) errors.push(`${f}: title "${t.id}": "${t.quest}" is an exam; a title comes from a quest of its own`);
     }
   }
+  // ---- certificates against the quests: the exam is a terminal quest with a clock (exam.minutes)
+  if (certificates) {
+    for (const c of certificates.certificates) {
+      const q = quests.find((x) => x.id === c.exam);
+      if (!q) errors.push(`content/certificates.yaml: certificate "${c.id}": exam "${c.exam}" is not a quest`);
+      else if (!q.scenario?.exam) errors.push(`content/certificates.yaml: certificate "${c.id}": the exam "${c.exam}" must be a terminal quest whose scenario has exam: {minutes}`);
+    }
+  }
   // ---- companies against the quests and the maps: the interview is a Senior battle in the
   // company's building; each assignment needs the job and follows the one before it
   if (companies) {
@@ -1544,7 +1573,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     if (![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'magazines'))) errors.push('content/library.yaml: the magazines lie on no table (a map object magazines)');
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !badges || !library || !companies || !arcade) return { bundle: null, errors, sprites, tilesets };
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !badges || !certificates || !library || !companies || !arcade) return { bundle: null, errors, sprites, tilesets };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -1560,7 +1589,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l], ...wildLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, badges, library, companies, arcade, wild: wildQuests, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, badges, certificates, library, companies, arcade, wild: wildQuests, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,
