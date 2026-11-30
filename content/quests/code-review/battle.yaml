@@ -1,5 +1,7 @@
 # Stakeholder: Lars defends a 900-line pull request (a discount feature, a refactor and a
-# dependency bump in one) and wants it approved today. The good answers ask what the change is
+# dependency bump in one, mostly written by an AI assistant) and wants it approved today. The
+# player does the manual review (Mark, 30 Nov 2026, #58: "explicitly say manual. nowadays a 900
+# line pr is done with ai"), and a bot's review is no stand-in for it. The good answers ask what the change is
 # for, split it (refactor and bump on their own, the behaviour change separately), block on what
 # matters (an untested money calculation, SQL built from user input) and leave naming as a nit,
 # and find a way to make the demo without a rubber stamp. The review-speed numbers are a team
@@ -15,7 +17,7 @@ rounds:
     type: clarify
     attack: ask.attack
     prompt: [ask.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: goal, grade: best, text: ask.goal.text, why: ask.goal.why}
@@ -38,7 +40,7 @@ rounds:
     attack: block.attack
     move: review
     prompt: [block.prompt.1, block.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: both, grade: best, text: block.both.text, why: block.both.why, crit: true}
       - {id: all, grade: weak, text: block.all.text, why: block.all.why}
@@ -49,6 +51,7 @@ rounds:
     attack: flag.attack
     prompt: [flag.prompt.1, flag.prompt.2]
     stakes: 15
+    extra: true
     proposal: [flag.proposal.1, flag.proposal.2]
     options:
       - {id: everyone, grade: best, text: flag.everyone.text, why: flag.everyone.why}
@@ -70,7 +73,7 @@ rounds:
     type: estimate
     attack: time.attack
     prompt: [time.prompt.1, time.prompt.2]
-    stakes: 15
+    stakes: 20
     value: 3
     working: time.working
     options:
@@ -89,6 +92,7 @@ rounds:
       - {id: skim, grade: weak, text: demo.skim.text, why: demo.skim.why}
       - {id: wall, grade: fair, text: demo.wall.text, why: demo.wall.why}
       - {id: favour, grade: weak, text: demo.favour.text, why: demo.favour.why}
+      - {id: bot, grade: weak, text: demo.bot.text, why: demo.bot.why}
 hints:
   - {id: ask, round: ask, when: 'attempts >= 1', text: hint.ask}
   - {id: split, round: split, when: 'attempts >= 1', text: hint.split}

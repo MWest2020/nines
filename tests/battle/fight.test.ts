@@ -173,13 +173,15 @@ describe('every battle in content, as a fight', () => {
   });
   it('a crit never lands on the worst play', () => {
     for (const q of battles) {
-      const b = compileBattle(q.id, q.battle!);
-      let s = startBattle(b);
-      for (const r of q.battle!.rounds) {
-        if (s.status !== 'active') break;
-        const { state, result } = answerRound(b, s, worstAnswer(r));
-        expect(result.crit, `${q.id}/${r.id}`).toBe(false);
-        s = state;
+      for (const practice of [false, true]) {
+        const b = compileBattle(q.id, q.battle!, { practice });
+        let s = startBattle(b);
+        for (const r of b.spec.rounds) {
+          if (s.status !== 'active') break;
+          const { state, result } = answerRound(b, s, worstAnswer(r));
+          expect(result.crit, `${q.id}/${r.id}`).toBe(false);
+          s = state;
+        }
       }
     }
   });

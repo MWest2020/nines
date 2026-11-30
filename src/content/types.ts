@@ -574,6 +574,8 @@ interface RoundBase {
   stakes: number;
   /** confidence a fully wrong answer costs (default: stakes) */
   cost?: number;
+  /** a practice round: only in the long version, played after the battle is won (Mark, 30 Nov 2026, #58) */
+  extra?: boolean;
 }
 
 /** Pick the best trade-off, where an option is a choice together with its reason. */
@@ -635,6 +637,8 @@ export interface BattleSpec {
   intro: string[];
   trigger: BattleTrigger;
   meters?: { confidence?: number; pressure?: number };
+  /** a boss fight: like an exam it may run longer than MAX_ROUNDS */
+  boss?: boolean;
   /** who or what the player is up against, as the fight shows it; every field has a default */
   opponent?: BattleOpponent;
   rounds: BattleRound[];

@@ -12,7 +12,7 @@ rounds:
     type: tradeoff
     attack: first.attack
     prompt: [first.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: ack, grade: best, text: first.ack.text, why: first.ack.why}
       - {id: code, grade: weak, text: first.code.text, why: first.code.why}
@@ -23,7 +23,7 @@ rounds:
     attack: change.attack
     move: diagnose
     prompt: [change.prompt.1, change.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: deploys, grade: best, text: change.deploys.text, why: change.deploys.why}
       - {id: resources, grade: fair, text: change.resources.text, why: change.resources.why}
@@ -46,7 +46,7 @@ rounds:
     type: flaw
     attack: hotfix.attack
     prompt: [hotfix.prompt.1, hotfix.prompt.2]
-    stakes: 15
+    stakes: 20
     proposal: [hotfix.proposal.1, hotfix.proposal.2, hotfix.proposal.3]
     options:
       - {id: untested, grade: best, text: hotfix.untested.text, why: hotfix.untested.why}
@@ -58,6 +58,7 @@ rounds:
     attack: budget.attack
     prompt: [budget.prompt.1, budget.prompt.2]
     stakes: 20
+    extra: true
     value: 16.7
     working: budget.working
     options:
@@ -70,7 +71,7 @@ rounds:
     type: tradeoff
     attack: after.attack
     prompt: [after.prompt.1, after.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: watch, grade: best, text: after.watch.text, why: after.watch.why}
       - {id: dig, grade: fair, text: after.dig.text, why: after.dig.why}

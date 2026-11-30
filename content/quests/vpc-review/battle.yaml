@@ -19,7 +19,7 @@ rounds:
     type: clarify
     attack: ask.attack
     prompt: [ask.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: inbound, grade: best, text: ask.inbound.text, why: ask.inbound.why}
@@ -31,7 +31,7 @@ rounds:
     type: tradeoff
     attack: layout.attack
     prompt: [layout.prompt.1, layout.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: tiers, grade: best, text: layout.tiers.text, why: layout.tiers.why}
       - {id: flat, grade: fair, text: layout.flat.text, why: layout.flat.why}
@@ -41,7 +41,7 @@ rounds:
     type: flaw
     attack: dbsg.attack
     prompt: [dbsg.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [dbsg.proposal.1, dbsg.proposal.2, dbsg.proposal.3]
     options:
       - {id: inside, grade: best, text: dbsg.inside.text, why: dbsg.inside.why, crit: true}
@@ -53,6 +53,7 @@ rounds:
     attack: stateful.attack
     prompt: [stateful.prompt.1]
     stakes: 15
+    extra: true
     options:
       - {id: stateful, grade: best, text: stateful.stateful.text, why: stateful.stateful.why}
       - {id: default, grade: fair, text: stateful.default.text, why: stateful.default.why}
@@ -62,7 +63,7 @@ rounds:
     type: estimate
     attack: size.attack
     prompt: [size.prompt.1, size.prompt.2]
-    stakes: 15
+    stakes: 20
     value: 59
     working: size.working
     options:
@@ -75,7 +76,7 @@ rounds:
     type: tradeoff
     attack: nat.attack
     prompt: [nat.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: nat, grade: best, text: nat.nat.text, why: nat.nat.why}
       - {id: mirror, grade: fair, text: nat.mirror.text, why: nat.mirror.why}
@@ -85,7 +86,7 @@ rounds:
     type: order
     attack: ssh.attack
     prompt: [ssh.prompt.1]
-    stakes: 15
+    stakes: 20
     items:
       - {id: gateway, text: ssh.gateway.text, why: ssh.gateway.why, rank: 1}
       - {id: team, text: ssh.team.text, why: ssh.team.why, rank: 2}
@@ -96,6 +97,7 @@ rounds:
     attack: peering.attack
     prompt: [peering.prompt.1]
     stakes: 15
+    extra: true
     proposal: [peering.proposal.1, peering.proposal.2]
     options:
       - {id: overlap, grade: best, text: peering.overlap.text, why: peering.overlap.why, crit: true}

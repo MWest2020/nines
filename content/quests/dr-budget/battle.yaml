@@ -21,7 +21,7 @@ rounds:
     type: clarify
     attack: ask.attack
     prompt: [ask.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: rto, grade: best, text: ask.rto.text, why: ask.rto.why}
@@ -33,7 +33,7 @@ rounds:
     type: tradeoff
     attack: checkout.attack
     prompt: [checkout.prompt.1, checkout.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: warm, grade: best, text: checkout.warm.text, why: checkout.warm.why}
       - {id: pilot, grade: fair, text: checkout.pilot.text, why: checkout.pilot.why}
@@ -43,7 +43,7 @@ rounds:
     type: tradeoff
     attack: wiki.attack
     prompt: [wiki.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: restore, grade: best, text: wiki.restore.text, why: wiki.restore.why}
       - {id: same, grade: fair, text: wiki.same.text, why: wiki.same.why}
@@ -53,7 +53,7 @@ rounds:
     type: flaw
     attack: replica.attack
     prompt: [replica.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [replica.proposal.1, replica.proposal.2]
     options:
       - {id: mistakes, grade: best, text: replica.mistakes.text, why: replica.mistakes.why}
@@ -64,7 +64,7 @@ rounds:
     type: estimate
     attack: sla.attack
     prompt: [sla.prompt.1]
-    stakes: 15
+    stakes: 20
     value: 21.9
     working: sla.working
     options:
@@ -77,6 +77,7 @@ rounds:
     attack: commit.attack
     prompt: [commit.prompt.1]
     stakes: 15
+    extra: true
     options:
       - {id: baseline, grade: best, text: commit.baseline.text, why: commit.baseline.why, crit: true}
       - {id: everything, grade: weak, text: commit.everything.text, why: commit.everything.why}
@@ -87,6 +88,7 @@ rounds:
     attack: rebuild.attack
     prompt: [rebuild.prompt.1]
     stakes: 15
+    extra: true
     proposal: [rebuild.proposal.1, rebuild.proposal.2]
     options:
       - {id: untested, grade: best, text: rebuild.untested.text, why: rebuild.untested.why}
@@ -98,7 +100,7 @@ rounds:
     attack: gameday.attack
     crit: true
     prompt: [gameday.prompt.1]
-    stakes: 15
+    stakes: 20
     items:
       - {id: agree, text: gameday.agree.text, why: gameday.agree.why, rank: 1}
       - {id: failover, text: gameday.failover.text, why: gameday.failover.why, rank: 2}

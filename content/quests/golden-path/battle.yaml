@@ -18,7 +18,7 @@ rounds:
     type: clarify
     attack: ask.attack
     prompt: [ask.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: pain, grade: best, text: ask.pain.text, why: ask.pain.why}
@@ -30,7 +30,7 @@ rounds:
     type: flaw
     attack: quota.attack
     prompt: [quota.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [quota.proposal.1, quota.proposal.2, quota.proposal.3]
     options:
       - {id: rejected, grade: best, text: quota.rejected.text, why: quota.rejected.why}
@@ -41,7 +41,7 @@ rounds:
     type: tradeoff
     attack: limits.attack
     prompt: [limits.prompt.1, limits.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: oom, grade: best, text: limits.oom.text, why: limits.oom.why}
       - {id: evict, grade: weak, text: limits.evict.text, why: limits.evict.why}
@@ -51,7 +51,7 @@ rounds:
     type: tradeoff
     attack: security.attack
     prompt: [security.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: nonroot, grade: best, text: security.nonroot.text, why: security.nonroot.why}
       - {id: privileged, grade: weak, text: security.privileged.text, why: security.privileged.why}
@@ -62,6 +62,7 @@ rounds:
     attack: network.attack
     prompt: [network.prompt.1, network.prompt.2]
     stakes: 15
+    extra: true
     options:
       - {id: deny, grade: best, text: network.deny.text, why: network.deny.why, crit: true}
       - {id: namespaces, grade: weak, text: network.namespaces.text, why: network.namespaces.why}
@@ -71,7 +72,7 @@ rounds:
     type: flaw
     attack: secrets.attack
     prompt: [secrets.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [secrets.proposal.1, secrets.proposal.2, secrets.proposal.3]
     options:
       - {id: base64, grade: best, text: secrets.base64.text, why: secrets.base64.why, crit: true}
@@ -83,6 +84,7 @@ rounds:
     attack: road.attack
     prompt: [road.prompt.1, road.prompt.2]
     stakes: 15
+    extra: true
     options:
       - {id: paved, grade: best, text: road.paved.text, why: road.paved.why}
       - {id: mandate, grade: weak, text: road.mandate.text, why: road.mandate.why}
@@ -92,7 +94,7 @@ rounds:
     type: order
     attack: apply.attack
     prompt: [apply.prompt.1]
-    stakes: 15
+    stakes: 20
     items:
       - {id: namespace, text: apply.namespace.text, why: apply.namespace.why, rank: 1}
       - {id: quota, text: apply.quota.text, why: apply.quota.why, rank: 2}

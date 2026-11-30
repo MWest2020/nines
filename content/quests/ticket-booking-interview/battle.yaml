@@ -14,7 +14,7 @@ rounds:
     type: clarify
     attack: clarify.attack
     prompt: [clarify.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: seats, grade: best, text: clarify.seats.text, why: clarify.seats.why}
@@ -26,7 +26,7 @@ rounds:
     type: tradeoff
     attack: hold.attack
     prompt: [hold.prompt.1, hold.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: row, grade: best, text: hold.row.text, why: hold.row.why}
       - {id: cron, grade: fair, text: hold.cron.text, why: hold.cron.why}
@@ -37,7 +37,7 @@ rounds:
     type: flaw
     attack: race.attack
     prompt: [race.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [race.proposal.1, race.proposal.2, race.proposal.3]
     options:
       - {id: both, grade: best, text: race.both.text, why: race.both.why, crit: true}
@@ -48,7 +48,7 @@ rounds:
     type: tradeoff
     attack: claim.attack
     prompt: [claim.prompt.1, claim.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: conditional, grade: best, text: claim.conditional.text, why: claim.conditional.why}
       - {id: forupdate, grade: fair, text: claim.forupdate.text, why: claim.forupdate.why}
@@ -60,6 +60,7 @@ rounds:
     attack: retry.attack
     prompt: [retry.prompt.1, retry.prompt.2]
     stakes: 15
+    extra: true
     options:
       - {id: key, grade: best, text: retry.key.text, why: retry.key.why, crit: true}
       - {id: check, grade: fair, text: retry.check.text, why: retry.check.why}
@@ -70,7 +71,7 @@ rounds:
     type: order
     attack: confirm.attack
     prompt: [confirm.prompt.1]
-    stakes: 15
+    stakes: 20
     items:
       - {id: key, text: confirm.key.text, why: confirm.key.why, rank: 1}
       - {id: extend, text: confirm.extend.text, why: confirm.extend.why, rank: 1}
@@ -83,6 +84,7 @@ rounds:
     attack: late.attack
     prompt: [late.prompt.1, late.prompt.2]
     stakes: 15
+    extra: true
     options:
       - {id: refund, grade: best, text: late.refund.text, why: late.refund.why}
       - {id: first, grade: weak, text: late.first.text, why: late.first.why}
@@ -92,7 +94,7 @@ rounds:
     type: estimate
     attack: peak.attack
     prompt: [peak.prompt.1, peak.prompt.2]
-    stakes: 15
+    stakes: 20
     value: 20000
     working: peak.working
     options:

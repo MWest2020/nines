@@ -16,7 +16,7 @@ rounds:
     type: estimate
     attack: budget.attack
     prompt: [budget.prompt.1, budget.prompt.2]
-    stakes: 15
+    stakes: 20
     value: 43.2
     working: budget.working
     options:
@@ -30,7 +30,7 @@ rounds:
     attack: burn.attack
     move: estimate
     prompt: [burn.prompt.1, burn.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: ratio, grade: best, text: burn.ratio.text, why: burn.ratio.why}
       - {id: same, grade: weak, text: burn.same.text, why: burn.same.why}
@@ -41,6 +41,7 @@ rounds:
     attack: runway.attack
     prompt: [runway.prompt.1, runway.prompt.2]
     stakes: 15
+    extra: true
     value: 50
     working: runway.working
     options:
@@ -64,7 +65,7 @@ rounds:
     type: flaw
     attack: noise.attack
     prompt: [noise.prompt.1, noise.prompt.2]
-    stakes: 15
+    stakes: 20
     proposal: [noise.proposal.1, noise.proposal.2, noise.proposal.3]
     options:
       - {id: symptoms, grade: best, text: noise.symptoms.text, why: noise.symptoms.why}
