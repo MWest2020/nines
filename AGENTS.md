@@ -1,8 +1,8 @@
 # Rules for agents working on Nines
 
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
-from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026); a reviewer blocks a pull request
-that breaks one.
+from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, a scoped exception to rule 1 on
+30 Nov 2026); a reviewer blocks a pull request that breaks one.
 
 ## Hard constraints
 
@@ -16,6 +16,13 @@ that breaks one.
    28 Nov 2026 they are presented as turn-based fights (a war room with the opponent in view,
    attack lines, move labels, critical hits) in our own words and layout, never the
    franchise's catchphrase, HP boxes, effectiveness or fainting lines (DESIGN.md, The fight).
+   **Scoped exception (Mark, 30 Nov 2026, issue #46):** "Yeah, I think that's what we want in some
+   cases. See it like that, a release flag. if we like it, keep, otherwise drop it". The "A wild
+   ... appeared!" opening line, and only that phrase, may open a few battles while the release
+   flag `wildEncounters` (`src/core/flags.json`) is on. The lines live only in
+   `content/wild-encounters.yaml`, which the validator accepts only under the flag; everywhere
+   else the phrase is still refused, and nothing else of the franchise comes back with it
+   (DESIGN.md, The fight).
 2. **Every asset is recorded.** A row in ASSETS.md (path, source, author, licence) in the same
    commit that adds the file. `npm test` fails on an unlisted binary outside `content/`. A
    quest sprite records its source and licence in its `npc.yaml` (licence `CC0-1.0`).

@@ -661,6 +661,9 @@ export interface ContentBundle {
   companies: CompaniesSpec;
   /** content/arcade.yaml: the arcade's cabinets and their cards */
   arcade: ArcadeSpec;
+  /** content/wild-encounters.yaml: the battles with a flagged "A wild ... appeared!" opening line,
+   *  as locale keys wild.<quest> (release flag wildEncounters, src/core/flags.ts); empty without it */
+  wild: string[];
   credits: Credit[];
   /** Tiled maps from content/maps (see MapEntry below). */
   maps: MapEntry[];

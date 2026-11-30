@@ -108,6 +108,19 @@ describe('the opponent', () => {
     const spec = { ...SPEC, opponent: { name: 'opponent.name', meter: 'opponent.meter', encounter: 'opponent.encounter' } };
     expect(F.opponentOf('q', spec)).toEqual({ name: 'quest.q.opponent.name', meter: 'quest.q.opponent.meter', encounter: 'quest.q.opponent.encounter' });
   });
+  it('release flag wildEncounters: on, a listed battle opens with its flagged line; off, as before', () => {
+    const spec = { ...SPEC, opponent: { name: 'opponent.name', encounter: 'opponent.encounter' } };
+    expect(F.opponentOf('q', spec, ['q'], true).encounter).toBe('wild.q');
+    expect(F.wildKey('q')).toBe('wild.q');
+    // off: exactly what a battle without a flagged line gets
+    expect(F.opponentOf('q', spec, ['q'], false)).toEqual(F.opponentOf('q', spec));
+    expect(F.opponentOf('q', spec, ['q'], false).encounter).toBe('quest.q.opponent.encounter');
+    // on, but this battle has no flagged line: its own line (or the kind's default)
+    expect(F.opponentOf('q', spec, ['other'], true).encounter).toBe('quest.q.opponent.encounter');
+    expect(F.opponentOf('q', SPEC, ['other'], true).encounter).toBe('ui.battle.encounter.incident');
+    // the name and meter never change
+    expect(F.opponentOf('q', spec, ['q'], true).name).toBe('quest.q.opponent.name');
+  });
   it('attacks with the round\'s attack line, else with its question', () => {
     expect(F.attackOf('q', round('first'))).toBe('quest.q.first.attack');
     expect(F.attackOf('q', round('look'))).toBe('quest.q.look.q');
@@ -168,6 +181,32 @@ describe('every battle in content, as a fight', () => {
         expect(result.crit, `${q.id}/${r.id}`).toBe(false);
         s = state;
       }
+    }
+  });
+});
+
+describe('the release flag wildEncounters in content (Mark, 30 Nov 2026, #46)', () => {
+  const { en, nl } = content().locales;
+  it('the flagged battles have a line in both languages, and only battles', () => {
+    const wild = content().wild;
+    expect(wild.length).toBeGreaterThanOrEqual(3);
+    expect(wild.length).toBeLessThanOrEqual(5);
+    for (const id of wild) {
+      expect(content().quests.find((q) => q.id === id)?.battle, id).toBeTruthy();
+      expect(en[F.wildKey(id)], id).toMatch(/^A wild .+ appeared!/);
+      expect(nl[F.wildKey(id)], id).toMatch(/^Een wilde? .+ verschijnt!/);
+    }
+  });
+  it('on: those battles open with it; off: every battle opens with its own line, as before', () => {
+    const wild = content().wild;
+    for (const q of content().quests.filter((x) => x.battle)) {
+      const own = F.opponentOf(q.id, q.battle!).encounter;
+      const on = F.opponentOf(q.id, q.battle!, wild, true).encounter;
+      const off = F.opponentOf(q.id, q.battle!, wild, false).encounter;
+      expect(off, q.id).toBe(own);
+      expect(on, q.id).toBe(wild.includes(q.id) ? F.wildKey(q.id) : own);
+      // a battle's own opening line never says it
+      expect(en[off] ?? '', q.id).not.toMatch(/^A wild/i);
     }
   });
 });

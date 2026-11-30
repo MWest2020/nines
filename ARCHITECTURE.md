@@ -88,6 +88,8 @@ src/
     unlock.ts       the save's supporter unlock and the web unlock code (Ed25519, checked offline)
     billing.ts      how the unlock is bought: the Billing interface, no store, a mock Play store, the
                     website's code
+    flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles)
+    camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
   world/          the map as a grid (pure)
     grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
@@ -456,6 +458,23 @@ never singles out an answer); `crit` only on an option graded `best`; an inciden
 that opens with "A wild" / "Een wilde". A test (tests/battle/fight.test.ts) checks that the
 worst play never lands a critical hit.
 
+**The release flag wildEncounters** (Mark, 30 Nov 2026, issue #46: "Yeah, I think that's what we
+want in some cases. See it like that, a release flag. if we like it, keep, otherwise drop it"; a
+scoped exception to AGENTS.md rule 1). `src/core/flags.json` holds `wildEncounters` (committed
+`true`), read by `src/core/flags.ts` as `WILD_ENCOUNTERS`. The lines live in one file,
+`content/wild-encounters.yaml`: a battle's quest id to an English and a Dutch opening line (five
+battles: Daan's Friday scope, the CFO's DR budget, the night pager, and the SOC's CVE and DDoS, the
+last two in Mark's own words of 28 Nov). The validator reads that file only while the flag is on
+(`schemas/wild.schema.json`; each id a quest with a battle; both languages; the rest of the
+denylist, the control characters and the `dist/` scan still apply, only the "wild ... appear"
+phrases are excused); with the flag off the file itself is an error, so turning it off means
+deleting the lines. Everywhere else "A wild" is refused as before. The bundle carries the ids as
+`wild` and the lines as locale keys `wild.<quest>`; `fight.ts opponentOf(quest, spec, wild,
+wildOn)` returns `wild.<quest>` as the opening line for a listed battle while the flag is on, else
+the battle's own line, so with the flag off every battle opens exactly as before (Vitest:
+tests/battle/fight.test.ts, tests/content/content.test.ts). To drop it: delete the YAML file, the
+schema, the flag and the code that names it.
+
 ## The condition language
 
 Win conditions, hints, events, restart rules and NPC dialogue all use one small expression
@@ -565,6 +584,7 @@ content/
   library.yaml                    the library: shelves of real books (and quoted nuggets), the magazines
   companies.yaml                  Senior Metropolis's companies: interview, job title, assignment chain
   arcade.yaml                     the arcade's games: Shell Sprint's cards (a task, the command, look-alikes)
+  wild-encounters.yaml            release flag wildEncounters only: five battles' "A wild ..." lines (Battles)
   maps/<id>.json                  Tiled maps (JSON, tilesets embedded; schemas/map.schema.json)
   npcs/<id>/                      world NPCs that give no quest (optional)
     npc.yaml, <sprite>.png, locales/en.yaml, nl.yaml
@@ -707,7 +727,8 @@ file and then what a schema cannot express:
   its effectiveness and fainting lines, its town leaders and its battle-menu words. Text is
   NFKC-normalised, invisible characters are removed and Cyrillic or Greek look-alike letters
   are read as Latin before the check. The phrases are broad on purpose ("wild" near "appear"
-  is refused even in ordinary prose); rephrase when it trips.
+  is refused even in ordinary prose); rephrase when it trips. One scoped exception, behind a
+  release flag (Battles, The release flag wildEncounters): `content/wild-encounters.yaml`.
 - no locale string names what the scan of `dist/` refuses (a network API such as `WebSocket`,
   `fetch(`, or a URL): strings ship inside the bundle, so `tools/check-dist.mjs` would fail the build.
 
@@ -981,7 +1002,7 @@ certificates earned, `studied` the studies read to their end and `titles` the ti
 
 Mark, 28 Nov 2026: progress moves between devices the way Bazibo does it, with no server. The menu's
 "Transfer progress" (`src/game/ui/TransferOverlay.ts`) sends the save as a `.nines` file, as QR codes
-on the screen or as a code to copy, and receives it from a file, the camera (web only), a picture of
+on the screen or as a code to copy, and receives it from a file, the camera, a picture of
 the QR codes, or pasted text. The player carries the code over themselves; the game makes no request.
 
 - **The code** (`src/core/transfer.ts`, pure): `serialize(game)`, the versioned save document,
@@ -1026,14 +1047,16 @@ the QR codes, or pasted text. The player carries the code over themselves; the g
   the web (devtools); in the Android app it is out of the player's reach (a restore button would
   be a later addition). Backups are a few kilobytes each and are not pruned. A device whose save is from a newer version refuses the import
   (that save is kept); a storage failure writes nothing.
-- **Platforms.** Web: all of the above; the camera (`getUserMedia`) only while the scan view is
-  open, stopped when it closes or the page is hidden; frames are read in memory (BarcodeDetector
-  where the browser has it, else `jsqr`, loaded only then) and never kept or sent. Android app: no
-  camera permission (Android, below); it shows QR codes, saves files through Android's own
-  save-as screen, reads `.nines` files, pictures of QR codes (a screenshot or photo from the other
-  device) and pasted codes. Live scanning in the app would need `android.permission.CAMERA`; that
-  is Mark's call (https://github.com/MWest2020/nines/issues/43), and until he decides the app stays
-  permission-free.
+- **Platforms.** Web and Android app alike: the camera (`getUserMedia`, video only) only while the
+  scan view is open, asked for only when the player opens it, stopped when it closes or the page is
+  hidden; frames are read in memory (BarcodeDetector where the browser has it, else `jsqr`, loaded
+  only then) and never kept or sent. In the app (Mark, 30 Nov 2026, issue #43: "JA") the manifest
+  declares `android.permission.CAMERA` and the WebView's request becomes Android's runtime dialog
+  (Android, below). When the camera cannot be used, `src/core/camera.ts` (pure, tested) names why
+  from the error (`denied`, `missing`, `busy`, `unsupported`) and the scan view says so, in the app
+  pointing at Android's settings for a "no", with the routes that need no camera right under it: a
+  picture of the codes, a `.nines` file, a pasted code. The app also saves files through Android's
+  own save-as screen.
 
 ### The supporter gate
 
@@ -1414,8 +1437,9 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   the WebView answers itself are expected to need no permission (WebView blocks network loads
   without it, and intercepted requests never reach the network), and anything else fails. That
   the game loads this way is to be confirmed on a real phone
-  (https://github.com/MWest2020/nines/issues/20). The app declares no permissions at all; CI fails
-  if the built APK or the release manifest asks for one.
+  (https://github.com/MWest2020/nines/issues/20). The app declares one permission, `CAMERA` (below),
+  with `android.hardware.camera` and its autofocus as `required="false"` features; CI fails if the
+  built APK or the release manifest asks for any other, lacks CAMERA, or makes the camera required.
 - No backup: `android:allowBackup="false"` and data extraction rules that exclude everything from
   cloud backup and device-to-device transfer (Android 12+). The save stays on the device, so Data
   safety stays "no data collected".
@@ -1424,15 +1448,20 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   document-start script on any WebView that supports it (every Play-updated WebView); on an old
   one it falls back to an inline script, which our CSP blocks, and then the worker would
   register. Harmless (it only caches the app's own files, versioned per build), so accepted.
-- Transfer progress (Saves, Moving progress) needs no permission. Export: the WebView saves no
+- Transfer progress (Saves, Moving progress). Export: the WebView saves no
   downloads by itself, so `MainActivity.java` sets a `DownloadListener` that accepts only the
   game's own `data:application/x-nines;base64,...` URLs (at most 1 MB) and hands the bytes to
   Android's save-as screen (`ActivityResultContracts.CreateDocument`, the Storage Access
   Framework): the player picks the place, and the app sees no other file. Import: Capacitor's file
-  chooser (`BridgeWebChromeClient`, `ACTION_GET_CONTENT`) for `.nines` files and pictures. No
-  camera: without `android.permission.CAMERA` the scan button is hidden in the app
-  (`'Capacitor' in window`); a capture request would fall back to the file picker anyway.
-  Untested on a device yet (https://github.com/MWest2020/nines/issues/20).
+  chooser (`BridgeWebChromeClient`, `ACTION_GET_CONTENT`) for `.nines` files and pictures. Live
+  scanning (Mark, 30 Nov 2026, issue #43): `android.permission.CAMERA`, and no plugin. Capacitor
+  8.6.0's `BridgeWebChromeClient.onPermissionRequest` maps the WebView's `VIDEO_CAPTURE` request to
+  `Manifest.permission.CAMERA` and launches Android's runtime permission request, then grants or
+  denies the WebView's request with the answer; the page is a secure context
+  (`https://localhost/`), so `getUserMedia` exists. Nothing is requested at start: only opening
+  "Scan QR codes" calls `getUserMedia`. A denial rejects it with `NotAllowedError` (also at once,
+  after Android stops asking), which the scan view turns into its fallback. Untested on a device yet
+  (https://github.com/MWest2020/nines/issues/20).
 - No Capacitor plugins. Back button: `MainActivity.java` registers an `OnBackPressedCallback`
   that calls `window.ninesBack()` (`src/game/back.ts`): it closes the newest DOM overlay (the
   terminal, with the editor's Esc rule, or a battle, like Escape), else sends the on-screen back
@@ -1470,7 +1499,8 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
 - Target SDK: 36, the level Google Play requires for new apps and updates since 31 Aug 2026
   (PLAY_STORE.md, Target API level, with the link).
 - CI: the `android` job builds the debug APK and the unsigned release AAB on every pull request
-  and push to `main`, checks the APK's badging (no permissions, target 36, no backup) and
+  and push to `main`, checks the APK's badging (CAMERA as the only permission, the camera not a
+  required feature, target 36, no backup) and
   uploads both as workflow artifacts. No secrets.
 
 ## The website (worldofnines.com)
@@ -1570,7 +1600,7 @@ Pinned exactly, each version published at least two weeks before it was added (c
   changed (the save unchanged); feeds the sender's QR codes, in reverse order, to the receiver as
   fake camera frames (Y4M, as Bazibo's coop test does), which imports with a warning and keeps its
   old save as `nines.save.before-import.1`, and checks that the camera is off afterwards; reads the
-  same codes as pictures (the Android route); pastes a copied code and cancels. It fails on any
+  same codes as pictures (the route without a camera); pastes a copied code and cancels. It fails on any
   request outside the origin and on any page error. CI runs it after the Medior smoke test.
 - `tests/e2e/certs_smoke.py` (Python Playwright, the same helpers): on a desktop window in English
   and an emulated Pixel 7 in Dutch, from a save at the library: reads the Shell Scout study to its

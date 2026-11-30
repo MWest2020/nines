@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DENYLIST, loadContent } from '../../tools/content/load';
+import { DENYLIST, DENYLIST_BUT_WILD, loadContent, WILD_FILE, wildEncountersFlag } from '../../tools/content/load';
 import { CONTENT_DIR, ROOT, SCHEMA_DIR } from '../helpers';
 
 describe('the content in this repository', () => {
@@ -255,6 +255,35 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter(en, (s) => s.replace('Textbook.', "It's super effective!"))).toMatch(/IP rule/);
     expect(errorsAfter(en, (s) => s.replace('Textbook.', 'The pager fainted.'))).toMatch(/IP rule/);
     expect(errorsAfter(en, (s) => s.replace('Textbook.', 'FIGHT  BAG  RUN'))).toMatch(/IP rule/);
+  });
+  it('release flag wildEncounters: the flagged file is accepted only while the flag is on', () => {
+    // as committed: on (Mark, 30 Nov 2026, #46)
+    expect(wildEncountersFlag()).toBe(true);
+    copy();
+    expect(loadContent(dir, SCHEMA_DIR, { root: ROOT, wildEncounters: true }).errors).toEqual([]);
+    const off = loadContent(dir, SCHEMA_DIR, { root: ROOT, wildEncounters: false });
+    expect(off.errors.join('\n')).toMatch(/wild-encounters\.yaml: the release flag wildEncounters is off/);
+    expect(off.bundle).toBeNull();
+    // off, with the file deleted: everything as before, no flagged lines in the bundle
+    rmSync(join(dir, WILD_FILE));
+    const dropped = loadContent(dir, SCHEMA_DIR, { root: ROOT, wildEncounters: false });
+    expect(dropped.errors).toEqual([]);
+    expect(dropped.bundle!.wild).toEqual([]);
+    expect(Object.keys(dropped.bundle!.locales.en).filter((k) => k.startsWith('wild.'))).toEqual([]);
+  });
+  it('release flag wildEncounters: the flag excuses the phrase, in that file only', () => {
+    // the same phrase anywhere else is still refused, flag on or not
+    copy();
+    edit('quests/friday-scope/locales/en.yaml', (s) => s.replace(/^opponent\.encounter: .*$/m, 'opponent.encounter: "A wild product manager appeared!"'));
+    expect(loadContent(dir, SCHEMA_DIR, { root: ROOT, wildEncounters: true }).errors.join('\n')).toMatch(/friday-scope\/locales\/en\.yaml.*IP rule/);
+    // the flagged lines are still held to the rest of the denylist
+    expect(errorsAfter(WILD_FILE, (s) => s.replace('A wild CFO appeared!', 'A wild Pikachu appeared!'))).toMatch(/dr-budget\.en uses a name or phrase/);
+    expect(errorsAfter(WILD_FILE, (s) => s.replace('Ten minutes, no agenda.', "It's super effective!"))).toMatch(/dr-budget\.en uses a name or phrase/);
+    // a battle that exists, both languages
+    expect(errorsAfter(WILD_FILE, (s) => s + 'disk-full:\n  en: "A wild disk appeared!"\n  nl: "Een wilde schijf verschijnt!"\n')).toMatch(/"disk-full" is not a quest with a battle/);
+    expect(errorsAfter(WILD_FILE, (s) => s.replace(/^  nl: "Een wilde CFO.*\n/m, ''))).toMatch(/must have required property 'nl'/);
+    expect(DENYLIST_BUT_WILD.test('A wild CFO appeared!')).toBe(false);
+    expect(DENYLIST.test('A wild CFO appeared!')).toBe(true);
   });
   it('the denylist sees through dots, word order, invisible and look-alike characters', () => {
     for (const text of [
