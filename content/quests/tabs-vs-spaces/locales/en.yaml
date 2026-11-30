@@ -49,7 +49,7 @@ switch.agree.why: "First: a tool enforcing a rule nobody agreed to just moves th
 switch.config.text: "Add an .editorconfig and the formatter's config to the repository"
 switch.config.why: "Then every editor and every run of the formatter does the same thing."
 switch.format.text: "Run the formatter in one commit that does nothing else"
-switch.format.why: "One commit, only whitespace, so it is easy to review and easy to skip."
+switch.format.why: "One commit, only whitespace, so it is easy to review by hand and easy to skip."
 switch.ignore.text: "List that commit in .git-blame-ignore-revs so git blame skips it"
 switch.ignore.why: "git blame --ignore-revs-file (or the setting blame.ignoreRevsFile) keeps the real authors on every line."
 switch.enforce.text: "Check the formatting in CI and with a pre-commit hook"
