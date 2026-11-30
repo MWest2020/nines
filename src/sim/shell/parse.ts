@@ -128,7 +128,7 @@ export function parseLine(line: string): ParseResult {
       inWord = true;
       return i + 1 + m[0].length;
     }
-    if (rest[0] === '?' || rest[0] === '$' || (rest[0] !== undefined && /[0-9]/.test(rest[0]))) {
+    if (rest[0] === '?' || rest[0] === '$' || rest[0] === '@' || rest[0] === '*' || rest[0] === '#' || (rest[0] !== undefined && /[0-9]/.test(rest[0]))) {
       parts.push({ kind: 'var', name: rest[0]!, q });
       inWord = true;
       return i + 2;

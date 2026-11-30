@@ -1,7 +1,7 @@
 # Rules for agents working on Nines
 
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
-from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, a scoped exception to rule 1 on
+from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exceptions to rule 1 on
 30 Nov 2026); a reviewer blocks a pull request that breaks one.
 
 ## Hard constraints
@@ -23,6 +23,15 @@ from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, a scoped exception t
    `content/wild-encounters.yaml`, which the validator accepts only under the flag; everywhere
    else the phrase is still refused, and nothing else of the franchise comes back with it
    (DESIGN.md, The fight).
+   **Scoped exception (Mark, 30 Nov 2026, issue #58):** "Right now, what certificates are, should be
+   badges. the certificates should mirror CKA, CKAD RHCSA RHCE for ansible". The seven awards earned
+   at a study desk's exam (Shell Scout and the others, `content/badges.yaml`) are called **badges**,
+   and the word "badge" may name them, their screen and their toasts. That is all that comes back:
+   a badge is earned by passing an exam at a desk, never handed out by a town's leader or for
+   beating a town's boss (a boss gives a title, in words), and there is no badge case, no gym and
+   no trainer (DESIGN.md, Badges, certificates and the library). The word certificate is kept for
+   hands-on terminal exams modelled on real exams' public objectives: our own names, a "modelled on"
+   line, no logo and nothing that implies endorsement (DESIGN.md, Badges, certificates and the library).
 2. **Every asset is recorded.** A row in ASSETS.md (path, source, author, licence) in the same
    commit that adds the file. `npm test` fails on an unlisted binary outside `content/`. A
    quest sprite records its source and licence in its `npc.yaml` (licence `CC0-1.0`).

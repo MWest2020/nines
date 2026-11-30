@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://nines.invalid/schemas/packages.schema.json",
   "title": "content/packages.yaml",
-  "description": "The package catalogue the simulated apt and apk install from. Installing only makes a package's commands available (src/sim/pkg.ts).",
+  "description": "The package catalogue the simulated apt, apk and dnf install from. Installing only makes a package's commands available (src/sim/pkg.ts).",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "distros", "packages"],
@@ -11,10 +11,11 @@
     "distros": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["debian", "alpine"],
+      "required": ["debian", "alpine", "rhel"],
       "properties": {
         "debian": { "$ref": "#/$defs/distro" },
-        "alpine": { "$ref": "#/$defs/distro" }
+        "alpine": { "$ref": "#/$defs/distro" },
+        "rhel": { "$ref": "#/$defs/distro" }
       }
     },
     "packages": {
@@ -31,7 +32,8 @@
           "essential": { "type": "boolean", "description": "always installed, and refused by remove" },
           "commands": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,30}$" }, "uniqueItems": true, "maxItems": 40 },
           "debian": { "$ref": "#/$defs/build" },
-          "alpine": { "$ref": "#/$defs/build" }
+          "alpine": { "$ref": "#/$defs/build" },
+          "rhel": { "$ref": "#/$defs/build" }
         }
       }
     }
@@ -53,10 +55,12 @@
       "additionalProperties": false,
       "required": ["version", "size"],
       "properties": {
-        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$", "description": "the package's name on this distro, when it differs" },
-        "version": { "type": "string", "pattern": "^[A-Za-z0-9.:+~-]{1,40}$" },
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,40}$", "description": "the package's name on this distro, when it differs" },
+        "version": { "type": "string", "pattern": "^[A-Za-z0-9._:+~-]{1,40}$" },
         "size": { "type": "integer", "minimum": 1, "maximum": 1000000, "description": "installed size in kB" },
-        "depends": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$" }, "maxItems": 10 }
+        "depends": { "type": "array", "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,40}$" }, "maxItems": 10 },
+        "provides": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$" }, "maxItems": 6, "description": "other names this build answers to (rhel: dnf install vim installs vim-enhanced)" },
+        "repo": { "enum": ["baseos", "appstream", "extras"], "description": "rhel: the repository dnf names (default baseos)" }
       }
     }
   }

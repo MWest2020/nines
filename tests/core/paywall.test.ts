@@ -26,7 +26,7 @@ describe('save format 5: the early player', () => {
 
   it('migrates every version-4 save to an early player and keeps everything else', () => {
     expect(MIGRATIONS[4]!({ a: 1 })).toEqual({ a: 1, earlyPlayer: true });
-    expect(deserialize(JSON.stringify(v4), 'en')).toEqual({ kind: 'ok', game: { ...v4.game, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, certs: [], studied: [], titles: [], jobs: [], arcade: {} } });
+    expect(deserialize(JSON.stringify(v4), 'en')).toEqual({ kind: 'ok', game: { ...v4.game, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {} } });
   });
 
   it('a version-4 save stays an early player even when a paywall exists by the time it is opened', () => {

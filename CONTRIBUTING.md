@@ -255,9 +255,11 @@ a new line while the stale one stays). `"\n10.0.4."` matches only at the start o
 comment does not count and `10.0.4.300` is not `10.0.4.30`. Do not demand one exact spelling
 of a fix when several are correct.
 
-**Packages.** Every machine is Debian-like unless the scenario says `distro: alpine`. It has the
-base packages from `content/packages.yaml` (nano, git, less and a few more on Debian; busybox's vi
-on Alpine) and can install the rest with `sudo apt install` (or `apk add`). Add to or take from
+**Packages.** Every machine is Debian-like unless the scenario says `distro: alpine` or
+`distro: rhel` (an enterprise-Linux-like machine: dnf, yum and rpm; DESIGN.md, RHEL-like machines).
+It has the base packages from `content/packages.yaml` (nano, git, less and a few more on Debian;
+busybox's vi on Alpine; vi, less and a few more on rhel) and can install the rest with `sudo apt
+install` (or `apk add`, or `sudo dnf install`). Add to or take from
 the base with `packages: {installed: [curl], missing: [nano]}`; a condition can ask
 `installed("vim")`. Give sudo a password with `sudo: {password: ...}` only when the quest is about
 it; without one sudo asks nothing. A new package is a few lines of data in
@@ -407,8 +409,8 @@ your character and your sprite. None of that needs a change outside your folder.
 
 The same folder, with `battle.yaml` instead of `scenario.yaml`. Instead of a machine, your
 character asks the questions: a design interview, a production incident or a demanding
-stakeholder (`kind`; a fourth kind, `exam`, belongs to the game's certificates in
-`content/certificates.yaml`). Schema: `schemas/battle.schema.json`; required: `schema`, `kind`,
+stakeholder (`kind`; a fourth kind, `exam`, belongs to the game's badges in
+`content/badges.yaml`). Schema: `schemas/battle.schema.json`; required: `schema`, `kind`,
 `attacker`, `intro`, `trigger`, `rounds`, `outro`.
 
 What differs from the walkthrough:

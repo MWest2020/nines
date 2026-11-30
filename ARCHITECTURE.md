@@ -53,6 +53,9 @@ src/
                     drift, state, import (only what the code describes)
     session.ts      run a line, save a file, evaluate events, hints, objectives
     shell/pkgcmds.ts  apt, apt-get, apt-cache and dpkg (Debian-like), apk (Alpine-like)
+    shell/dnf.ts    dnf and yum (one tool) and rpm's queries on an enterprise-Linux-like machine (rhel)
+    shell/rc.ts     the player's own shell: alias expansion, functions, ~/.bashrc and ~/.zshrc lines,
+                    the prompt's escapes (PS1, PROMPT), alias, unalias, type, chsh, test, source, zsh
     shell/files.ts  writing files (redirection, tee, touch, mkdir, rmdir, cp), cut, export, unset, true, false
     shell/extras.ts what packages bring: tree, jq, curl and wget (this machine only), htop, ncdu, rg,
                     netstat, ifconfig, route, neofetch, cowsay, sl; ip and ss on every machine
@@ -81,8 +84,9 @@ src/
                     player's sheet from the drip layers (DESIGN.md, Drip)
     palette.ts      the palette by name (the art script has the same table; a test checks)
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
-    certs.ts        certificates: reading a study, granting a certificate or title when its quest is won,
-                    fitting a loaded save, the Certificates screen's view (DESIGN.md, Certificates)
+    badges.ts       badges (called certificates until 30 Nov 2026): reading a study, granting a badge or
+                    title when its quest is won, fitting a loaded save, the Badges screen's view
+                    (DESIGN.md, Badges, certificates and the library)
     paywall.ts      the supporter gate (built, switched off; flags in paywall.json): which towns are
                     behind it, who passes (early players, an unlock)
     unlock.ts       the save's supporter unlock and the web unlock code (Ed25519, checked offline)
@@ -116,8 +120,8 @@ src/
     storage.ts      localStorage, or memory when the browser blocks it
     ui/             HudScene + DialogueBox, TrailScene, ShopScene (every counter), CreditsScene,
                     CareerScene (the career coach's screen), WardrobeScene, BoardScene (the meme
-                    board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, CertsScene (the
-                    Certificates screen: seals and silhouettes, titles and the job), LibraryScene (a
+                    board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, BadgesScene (the
+                    Badges screen: badges and silhouettes, titles and the job), LibraryScene (a
                     bookcase, the magazine table, a study), ArcadeScene (Shell Sprint, the arcade's
                     cabinet), the pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
@@ -151,7 +155,7 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/doors_smoke.py   a sign read and every door walked through, in both towns; a sign on a phone
   e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
   e2e/paygate_smoke.py the supporter gate forced on in a test build: taxi, gate screen, codes, link
-  e2e/certs_smoke.py   a study read, an exam won, the Certificates screen, a bookcase and the magazines (desktop, phone)
+  e2e/badges_smoke.py  a study read, an exam won, the Badges screen, a bookcase and the magazines (desktop, phone)
   e2e/metropolis_smoke.py  the gate into Senior Metropolis, a company's interview won (the job), a SOC
                     incident, the data centre's man-trap and one arcade run (desktop, phone)
 ```
@@ -187,8 +191,8 @@ The terminal is not a shell. It is a small simulator of one machine per quest, d
 | Rollouts | `rollouts: Record<deployment, {replicas, revisions: {rs, cause}[]}>`, `kubeEdit` | `kubectl scale` sets replicas (and adds or removes pods), each rollout adds a revision (`rollout history`, `undo`). `kubectl edit` writes the object to a temporary file in `/tmp`, opens the editor and remembers it in `kubeEdit`; saving applies that file to the object (kind and name may not change), cancelling removes it. |
 | Cloud | `cloud: {project, projects, resources, budget, audit, destroyed} \| null` | From the scenario's `cloud` (DESIGN.md, Cloud branch). A resource is `kind/name` (bucket, vm, db, vpc, subnet, sg, role, policy) with a project, a region, scalar `attrs` (acl, size, state, cidr...), string `lists` (an sg's `ingress` rules, a role's `policies`, a VM's `security_groups`) and a policy's `statements`. The bill comes from a fixed catalogue (sizes and €/hour, 730 hours a month, disks and buckets per GB); IAM is default deny, an explicit deny wins; `destroyed` remembers every id deleted or replaced, so a database recreated empty still counts as lost. Changes go into `audit` with the fake clock. |
 | Terra | `terra: {dir, managed} \| null` | From the scenario's `terra`: the configuration folder and the state, each managed resource as it was at the last apply (the scenario may give older attributes than the cloud has: that is drift). Plan compares only the attributes the code writes; apply refreshes the state, then creates, changes, replaces (destroy, then create, so `destroyed` records it) and destroys. |
-| Packages | `pkg: {distro, installed, auto, updated}` | `src/sim/pkg.ts`. The distro is the scenario's `distro` (`debian`, the default, or `alpine`). A fresh machine has the catalogue's essential packages, its distro's `base` and the scenario's `packages.installed`, minus `packages.missing`. A command that a package on this distro provides exists only while one such package is installed; every other command is part of every machine. Installing adds the package's size to the mount that holds `/usr` (and checks room on `/var/cache/apt/archives` first); `auto` holds the dependencies apt pulled in, for `autoremove`. `installed("vim")` reads it. Practice again and an outage give the machine back without what was installed. |
-| Shell | `vars`, `exported`, `lastExit`, `rootShell`, `sudoOk` | Shell variables (`NAME=value`; `export` makes `env` show them), `$?`, a root shell from `sudo -i`/`sudo su` (`exit` goes back to the player's own), and whether sudo has had its password this session (`sudo -k` forgets). |
+| Packages | `pkg: {distro, installed, auto, updated}` | `src/sim/pkg.ts`. The distro is the scenario's `distro` (`debian`, the default, `alpine`, or `rhel`: enterprise-Linux-like, with dnf, yum and rpm). A fresh machine has the catalogue's essential packages, its distro's `base` and the scenario's `packages.installed`, minus `packages.missing`. A command that a package on this distro provides exists only while one such package is installed; every other command is part of every machine. Installing adds the package's size to the mount that holds `/usr` (and checks room on `/var/cache/apt/archives` first); `auto` holds the dependencies apt pulled in, for `autoremove`. `installed("vim")` reads it. Practice again and an outage give the machine back without what was installed. |
+| Shell | `vars`, `exported`, `lastExit`, `rootShell`, `sudoOk`, `shell`, `loginShell`, `aliases`, `functions`, `shells`, `argv` | Shell variables (`NAME=value`; `export` makes `env` show them), `$?`, a root shell from `sudo -i`/`sudo su` (`exit` goes back to the player's own), and whether sudo has had its password this session (`sudo -k` forgets). The player's own shell (DESIGN.md, Your own shell; `src/sim/shell/rc.ts`): the shell typed into (bash, or zsh once installed), the login shell chsh set, aliases and functions from `~/.bashrc`, `~/.zshrc` or typed, shells started over this one (`zsh` in bash; `exit` goes back), and `$1`... while a function runs. |
 | Bookkeeping | `history`, `unknown`, `cwd`, `oldpwd`, `counters {commands, fails}`, `ran[]`, `restarted[]`, `flags`, `firedEvents[]`, `shownHints[]`, `generation` | What the player did, for hints and conditions. `ran` holds command names and, for systemctl, kubectl and git, "name subcommand" (`git commit`). |
 
 No clock reads and no randomness inside the simulator. Time is relative to the player's real now
@@ -257,7 +261,11 @@ as `ContentBundle.packages` and handed to `createSession`. Each package lists a 
 simulator commands it provides and, per distro it exists on, its version, installed size and
 the dependencies apt prints. Mirrors use the `.invalid` top-level domain, so they can never be a
 request (`tools/check-dist.mjs` allows exactly those as text). A Debian-like machine has `apt`,
-`apt-get`, `apt-cache` and `dpkg`; an Alpine-like one `apk` (and busybox's `vi`). Installing needs
+`apt-get`, `apt-cache` and `dpkg`; an Alpine-like one `apk` (and busybox's `vi`); an
+enterprise-Linux-like one (`distro: rhel`, DESIGN.md, RHEL-like machines) `dnf`, `yum` and `rpm`
+(`src/sim/shell/dnf.ts`), where a build may `provide` other names (vim-enhanced provides vim, so `sudo
+dnf install vim` works) and dnf asks "Is this ok [y/N]" with no as the default (a question's
+`askNo`). Installing needs
 root, prints apt's or apk's lines (paced by the overlay: `ui.paced`), asks before pulling in
 dependencies and makes the package's commands available. A command whose package is missing
 answers like Ubuntu's command-not-found ("Command 'vim' not found, but can be installed with:
@@ -291,6 +299,8 @@ may change the working copy of the state.
 | `vim`, `vi`, `view` | where vim is installed (`vi` is busybox's on Alpine): the vim emulation (`src/terminal/vim.ts`): normal, insert and command-line modes; `i a I A o O`, Esc, `h j k l` and arrows, `w b e`, `0 ^ $`, `gg G` with counts, `x`, `dd yy cc`, `d`/`y`/`c` with `w b e $ 0`, `D C`, `p P`, `u` and Ctrl-R, `J`, `r`, `/` `?` `n N` (vim's magic patterns: `( ) | + ?` literal, `\(` `\|` `\+` operators, `\<` `\>`); `:w`, `:w name`, `:q`, `:q!`, `:wq`, `:x`, `ZZ`, `ZQ`, `:N`, `:set number`/`nonumber`/`expandtab`, `:s` and `:%s`; the mode in the status line. A first-timer who cannot get out (three tries: Esc three times in a row, Ctrl-C, `:q` on a changed buffer, `:wq` typed in insert mode) gets a hint; leaving vim with a command the first time earns "Escaped vim" (a save flag, `achievement.escaped_vim`) |
 | `nano` | the nano emulation (`src/terminal/nano.ts`): arrows, Home/End, ^O (with its file name prompt), ^S, ^X (Save modified buffer? Y/N/^C), ^W (repeats on an empty answer), ^K/^U, ^C, ^G, and F2/F3/F6 (a desktop browser closes the tab on Ctrl-W, so the page asks before leaving while an editor is open); the title bar and the two-line shortcut bar (buttons on a phone) |
 | `kubectl edit` | opens `$KUBE_EDITOR` or `$EDITOR` when that is vim or nano and installed, else the friendly editor |
+| `dnf`, `yum`, `rpm` | on `distro: rhel` only: `install [-y]`, `remove [-y]` (with unused dependencies), `search`, `info`, `list [installed\|available]`, `provides`, `repolist`, `check-update`, `makecache`, `upgrade`; `rpm -qa [pattern]`, `-q`, `-qi`, `-ql`, `-qf`; `rpm -i/-e` points at dnf |
+| `alias`, `unalias`, `type`, `source`/`.`, `chsh`, `zsh`, `bash`, `test`/`[` | the player's own shell (DESIGN.md, Your own shell): aliases expanded on the first word of each command (bash's rules, including an alias ending in a space), functions `name() { ...; }` with `$1 $@ $#`, rc files read by `source` and by a shell when it starts, `chsh -s /bin/zsh` for the next terminal, file and string tests; `set`, `shopt`, `setopt`, `unsetopt`, `autoload`, `bindkey`, `zstyle`, `compinit` accepted and change nothing |
 | `apt`, `apt-get`, `apt-cache`, `dpkg`, `apk` | see The package manager: `update`, `install [-y]`, `remove`, `purge`, `autoremove`, `search`, `show`, `list [--installed]`, `policy`; `dpkg -l [pattern] \| -L \| -s`; `apk update \| add \| del \| search [-v] \| info [-L] \| list` |
 | files and text | `touch`, `mkdir [-p]`, `rmdir`, `cp [-r]`, `tee [-a]`, `cut -d -f \| -c`, `export`, `unset`, `true`, `false`; `grep -q` |
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
@@ -359,8 +369,8 @@ locales) is the same, so XP goes to the quest's branch, money comes from its `re
 `roadmap_node` lights up, and `requires` and `quest("id")` work as for any quest.
 
 **Kinds.** `design` (a system-design interview), `incident` (triage under pressure),
-`stakeholder` (a demanding colleague: scope, trade-offs, saying no well) and `exam` (a certificate's
-exam, content/certificates.yaml: winning it grants the certificate, `core/certs.ts`). The kind picks the
+`stakeholder` (a demanding colleague: scope, trade-offs, saying no well) and `exam` (a badge's
+exam, content/badges.yaml: winning it grants the badge, `core/badges.ts`). The kind picks the
 screen's framing and the name of the attacker's meter (DESIGN.md, Battles); the engine treats
 them alike.
 
@@ -558,7 +568,7 @@ with the state they read:
 | `karma`, `strikes` | numbers: -100..100, times caught since the last community service |
 | `probation`, `contractor` | booleans |
 | `path_chosen`, `career_path(id)` | booleans: a career path is chosen; it is this one (ids from `roadmap.yaml`) |
-| `has_cert(id)`, `studied(id)`, `certs` | booleans: the certificate is earned; its study was read to the end (its exam's `available_when`); a number: certificates earned (ids from `certificates.yaml`) |
+| `has_badge(id)`, `studied(id)`, `badges` | booleans: the badge is earned; its study was read to the end (its exam's `available_when`); a number: badges earned (ids from `badges.yaml`; called `has_cert` and `certs` until 30 Nov 2026) |
 | `hired(id)` | boolean: the company (`companies.yaml`) hired the player, its interview won; an assignment's `available_when` asks it |
 
 | Battle facts (`battle/engine.ts`) | Type |
@@ -580,7 +590,7 @@ content/
   shop.yaml                       the shops (counters) and what they sell: homelab gear, AI credits, drip
   wardrobe.yaml                   drip: every piece the player can wear (free basics, swag, quest rewards)
   cafe.yaml                       Café Localhost: the meme board's memes and the jukebox's tunes
-  certificates.yaml               certificates (study pages, the exam quest, a seal) and titles
+  badges.yaml                     badges (study pages, the exam quest, a picture) and titles
   library.yaml                    the library: shelves of real books (and quoted nuggets), the magazines
   companies.yaml                  Senior Metropolis's companies: interview, job title, assignment chain
   arcade.yaml                     the arcade's games: Shell Sprint's cards (a task, the command, look-alikes)
@@ -604,7 +614,7 @@ NPC keys become `npc.<id>.<key>`.
 ### Schemas
 
 `/schemas` holds JSON Schema (draft 2020-12) files, all strict (`additionalProperties:
-false`): `quest`, `scenario`, `battle`, `npc`, `locale`, `roadmap`, `shop`, `wardrobe`, `cafe`, `certificates`, `library`, plus `common` for shared
+false`): `quest`, `scenario`, `battle`, `npc`, `locale`, `roadmap`, `shop`, `wardrobe`, `cafe`, `badges`, `library`, plus `common` for shared
 definitions (ids, locale keys, conditions, absolute paths, sizes, authors). The `$id`s use
 the reserved `.invalid` host: they are names, never fetched.
 
@@ -635,7 +645,7 @@ host: web-01
 user: dev
 home: /home/dev
 cwd?: /home/dev
-distro?: debian                     # debian (apt, dpkg; the default) or alpine (apk)
+distro?: debian                     # debian (apt, dpkg; the default), alpine (apk) or rhel (dnf, yum, rpm)
 packages?: {installed: [vim], missing: [nano]}   # changes to the distro's base (content/packages.yaml)
 sudo?: {password: "hunter2"}        # sudo asks it once a session; without it sudo asks nothing
 motd: motd                          # shown when the terminal opens
@@ -782,10 +792,10 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   something, and `homelab` exists; `has_item` may not name a piece (what you wear is never tested); the café's memes and tracks use
   existing keys, and every track's notes parse (`src/core/chiptune.ts`).
 
-- certificates and the library (DESIGN.md, Certificates and the library): ids and seals unique; every
-  key in both languages; an exam is a battle quest of its certificate's stage whose `available_when`
-  asks `studied("<id>")`, and examines one certificate; a title's quest exists and is no exam; every
-  certificate has a study desk and every desk names a certificate; every shelf stands in a bookcase
+- badges and the library (DESIGN.md, Badges, certificates and the library): ids and pictures unique;
+  every key in both languages; an exam is a battle quest of its badge's stage whose `available_when`
+  asks `studied("<id>")`, and examines one badge; a title's quest exists and is no exam; every
+  badge has a study desk (map property `badge`) and every desk names a badge; every shelf stands in a bookcase
   and every bookcase names a shelf; the magazines lie on a table. A book says how to get it
   truthfully (`open`: its licence and where; `free`: where and no licence; `paid`: neither), and its
   title, author, source, licence and where pass the same scan as locale strings (no URL: a `where` is
@@ -909,9 +919,12 @@ uses (no dependencies of its own); it never sees content files.
     "contractor": false,
     "earlyPlayer": true,
     "unlock": null,
-    "certs": ["shell-scout"],
+    "badges": ["shell-scout"],
+    "certs": [],
     "studied": ["shell-scout", "commit-keeper"],
     "titles": [],
+    "dotfiles": {".bashrc": "alias ll='ls -l'\nexport EDITOR=vim\n"},
+    "shell": "bash",
     "jobs": ["stuiverstroom"],
     "arcade": {"shell-sprint": 1340},
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
@@ -930,9 +943,10 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
 (times caught ever, which with the seed fixes the next risk roll), `probation` and `contractor`
 (DESIGN.md, Karma); `earlyPlayer` says the game started before any paywall existed (below);
 `unlock` is the supporter unlock (null, `"play"` or a web unlock code; The supporter gate, below);
-`outfit` is what the player wears (DESIGN.md, Drip; owned pieces are in `items`); `certs` the
-certificates earned, `studied` the studies read to their end and `titles` the titles earned
-(DESIGN.md, Certificates and the library); `jobs` the companies that hired the player, in order, and
+`outfit` is what the player wears (DESIGN.md, Drip; owned pieces are in `items`); `badges` the
+badges earned, `certs` the certificates earned (hands-on exams), `studied` the studies read to their
+end and `titles` the titles earned (DESIGN.md, Badges, certificates and the library); `dotfiles` the
+player's shell configuration and `shell` their login shell (DESIGN.md, Your own shell); `jobs` the companies that hired the player, in order, and
 `arcade` the best score per arcade game (DESIGN.md, Senior Metropolis).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
@@ -958,11 +972,16 @@ certificates earned, `studied` the studies read to their end and `titles` the ti
   foreign code) is null, never a pass. Version 8 (29 Nov 2026, certificates and the library) added
   `certs`, `studied` and `titles`; `MIGRATIONS[7]` gives an older save empty lists (no exam existed).
   Loading keeps strings only, each once; the store then grants what a done exam or the boss grants
-  (`core/certs.ts fitCerts`), so a save never shows a won exam without its certificate, and keeps an
+  (`core/badges.ts fitBadges`), so a save never shows a won exam without its badge, and keeps an
   id the content no longer has, like a quest that is gone. Version 9 (30 Nov 2026, Senior
   Metropolis) added `jobs` and `arcade`; `MIGRATIONS[8]` gives an older save neither (no company or
   arcade existed). Loading keeps job ids as strings, each once, and whole non-negative scores only;
-  the store hires the player for any interview that is done (`core/jobs.ts fitJobs`). Bad values are repaired (a missing, negative or fractional token count
+  the store hires the player for any interview that is done (`core/jobs.ts fitJobs`). Version 10
+  (30 Nov 2026, Mark: "what certificates are, should be badges") renames: `MIGRATIONS[9]` moves
+  `certs` to `badges` as it is and starts the new `certs` (hands-on certificate exams) empty, and adds
+  `dotfiles` (empty) and `shell` (`bash`). Loading keeps only the known dotfile names
+  (`core/save.ts DOTFILES`, the same list as `src/sim/shell/rc.ts PLAYER_DOTFILES`), strings of at
+  most 16 KiB each, and `shell` only as `zsh` or `bash`. Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`
@@ -1602,10 +1621,10 @@ Pinned exactly, each version published at least two weeks before it was added (c
   old save as `nines.save.before-import.1`, and checks that the camera is off afterwards; reads the
   same codes as pictures (the route without a camera); pastes a copied code and cancels. It fails on any
   request outside the origin and on any page error. CI runs it after the Medior smoke test.
-- `tests/e2e/certs_smoke.py` (Python Playwright, the same helpers): on a desktop window in English
+- `tests/e2e/badges_smoke.py` (Python Playwright, the same helpers): on a desktop window in English
   and an emulated Pixel 7 in Dutch, from a save at the library: reads the Shell Scout study to its
   last page (the save has it studied), wins Willemijn's exam in the battle overlay (the save has the
-  certificate, €150 and 30 XP), opens the menu's Certificates screen (one seal, six silhouettes), a
+  badge, €150 and 30 XP), opens the menu's Badges screen (one badge, six silhouettes), a
   bookcase and the magazine table; screenshots of each. CI runs it after the drip smoke test.
 - `tests/e2e/paygate_smoke.py` (Python Playwright, the same helpers): makes a throwaway Ed25519 key
   (`tools/unlock/test-codes.mjs`), builds the game with `NINES_PAYGATE=on` and that key into

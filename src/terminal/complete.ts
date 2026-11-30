@@ -32,6 +32,8 @@ const SUBCOMMANDS: Record<string, string[]> = {
   apt: ['autoremove', 'install', 'list', 'purge', 'remove', 'search', 'show', 'update', 'upgrade'],
   'apt-get': ['autoremove', 'install', 'purge', 'remove', 'update', 'upgrade'],
   apk: ['add', 'del', 'info', 'search', 'update', 'upgrade'],
+  dnf: ['check-update', 'info', 'install', 'list', 'provides', 'remove', 'repolist', 'search', 'upgrade'],
+  yum: ['check-update', 'info', 'install', 'list', 'provides', 'remove', 'repolist', 'search', 'upgrade'],
 };
 
 /** The verbs after a cloud noun, and which kind of resource names come after the verb. */
@@ -45,7 +47,9 @@ const CLOUD_VERBS: Record<string, { verbs: string[]; kind?: string }> = {
   config: { verbs: ['get', 'set'] },
 };
 
-export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS).sort();
+/** What an rc file may say that changes nothing here (src/sim/shell/rc.ts): never offered by Tab. */
+const QUIET = new Set(['set', 'shopt', 'setopt', 'unsetopt', 'autoload', 'bindkey', 'zstyle', 'compinit', '.', '[']);
+export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS).filter((c) => !QUIET.has(c)).sort();
 
 const commonPrefix = (words: readonly string[]): string => {
   if (words.length === 0) return '';
@@ -96,6 +100,8 @@ function candidates(s: SimState, before: readonly string[], word: string, catalo
     if ((cmd === 'apt' || cmd === 'apt-get') && (sub === 'remove' || sub === 'purge')) return words(names(true), word);
     if (cmd === 'apk' && sub === 'add') return words(names(false), word);
     if (cmd === 'apk' && sub === 'del') return words(names(true), word);
+    if ((cmd === 'dnf' || cmd === 'yum') && (sub === 'install' || sub === 'info')) return words(names(false), word);
+    if ((cmd === 'dnf' || cmd === 'yum') && sub === 'remove') return words(names(true), word);
   }
   const subs = own(SUBCOMMANDS, cmd);
   if (subs && args.length === 1 && !word.startsWith('-')) return words(subs, word);

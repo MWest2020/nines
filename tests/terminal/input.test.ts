@@ -54,7 +54,7 @@ describe('tab completion', () => {
     expect(tab('sudo systemc').line).toBe('sudo systemctl ');
   });
   it('lists ambiguous commands and extends to a common prefix', () => {
-    expect(tab('c').options).toEqual(['cat', 'cd', 'clear', 'cp', 'cut']);
+    expect(tab('c').options).toEqual(['cat', 'cd', 'chsh', 'clear', 'cp', 'cut']);
     expect(tab('c').line).toBe('c');
     expect(tab('hel').line).toBe('help ');
   });

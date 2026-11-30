@@ -8,7 +8,8 @@ world is about servers, laptops and coffee, not adventure, and its UI is our own
 
 **What we never do.** No Nintendo or Pokémon IP and nothing that could be mistaken for it: no
 creature collecting or battling, no "trainer" or "gym" framing, no badges handed out by town
-leaders, no pocket-monster-style encyclopedia, no white rounded dialogue box with a coloured
+leaders or for beating a town's boss (badges earned at a study desk's exam are Mark's call of 30 Nov
+2026: AGENTS.md rule 1), no pocket-monster-style encyclopedia, no white rounded dialogue box with a coloured
 double border, no right-hand pop-up menu with a black triangle cursor, no copy of any console's
 button shapes, colours or layout (the touch controls' round A and B are the generic gamepad
 convention in our own palette and pixel font: Mark, 28 Nov 2026), no sound effects that imitate
@@ -182,6 +183,53 @@ spaces. Save (Ctrl+S) writes the file and re-checks the objectives; Cancel disca
 │ Ln 15, Col 1 · line 15 contains a tab · Tab inserts 2 spaces          │
 └───────────────────────────────────────────────────────────────────────┘
 ```
+
+### RHEL-like machines
+
+Mark, 30 Nov 2026 (issue #58): "If we can mock the terminal really well, that's ok, but I would at
+least want a sudo dnf install vim to be possible." A scenario with `distro: rhel` is an
+enterprise-Linux-like machine, generically named **Nines Enterprise Linux 9.4** (never a vendor's
+name or logo; `ID_LIKE="rhel centos fedora"` in os-release says what family it is, as every such
+distro does). It has `dnf` and `yum` (the same tool) and `rpm`, no apt or apk; sudo belongs to the
+`wheel` group; a minimal install has `vi` (vim-minimal) but not `vim`. `sudo dnf install vim` works
+as on the real thing: dnf finds vim-enhanced, which provides vim, lists the transaction with its
+dependencies and asks "Is this ok [y/N]" (Enter is no, as in dnf; `-y` does not ask). Also: remove
+(with its unused dependencies), search, info, list installed, provides, repolist, check-update,
+makecache; `rpm -qa`, `-q`, `-qi`, `-ql`, `-qf`. A package that would come from an extra repository
+on a real machine (htop, ncdu) is "No match for argument" here. The catalogue is the same
+`content/packages.yaml`, with a `rhel` build per package (its name there, its version, its
+repository, and what it `provides`). The rest of what such a machine needs for its exams (SELinux,
+firewalld, users and ACLs, LVM, nmcli, cron, tar) comes with the certificate exams, scoped to what
+their tasks use.
+
+### Your own shell
+
+Mark, 30 Nov 2026: "advantages of an actual shell like zsh or bash is that a user could configure it
+as well." Every terminal reads the player's `~/.bashrc` before its first prompt (or `~/.zshrc` in
+zsh): aliases (`alias ll='ls -l'`, `unalias`, `type ll`), exported variables, the prompt (`PS1` with
+bash's escapes `\u \h \w \W \$ \t \A ...`, `PROMPT` with zsh's `%n %m %~ %1~ %# ...`; colour codes
+are dropped, the terminal keeps its own colours) and simple functions (`mkcd() { mkdir -p "$1"; cd
+"$1"; }`, on one line or several, with `$1`, `$@`, `$#`). `source ~/.bashrc` (or `.`) reads it again
+after a change. Lines a real rc file has that change nothing here (`setopt`, `shopt`, `bindkey`,
+`autoload -Uz compinit`) are accepted quietly; blocks this terminal does not run (`if`, `for`,
+`while`, `case`) are skipped with one line that says so; `[ -f ~/.bash_aliases ] && . ~/.bash_aliases`
+works. **zsh** is a package: install it (`sudo apt install zsh`, `sudo dnf install zsh`, `apk add
+zsh`), type `zsh` to start it over bash (exit goes back), or `chsh -s /bin/zsh` to make it the login
+shell of the next terminal.
+
+**It follows you.** The save keeps the player's dotfiles (`.bashrc`, `.zshrc`, `.bash_aliases`,
+`.profile`, `.vimrc`, `.nanorc`; the save's `dotfiles`, format 10) and the login shell chsh chose (the
+save's `shell`). Saving one in the editor, or writing it with `>` or `>>`, keeps it at once; every
+terminal writes them into its home before the shell starts, so the configuration is there on every
+machine. A scenario that brings its own dotfile (a broken `.bashrc` to fix) keeps that one, and it
+stays the scenario's. zsh as login shell starts only where the machine has zsh; elsewhere bash starts
+and one line says why. An rc file that would take the machine down (`rm -rf /`) is not run at all.
+
+**A real VM?** Mark's question was whether we need "an actual alpine of sorts". Not now: the mock
+covers what the exams ask, stays deterministic and checkable by end state, and runs offline on a
+phone. A real Linux in the browser (v86, a WebAssembly x86 emulator booting a small Alpine image)
+remains an option for a free-play sandbox later; it would cost a large download, its state would be
+hard to check against objectives, and its image's licences would need recording (ASSETS.md).
 
 ### Career Trail (roadmap screen)
 
@@ -1024,7 +1072,7 @@ gate screen. **The third stop**, Senior Metropolis (30 Nov 2026), is a stand whe
 Medior City comes in; the driver lists every town whose road is open, so the Metropolis appears once
 Noor's interview is won.
 
-### Certificates and the library
+### Badges, certificates and the library
 
 Mark, 28 Nov 2026 (https://github.com/MWest2020/nines/issues/46): "can we do some certificates in
 junior and medior town. And some menu where we collected the certs like badges? I feel something for
@@ -1032,17 +1080,26 @@ like 4 certs for junior town and a local boss in the internetcafe or library." A
 and libraries. Books on suggested further reading per topic would create nice depth for a library
 ... a magazine table with cool recent happenings."
 
-**Certificates.** Our own certificates with our own names, themed on the topics of the real entry
-exams the game already follows (the Kubernetes and Cloud branches above), never named after a real
-certification, vendor or logo (a test refuses the usual names). Each is a short **study** (three to
-four pages read at a study desk) and an **exam**: an ordinary battle quest (kind `exam`, our own
-questions on the study's pages) that the examiner offers once the study is read to its last page
-(`available_when: studied("<id>")`). Winning grants the certificate (the save's `certs`, format 8),
-its money and XP in the stage's band, and lights a Career Trail stone of its branch, so a certificate
-sits on the trail like any quest. Losing costs nothing; try again.
+Mark, 30 Nov 2026 (https://github.com/MWest2020/nines/issues/58): "Right now, what certificates are,
+should be badges. the certificates should mirror CKA, CKAD RHCSA RHCE for ansible, And for those
+certificates, an actual terminal exam (hands on)". So what was built on 29 Nov as certificates is
+called **badges** since then (AGENTS.md rule 1, its second scoped exception), and the word
+**certificate** is kept for hands-on terminal exams modelled on real exams' objectives (Certificates,
+below; they come in their own pull request).
 
-| Stage | Certificate (EN / NL) | Theme | Exam lights | Pays |
-| ----- | --------------------- | ----- | ----------- | ---- |
+**Badges.** Our own badges with our own names, themed on the topics of the real entry exams the game
+already follows (the Kubernetes and Cloud branches above), never named after a real certification,
+vendor or logo (a test refuses the usual names). Each is a short **study** (three to four pages read
+at a study desk) and an **exam**: an ordinary battle quest (kind `exam`, our own questions on the
+study's pages) that the examiner offers once the study is read to its last page
+(`available_when: studied("<id>")`). Winning grants the badge (the save's `badges`; format 8 and 9
+called them `certs`, and format 10 moved them over as they were), its money and XP in the stage's
+band, and lights a Career Trail stone of its branch, so a badge sits on the trail like any quest.
+Losing costs nothing; try again. A badge is earned at a desk, never handed out by a town's leader
+and never for beating a town's boss: that stays out (What we never do, above).
+
+| Stage | Badge (EN / NL) | Theme | Exam lights | Pays |
+| ----- | --------------- | ----- | ----------- | ---- |
 | Junior | Shell Scout / Shellverkenner | Linux: permissions, services, a full disk | `linux-files` | €150, 30 XP |
 | Junior | Commit Keeper / Commitbewaarder | Git in a team: revert, leaked secrets, .gitignore, rebase | `git-basics` | €150, 30 XP |
 | Junior | Cluster Cadet / Clustercadet | KCNA-style basics: Pods, Deployments, Services, the control plane | `k8s-architecture` | €150, 30 XP |
@@ -1052,25 +1109,25 @@ sits on the trail like any quest. Losing costs nothing; try again.
 | Medior | Threat Spotter / Dreigingsspotter | security basics: threat modelling, patching by risk, accounts, logs | `security-defaults` | €400, 50 XP |
 
 Junior studies and exams are in the library's study hall (Willemijn); the Medior ones at the Career
-Office's exam desk in Medior City (Gerrit). The data is `content/certificates.yaml`; the rules are
-`src/core/certs.ts`.
+Office's exam desk in Medior City (Gerrit). The data is `content/badges.yaml`; the rules are
+`src/core/badges.ts`. A study desk names its badge with the map property `badge`.
 
-**The Certificates screen.** "Certificates" / "Certificaten" in the menu, second entry: every
-certificate as its **seal** (a rosette with ribbon tails and the topic's own pixel icon, drawn by
-`tools/art/draw-art.mjs`), a row per town and a row for titles. An earned seal is in colour; an
-unearned one is a silhouette, and the line below says where to get it (or, once studied, "take the
-exam"). Under the seals, the title line: the title in words once earned, else how to earn it. It is a certificate seal, not a badge handed out by a town leader (What we never do, above):
-earned by passing an exam at a desk, never by beating someone in their building
-(https://github.com/MWest2020/nines/issues/52, default: as built).
+**The Badges screen.** "Badges" in the menu (both languages), second entry: every badge in its own
+picture (a rosette with ribbon tails and the topic's own pixel icon, drawn by `tools/art/draw-art.mjs`
+into `assets/sprites/badges.png`), a row per town and a row for titles. An earned badge is in colour;
+an unearned one is a silhouette, and the line below says where to get it (or, once studied, "take the
+exam"). Under the badges, the title line: the title in words once earned, else how to earn it. Until
+30 Nov 2026 this was the Certificates screen with seals (https://github.com/MWest2020/nines/issues/52,
+closed with Mark's answer in #58).
 
 **The local boss.** Cora, the cert hunter in Café Localhost, has fourteen certificates and has
-never touched prod. With the village's four certificates the player may challenge her to **the
+never touched prod. With the village's four badges the player may challenge her to **the
 cert-off** (`content/quests/cert-off`, a stakeholder battle): seven rounds across the four topics,
 each with a production twist (truncate a log nginx still writes, find force-pushed commits in a
 reflog, roll back before you debug, read the bill before you delete), less confidence (80) and
 dearer mistakes than an exam. Winning pays €300 and 40 XP, the Localhost Legend hoodie and the
-**title** Localhost Legend / Legende van Localhost, shown on the Certificates screen in words, never
-as a seal: a seal is earned at an exam desk, and nothing is handed out for beating a town's boss.
+**title** Localhost Legend / Legende van Localhost, shown on the Badges screen in words, never as a
+badge: a badge is earned at an exam desk, and nothing is handed out for beating a town's boss.
 
 **The library and study hall** (Junior Village, a building on its own lane south of the park; the
 map grew to 40 x 37 for it). Inside: seven bookcases along the back wall (Linux, networking, Git,
@@ -1131,7 +1188,7 @@ the road from Medior City comes in.
 companies, never a real name, brand or logo. Each has an interview (a Senior design battle in its
 building), a job title, and an assignment chain of terminal quests that need the job
 (`available_when: hired("<id>")`, each requiring the one before). Winning the interview hires you:
-the company goes into the save's `jobs` (format 9), a toast says so, and the Certificates screen's
+the company goes into the save's `jobs` (format 9), a toast says so, and the Badges screen's
 **Job** line shows the title and the company. You may work for both.
 
 | Company | What it does | Interview (Anouk / Kees) | Job title | Assignments |

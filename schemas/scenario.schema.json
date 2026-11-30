@@ -35,9 +35,10 @@
     "distro": {
       "enum": [
         "debian",
-        "alpine"
+        "alpine",
+        "rhel"
       ],
-      "description": "the machine's flavour: debian (apt, dpkg; the default) or alpine (apk)"
+      "description": "the machine's flavour: debian (apt, dpkg; the default), alpine (apk) or rhel (an enterprise-Linux-like machine: dnf, yum, rpm; DESIGN.md, RHEL-like machines)"
     },
     "packages": {
       "type": "object",

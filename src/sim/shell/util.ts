@@ -35,6 +35,13 @@ export interface CmdResult {
   /** the command asks a question (apt's "Do you want to continue? [Y/n]"): the session pauses
    *  and runs it again with `confirmed` once the player says yes */
   ask?: string;
+  /** the question's default is no (dnf's "Is this ok [y/N]"): an empty answer refuses */
+  askNo?: true;
+  /** what the tool says when the answer is no ("Operation aborted."); apt's "Abort." by default */
+  abort?: string;
+  /** read this file into the shell (source, .), or start a shell that reads its rc file (zsh,
+   *  bash): the session runs it (session.ts sourceInto) */
+  source?: { path: string; shell?: 'bash' | 'zsh' };
 }
 
 export interface Ctx {
@@ -125,6 +132,27 @@ export const USAGE: Record<string, string> = {
   apt: 'apt update | install [-y] <pkg...> | remove <pkg...> | search <text> | show <pkg> | list [--installed]',
   dpkg: 'dpkg -l [pattern] | -L <pkg> | -s <pkg>',
   apk: 'apk update | add <pkg...> | del <pkg...> | search <text> | info [-L] [pkg]',
+  dnf: 'dnf install [-y] <pkg...> | remove [-y] <pkg...> | search <text> | info <pkg> | list [installed] | provides <cmd> | repolist | check-update | makecache',
+  yum: 'yum install [-y] <pkg...> | remove [-y] <pkg...> | search <text> | info <pkg> | list [installed]',
+  rpm: 'rpm -qa [pattern] | -q <pkg> | -qi <pkg> | -ql <pkg> | -qf <file>',
+  alias: "alias [name[='value'] ...]",
+  unalias: 'unalias [-a] <name...>',
+  type: 'type <name...>',
+  source: 'source <file>',
+  '.': '. <file>',
+  chsh: 'chsh -s <shell> [user] | -l',
+  zsh: 'zsh',
+  bash: 'bash',
+  test: 'test <expression>',
+  '[': '[ <expression> ]',
+  set: 'set [-o option]',
+  shopt: 'shopt [-s|-u] <option>',
+  setopt: 'setopt <option...>',
+  unsetopt: 'unsetopt <option...>',
+  autoload: 'autoload [-Uz] <function...>',
+  bindkey: 'bindkey [-e|-v] [keys widget]',
+  zstyle: 'zstyle <pattern> <style> <value...>',
+  compinit: 'compinit',
   sudo: 'sudo [-k] [-l] [-i | -s] <command>',
   su: 'su [-] [user]',
   tree: 'tree [-a] [-d] [-L N] [dir...]',
