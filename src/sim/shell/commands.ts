@@ -813,4 +813,5 @@ export function commandAvailable(catalog: PackageCatalog, s: SimState, name: str
 COMMANDS['which'] = makeWhich((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra']);
+// nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra', 'nginx']);

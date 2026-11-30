@@ -32,6 +32,7 @@ import {
   riskRoll,
 } from './karma';
 import { grant } from './certs';
+import { hire } from './jobs';
 import { questState } from './progress';
 import { gateAllows, PAYWALL_ENABLED } from './paywall';
 import type { GameState } from './save';
@@ -39,7 +40,7 @@ import { addTokens, paidHints, rewardPercent, scaled } from './tokens';
 
 /** The parts of the content bundle the rules read. Certificates are optional: a quest that is no
  *  exam pays the same with or without them (core/certs.ts). */
-export type Rules = Pick<ContentBundle, 'quests' | 'roadmap' | 'shop'> & Partial<Pick<ContentBundle, 'certificates'>>;
+export type Rules = Pick<ContentBundle, 'quests' | 'roadmap' | 'shop'> & Partial<Pick<ContentBundle, 'certificates' | 'companies'>>;
 
 const findQuest = (rules: Rules, id: string): QuestEntry | undefined => rules.quests.find((q) => q.id === id);
 const specs = (rules: Pick<Rules, 'quests'>) => rules.quests.map((q) => q.quest);
@@ -130,6 +131,8 @@ export interface Reward {
   cert: string | null;
   /** the title this quest carries, granted now, or null */
   title: string | null;
+  /** the company whose interview this was, which hired the player now (core/jobs.ts), or null */
+  job: string | null;
 }
 
 /**
@@ -185,6 +188,9 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
   // a won exam grants its certificate, the local boss its title (DESIGN.md, Certificates)
   const granted = grant(next, rules, id);
   next = granted.game;
+  // a won company interview hires the player (DESIGN.md, Senior Metropolis)
+  const hired = hire(next, rules, id);
+  next = hired.game;
   if (kind === 'service') {
     // community service: probation ends, strikes are wiped, and karma is back to at least 0
     next = { ...next, karma: Math.max(0, next.karma), probation: false, strikes: 0 };
@@ -214,6 +220,7 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
       drip,
       cert: granted.cert,
       title: granted.title,
+      job: hired.job,
     },
   };
 }
@@ -426,7 +433,7 @@ export function gateWon(game: GameState, rules: Pick<Rules, 'quests'>, town: str
 
 /**
  * Is the road to this town built and won? The towns lie on one road in roadmap order, so a road
- * is open when its own gate is won and every town before it is open: Senior Summit stays closed
+ * is open when its own gate is won and every town before it is open: Senior Metropolis stays closed
  * while the road to Medior City is. The supporter gate aside (townOpen).
  */
 export function roadOpen(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, town: string): boolean {

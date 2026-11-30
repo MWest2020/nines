@@ -50,6 +50,15 @@ describe('nginx -t', () => {
     expect(sh(s, 'nginx')).toMatch(/systemctl start nginx/);
     expect(sh(s, 'nginx -x')).toMatch(/^nginx: invalid option: "x"/);
   });
+  it('knows the rate-limit directives, and records a signal as ran("nginx reload") (Senior Metropolis)', () => {
+    const s = session(conf({ '/etc/nginx/conf.d/a.conf': 'limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;\nlimit_req_status 429;\nlimit_conn_status 429;\nserver {\n  listen 80;\n  location /login {\n    limit_req zone=login burst=5 nodelay;\n    limit_req_log_level warn;\n  }\n}\n' }));
+    expect(sh(s, 'nginx -t')).toMatch(/syntax is ok/);
+    run(s, 'nginx -t');
+    expect(s.state.ran).toContain('nginx');
+    expect(s.state.ran).not.toContain('nginx reload');
+    run(s, 'nginx -s reload');
+    expect(s.state.ran).toContain('nginx reload');
+  });
   it('a reload with a broken config fails and keeps nginx running on the old one', () => {
     const s = session(conf({ '/etc/nginx/conf.d/a.conf': 'server {\n  listen 80;\n}\n' }));
     saveFile(s, '/etc/nginx/conf.d/a.conf', 'server {\n  lisen 80;\n}\n');

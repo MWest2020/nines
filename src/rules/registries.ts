@@ -107,6 +107,8 @@ export const PROGRESS_FACTS: Registry = {
     has_cert: { args: ['string'], returns: 'boolean' },
     /** the certificate's study was read to its last page: its exam is offered */
     studied: { args: ['string'], returns: 'boolean' },
+    /** the company (content/companies.yaml) hired the player: its interview was won */
+    hired: { args: ['string'], returns: 'boolean' },
   },
 };
 

@@ -31,6 +31,8 @@ import {
   type CafeSpec,
   type CertificatesSpec,
   type LibrarySpec,
+  type CompaniesSpec,
+  type ArcadeSpec,
   type ShopSpec,
   type Distro,
   type PackageCatalog,
@@ -122,7 +124,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['has_cert', 'studied', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
+const NAME_ARGS = new Set(['has_cert', 'studied', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -168,7 +170,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'certificates', 'library'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'certificates', 'library', 'companies', 'arcade'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -289,7 +291,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
-    /^(roadmap|shop|packages|wardrobe|cafe|certificates|library)\.yaml$/,
+    /^(roadmap|shop|packages|wardrobe|cafe|certificates|library|companies|arcade)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/[a-z0-9-]+\.png$/,
@@ -364,6 +366,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const cafe = read<CafeSpec>(join(contentDir, 'cafe.yaml'), 'cafe');
   const certificates = read<CertificatesSpec>(join(contentDir, 'certificates.yaml'), 'certificates');
   const library = read<LibrarySpec>(join(contentDir, 'library.yaml'), 'library');
+  const companies = read<CompaniesSpec>(join(contentDir, 'companies.yaml'), 'companies');
+  const arcade = read<ArcadeSpec>(join(contentDir, 'arcade.yaml'), 'arcade');
 
   const needGlobal = (file: string, key: string) => {
     if (global && !has(global.en, key)) err(file, `unknown locale key "${key}" (content/locales)`);
@@ -454,6 +458,40 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
 
 
+
+  // ---- Senior Metropolis's companies and the arcade (DESIGN.md, Senior Metropolis); the
+  // interviews and assignments are checked against the quests further down
+  const companyIds = companies?.companies.map((c) => c.id) ?? [];
+  if (companies) {
+    const f = join(contentDir, 'companies.yaml');
+    for (const id of new Set(companyIds)) if (companyIds.filter((x) => x === id).length > 1) err(f, `duplicate company "${id}"`);
+    for (const c of companies.companies) [c.name, c.pitch, c.title].forEach((k) => needGlobal(f, k));
+    const used = companies.companies.flatMap((c) => [c.interview, ...c.assignments]);
+    for (const q of new Set(used)) if (used.filter((x) => x === q).length > 1) err(f, `quest "${q}" belongs to more than one company (or twice to one)`);
+  }
+  if (arcade) {
+    const f = join(contentDir, 'arcade.yaml');
+    const gameIds = arcade.games.map((g) => g.id);
+    for (const id of new Set(gameIds)) if (gameIds.filter((x) => x === id).length > 1) err(f, `duplicate game "${id}"`);
+    for (const g of arcade.games) {
+      [g.title, g.intro].forEach((k) => needGlobal(f, k));
+      if (g.cards.length < g.rounds) err(f, `game "${g.id}" deals ${g.rounds} cards a run but has ${g.cards.length}`);
+      const cardIds = g.cards.map((c) => c.id);
+      for (const id of new Set(cardIds)) if (cardIds.filter((x) => x === id).length > 1) err(f, `game "${g.id}": duplicate card "${id}"`);
+      for (const c of g.cards) {
+        needGlobal(f, c.task);
+        const all = [c.answer, ...c.decoys];
+        // four distinct buttons, one of them right
+        if (new Set(all.map((x) => x.trim())).size !== all.length) err(f, `card "${c.id}": the answer and its decoys must all differ`);
+        // commands ship as written: the same rules as locale strings
+        for (const v of all) {
+          if (/[\u0000-\u001f\u007f-\u009f]/.test(v)) err(f, `card "${c.id}": "${v}" holds a control character`);
+          const shipped = DIST_REFUSES.find((re) => re.test(v));
+          if (shipped) err(f, `card "${c.id}": "${v}" contains ${shipped}, which the scan of dist/ refuses (tools/check-dist.mjs); reword it`);
+        }
+      }
+    }
+  }
 
   // ---- certificates and the library (DESIGN.md, Certificates and the library); the exams and
   // the desks are checked against the quests and the maps further down
@@ -595,7 +633,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
                       ? ['cert']
                       : o.type === 'bookcase'
                         ? ['shelf']
-                        : []; // battle, wardrobe (a mirror), board (the meme board), jukebox, magazines: no properties
+                        : o.type === 'arcade'
+                          ? ['game']
+                          : []; // battle, wardrobe (a mirror), board (the meme board), jukebox, magazines: no properties
       for (const k of props.keys()) if (!allowed.includes(k)) err(file, `object "${o.name}" (${o.type}) may not have the property "${k}"`);
       if (props.has('facing') && !isFacing(props.get('facing'))) err(file, `object "${o.name}": facing must be up, down, left or right`);
       if (o.type === 'door' && (!props.has('to_map') || !props.has('to_point'))) err(file, `door "${o.name}" needs the properties to_map and to_point`);
@@ -626,6 +666,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
       if (o.type === 'study' && (typeof props.get('cert') !== 'string' || (certificates && !certIds.includes(String(props.get('cert')))))) err(file, `study desk "${o.name}" needs the property cert: a certificate of certificates.yaml`);
       if (o.type === 'bookcase' && (typeof props.get('shelf') !== 'string' || (library && !library.shelves.some((x) => x.id === props.get('shelf'))))) err(file, `bookcase "${o.name}" needs the property shelf: a shelf of library.yaml`);
+      if (o.type === 'arcade' && (typeof props.get('game') !== 'string' || (arcade && !arcade.games.some((x) => x.id === props.get('game'))))) err(file, `arcade cabinet "${o.name}" needs the property game: a game of arcade.yaml`);
       if (o.type === 'shop' && props.has('shop') && shop && !shop.shops.some((x) => x.id === props.get('shop'))) err(file, `shop "${o.name}": no shop "${String(props.get('shop'))}" in shop.yaml`);
       // a taxi stand belongs to the town whose map this is, so the ride follows that town's gate
       if (o.type === 'taxi') {
@@ -803,7 +844,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   };
 
   // A town's map that content/maps does not have yet is planned: content written ahead of its
-  // map (Senior Summit's interviews, say) may name it. Everything else about that content is
+  // map (a town's interviews written before its map, say) may name it. Everything else about that content is
   // checked; only the map objects wait until the map lands, and the game cannot reach it before.
   const plannedMaps = new Set((roadmap?.towns ?? []).flatMap((t) => (t.map !== undefined && !mapIds.includes(t.map) ? [t.map] : [])));
   const checkMap = (file: string, map: string) => {
@@ -1235,6 +1276,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (name === 'career_path' && !(roadmap?.paths ?? []).some((p) => p.id === arg)) return 'no such career path';
       if (name === 'flag' && !progressFlags.has(arg)) return 'no event sets that flag';
       if ((name === 'has_cert' || name === 'studied') && !certIds.includes(arg)) return 'no such certificate (content/certificates.yaml)';
+      if (name === 'hired' && !companyIds.includes(arg)) return 'no such company (content/companies.yaml)';
       return null;
     });
   }
@@ -1387,12 +1429,44 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (certificates.certificates.some((c) => c.exam === t.quest)) errors.push(`${f}: title "${t.id}": "${t.quest}" is an exam; a title comes from a quest of its own`);
     }
   }
+  // ---- companies against the quests and the maps: the interview is a Senior battle in the
+  // company's building; each assignment needs the job and follows the one before it
+  if (companies) {
+    const f = 'content/companies.yaml';
+    const knownMap = (id: string) => worlds.size === 0 || worlds.has(id);
+    for (const c of companies.companies) {
+      if (!knownMap(c.map)) errors.push(`${f}: company "${c.id}": map "${c.map}" does not exist`);
+      const iv = quests.find((x) => x.id === c.interview);
+      if (!iv) errors.push(`${f}: company "${c.id}": interview "${c.interview}" is not a quest`);
+      else {
+        if (!iv.battle) errors.push(`${f}: company "${c.id}": the interview "${c.interview}" must be a battle (battle.yaml)`);
+        if (iv.quest.stage !== 'senior') errors.push(`${f}: company "${c.id}": the interview "${c.interview}" is ${iv.quest.stage}; Metropolis hires seniors`);
+        if (iv.quest.start.map !== c.map) errors.push(`${f}: company "${c.id}": the interview starts on ${iv.quest.start.map}, not in the company's building (${c.map})`);
+      }
+      c.assignments.forEach((a, i) => {
+        const q = quests.find((x) => x.id === a);
+        if (!q) {
+          errors.push(`${f}: company "${c.id}": assignment "${a}" is not a quest`);
+          return;
+        }
+        let asks = false;
+        try {
+          asks = q.quest.available_when !== undefined && callsIn(compile(q.quest.available_when, PROGRESS_FACTS).ast).some((x) => x.name === 'hired' && x.first?.kind === 'lit' && x.first.value === c.id);
+        } catch {
+          // reported with the quest
+        }
+        if (!asks) errors.push(`content/quests/${a}/quest.yaml: an assignment of "${c.id}" needs the job: available_when must ask hired("${c.id}")`);
+        const before = i === 0 ? c.interview : c.assignments[i - 1]!;
+        if (!q.quest.requires.includes(before)) errors.push(`content/quests/${a}/quest.yaml: assignment ${i + 1} of "${c.id}" follows "${before}": requires must name it`);
+      });
+    }
+  }
   if (library && worlds.size > 0) {
     for (const shelf of library.shelves) if (![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'bookcase' && o.props.shelf === shelf.id))) errors.push(`content/library.yaml: shelf "${shelf.id}" stands in no bookcase (a map object bookcase with shelf: ${shelf.id})`);
     if (![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'magazines'))) errors.push('content/library.yaml: the magazines lie on no table (a map object magazines)');
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !certificates || !library) return { bundle: null, errors, sprites, tilesets };
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !certificates || !library || !companies || !arcade) return { bundle: null, errors, sprites, tilesets };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -1408,7 +1482,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, certificates, library, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, certificates, library, companies, arcade, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,

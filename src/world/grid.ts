@@ -119,7 +119,7 @@ export function objectsAt(w: WorldMap, x: number, y: number): WorldObject[] {
  * or a door you could step on.
  */
 /** Objects that do something when used; a sign is read only when nothing of these is on the tile. */
-const USED: ReadonlySet<string> = new Set(['terminal', 'battle', 'shop', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines']);
+const USED: ReadonlySet<string> = new Set(['terminal', 'battle', 'shop', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines', 'arcade']);
 
 export function usableAt(w: WorldMap, x: number, y: number): WorldObject | undefined {
   const here = objectsAt(w, x, y);

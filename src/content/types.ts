@@ -367,6 +367,57 @@ export interface CertificatesSpec {
   titles: TitleSpec[];
 }
 
+// ---- companies (schemas/companies.schema.json): DESIGN.md, Senior Metropolis
+
+/** A company in Senior Metropolis that hires the player: our own fictional name, never a real
+ *  company's. Winning its interview (a battle quest) hires the player with the company's job
+ *  title (the save's `jobs`, core/jobs.ts); its assignments are quests whose available_when asks
+ *  hired("<id>"). */
+export interface CompanySpec {
+  id: string;
+  /** locale keys: the company's name, one line on what it does, and the job title it hires for */
+  name: string;
+  pitch: string;
+  title: string;
+  /** the building: its interior map */
+  map: string;
+  /** the hiring interview: a battle quest */
+  interview: string;
+  /** the assignment chain, in order: quests that need the job */
+  assignments: string[];
+}
+
+export interface CompaniesSpec {
+  schema: 1;
+  companies: CompanySpec[];
+}
+
+// ---- the arcade (schemas/arcade.schema.json): DESIGN.md, Senior Metropolis, The arcade
+
+/** One card of Shell Sprint: a task in words, the command that does it, and look-alikes. Commands
+ *  are the same in every language, so they are literal text; the task is a locale key. */
+export interface ArcadeCardSpec {
+  id: string;
+  task: string;
+  answer: string;
+  decoys: string[];
+}
+
+/** A cabinet's game: a map object `arcade` with `game: <id>` opens it (core/arcade.ts). */
+export interface ArcadeGameSpec {
+  id: string;
+  title: string;
+  intro: string;
+  /** cards per run */
+  rounds: number;
+  cards: ArcadeCardSpec[];
+}
+
+export interface ArcadeSpec {
+  schema: 1;
+  games: ArcadeGameSpec[];
+}
+
 // ---- the library (schemas/library.schema.json): further reading per topic, and the magazine table
 
 /** open: an openly licensed free edition; free: free to read, all rights reserved; paid: a book to buy or borrow */
@@ -606,6 +657,10 @@ export interface ContentBundle {
   certificates: CertificatesSpec;
   /** content/library.yaml: the library's shelves (further reading) and its magazine table */
   library: LibrarySpec;
+  /** content/companies.yaml: Senior Metropolis's employers, their interviews and assignments */
+  companies: CompaniesSpec;
+  /** content/arcade.yaml: the arcade's cabinets and their cards */
+  arcade: ArcadeSpec;
   credits: Credit[];
   /** Tiled maps from content/maps (see MapEntry below). */
   maps: MapEntry[];
@@ -617,7 +672,7 @@ export const npcKey = (npcId: string, key: string): string => `npc.${npcId}.${ke
 // ---- maps (schemas/map.schema.json): Tiled maps saved as JSON, tilesets embedded
 
 export type TileLayerName = 'ground' | 'detail' | 'props' | 'above' | 'collision';
-export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi' | 'study' | 'bookcase' | 'magazines';
+export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi' | 'study' | 'bookcase' | 'magazines' | 'arcade';
 
 export interface TiledProperty {
   name: string;

@@ -17,7 +17,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -74,6 +74,11 @@ export interface GameState {
   studied: string[];
   /** titles earned (certificates.yaml titles): the local boss's, shown with the certificates */
   titles: string[];
+  /** companies that hired the player (content/companies.yaml ids; core/jobs.ts, DESIGN.md, Senior
+   *  Metropolis), in the order they did: a won interview hires once and gives the job title */
+  jobs: string[];
+  /** the arcade's best score per game (content/arcade.yaml ids; core/arcade.ts) */
+  arcade: Record<string, number>;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
 
@@ -111,6 +116,8 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     certs: [],
     studied: [],
     titles: [],
+    jobs: [],
+    arcade: {},
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
@@ -143,6 +150,10 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // studied nothing and earned no certificate or title. A save whose exam quests are somehow done
   // gets their certificates from the store (core/certs.ts fitCerts), never from here.
   7: (game) => ({ ...game, certs: [], studied: [], titles: [] }),
+  // 9 (Senior Metropolis, 30 Nov 2026): no company hired anyone before and the arcade did not
+  // exist, so an older save holds no job and no score. A save whose interviews are somehow done
+  // gets its jobs from the store (core/jobs.ts fitJobs), never from here.
+  8: (game) => ({ ...game, jobs: [], arcade: {} }),
 };
 
 /** A seed derived from text (FNV-1a), for saves that predate the seed: pure and repeatable. */
@@ -244,6 +255,10 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       certs: strings(game['certs']),
       studied: strings(game['studied']),
       titles: strings(game['titles']),
+      // ids as strings, each once; which companies exist is the store's check (core/jobs.ts fitJobs)
+      jobs: strings(game['jobs']),
+      // whole, non-negative scores only: a broken one is dropped, never rounded into a record
+      arcade: rec(game['arcade'], (x): x is number => Number.isInteger(x) && (x as number) >= 0),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

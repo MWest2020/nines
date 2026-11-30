@@ -19,9 +19,11 @@ const ROW_Y = P.y + 18;
 const ROW_H = 25;
 const SEALS_X = P.x + 82;
 const STEP = 30;
-/** The title line under the rows of seals (two lines), then the focused seal's details. */
+/** The title line under the rows of seals (two lines), the job line (DESIGN.md, Senior
+ *  Metropolis), then the focused seal's details. */
 const TITLE_Y = ROW_Y + 2 * ROW_H + 3;
-const DETAIL_Y = TITLE_Y + 22;
+const JOB_Y = TITLE_Y + 21;
+const DETAIL_Y = JOB_Y + 11;
 
 interface Slot {
   title: string;
@@ -88,6 +90,14 @@ export class CertsScene extends Screen {
     const tx = P.x + 8 + measure(label) + 6;
     if (earned.length > 0) out.push(pixelText(this, tx, TITLE_Y, ellipsize(earned.map((x) => t(x.title)).join(t('ui.list_sep')), P.x + P.w - 8 - tx), C.gold));
     else if (view.titles[0]) out.push(pixelText(this, tx, TITLE_Y, wrap(t(view.titles[0].where), P.x + P.w - 8 - tx).slice(0, 2).join('\n'), C.grey));
+
+    // the jobs, in words: the title and the company, else where to get hired
+    const jobs = store.jobsHeld();
+    const jobLabel = t('ui.certs.jobs');
+    out.push(pixelText(this, P.x + 8, JOB_Y, jobLabel, C.mist));
+    const jx = P.x + 8 + measure(jobLabel) + 6;
+    const jobText = jobs.length > 0 ? jobs.map((j) => t('ui.certs.job', { title: t(j.title), company: t(j.name) })).join(t('ui.list_sep')) : t('ui.certs.jobs_none');
+    out.push(pixelText(this, jx, JOB_Y, ellipsize(jobText, P.x + P.w - 8 - jx), jobs.length > 0 ? C.gold : C.grey));
 
     const close = t('ui.close');
     // Close sits at the end of the Medior row (three seals), so the lines under the rows have the full width

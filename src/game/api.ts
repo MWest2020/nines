@@ -62,6 +62,8 @@ export interface GameApi {
   openCerts(): Promise<void>;
   /** A bookcase's further reading, the magazine table, or a certificate's study (LibraryScene). */
   openLibrary(view: LibraryView): Promise<void>;
+  /** An arcade cabinet's game (content/arcade.yaml; ArcadeScene, DESIGN.md, Senior Metropolis). */
+  openArcade(game: string): Promise<void>;
   openCredits(): Promise<void>;
   /** The privacy page or the open-source licences, in a frame over the world (DocOverlay.ts). */
   openDoc(doc: DocId): Promise<void>;

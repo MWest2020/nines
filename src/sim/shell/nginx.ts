@@ -27,7 +27,7 @@ const DIRECTIVES = new Set(
   proxy_connect_timeout proxy_send_timeout proxy_buffering proxy_redirect proxy_cache proxy_cache_path proxy_hide_header
   fastcgi_pass fastcgi_param fastcgi_index upstream ssl_certificate ssl_certificate_key ssl_protocols ssl_ciphers
   ssl_prefer_server_ciphers ssl_session_cache ssl_session_timeout ssl_stapling add_header expires etag if set
-  allow deny auth_basic auth_basic_user_file limit_req limit_req_zone limit_conn limit_conn_zone error_page internal
+  allow deny auth_basic auth_basic_user_file limit_req limit_req_zone limit_req_status limit_req_log_level limit_conn limit_conn_zone limit_conn_status error_page internal
   charset resolver real_ip_header set_real_ip_from map geo split_clients multi_accept use daemon master_process
   worker_cpu_affinity load_module env open_file_cache satisfy sub_filter stub_status http2 ssl_dhparam
   large_client_header_buffers client_body_buffer_size limit_except break uwsgi_param uwsgi_pass

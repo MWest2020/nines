@@ -199,7 +199,7 @@ function resetMachine(session: Session, work: SimState): SimState {
 }
 
 /** Flags that take a value before the subcommand, e.g. kubectl -n default get pods. */
-const LEADING_VALUE_FLAGS: Record<string, string[]> = { kubectl: ['-n', '--namespace', '-o', '--output', '-f', '--filename'], cloud: ['--project'] };
+const LEADING_VALUE_FLAGS: Record<string, string[]> = { kubectl: ['-n', '--namespace', '-o', '--output', '-f', '--filename'], cloud: ['--project'], nginx: ['-c', '-p', '-g', '-e'] };
 
 function subcommandOf(name: string, args: string[]): string | undefined {
   if (!SUBCOMMANDS.has(name)) return undefined;

@@ -55,6 +55,7 @@ export function progressEnv(game: GameState, quests: readonly QuestSpec[]): Env 
       career_path: (id) => game.path === String(id),
       has_cert: (id) => game.certs.includes(String(id)),
       studied: (id) => game.studied.includes(String(id)),
+      hired: (id) => game.jobs.includes(String(id)),
     },
   };
 }

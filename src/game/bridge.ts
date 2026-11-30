@@ -66,6 +66,8 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
       if (e.kind === 'study' && e.props['cert']) return api.openLibrary({ study: e.props['cert'] });
       if (e.kind === 'bookcase' && e.props['shelf']) return api.openLibrary({ shelf: e.props['shelf'] });
       if (e.kind === 'magazines') return api.openLibrary({ magazines: true });
+      // the arcade's cabinet (DESIGN.md, Senior Metropolis)
+      if (e.kind === 'arcade' && e.props['game']) return api.openArcade(e.props['game']);
       if (e.kind === 'taxi') return rideTaxi(api, e);
       if (e.kind === 'terminal' && e.quest?.scenario) return openQuestTerminal(api, e.quest, e.rack);
       if (e.quest) {
