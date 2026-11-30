@@ -163,6 +163,17 @@ phone keyboard hides: Tab, ↑, ↓, `|`, `/`, `-`, `~`, `*`.
 └──────────────────────────────┘
 ```
 
+### Leaving a terminal half-way
+
+Mark, 30 Nov 2026 (#58): "progress in terminal work should not be reset on accidental exit /
+cancel. A pop-up or statefulness would be better." Both. A machine keeps its state per quest:
+files, history, installed packages, the directory, variables and an open editor with its unsaved
+text, until the quest is completed on it or the player picks Start over. ✕ and the back button
+ask "Leave? Your work is kept." (Leave, Stay) when there is work on the machine; typing `exit`
+leaves at once, work kept as well. Opening the machine again redraws the screen as it was and
+says "Welcome back. web-01 is as you left it." with Carry on and Start over. A content update that
+changes the scenario starts the machine fresh instead (ARCHITECTURE.md, Saves).
+
 ### Built-in editor
 
 `edit <file>` opens it over the terminal. A line-number gutter marks lines that contain a tab
@@ -503,6 +514,16 @@ road from the village comes in (Cloud branch, below). Marieke's
 certificate renewal at Grachtgarant is the enterprise job: it needs a clean record (`karma >= 0
 && !probation`) and has procedures a contractor skips. Mo's car-park job is the city's side
 hustle, only for players at karma -20 or below.
+
+### Talking across a counter
+
+Mark, 30 Nov 2026 (#58): "We should be able to speak to people from before the counter, not have
+to walk behind them." Whoever works behind a counter, a desk or a bar (Lotte at the bakery,
+Fatima at the Career Office, Ans at the library, Ruud at reception, Sjoerd behind the bar, Joost at
+the security desk, the heads of Stuiverstroom and Rackwerf) is talked to from the customer's side,
+across it, the way the shop counter works. Tapping them walks to whichever side is nearer.
+Counters are tiles marked `counter: true` in the tilesets; the validator checks that everyone
+standing behind one can be talked to from its front.
 
 ### Signs and doors
 
@@ -1333,6 +1354,19 @@ Mark asked for battles (26 Nov 2026): "someone attacks you with questions about 
 or a production incident". Three kinds: a whiteboard interview, a production incident and a
 demanding product manager; a fourth, the exam, is a certificate's (Certificates and the library):
 header "Exam · <examiner>", the examiner's meter is Doubt. The engine is in ARCHITECTURE.md, Battles.
+
+**Short.** Mark, 30 Nov 2026 (#58): "the questions are a bit too long. think 5-6 questions would
+do better. we can keep longer for certificate tests. A user walking on street often just is
+curious." A street, NPC or quest battle has at most 6 rounds; an exam and the café's
+certificate-off (a boss) may run longer. The rounds that did not make the cut are kept as `extra`
+rounds: after a win, fighting the same person again is the long version, every round in its
+place, marked Practice in the transcript, paying nothing. Gate interviews are short too: they are
+where most players meet their first battle.
+
+**Readable.** "choices should always be readable." A card wraps its text and grows; a long
+command breaks inside the card instead of running out of it; a list of cards taller than its
+panel scrolls; nothing is cut with an ellipsis. `tests/e2e/cards_smoke.py` measures every card of
+every round on a desktop, a Pixel 7 in portrait and landscape and a 360 px phone.
 
 **Framing, and why.** The best-known battle screen in games belongs to the franchise we stay
 away from: a "wild ..." announcement, two sprites facing each other with an HP bar over each,

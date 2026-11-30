@@ -432,6 +432,12 @@ What differs from the walkthrough:
   the range of a back-of-envelope number). Every option has a `grade` (`best`, `fair`, `weak`)
   and a `why` in both languages, because the explanation is the point; say so when something
   is debatable.
+- **Short fights** (Mark, 30 Nov 2026: "A user walking on street often just is curious"): at
+  most 6 rounds, 5 or 6 is the aim; only an exam or a `boss: true` battle may run longer. Have
+  more good questions? Mark the others `extra: true`: they stay out of the first fight and come
+  back in the long version, which the player gets when they fight again after a win. The main
+  rounds' `stakes` should add up to about 120 (6 rounds of 20), so one slip is forgiven and three
+  half-right answers lose; the validator plays both versions.
 - **The fight** (optional; DESIGN.md, The fight). The screen shows your battle as a turn-based
   fight in the war room, with sensible defaults. To make it yours: `opponent: {name, meter,
   encounter}` (the name on its plate, its meter's word such as `Scope`, and an opening line in

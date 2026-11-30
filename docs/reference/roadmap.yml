@@ -105,7 +105,7 @@ phases:
     summary: "Mark, 28 Nov 2026: a proper site (\"ik wilde dat je een toffe site maakt\"), the brand line \"A terminal-powered RPG\" instead of \"Junior to Senior\", hosted on Cloudflare Pages; NL and EN, the game under /play/"
     done_means:
       - {item: "Rebrand: the Junior to Senior slogan replaced by \"A terminal-powered RPG\" in the README, the store title and descriptions (NL/EN), the feature graphics and the subtitle string in the game's locales; the career stages stay", status: done, evidence: "https://github.com/MWest2020/nines/pull/45"}
-      - {item: "The site in web/: home with a typing terminal of three real quests (checked against the simulator), feature blocks with screenshots, FAQ; contribute, for-schools and privacy pages; NL and EN; self-hosted pixel font, OG cards, icons, sitemap, robots; strict CSP, no trackers, the build fails on a broken link or a remote resource", status: done, evidence: "https://github.com/MWest2020/nines/pull/45"}
+      - {item: "The site in web/: home with a typing terminal of three real quests (checked against the simulator), feature blocks with screenshots, FAQ; contribute, for-schools (now for-organisations) and privacy pages; NL and EN; self-hosted pixel font, OG cards, icons, sitemap, robots; strict CSP, no trackers, the build fails on a broken link or a remote resource", status: done, evidence: "https://github.com/MWest2020/nines/pull/45"}
       - {item: "Cloudflare Pages deploy: a cloudflare CI job with wrangler-action pinned to a SHA, project worldofnines, skips with a notice while the secrets are missing; docs/how-to/site.md", status: done, evidence: "https://github.com/MWest2020/nines/blob/main/docs/how-to/site.md"}
       - {item: "Mark: a Cloudflare API token (Account > Cloudflare Pages > Edit) and the account ID as repository secrets, so main deploys", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/how-to/site.md"}
       - {item: "Mark: worldofnines.com as a Cloudflare zone (nameservers at Yourhosting), the Pages custom domains for the apex and www, worldofnines.nl as a redirect zone; then the Play listing's website and privacy URLs moved to the domain", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/how-to/site.md"}
@@ -167,6 +167,16 @@ phases:
       - {item: "More SOC shifts (phishing, ransomware, an insider) and a SOC certificate", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/DESIGN.md"}
       - {item: "More arcade cabinets: a log-grep race, packet stacking, a YAML-indent rhythm game", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/DESIGN.md"}
       - {item: "Art for the Metropolis's named people (Anouk, Kees, Hanna, Joost, Roos, Noor, Joris, Margriet) instead of the tinted placeholder figure", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/ASSETS.md"}
+  - id: playtest-polish
+    name: "Playtest polish (30 Nov 2026)"
+    summary: "Mark's playtest mail of 30 Nov 2026 (#58), wave A: the site for players first, short battles, readable choices, terminal work that survives leaving, manual review said out loud, talking across counters"
+    done_means:
+      - {item: "Site: the main call is Join the world of Nines (NL Stap in de wereld van Nines); /for-organisations/ for schools, bootcamps and company academies (in place of or next to an in-house academy), with the ask-first and partnership wording; /for-schools/ redirects", status: done, evidence: "https://github.com/MWest2020/nines/pull/PRNUM"}
+      - {item: "Battles: at most 6 rounds unless an exam or a boss (validator rule), the cut rounds kept as extra rounds in a long version after a win, meters balanced to 120 of stakes", status: done, evidence: "https://github.com/MWest2020/nines/pull/PRNUM"}
+      - {item: "Every battle card readable: cards wrap and long words break; tests/e2e/cards_smoke.py measures every card of every round on desktop, Pixel 7 portrait and landscape and a 360 px phone, NL and EN", status: done, evidence: "https://github.com/MWest2020/nines/pull/PRNUM"}
+      - {item: "Terminal work kept per quest (files, history, packages, cwd, variables, editor buffer) until completed or Start over; Leave? Your work is kept.; Welcome back with Carry on and Start over; outside the save format (still 9)", status: done, evidence: "https://github.com/MWest2020/nines/pull/PRNUM"}
+      - {item: "Manual review said explicitly (Lars's 900-line PR, written mostly by an AI assistant, with an AI-reviewer option graded weak; the other places where a human read is meant)", status: done, evidence: "https://github.com/MWest2020/nines/pull/PRNUM"}
+      - {item: "NPCs behind counters, desks and bars talked to from the customer side; validator rule: every NPC slot talkable from a reachable tile, counting across a counter", status: done, evidence: "https://github.com/MWest2020/nines/pull/PRNUM"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"
