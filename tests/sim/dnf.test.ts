@@ -102,7 +102,7 @@ describe('dnf on an enterprise-Linux-like machine', () => {
     expect(sh(s, 'dnf info bash')).toMatch(/Installed Packages\nName {9}: bash[\s\S]*Repository {3}: @System/);
     const installed = sh(s, 'dnf list installed');
     expect(installed).toMatch(/^Last metadata[^\n]*\nInstalled Packages\n/);
-    expect(installed).toMatch(/\nbash\.x86_64 +5\.1\.8-9\.el9 +@anaconda/);
+    expect(installed).toMatch(/\nbash\.x86_64 +5\.1\.8-9\.el9 +@System/);
     expect(installed).not.toMatch(/vim-enhanced/);
     expect(sh(s, 'dnf provides vim')).toMatch(/vim-enhanced-2:8\.2\.2637-20\.el9_1\.x86_64 : Vi IMproved[\s\S]*Repo {8}: appstream/);
     expect(sh(s, 'dnf repolist')).toBe('repo id                        repo name\nappstream                      Nines Enterprise Linux 9 - AppStream\nbaseos                         Nines Enterprise Linux 9 - BaseOS\nextras                         Nines Enterprise Linux 9 - Extras packages');
@@ -132,6 +132,16 @@ describe('rpm queries', () => {
     expect(sh(s, 'rpm -ql vim-enhanced')).toMatch(/^\/usr\/bin\/vim$/m);
     expect(sh(s, 'rpm -qf /usr/bin/vim')).toBe('vim-enhanced-8.2.2637-20.el9_1.x86_64');
     expect(sh(s, 'sudo rpm -i foo.rpm')).toMatch(/use dnf install/);
+  });
+  it('patterns are bounded: a run of stars cannot hang rpm or dnf; --info is a long option', () => {
+    const s = fresh();
+    const stars = '*'.repeat(40) + 'Z';
+    const t0 = Date.now();
+    expect(run(s, `rpm -qa '${stars}'`).exit).toBe(1);
+    expect(run(s, `dnf list '${stars}'`).exit).toBe(1);
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(sh(s, 'rpm -q --info bash')).toMatch(/^Name {8}: bash/);
+    expect(sh(s, 'rpm -qf constructor')).toMatch(/No such file or directory/);
   });
   it('rpm and dnf exist only on such a machine', () => {
     expect(sh(session(FIXTURE), 'rpm -qa')).toMatch(/not found/);

@@ -4,7 +4,7 @@
 // enough that what the player learns transfers. Installing and removing need root and ask "Is this
 // ok [y/N]" (the default is no, as in dnf) unless -y is given. Nothing is downloaded.
 
-import { own } from '../../rules/own';
+import { has, own } from '../../rules/own';
 import {
   applyInstall,
   applyRemove,
@@ -50,6 +50,15 @@ function dnfSize(kb: number): string {
 }
 /** The download is about a third of what unpacks, as in apt (pkgcmds.ts). */
 const rpmKb = (sizeKb: number): number => Math.max(1, Math.round(sizeKb / 3));
+/** A dependency that is not in the catalogue: a stable version from its name. */
+const depVersion = (name: string): string => `${1 + (name.length % 3)}.${(name.charCodeAt(0) * 7) % 20}-${1 + (name.length % 9)}.el9`;
+
+/** A shell-style pattern (vim*, *-libs) as a bounded regex: runs of * collapse, so it cannot backtrack for ages. */
+function globRe(p: string, whole: boolean): RegExp {
+  const src = p.slice(0, 256).replace(/\*+/g, '*').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.');
+  return safeRegExp(`^${src}${whole ? '$' : ''}`) ?? /^$/;
+}
+
 /** A dependency that is not in the catalogue: a small, stable size from its name. */
 const depKb = (name: string): number => 20 + ((name.length * 53) % 900);
 
@@ -77,7 +86,10 @@ function versionOf(ctx: Ctx, name: string, owner?: string): { version: string; k
     return { version: b.version, kb: rpmKb(b.size), repo: repoOf(b) };
   }
   const ob = owner ? buildOf(ctx.catalog, D, owner) : undefined;
-  return { version: ob?.version ?? '1.0-1.el9', kb: depKb(name), repo: repoOf(ob) };
+  // a dependency the catalogue does not list: its owner's version when it is part of the same
+  // source (vim-common with vim-enhanced), else a neutral version of its own (libevent is not tmux)
+  const sameSource = owner !== undefined && ob !== undefined && (ob.name ?? owner).split('-')[0] === name.split('-')[0];
+  return { version: sameSource ? ob!.version : depVersion(name), kb: depKb(name), repo: repoOf(ob) };
 }
 
 interface DnfArgs {
@@ -310,11 +322,11 @@ function list(ctx: Ctx, a: DnfArgs): CmdResult {
   const c = ctx.catalog;
   const s = ctx.s;
   const which = a.rest.includes('--installed') || operands(a)[0] === 'installed' ? 'installed' : a.rest.includes('--available') || operands(a)[0] === 'available' ? 'available' : 'all';
-  const pats = operands(a).filter((x) => x !== 'installed' && x !== 'available').map((p) => new RegExp(`^${p.slice(0, 256).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`));
+  const pats = operands(a).filter((x) => x !== 'installed' && x !== 'available').map((p) => globRe(p, true));
   const rows = (inst: boolean) =>
     Object.entries(c.packages)
       .filter(([k, p]) => p.rhel && isInstalled(s, k) === inst)
-      .map(([k, p]) => ({ name: p.rhel!.name ?? k, version: own(s.pkg.installed, k) ?? p.rhel!.version, repo: inst ? (p.essential ? '@anaconda' : '@' + repoOf(p.rhel)) : repoOf(p.rhel) }))
+      .map(([k, p]) => ({ name: p.rhel!.name ?? k, version: own(s.pkg.installed, k) ?? p.rhel!.version, repo: inst ? (p.essential ? '@System' : '@' + repoOf(p.rhel)) : repoOf(p.rhel) }))
       .filter((r) => pats.length === 0 || pats.some((re) => re.test(r.name)))
       .sort((x, y) => x.name.localeCompare(y.name))
       .map((r) => `${`${r.name}.x86_64`.padEnd(40)} ${r.version.replace(/^0:/, '').padEnd(28)} ${r.repo}`);
@@ -426,7 +438,16 @@ function rpmInstalled(ctx: Ctx): { name: string; version: string; key?: string }
 export const rpm: Command = (ctx, args) => {
   const c = ctx.catalog;
   const s = ctx.s;
-  const flags = args.filter((x) => x.startsWith('-')).join('').replace(/-/g, '');
+  // long options first (--info would otherwise read as -q -i -n -f -o), then single letters
+  const LONG: Record<string, string> = { '--query': 'q', '--all': 'a', '--info': 'i', '--list': 'l', '--file': 'f', '--install': 'i', '--erase': 'e', '--upgrade': 'U' };
+  const flags = args
+    .filter((x) => x.startsWith('-'))
+    .map((x) => (x.startsWith('--') ? (own(LONG, x) ?? '') : x.slice(1)))
+    .join('');
+  if (args.includes('--install') || args.includes('--upgrade') || args.includes('--erase')) {
+    if (!ctx.root) return err(['error: can\'t create transaction lock on /var/lib/rpm/.rpm.lock (Permission denied)'], 1);
+    return err([`error: this machine installs from its repositories: use dnf ${args.includes('--erase') ? 'remove' : 'install'} <package>`], 1);
+  }
   const names = args.filter((x) => !x.startsWith('-'));
   if (flags.startsWith('i') || flags.startsWith('U') || flags.startsWith('e') || flags.startsWith('F')) {
     if (!ctx.root) return err(['error: can\'t create transaction lock on /var/lib/rpm/.rpm.lock (Permission denied)'], 1);
@@ -436,7 +457,7 @@ export const rpm: Command = (ctx, args) => {
   const all = rpmInstalled(ctx);
   const find = (n: string) => all.find((r) => r.name === n || (r.key !== undefined && resolvePackage(c, D, n) === r.key && (buildOf(c, D, r.key)?.name ?? r.key) === n));
   if (flags.includes('a')) {
-    const pats = names.map((p) => new RegExp(`^${p.slice(0, 256).replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}`));
+    const pats = names.map((p) => globRe(p, false));
     const rows = all.filter((r) => pats.length === 0 || pats.some((re) => re.test(r.name)));
     return { out: rows.map((r) => nevra(r.name, r.version)), exit: rows.length > 0 || pats.length === 0 ? 0 : 1 };
   }
@@ -448,7 +469,7 @@ export const rpm: Command = (ctx, args) => {
       const owner = all.find((r) => r.key !== undefined && c.packages[r.key]!.commands.includes(cmd));
       if (owner) out.push(nevra(owner.name, owner.version));
       else {
-        out.push(s.fs[path] ? `file ${path} is not owned by any package` : `error: file ${path}: No such file or directory`);
+        out.push(has(s.fs, path) ? `file ${path} is not owned by any package` : `error: file ${path}: No such file or directory`);
         exit = 1;
       }
     }

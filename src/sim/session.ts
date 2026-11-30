@@ -5,7 +5,7 @@
 import type { Translate } from '../core/i18n';
 import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
 import { type Compiled, compile, test } from '../rules/expr';
-import { own, setOwn } from '../rules/own';
+import { has, own, setOwn } from '../rules/own';
 import { SCENARIO_FACTS } from '../rules/registries';
 import { type CheckNote, grade } from './check';
 import { scenarioEnv } from './facts';
@@ -19,6 +19,7 @@ import { expandWord, literal, parseLine, type Pipeline, type Step, type Word } f
 import { alpineHint, commandInstalled, EMPTY_CATALOG, notFoundLines } from './pkg';
 import { defineFunction, expandAliases, functionDef, PLAYER_DOTFILES, RC_FILE, rcLines, renderPrompt, SHELL_PATH } from './shell/rc';
 import { expandTimes, FIXED_CLOCK, machineNow, type SimClock, storyDay } from './time';
+import { utf8Length } from './size';
 import { createState, type ShellName, type SimState, writeFile } from './state';
 import { expandGlob } from './vfs';
 
@@ -89,6 +90,10 @@ export interface Session {
   ownDotfiles: string[];
   /** how deep sourcing and function calls are nested right now (a file that sources itself ends) */
   depth: number;
+  /** commands run inside files and functions in this step: bounded, so f() { f; f; f; } ends */
+  steps: number;
+  /** the rc file is being read as the terminal opens: only lines without side effects run */
+  starting: boolean;
 }
 
 export const DEFAULT_OUTAGE = { say: 'sh.outage', money: -100 };
@@ -166,6 +171,8 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
     startup: [],
     ownDotfiles,
     depth: 0,
+    steps: 0,
+    starting: false,
   };
   // the login shell: zsh where the player chose it and this machine has it, else bash
   if (opts.shell === 'zsh') {
@@ -175,7 +182,7 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
       const n = initial.fs['/etc/passwd'];
       if (n?.type === 'file' && n.content !== undefined) {
         const content = n.content.split('\n').map((l) => (l.startsWith(`${initial.user}:`) ? l.split(':').slice(0, 6).concat(SHELL_PATH.zsh).join(':') : l)).join('\n');
-        initial.fs['/etc/passwd'] = { ...n, content, size: n.size - n.content.length + content.length };
+        initial.fs['/etc/passwd'] = { ...n, content, size: utf8Length(content) };
       }
     } else session.startup.push(opts.t('sh.no_zsh'));
   }
@@ -186,7 +193,10 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
   if (initial.fs[rc]?.type === 'file') {
     // on a copy: an rc file that takes the machine down (rm -rf / in .bashrc) is not run at all
     const trial = structuredClone(initial);
+    session.starting = true;
     const r = sourceInto(session, trial, { path: rc });
+    session.starting = false;
+    session.steps = 0;
     session.startup.push(...r.out);
     if (r.outage) session.startup.push(opts.t('sh.rc_outage', { file: `~/${RC_FILE[initial.shell]}` }));
     else {
@@ -200,22 +210,21 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
 }
 
 /**
- * The player's dotfiles as this session changed them, for the save: each own dotfile (one the
- * scenario does not define) whose text differs from how the machine started, with its new text, or
- * null when it was deleted. And the login shell, when chsh changed it.
+ * The player's shell configuration as this machine has it now, for the save: each own dotfile (one
+ * the scenario does not define) with its text, or null when it is not there, and the login shell.
+ * The save compares (core/save.ts withShell), so a file put back the way it was is saved as such.
+ * The login shell comes along once chsh ran on this machine.
  */
 export function shellChanges(session: Session): { dotfiles: Record<string, string | null>; shell?: ShellName } {
   const dotfiles: Record<string, string | null> = {};
   const home = session.initial.home;
   for (const name of session.ownDotfiles) {
-    const path = `${home}/${name}`;
-    const before = session.initial.fs[path];
-    const now = session.state.fs[path];
-    const was = before?.type === 'file' ? (before.content ?? '') : null;
-    const is = now?.type === 'file' ? (now.content ?? '') : null;
-    if (was !== is) dotfiles[name] = is;
+    const now = session.state.fs[`${home}/${name}`];
+    setOwn(dotfiles, name, now?.type === 'file' ? (now.content ?? '') : null);
   }
-  return { dotfiles, ...(session.state.loginShell !== session.initial.loginShell ? { shell: session.state.loginShell } : {}) };
+  // the login shell only once chsh ran here: a machine without zsh starts bash, and that is no choice
+  const chose = session.state.ran.includes('chsh') || session.state.loginShell !== session.initial.loginShell;
+  return { dotfiles, ...(chose ? { shell: session.state.loginShell } : {}) };
 }
 
 /** Every string of a scenario (and its keys), for finding the story's day. */
@@ -500,6 +509,7 @@ function bangBang(line: string, last: string | undefined): string | null {
 
 export function run(session: Session, rawLine: string): RunResult {
   if (session.pending) return answer(session, rawLine);
+  session.steps = 0;
   let line = stripControl(rawLine);
   const work = structuredClone(session.state);
   if (line.trim() === '') return settle(session, work, [], 0, undefined, []);
@@ -551,6 +561,7 @@ export function answer(session: Session, rawText: string): RunResult {
   const p = session.pending;
   if (!p) return run(session, rawText);
   session.pending = null;
+  session.steps = 0;
   const text = stripControl(rawText);
   const work = structuredClone(session.state);
   const out: string[] = [];
@@ -1027,6 +1038,9 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
 
 /** One line of shell text (an rc file's, a function's body), aliases expanded, run in this shell. */
 function runText(session: Session, work: SimState, text: string): Exec {
+  if (++session.steps > MAX_STEPS) {
+    return { out: session.steps === MAX_STEPS + 1 ? [session.t('sh.too_many_steps', { n: MAX_STEPS })] : [], exit: 1, failed: true, outage: false };
+  }
   const parsed = parseLine(expandAliases(stripControl(text), work.aliases));
   if (!parsed.ok) {
     const msg = parsed.error === 'syntax' ? `bash: syntax error near unexpected token \`${parsed.near}'` : parsed.error === 'unsupported' ? session.t('sh.unsupported', { op: parsed.op }) : session.t(`sh.${parsed.error}`);
@@ -1069,6 +1083,12 @@ export function sourceInto(session: Session, work: SimState, src: { path: string
         if (e) out.push(e);
         continue;
       }
+      // as the terminal opens, the rc file only configures the shell: a line that would change the
+      // machine (a file written, a package installed, a function run) waits for the player
+      if (session.starting && !quietLine(l.text, work)) {
+        out.push(session.t('sh.rc_not_at_start', { file: shown, line: l.n }));
+        continue;
+      }
       const r = runText(session, work, l.text);
       append(out, r.out);
       exit = r.exit;
@@ -1079,6 +1099,26 @@ export function sourceInto(session: Session, work: SimState, src: { path: string
     session.depth--;
   }
   return { out, exit, outage: false };
+}
+
+/** At most this many commands run inside files and functions per line the player types. */
+export const MAX_STEPS = 2000;
+
+/** What an rc file may run as the terminal opens: commands that only configure the shell. */
+const QUIET_AT_START = new Set(['alias', 'unalias', 'export', 'unset', 'source', '.', 'set', 'shopt', 'setopt', 'unsetopt', 'autoload', 'bindkey', 'zstyle', 'compinit', 'test', '[', 'echo', 'true', 'false', 'umask']);
+
+/** A line of only those commands (or NAME=value), without redirections. */
+function quietLine(text: string, work: SimState): boolean {
+  const parsed = parseLine(expandAliases(stripControl(text), work.aliases));
+  if (!parsed.ok) return true;
+  return parsed.steps.every((st) =>
+    st.pipeline.every((sc) => {
+      if (sc.redirects.length > 0) return false;
+      const words = sc.words.map((w) => literal(w));
+      const first = words.find((w) => w === null || !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w));
+      return first === undefined || (first !== null && QUIET_AT_START.has(first) && !has(work.functions, first));
+    }),
+  );
 }
 
 /** Call a shell function: its body runs with $1, $2 ... set to the arguments, at most 16 deep. */

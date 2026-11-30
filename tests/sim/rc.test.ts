@@ -79,7 +79,7 @@ describe('~/.bashrc follows the player into a terminal', () => {
     expect(sh(s, 'cat ~/.bashrc')).toBe("alias rm='rm -i'");
     expect(sh(s, 'alias')).toBe("alias rm='rm -i'");
     run(s, "echo \"alias ll='ls -l'\" >> ~/.bashrc");
-    expect(shellChanges(s).dotfiles).toEqual({});
+    expect('.bashrc' in shellChanges(s).dotfiles).toBe(false);
     expect(open().state.fs['/home/dev/.bashrc']).toBeUndefined();
   });
   it('typed aliases and functions work, unalias forgets; source reads a changed file', () => {
@@ -106,13 +106,26 @@ describe('~/.bashrc follows the player into a terminal', () => {
     run(s, 'sudo -i');
     expect(prompt(s.state)).toMatch(/^root@box:~ \d\d:\d\d# $/);
   });
-  it('a file that sources itself ends; an rc file that would take the machine down is not run', () => {
+  it('a file that sources itself ends; as the terminal opens only configuring lines run', () => {
     const loop = open({ dotfiles: { '.bashrc': 'source ~/.bashrc\n' } });
     expect(loop.startup.join('\n')).toMatch(/sourced too deeply/);
-    const bad = open({ dotfiles: { '.bashrc': "alias ok='echo ok'\nrm -rf /\n" } });
-    expect(bad.startup.join('\n')).toMatch(/would have taken this machine down, so none of it was run/);
-    expect(sh(bad, 'ls /etc | head -n 1')).not.toBe('');
-    expect(sh(bad, 'ok')).toMatch(/command not found/);
+    const busy = open({ dotfiles: { '.bashrc': "alias ok='echo ok'\nrm -rf /\necho hi > ~/made-by-rc.txt\nf() { f; f; f; }\nf\nexport X=1\n" } });
+    expect(busy.startup).toEqual([
+      '~/.bashrc: line 2: not run as the terminal opens (only aliases, exports, the prompt and options are); type it, or source the file',
+      '~/.bashrc: line 3: not run as the terminal opens (only aliases, exports, the prompt and options are); type it, or source the file',
+      '~/.bashrc: line 5: not run as the terminal opens (only aliases, exports, the prompt and options are); type it, or source the file',
+    ]);
+    expect(busy.state.fs['/home/dev/made-by-rc.txt']).toBeUndefined();
+    expect(sh(busy, 'ls /etc | head -n 1')).not.toBe('');
+    expect([sh(busy, 'ok'), sh(busy, 'echo $X')]).toEqual(['ok', '1']);
+  });
+  it('a function that calls itself over and over stops after a bounded number of commands', () => {
+    const s = open();
+    run(s, 'f() { f; f; f; }');
+    const r = run(s, 'f');
+    expect(r.out.join('\n')).toMatch(/maximum function nesting level exceeded \(16\)|stopped after 2000 commands/);
+    expect(r.out.length).toBeLessThan(5000);
+    expect(sh(s, 'echo still here')).toBe('still here');
   });
 });
 
@@ -139,7 +152,10 @@ describe('zsh and chsh', () => {
     expect(run(s, 'chsh -s /bin/zsh').exit).toBe(0);
     expect(sh(s, 'grep ^dev: /etc/passwd')).toMatch(/:\/bin\/zsh$/);
     expect(sh(s, 'echo $SHELL')).toBe('/bin/zsh');
-    expect(shellChanges(s)).toEqual({ dotfiles: {}, shell: 'zsh' });
+    expect(shellChanges(s)).toEqual({ dotfiles: { '.bashrc': null, '.zshrc': null, '.bash_aliases': null, '.profile': null, '.vimrc': null, '.nanorc': null }, shell: 'zsh' });
+    // and back to bash in the same terminal: the save hears that too
+    run(s, 'chsh -s /bin/bash');
+    expect(shellChanges(s).shell).toBe('bash');
   });
   it('the next terminal starts in zsh where it is installed, and says so where it is not', () => {
     const zshMachine: ScenarioSpec = { ...FIXTURE, packages: { installed: ['zsh'] } };
@@ -156,10 +172,14 @@ describe('zsh and chsh', () => {
 describe('what goes back to the save', () => {
   it('a changed, new or deleted own dotfile, from the editor or a redirect', () => {
     const s = open({ dotfiles: { '.bashrc': "alias ll='ls -l'\n" } });
-    expect(shellChanges(s)).toEqual({ dotfiles: {} });
+    // every own dotfile as it stands, the save compares; no login shell before chsh
+    expect(shellChanges(s)).toEqual({ dotfiles: { ...{ '.bashrc': null, '.zshrc': null, '.bash_aliases': null, '.profile': null, '.vimrc': null, '.nanorc': null }, '.bashrc': "alias ll='ls -l'\n" } });
     saveFile(s, '/home/dev/.bashrc', "alias ll='ls -lh'\n");
     run(s, "echo 'set number' > ~/.vimrc");
-    expect(shellChanges(s).dotfiles).toEqual({ '.bashrc': "alias ll='ls -lh'\n", '.vimrc': 'set number\n' });
+    expect(shellChanges(s).dotfiles).toMatchObject({ '.bashrc': "alias ll='ls -lh'\n", '.vimrc': 'set number\n' });
+    // put back as it was: reported as it is, so the save takes the old text back too
+    saveFile(s, '/home/dev/.bashrc', "alias ll='ls -l'\n");
+    expect(shellChanges(s).dotfiles['.bashrc']).toBe("alias ll='ls -l'\n");
     run(s, 'rm ~/.bashrc');
     expect(shellChanges(s).dotfiles['.bashrc']).toBeNull();
   });

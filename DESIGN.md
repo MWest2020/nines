@@ -223,7 +223,12 @@ save's `shell`). Saving one in the editor, or writing it with `>` or `>>`, keeps
 terminal writes them into its home before the shell starts, so the configuration is there on every
 machine. A scenario that brings its own dotfile (a broken `.bashrc` to fix) keeps that one, and it
 stays the scenario's. zsh as login shell starts only where the machine has zsh; elsewhere bash starts
-and one line says why. An rc file that would take the machine down (`rm -rf /`) is not run at all.
+and one line says why. As a terminal opens, the rc file only configures the shell: aliases, exports
+and assignments, the prompt, functions (defined, not run), `source`, `test`, `echo` and the quiet
+options. A line that would change the machine (a file written, a package installed, a function run)
+is skipped with a line that says so, so no objective is met or broken before the player types
+anything; `source ~/.bashrc` runs all of it. Functions and sourced files run at most 2000 commands
+per typed line, so `f() { f; f; f; }` stops instead of hanging the terminal.
 
 **A real VM?** Mark's question was whether we need "an actual alpine of sorts". Not now: the mock
 covers what the exams ask, stays deterministic and checkable by end state, and runs offline on a

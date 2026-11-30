@@ -200,6 +200,9 @@ const OTHER_DENIED = [
   "\\bit'?s\\s+(super[\\s-]?effective|not\\s+very\\s+effective)", '\\bhet\\s+is\\s+(super[\\s-]?effectief|niet\\s+erg\\s+effectief)',
   '\\bfainted\\b', 'flauwgevallen', '\\bgym\\s?leader', '\\belite\\s?four\\b', '\\btrainer\\s+battle',
   '\\bfight\\b[^\\n]{0,40}\\bbag\\b[^\\n]{0,40}\\brun\\b',
+  // badges are earned at a study desk's exam (AGENTS.md rule 1, Mark's exception of 30 Nov 2026):
+  // never a badge case, never a gym's badge, never one for beating a town's leader
+  '\\bbadge\\s?case\\b', 'badge\\s?koffer', '\\bgym\\s?badges?\\b', '\\bbadges?\\b[^\\n]{0,30}\\b(town|gym)\\s?leaders?\\b', '\\b(town|gym)\\s?leaders?\\b[^\\n]{0,30}\\bbadges?\\b',
 ];
 const DENIED = new RegExp([...OTHER_DENIED, ...WILD_PHRASES].join('|'), 'i');
 /** Everything but the "wild ... appeared" phrase: what content/wild-encounters.yaml is still held to. */

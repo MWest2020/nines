@@ -309,6 +309,10 @@ describe('the validator rejects broken content', () => {
       expect(DENYLIST.test(text), text).toBe(true);
     }
   });
+  it('badges stay earned at a desk (AGENTS.md rule 1, Mark 30 Nov 2026): no badge case, gym badge or town leader\'s badge', () => {
+    for (const text of ['Open your badge case.', 'De badgekoffer is vol.', 'Eight gym badges!', 'Beat the town leader for his badge', 'Badges from town leaders']) expect(DENYLIST.test(text), text).toBe(true);
+    for (const text of ['Badge earned: Shell Scout', 'Your badges are in the menu, under Badges.', 'Badge in at the lifts.']) expect(DENYLIST.test(text), text).toBe(false);
+  });
   it('the denylist leaves ordinary engineering prose alone', () => {
     for (const text of ['Retrying blindly is not very effective.', 'Dat is niet erg effectief.', 'A super effective cache.', 'Run the job, then check the bag of tasks.']) {
       expect(DENYLIST.test(text), text).toBe(false);

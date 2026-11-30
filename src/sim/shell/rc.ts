@@ -12,6 +12,7 @@
 import { has, own, setOwn } from '../../rules/own';
 import { commandInstalled } from '../pkg';
 import { basename } from '../path';
+import { utf8Length } from '../size';
 import type { ShellName, SimState } from '../state';
 import { abs, type Command, type CmdResult, fail, nowOf, ok, timeOf } from './util';
 
@@ -406,7 +407,7 @@ const chsh: Command = (ctx, args) => {
   const n = s.fs['/etc/passwd'];
   if (n?.type === 'file' && n.content !== undefined) {
     const content = n.content.split('\n').map((l) => (l.startsWith(`${user}:`) ? l.split(':').slice(0, 6).concat(target).join(':') : l)).join('\n');
-    s.fs['/etc/passwd'] = { ...n, content, size: new TextEncoder().encode(content).length };
+    s.fs['/etc/passwd'] = { ...n, content, size: utf8Length(content) };
   }
   if (user === s.user) s.loginShell = name;
   return ok(s.pkg.distro === 'rhel' ? [`Changing shell for ${user}.`, 'Shell changed.'] : []);

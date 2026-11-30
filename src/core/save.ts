@@ -70,8 +70,8 @@ export interface GameState {
   /** badges earned (content/badges.yaml ids; core/badges.ts, DESIGN.md, Badges, certificates and
    *  the library): an exam battle won grants its badge, once. Format 8 and 9 called them `certs`. */
   badges: string[];
-  /** certificates earned (content/certificates.yaml ids; core/certs.ts): a hands-on terminal exam
-   *  passed, modelled on a real exam's objectives (since format 10) */
+  /** certificates earned: hands-on terminal exams modelled on real exams' objectives (since format
+   *  10; empty until the exams arrive, in the second part of wave B, #58) */
   certs: string[];
   /** badges whose study the player read to the end: their exam is offered from then on */
   studied: string[];
@@ -306,7 +306,7 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       // shape only: which pieces the player owns is checked by the store (core/drip.ts fitOutfit)
       outfit: repairOutfit(game['outfit']),
       // ids as strings, each once; which ones the content knows is the store's check (core/badges.ts
-      // fitBadges, core/certs.ts fitCerts)
+      // fitBadges; the certificates get theirs with the exams)
       badges: strings(game['badges']),
       certs: strings(game['certs']),
       studied: strings(game['studied']),
