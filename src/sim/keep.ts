@@ -10,8 +10,7 @@
 // refused when the scenario or the machine's shape has changed since, so a content update never
 // strands a player on a half-finished machine: the terminal starts fresh instead.
 
-import type { PackageCatalog, ScenarioSpec } from '../content/types';
-import type { Translate } from '../core/i18n';
+import type { ScenarioSpec } from '../content/types';
 import { hash32 } from '../battle/seed';
 import { createSession, type Session } from './session';
 import type { SimState } from './state';
