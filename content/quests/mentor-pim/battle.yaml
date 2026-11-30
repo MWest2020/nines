@@ -1,0 +1,62 @@
+# Mentoring a junior. Facts checked (practice, not law): ask what they tried before helping; open
+# questions about what differs between environments (time, order, shared state) find flaky tests; a
+# retry hides the bug; let the junior write the fix and review it together; make asking normal and
+# give a rule of thumb for when to ask.
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: start
+    type: tradeoff
+    move: communicate
+    attack: start.attack
+    prompt: [start.prompt.1]
+    stakes: 25
+    options:
+      - {id: ask, grade: best, text: start.ask.text, why: start.ask.why}
+      - {id: fix, grade: weak, text: start.fix.text, why: start.fix.why}
+      - {id: link, grade: fair, text: start.link.text, why: start.link.why}
+      - {id: retry, grade: weak, text: start.retry.text, why: start.retry.why}
+  - id: question
+    type: tradeoff
+    move: communicate
+    attack: question.attack
+    prompt: [question.prompt.1]
+    stakes: 25
+    options:
+      - {id: differs, grade: best, text: question.differs.text, why: question.differs.why, crit: true}
+      - {id: logs, grade: fair, text: question.logs.text, why: question.logs.why}
+      - {id: who, grade: weak, text: question.who.text, why: question.who.why}
+      - {id: earlier, grade: weak, text: question.earlier.text, why: question.earlier.why}
+  - id: found
+    type: tradeoff
+    move: communicate
+    attack: found.attack
+    prompt: [found.prompt.1]
+    stakes: 25
+    options:
+      - {id: pim, grade: best, text: found.pim.text, why: found.pim.why}
+      - {id: you, grade: weak, text: found.you.text, why: found.you.why}
+      - {id: praise, grade: fair, text: found.praise.text, why: found.praise.why}
+      - {id: ticket, grade: weak, text: found.ticket.text, why: found.ticket.why}
+  - id: sorry
+    type: tradeoff
+    move: communicate
+    attack: sorry.attack
+    prompt: [sorry.prompt.1]
+    stakes: 25
+    options:
+      - {id: norm, grade: best, text: sorry.norm.text, why: sorry.norm.why}
+      - {id: fine, grade: fair, text: sorry.fine.text, why: sorry.fine.why}
+      - {id: busy, grade: weak, text: sorry.busy.text, why: sorry.busy.why}
+      - {id: joke, grade: weak, text: sorry.joke.text, why: sorry.joke.why}
+hints:
+  - {id: question, round: question, when: 'attempts >= 1', text: hint.question}
+  - {id: start, round: start, when: 'attempts >= 1', text: hint.start}
+  - {id: found, round: found, when: 'attempts >= 1', text: hint.found}
+outro:
+  won: [won.1]
+  lost: [lost.1]

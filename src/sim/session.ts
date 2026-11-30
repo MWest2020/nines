@@ -11,6 +11,7 @@ import { type CheckNote, grade } from './check';
 import { scenarioEnv } from './facts';
 import { applyManifest, rollout } from './shell/kubectl';
 import { normalize, resolve } from './path';
+import { nginxConfigText } from './shell/nginx';
 import { COMMANDS, commandAvailable, type Ctx, SUBCOMMANDS, type Ui } from './shell/commands';
 import { environment } from './shell/basic';
 import { asText, setVar, writable, writeText } from './shell/files';
@@ -129,6 +130,8 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
   const clock = storyDay(opts.clock ?? FIXED_CLOCK, scenarioStrings(raw));
   const spec = expandScenario(raw, clock);
   const initial = createState(spec, opts.flags ?? {}, catalog, clock);
+  // the nginx that is running at the start runs the shipped config
+  if (initial.services['nginx']?.state === 'active') initial.nginxLoaded = nginxConfigText(initial);
   return {
     spec,
     t: opts.t,
@@ -199,7 +202,7 @@ function resetMachine(session: Session, work: SimState): SimState {
 }
 
 /** Flags that take a value before the subcommand, e.g. kubectl -n default get pods. */
-const LEADING_VALUE_FLAGS: Record<string, string[]> = { kubectl: ['-n', '--namespace', '-o', '--output', '-f', '--filename'], cloud: ['--project'] };
+const LEADING_VALUE_FLAGS: Record<string, string[]> = { kubectl: ['-n', '--namespace', '-o', '--output', '-f', '--filename'], cloud: ['--project'], nginx: ['-c', '-p', '-g', '-e'] };
 
 function subcommandOf(name: string, args: string[]): string | undefined {
   if (!SUBCOMMANDS.has(name)) return undefined;

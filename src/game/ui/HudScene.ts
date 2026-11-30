@@ -165,6 +165,9 @@ export class HudScene extends Phaser.Scene {
       if (cert) this.toast(t('ui.toast.cert', { title: t(cert.title) }), C.gold);
       const title = r.title ? store.content.certificates.titles.find((x) => x.id === r.title) : undefined;
       if (title) this.toast(t('ui.toast.title', { title: t(title.title) }), C.gold);
+      // a won company interview: hired (DESIGN.md, Senior Metropolis)
+      const company = r.job ? store.content.companies.companies.find((c) => c.id === r.job) : undefined;
+      if (company) this.toast(t('ui.toast.hired', { title: t(company.title), company: t(company.name) }), C.gold);
     } else if (change.kind === 'money') {
       this.toast(change.delta < 0 ? t('ui.toast.money_lost', { amount: -change.delta }) : t('ui.toast.money_gained', { amount: change.delta }), change.delta < 0 ? C.orange : C.gold);
     } else if (change.kind === 'purchase') {

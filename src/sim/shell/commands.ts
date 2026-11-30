@@ -20,7 +20,7 @@ import { isDir, listDir, mountFor, mountUsed, move, remove, sizeOf, subtree } fr
 import { BASIC_COMMANDS, makeWhich } from './basic';
 import { cloud } from './cloud';
 import { kubectl } from './kubectl';
-import { nginx, nginxTest } from './nginx';
+import { nginx, nginxConfigText, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
 import { terra } from './terra';
 import { EXTRA_COMMANDS } from './extras';
@@ -419,6 +419,7 @@ const systemctl: Command = (ctx, args) => {
       }
       if (rule === undefined || test(rule, ctx.env)) {
         svc.state = 'active';
+        if (unit === 'nginx') ctx.s.nginxLoaded = nginxConfigText(ctx.s);
         svc.logs.push(
           ...(spec?.logs_on_success?.map((l) => stamp(ctx.s, l)) ?? [
             `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
@@ -454,6 +455,7 @@ const systemctl: Command = (ctx, args) => {
         svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unit}.service - ${svc.description}...`, ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: ${l}`), `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`, `${now} ${ctx.s.host} systemd[1]: Reload failed for ${unit}.service - ${svc.description}.`);
         return fail([`Job for ${unit}.service failed because the control process exited with error code.`, ctx.t('sh.restart_failed_hint', { unit })]);
       }
+      if (unit === 'nginx') ctx.s.nginxLoaded = nginxConfigText(ctx.s);
       svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: Reloaded ${unit}.service - ${svc.description}.`);
       return ok();
     }
@@ -813,4 +815,5 @@ export function commandAvailable(catalog: PackageCatalog, s: SimState, name: str
 COMMANDS['which'] = makeWhich((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra']);
+// nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra', 'nginx']);

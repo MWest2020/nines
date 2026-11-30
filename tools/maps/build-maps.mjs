@@ -32,7 +32,7 @@ const TILESETS = [
   { name: 'kenney-rpg-urban', image: '../../assets/kenney/rpg-urban-pack/tilemap_packed.png', imagewidth: 432, imageheight: 288, columns: 27, tilecount: 486, spacing: 0 },
   { name: 'kenney-tiny-town', image: '../../assets/kenney/tiny-town/tilemap_packed.png', imagewidth: 192, imageheight: 176, columns: 12, tilecount: 132, spacing: 0 },
   { name: 'kenney-roguelike-indoors', image: '../../assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png', imagewidth: 458, imageheight: 305, columns: 27, tilecount: 486, spacing: 1 },
-  { name: 'nines-tiles', image: '../../assets/tiles/nines-tiles.png', imagewidth: 128, imageheight: 64, columns: 8, tilecount: 32, spacing: 0, tiles: [{ id: 0, properties: [{ name: 'collides', type: 'bool', value: true }] }] },
+  { name: 'nines-tiles', image: '../../assets/tiles/nines-tiles.png', imagewidth: 128, imageheight: 80, columns: 8, tilecount: 40, spacing: 0, tiles: [{ id: 0, properties: [{ name: 'collides', type: 'bool', value: true }] }] },
   {
     name: 'nines-signs',
     image: `../../${SIGNS_FILE}`,
@@ -484,7 +484,7 @@ function mediorCity() {
   }
   for (let y = 2; y < H - 1; y++) {
     if (y < 13 || y > 16) tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
-    tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
+    if (y < 13 || y > 17) tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
   }
   // the back alley behind the buildings (y 2 and 3) is paved; the north trees close it off
   for (let x = 1; x < W - 1; x++) m.put('ground', x, 1, TT(0));
@@ -499,11 +499,13 @@ function mediorCity() {
   taxi(m, 22, 16);
   taxi(m, 37, 14);
   m.put('detail', 8, 16, U(426), true); // a van, nose first
-  // the road to Senior Summit is closed: no gate for it yet
-  m.put('detail', W - 2, 14, U(221), true);
-  m.put('detail', W - 2, 15, U(222), true);
-  m.put('detail', W - 2, 16, U(221), true);
-  signAt(m, 'summit-sign', 'detail', W - 3, 13, TT(83), 'sign.city.summit-sign'); // a signpost: Senior Summit, later
+  // the road east to Senior Metropolis is closed until Noor's interview: the barriers across the
+  // boulevard are the gate (doors with town: senior), drawn on the props layer, which the world
+  // clears once the road is open (WorldScene, src/world/grid.ts closedGates)
+  m.put('detail', W - 1, 13, U(221), true);
+  m.put('detail', W - 1, 17, U(221), true);
+  for (const y of [14, 15, 16]) m.put('props', W - 1, y, U(222));
+  signAt(m, 'metropolis-sign', 'detail', W - 3, 13, TT(83), 'sign.city.metropolis-sign'); // a signpost: Senior Metropolis
 
   // north side, west to east: the Career Office, The Stack (co-working and colocation), the
   // Grachtgarant tower, the Byte Bakery
@@ -649,6 +651,10 @@ function mediorCity() {
   m.object('swag-mirror', 'wardrobe', 40, 23);
   m.object('taxi', 'taxi', 5, 14, { town: 'medior' });
   m.object('taxi-stand', 'spawn', 5, 13, { facing: 'down' });
+  // the gate to Senior Metropolis (DESIGN.md, Senior Metropolis): Noor, and the road back from it
+  m.object('gate-senior', 'spawn', W - 2, 13, { facing: 'down' });
+  m.object('metropolis-road-exit', 'spawn', W - 2, 15, { facing: 'left' });
+  for (const y of [14, 15, 16]) m.object(`road-to-metropolis-${y - 13}`, 'door', W - 1, y, { to_map: 'senior-metropolis', to_point: 'city-road', town: 'senior' });
   return m;
 }
 
@@ -900,6 +906,331 @@ function cafeLocalhost() {
   return m;
 }
 
+// ---- Senior Metropolis: 52 x 40, the third town, east of Medior City (DESIGN.md, Senior
+// Metropolis). Denser and taller: a boulevard west to east, an avenue north to south, a second
+// street in the south and a park. North-west the financial quarter (Stuiverstroom, the Conflict
+// Marker bar), north-east the hosting park (Rackwerf, Data centre MX), south-west the SOC and
+// Kernel Koffie, south-east the arcade and a plaza. Every door leads in (DESIGN.md, Signs and doors).
+function seniorMetropolis() {
+  const W = 52;
+  const H = 40;
+  const m = mapBuilder(W, H);
+  const PAVE = SIDEWALK[4];
+  const ROAD = U(406);
+  m.fill('ground', 0, 0, W, H, PAVE);
+
+  // the edge of the city: trees north, south and east; the boulevard west open to Medior City
+  for (let x = 0; x < W; x++) {
+    m.put('detail', x, 0, x % 2 ? TT(4) : TT(3), true);
+    m.put('ground', x, 1, TT(0));
+    tree(m, x, 1, x % 3 === 2 ? 'orange' : 'green');
+    tree(m, x, H - 1, x % 4 === 3 ? 'orange' : 'green');
+  }
+  for (let y = 2; y < H - 1; y++) {
+    if (y < 13 || y > 17) tree(m, 0, y, y % 3 === 1 ? 'orange' : 'green');
+    tree(m, W - 1, y, y % 4 === 0 ? 'orange' : 'green');
+  }
+  m.put('detail', 0, 13, U(301), true); // planters where the city starts
+  m.put('detail', 0, 17, U(302), true);
+
+  // the boulevard (three lanes, west to east), the avenue (two lanes, north to south) and the
+  // south street; sidewalks along them
+  m.fill('ground', 0, 14, W - 1, 3, ROAD);
+  for (let x = 1; x < W - 1; x += 2) if (x < 24 || x > 27) m.put('ground', x, 15, U(433));
+  m.fill('ground', 1, 13, W - 2, 1, SIDEWALK[7]);
+  m.fill('ground', 1, 17, W - 2, 1, SIDEWALK[1]);
+  m.fill('ground', 25, 2, 2, H - 3, ROAD);
+  m.fill('ground', 1, 29, W - 2, 2, ROAD);
+  for (let x = 2; x < W - 2; x += 2) if (x < 24 || x > 27) m.put('ground', x, 29, U(433));
+  for (const [x0, y0] of [[22, 14], [28, 14], [22, 29], [28, 29]]) for (let y = y0; y < y0 + (y0 === 14 ? 3 : 2); y++) for (const x of [x0, x0 + 1]) m.put('ground', x, y, U(432)); // zebra crossings
+
+  // north-west, the financial quarter: the Stuiverstroom tower and the Conflict Marker bar
+  tower(m, 3, 2, 9, 2, 8, ROOF_SLATE);
+  m.put('detail', 7, 11, U(285)); // Stuiverstroom's glass door
+  m.solid(7, 11, false);
+  m.put('detail', 4, 12, U(305), true); // mailbox
+  facadeSign(m, 'stuiverstroom', 5, 10, 2);
+  m.put('above', 5, 2, U(333));
+  m.put('above', 9, 3, U(334));
+
+  building(m, 14, 6, 8, 4, ROOF_SAND, WALLS.brick);
+  for (let x = 14; x < 22; x++) m.put('detail', x, 10, x === 14 ? U(328) : x === 21 ? U(332) : U(330)); // awning
+  m.put('detail', 15, 11, U(386));
+  m.put('detail', 16, 11, U(387));
+  m.put('detail', 18, 11, U(283)); // the bar's door
+  m.solid(18, 11, false);
+  m.put('detail', 19, 11, U(387));
+  m.put('detail', 20, 11, U(388));
+  facadeSign(m, 'conflictmarker', 16, 9, 3);
+
+  // north-east, the hosting park: the Rackwerf tower and Data centre MX behind its fence
+  tower(m, 29, 2, 8, 2, 8, ROOF_SLATE);
+  m.put('detail', 32, 11, U(285)); // Rackwerf's door
+  m.solid(32, 11, false);
+  facadeSign(m, 'rackwerf', 31, 10, 2);
+  m.put('above', 31, 2, U(333));
+
+  building(m, 39, 4, 11, 6, ROOF_SAND, WALLS.clay);
+  m.put('detail', 44, 11, U(285)); // the data centre's entrance: the lobby, then the man-trap
+  m.solid(44, 11, false);
+  for (const x of [40, 48]) m.put('detail', x, 11, U(443));
+  facadeSign(m, 'datacenter-mx', 42, 10, 2);
+  for (const [x, y] of [[41, 5], [44, 6], [47, 5]]) m.put('above', x, y, U(333 + ((x + y) % 2))); // cooling units on the roof
+  signAt(m, 'dc-fence', 'detail', 47, 12, TT(83), 'sign.metropolis.dc-fence'); // a signpost by the entrance
+
+  // the street furniture of the north sidewalk
+  m.put('detail', 13, 12, U(270), true); // bench
+  m.put('detail', 23, 12, U(280), true); // bin
+  m.put('detail', 38, 12, U(301), true); // planter
+  signAt(m, 'districts', 'detail', 24, 13, TT(83), 'sign.metropolis.districts'); // a signpost at the crossing
+  taxi(m, 10, 16); // parked cars
+  taxi(m, 36, 14);
+  m.put('detail', 41, 16, U(426), true); // a van
+  // the taxi stand, where the road from Medior City comes in (DESIGN.md, Taxi)
+  m.put('detail', 5, 14, N(16), true);
+  m.put('detail', 6, 14, N(17), true);
+
+  // the south sidewalk: lamps and the welcome sign
+  for (const x of [8, 20, 31, 42, 48]) lamp(m, x, 18);
+  signAt(m, 'welcome', 'detail', 3, 17, TT(83), 'sign.metropolis.welcome');
+
+  // south-west: the Uilenwacht SOC and Kernel Koffie, facing the south street
+  tower(m, 3, 19, 9, 2, 7, ROOF_SLATE);
+  m.put('detail', 7, 27, U(285)); // the SOC's door
+  m.solid(7, 27, false);
+  m.put('detail', 10, 25, N(14)); // a wall screen behind the glass
+  facadeSign(m, 'soc', 5, 26, 2);
+
+  building(m, 14, 22, 8, 4, ROOF_SAND, WALLS.clay);
+  for (let x = 14; x < 22; x++) m.put('detail', x, 26, x === 14 ? U(328) : x === 21 ? U(332) : U(329)); // awning
+  m.put('detail', 15, 27, U(386));
+  m.put('detail', 16, 27, U(387));
+  m.put('detail', 18, 27, U(283)); // the café's door
+  m.solid(18, 27, false);
+  m.put('detail', 19, 27, U(387));
+  m.put('detail', 20, 27, U(388));
+  facadeSign(m, 'kernel-koffie', 16, 25, 3);
+
+  // south-east: the Exit 0 Arcade and the plaza with its fountain
+  building(m, 29, 21, 8, 5, ROOF_SAND, WALLS.brick);
+  for (let x = 29; x < 37; x++) m.put('detail', x, 26, x === 29 ? U(328) : x === 36 ? U(332) : U(330));
+  m.put('detail', 30, 27, U(386));
+  m.put('detail', 31, 27, U(387));
+  m.put('detail', 32, 27, U(285)); // the arcade's door
+  m.solid(32, 27, false);
+  m.put('detail', 33, 27, U(387));
+  m.put('detail', 34, 27, N(37), true); // a cabinet in the window
+  facadeSign(m, 'arcade', 30, 25, 3);
+
+  m.blob('ground', 38, 19, 12, 9, SIDEWALK);
+  m.blob('ground', 42, 21, 4, 4, WATER, true);
+  for (const [x, y] of [[39, 20], [48, 20], [39, 26], [48, 26]]) tree(m, x, y, (x + y) % 2 ? 'green' : 'orange');
+  m.put('detail', 41, 23, U(381), true); // benches round the fountain
+  m.put('detail', 46, 23, U(381), true);
+  m.put('detail', 43, 26, U(270), true);
+  m.put('detail', 44, 26, U(271), true);
+
+  // the park along the south edge, with Joris's whiteboard
+  m.fill('ground', 1, 32, W - 2, H - 33, TT(0));
+  for (let y = 32; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const h = (x * 37 + y * 11) % 13;
+    if (h === 0) m.put('ground', x, y, TT(1));
+    else if (h === 7) m.put('ground', x, y, TT(2));
+  }
+  m.fill('ground', 1, 31, W - 2, 1, SIDEWALK[1]);
+  m.fill('ground', 1, 28, W - 2, 1, SIDEWALK[7]);
+  m.fill('ground', 25, 28, 2, H - 29, ROAD);
+  for (const [x, y] of [[4, 34], [15, 36], [20, 33], [31, 35], [37, 33], [44, 36], [48, 33]]) tree(m, x, y, (x + y) % 3 ? 'green' : 'orange');
+  signAt(m, 'metropolis-whiteboard', 'detail', 10, 34, N(10), 'sign.metropolis.whiteboard');
+  m.put('detail', 12, 36, U(270), true);
+  m.put('detail', 40, 35, TT(5), true);
+  m.put('detail', 34, 33, U(381), true);
+
+  // spawn points and objects
+  m.object('city-road', 'spawn', 2, 15, { facing: 'right' });
+  // the road back is a door with town: medior, so no ride round the Medior gate ends up in the city
+  for (const y of [14, 15, 16]) m.object(`back-to-city-${y - 13}`, 'door', 0, y, { to_map: 'medior-city', to_point: 'metropolis-road-exit', town: 'medior' });
+  m.object('taxi', 'taxi', 5, 14, { town: 'senior' });
+  m.object('taxi-stand', 'spawn', 5, 13, { facing: 'down' });
+  m.object('stuiverstroom-exit', 'spawn', 7, 12, { facing: 'down' });
+  m.object('stuiverstroom-door', 'door', 7, 11, { to_map: 'stuiverstroom-office', to_point: 'entrance' });
+  m.object('conflictmarker-exit', 'spawn', 18, 12, { facing: 'down' });
+  m.object('conflictmarker-door', 'door', 18, 11, { to_map: 'conflictmarker', to_point: 'entrance' });
+  m.object('rackwerf-exit', 'spawn', 32, 12, { facing: 'down' });
+  m.object('rackwerf-door', 'door', 32, 11, { to_map: 'rackwerf-office', to_point: 'entrance' });
+  m.object('datacenter-exit', 'spawn', 44, 12, { facing: 'down' });
+  m.object('datacenter-door', 'door', 44, 11, { to_map: 'datacenter-mx', to_point: 'entrance' });
+  m.object('soc-exit', 'spawn', 7, 28, { facing: 'down' });
+  m.object('soc-door', 'door', 7, 27, { to_map: 'soc-uilenwacht', to_point: 'entrance' });
+  m.object('koffie-exit', 'spawn', 18, 28, { facing: 'down' });
+  m.object('koffie-door', 'door', 18, 27, { to_map: 'kernel-koffie', to_point: 'entrance' });
+  m.object('arcade-exit', 'spawn', 32, 28, { facing: 'down' });
+  m.object('arcade-door', 'door', 32, 27, { to_map: 'exit-0-arcade', to_point: 'entrance' });
+  m.object('npc-2', 'spawn', 11, 34, { facing: 'left' }); // Joris, at his whiteboard in the park
+  m.object('npc-3', 'spawn', 9, 12); // Margriet, the CFO, in front of Stuiverstroom
+  return m;
+}
+
+// Stuiverstroom's ground floor: Anouk's hiring desk, the payments team's two desks
+function stuiverstroomOffice() {
+  const m = interior(WOOD, { to_map: 'senior-metropolis', to_point: 'stuiverstroom-exit' });
+  signAt(m, 'stuiverstroom-poster', 'detail', 3, 1, S(SIGNS.poster), 'sign.stuiverstroom.poster');
+  m.put('detail', 10, 1, N(14)); // a dashboard: payments per second
+  counter(m, 6, 3, 3);
+  m.put('props', 7, 3, N(14));
+  table(m, 3, 6, { laptop: true }); // the edge team's desk (login-ratelimit)
+  table(m, 11, 6, { laptop: true, chair: 'right' }); // the ledger team's desk (audit-trail)
+  m.put('detail', 1, 2, IN(16), true);
+  m.put('detail', 13, 2, IN(17), true);
+  m.object('npc-1', 'spawn', 7, 2); // Anouk, head of engineering
+  m.object('stuiver-desk-edge', 'terminal', 3, 6, { host: 'edge-01' });
+  m.object('stuiver-desk-ledger', 'terminal', 11, 6, { host: 'ops-05' });
+  return m;
+}
+
+// Rackwerf's office: Kees's desk and the tenant desk, the customer board
+function rackwerfOffice() {
+  const m = interior((x, y) => ((x + y) % 2 === 0 ? N(6) : N(7)), { to_map: 'senior-metropolis', to_point: 'rackwerf-exit' });
+  signAt(m, 'rackwerf-board', 'detail', 10, 1, S(SIGNS.board), 'sign.rackwerf.board');
+  m.put('detail', 4, 1, N(14));
+  counter(m, 4, 3, 3);
+  m.put('props', 5, 3, N(14));
+  table(m, 10, 6, { laptop: true }); // the tenant desk (tenant-firewall)
+  m.put('detail', 2, 7, U(270), true); // a bench for visitors
+  m.put('detail', 3, 7, U(271), true);
+  m.put('detail', 13, 2, IN(16), true);
+  m.object('npc-1', 'spawn', 5, 2); // Kees, head of infrastructure
+  m.object('rackwerf-desk-tenant', 'terminal', 10, 6, { host: 'ops-04' });
+  return m;
+}
+
+// ---- Data centre MX: 20 x 14 (DESIGN.md, Senior Metropolis, Data centre MX). The lobby with the
+// security desk and the visitor log, a man-trap (a glass booth with a badge reader at each end)
+// into the data hall: row A along the back wall and row B inside a tenant's cage with its own
+// reader. Racks are MX-<row><n>, hosts <role>-<nn> (DESIGN.md, Racks and hosts).
+function datacenterMx() {
+  const W = 20;
+  const H = 14;
+  const m = mapBuilder(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.put('ground', x, y, y < 8 ? ((x + y) % 5 === 0 ? N(7) : N(6)) : IN(24));
+  for (let x = 0; x < W; x++) {
+    m.put('ground', x, 0, N(8), true);
+    m.put('ground', x, 1, N(9), true);
+    m.put('ground', x, H - 1, N(11), true);
+  }
+  for (let y = 0; y < H; y++) {
+    m.put('ground', 0, y, N(11), true);
+    m.put('ground', W - 1, y, N(11), true);
+  }
+  m.put('ground', 9, H - 1, N(13)); // the way out
+  m.solid(9, H - 1, false);
+
+  // the glass wall between the lobby and the hall, with the man-trap: a booth one person wide
+  for (let x = 1; x < W - 1; x++) if (x !== 9) m.put('detail', x, 8, N(33), true);
+  for (const [x, y] of [[8, 7], [10, 7], [8, 9], [10, 9]]) m.put('detail', x, y, N(33), true);
+  signAt(m, 'badge-outer', 'detail', 8, 10, N(32), 'sign.datacenter-mx.badge-outer');
+  signAt(m, 'badge-inner', 'detail', 8, 6, N(32), 'sign.datacenter-mx.badge-inner');
+  m.put('detail', 15, 8, S(SIGNS.board), true); // the camera notice on the glass
+  m.sign('dc-cameras', 15, 8, 1, 1, { text: 'sign.datacenter-mx.cameras' });
+
+  // the lobby: the security desk, the visitor log
+  counter(m, 2, 11, 3);
+  m.put('props', 3, 11, N(14));
+  m.put('detail', 13, 11, N(39), true);
+  m.sign('visitor-log', 13, 11, 1, 1, { text: 'sign.datacenter-mx.visitor-log' });
+  m.put('detail', 17, 12, IN(16), true);
+
+  // the data hall: the rules on the wall, row A, and cage B with its reader
+  signAt(m, 'dc-rules', 'detail', 9, 1, S(SIGNS.board), 'sign.datacenter-mx.rules');
+  rack(m, 2, 2, 'MX', 'A1', ['acs-01']);
+  rack(m, 3, 2, 'MX', 'A2', ['web-11', 'web-12']);
+  rack(m, 4, 2, 'MX', 'A3', ['db-11']);
+  rack(m, 5, 2, 'MX', 'A4', ['k8s-11', 'k8s-12']);
+  rack(m, 6, 2, 'MX', 'A5', ['backup-11']);
+  rack(m, 7, 2, 'MX', 'A6', ['mon-11']);
+  for (let y = 2; y < 5; y++) m.put('detail', 11, y, N(34), true); // the cage: mesh on two sides, a gate with its reader
+  for (let x = 11; x < W - 1; x++) if (x !== 15 && x !== 16) m.put('detail', x, 5, N(34), true);
+  signAt(m, 'badge-cage', 'detail', 16, 5, N(32), 'sign.datacenter-mx.badge-cage');
+  rack(m, 12, 2, 'MX', 'B1', ['pay-11']);
+  rack(m, 13, 2, 'MX', 'B2', ['pay-12']);
+  rack(m, 14, 2, 'MX', 'B3', ['ledger-11']);
+  rack(m, 16, 2, 'MX', 'B4', ['hsm-11']);
+
+  m.object('entrance', 'spawn', 9, H - 2, { facing: 'up' });
+  m.object('exit', 'door', 9, H - 1, { to_map: 'senior-metropolis', to_point: 'datacenter-exit' });
+  m.object('npc-1', 'spawn', 3, 10, { facing: 'down' }); // Joost, security lead, at the desk
+  m.object('dc-rack-acs', 'terminal', 2, 3, { host: 'acs-01' }); // the access-control server (badge-audit)
+  return m;
+}
+
+// ---- Uilenwacht SOC: the video wall, three consoles where the shift's incidents start, Hanna
+function socUilenwacht() {
+  const m = interior((x, y) => ((x + y) % 2 === 0 ? N(6) : N(7)), { to_map: 'senior-metropolis', to_point: 'soc-exit' });
+  m.put('detail', 6, 1, N(35));
+  m.put('detail', 7, 1, N(36));
+  m.sign('soc-wall', 6, 1, 2, 1, { text: 'sign.soc.wall' });
+  signAt(m, 'soc-rules', 'detail', 11, 1, S(SIGNS.board), 'sign.soc.rules');
+  for (const x of [3, 7, 11]) {
+    m.put('detail', x, 4, IN(7), true);
+    m.put('props', x, 4, N(14));
+  }
+  m.put('detail', 1, 2, IN(16), true);
+  m.put('detail', 13, 8, IN(17), true);
+  m.object('npc-1', 'spawn', 5, 7, { facing: 'up' }); // Hanna, the shift lead
+  m.object('soc-console-1', 'battle', 3, 4); // CVE in the wild
+  m.object('soc-console-2', 'battle', 7, 4); // a traffic spike
+  m.object('soc-console-3', 'battle', 11, 4); // credential stuffing
+  return m;
+}
+
+// ---- Kernel Koffie: the counter, three tables, the menu board; Pim, whom you mentor, by the window
+function kernelKoffie() {
+  const m = interior(WOOD, { to_map: 'senior-metropolis', to_point: 'koffie-exit' });
+  signAt(m, 'koffie-menu', 'detail', 6, 1, S(SIGNS.board), 'sign.kernel-koffie.menu');
+  m.put('detail', 1, 3, N(22), true); // the espresso machine on the counter
+  m.put('detail', 1, 4, N(27), true);
+  m.put('detail', 1, 5, N(27), true);
+  for (const x of [4, 8, 11]) m.put('detail', x, 6, IN(7), true);
+  m.put('props', 11, 6, N(5));
+  m.put('detail', 13, 2, IN(16), true);
+  m.put('detail', 13, 8, IN(17), true);
+  m.object('npc-1', 'spawn', 2, 4); // Floor, the barista
+  m.object('npc-2', 'spawn', 5, 6); // Teun, the architect of boxes
+  m.object('npc-3', 'spawn', 8, 5); // Noa, who writes the RFC first
+  m.object('npc-4', 'spawn', 12, 6); // Pim, a junior you mentor
+  return m;
+}
+
+// ---- Conflict Marker: the bar with its taps, two tables, the chalkboard; Lieke, whom you mentor
+function conflictMarker() {
+  const m = interior(WOOD, { to_map: 'senior-metropolis', to_point: 'conflictmarker-exit' });
+  signAt(m, 'merge-chalkboard', 'detail', 10, 1, S(SIGNS.board), 'sign.conflictmarker.chalkboard');
+  for (let x = 2; x <= 7; x++) m.put('detail', x, 3, x === 3 || x === 6 ? N(38) : N(27), true);
+  m.put('detail', 10, 5, IN(7), true);
+  m.put('detail', 12, 7, IN(7), true);
+  m.put('detail', 13, 2, IN(16), true);
+  m.put('detail', 1, 8, IN(17), true);
+  m.object('npc-1', 'spawn', 4, 2); // Sjoerd, behind the bar
+  m.object('npc-2', 'spawn', 9, 5); // Evi, the incident commander off duty
+  m.object('npc-3', 'spawn', 12, 6, { facing: 'down' }); // Gijs, who has seen this before
+  m.object('npc-4', 'spawn', 4, 6, { facing: 'up' }); // Lieke, a medior you mentor
+  return m;
+}
+
+// ---- Exit 0 Arcade: the Shell Sprint cabinet, the notice of what is coming, the high-score wall
+function exitZeroArcade() {
+  const m = interior((x, y) => ((x + y) % 2 === 0 ? N(6) : N(7)), { to_map: 'senior-metropolis', to_point: 'arcade-exit' });
+  m.put('detail', 4, 2, N(37), true);
+  signAt(m, 'arcade-notice', 'detail', 8, 1, S(SIGNS.board), 'sign.arcade.notice');
+  signAt(m, 'arcade-scores', 'detail', 11, 1, S(SIGNS.poster), 'sign.arcade.scores');
+  m.put('detail', 2, 7, U(270), true); // a bench to wait on
+  m.put('detail', 3, 7, U(271), true);
+  m.put('detail', 13, 2, IN(16), true);
+  m.object('cabinet-shell-sprint', 'arcade', 4, 2, { game: 'shell-sprint' });
+  m.object('npc-1', 'spawn', 10, 5); // Roos, who keeps the high scores
+  return m;
+}
+
 export const MAPS = {
   'junior-village': juniorVillage,
   'server-room': serverRoom,
@@ -912,6 +1243,14 @@ export const MAPS = {
   'byte-bakery': byteBakery,
   'cafe-localhost': cafeLocalhost,
   library,
+  'senior-metropolis': seniorMetropolis,
+  'stuiverstroom-office': stuiverstroomOffice,
+  'rackwerf-office': rackwerfOffice,
+  'datacenter-mx': datacenterMx,
+  'soc-uilenwacht': socUilenwacht,
+  'kernel-koffie': kernelKoffie,
+  conflictmarker: conflictMarker,
+  'exit-0-arcade': exitZeroArcade,
 };
 
 function toTiled(m) {

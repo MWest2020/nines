@@ -1,0 +1,61 @@
+# Incident: a traffic flood. Facts checked: first tell a flash crowd from an attack and find the
+# bottleneck; filter and rate-limit at the edge (a CDN or scrubbing service) by pattern and source
+# rather than block whole networks, which also hold real customers; scaling the origin pays for the
+# attack; when the attack changes shape, escalate to the upstream or scrubbing provider and make
+# the origin accept traffic from the edge only; afterwards keep the protections, write the timeline
+# while it is fresh and agree a runbook.
+schema: 1
+kind: incident
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: ask
+    type: clarify
+    attack: ask.attack
+    prompt: [ask.prompt.1]
+    stakes: 25
+    pick: 2
+    options:
+      - {id: shape, grade: best, text: ask.shape.text, why: ask.shape.why}
+      - {id: bottleneck, grade: best, text: ask.bottleneck.text, why: ask.bottleneck.why}
+      - {id: who, grade: fair, text: ask.who.text, why: ask.who.why}
+      - {id: servers, grade: weak, text: ask.servers.text, why: ask.servers.why}
+  - id: filter
+    type: tradeoff
+    attack: filter.attack
+    prompt: [filter.prompt.1]
+    stakes: 25
+    options:
+      - {id: edge, grade: best, text: filter.edge.text, why: filter.edge.why, crit: true}
+      - {id: block, grade: fair, text: filter.block.text, why: filter.block.why}
+      - {id: scale, grade: weak, text: filter.scale.text, why: filter.scale.why}
+      - {id: off, grade: weak, text: filter.off.text, why: filter.off.why}
+  - id: shift
+    type: tradeoff
+    attack: shift.attack
+    prompt: [shift.prompt.1]
+    stakes: 25
+    options:
+      - {id: upstream, grade: best, text: shift.upstream.text, why: shift.upstream.why}
+      - {id: manual, grade: weak, text: shift.manual.text, why: shift.manual.why}
+      - {id: cache, grade: fair, text: shift.cache.text, why: shift.cache.why}
+      - {id: dns, grade: weak, text: shift.dns.text, why: shift.dns.why}
+  - id: after
+    type: tradeoff
+    attack: after.attack
+    prompt: [after.prompt.1]
+    stakes: 25
+    options:
+      - {id: review, grade: best, text: after.review.text, why: after.review.why}
+      - {id: remove, grade: weak, text: after.remove.text, why: after.remove.why}
+      - {id: blame, grade: weak, text: after.blame.text, why: after.blame.why}
+      - {id: home, grade: fair, text: after.home.text, why: after.home.why}
+hints:
+  - {id: filter, round: filter, when: 'attempts >= 1', text: hint.filter}
+  - {id: shift, round: shift, when: 'attempts >= 1', text: hint.shift}
+  - {id: after, round: after, when: 'attempts >= 1', text: hint.after}
+outro:
+  won: [won.1]
+  lost: [lost.1]

@@ -1,0 +1,60 @@
+# Design review with a medior. Facts checked: equal TTLs make hot keys expire together, and every
+# miss hits the database at once (a cache stampede); jitter on TTLs and request coalescing (one
+# refresh, others wait or get the old value) prevent it; prices change, so invalidate on write and
+# read the price from the source at checkout; let the author own and present the decision.
+schema: 1
+kind: design
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {encounter: opponent.encounter}
+rounds:
+  - id: ttl
+    type: flaw
+    attack: ttl.attack
+    prompt: [ttl.prompt.1]
+    stakes: 25
+    proposal: [ttl.proposal.1, ttl.proposal.2, ttl.proposal.3]
+    options:
+      - {id: stampede, grade: best, text: ttl.stampede.text, why: ttl.stampede.why, crit: true}
+      - {id: short, grade: fair, text: ttl.short.text, why: ttl.short.why}
+      - {id: memory, grade: weak, text: ttl.memory.text, why: ttl.memory.why}
+      - {id: stale, grade: weak, text: ttl.stale.text, why: ttl.stale.why}
+  - id: fix
+    type: tradeoff
+    attack: fix.attack
+    prompt: [fix.prompt.1]
+    stakes: 25
+    options:
+      - {id: jitter, grade: best, text: fix.jitter.text, why: fix.jitter.why}
+      - {id: day, grade: weak, text: fix.day.text, why: fix.day.why}
+      - {id: none, grade: weak, text: fix.none.text, why: fix.none.why}
+      - {id: warm, grade: fair, text: fix.warm.text, why: fix.warm.why}
+  - id: price
+    type: tradeoff
+    attack: price.attack
+    prompt: [price.prompt.1]
+    stakes: 25
+    options:
+      - {id: invalidate, grade: best, text: price.invalidate.text, why: price.invalidate.why}
+      - {id: second, grade: weak, text: price.second.text, why: price.second.why}
+      - {id: accept, grade: weak, text: price.accept.text, why: price.accept.why}
+      - {id: version, grade: fair, text: price.version.text, why: price.version.why}
+  - id: close
+    type: tradeoff
+    move: communicate
+    attack: close.attack
+    prompt: [close.prompt.1]
+    stakes: 25
+    options:
+      - {id: own, grade: best, text: close.own.text, why: close.own.why}
+      - {id: take, grade: weak, text: close.take.text, why: close.take.why}
+      - {id: told, grade: weak, text: close.told.text, why: close.told.why}
+      - {id: approve, grade: fair, text: close.approve.text, why: close.approve.why}
+hints:
+  - {id: ttl, round: ttl, when: 'attempts >= 1', text: hint.ttl}
+  - {id: fix, round: fix, when: 'attempts >= 1', text: hint.fix}
+  - {id: close, round: close, when: 'attempts >= 1', text: hint.close}
+outro:
+  won: [won.1]
+  lost: [lost.1]

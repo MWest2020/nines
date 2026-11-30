@@ -89,7 +89,10 @@ describe('with the gate off nothing changes', () => {
   it('the taxi drives where the road goes, and the trail and the coach are as before', () => {
     for (const g of games) {
       const d = destinations(g, content(), stands(), 'junior-village', false);
-      expect(d.map((x) => [x.open, x.paywalled])).toEqual([[roadOpen(g, content(), 'medior'), false]]);
+      expect(d.map((x) => [x.open, x.paywalled])).toEqual([
+        [roadOpen(g, content(), 'medior'), false],
+        [roadOpen(g, content(), 'senior'), false],
+      ]);
       const r = rideTaxi(g, content(), stands(), 'junior-village', 'medior-city', false);
       expect(r.ok).toBe(roadOpen(g, content(), 'medior'));
       if (!r.ok) expect(r.reason).toBe('closed');
@@ -130,7 +133,10 @@ describe('with the gate on', () => {
   });
   it('the taxi is no way round it: refused as paywall; leaving a gated town is allowed', () => {
     const g = late();
-    expect(destinations(g, content(), stands(), 'junior-village', true)).toEqual([{ map: 'medior-city', town: 'medior', open: false, paywalled: true }]);
+    expect(destinations(g, content(), stands(), 'junior-village', true)).toEqual([
+      { map: 'medior-city', town: 'medior', open: false, paywalled: true },
+      { map: 'senior-metropolis', town: 'senior', open: false, paywalled: false },
+    ]);
     expect(rideTaxi(g, content(), stands(), 'junior-village', 'medior-city', true)).toMatchObject({ ok: false, reason: 'paywall', game: g });
     expect(rideTaxi(g, content(), stands(), 'medior-city', 'junior-village', true).ok).toBe(true);
     // still 'closed' before the interview is won: the road comes first
@@ -140,11 +146,9 @@ describe('with the gate on', () => {
       expect(rideTaxi(pass, content(), stands(), 'junior-village', 'medior-city', true).ok).toBe(true);
     }
   });
-  it('every later town is behind it too: Senior Summit with its own gate won', () => {
-    const gate = content().quests.find((q) => q.id === 'rate-limiter-interview')!;
-    const seniorGate = { ...gate, id: 'senior-gate', quest: { ...gate.quest, id: 'senior-gate', stage: 'medior' as const }, battle: { ...gate.battle!, trigger: { kind: 'gate' as const, town: 'senior' } } };
-    const rules = { ...content(), quests: [...content().quests, seniorGate] };
-    const g = late({ quests: { 'rate-limiter-interview': 'done', 'senior-gate': 'done' } });
+  it("every later town is behind it too: Senior Metropolis with Noor's gate won", () => {
+    const rules = content();
+    const g = late({ quests: { 'rate-limiter-interview': 'done', 'ticket-booking-interview': 'done' } });
     expect(roadOpen(g, rules, 'senior')).toBe(true);
     expect(townOpen(g, rules, 'senior', true)).toBe(false);
     expect(townOpen({ ...g, unlock: 'play' }, rules, 'senior', true)).toBe(true);

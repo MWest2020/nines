@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/arcade.schema.json",
+  "title": "content/arcade.yaml",
+  "description": "The arcade's cabinets (DESIGN.md, Senior Metropolis, The arcade). Shell Sprint: a task in words and four commands, pick the one that does it (core/arcade.ts). Commands are literal text, the same in every language; tasks, titles and intros are locale keys. A map object arcade with game: <id> opens a game.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "games"],
+  "properties": {
+    "schema": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "games": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "intro", "rounds", "cards"],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "intro": {
+            "$ref": "common.schema.json#/$defs/localeKey",
+            "description": "how to play, shown before the first card"
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "description": "cards per run; the game has at least this many"
+          },
+          "cards": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "task", "answer", "decoys"],
+              "properties": {
+                "id": {
+                  "$ref": "common.schema.json#/$defs/id"
+                },
+                "task": {
+                  "$ref": "common.schema.json#/$defs/localeKey",
+                  "description": "what to do, in words"
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "description": "the command that does it, as typed"
+                },
+                "decoys": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 6,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "description": "commands that look right but do something else"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

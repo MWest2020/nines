@@ -18,7 +18,7 @@ export const SIGN_TILES: Readonly<Record<string, readonly number[] | 'all'>> = {
   // the wooden signpost
   'assets/kenney/tiny-town/tilemap_packed.png': [83],
   // the whiteboard, the café's meme board (read on its own screen: a board object) and its neon sign
-  'assets/tiles/nines-tiles.png': [10, 21, 25],
+  'assets/tiles/nines-tiles.png': [10, 21, 25, 32, 35, 36, 39],
   // name plates, rack labels, the notice board and the poster (tools/art/signs.mjs)
   'assets/tiles/nines-signs.png': 'all',
 };

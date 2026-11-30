@@ -1,0 +1,19 @@
+# Rackwerf's hiring interview (DESIGN.md, Senior Metropolis, Companies): placing tenants so that one
+# failure never takes a customer down. Winning it hires the player (content/companies.yaml).
+schema: 1
+id: rackwerf-interview
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: design
+paths: [systems, platform, sre]
+roadmap_node: design-hosting
+requires: [ticket-booking-interview]
+giver: kees
+start: {map: rackwerf-office, object: npc-1}
+reward: {money: 600, xp: 80}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

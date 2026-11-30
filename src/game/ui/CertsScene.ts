@@ -19,9 +19,12 @@ const ROW_Y = P.y + 18;
 const ROW_H = 25;
 const SEALS_X = P.x + 82;
 const STEP = 30;
-/** The title line under the rows of seals (two lines), then the focused seal's details. */
+/** The title line under the rows of seals (two lines), the job line (DESIGN.md, Senior
+ *  Metropolis), then the focused seal's details. */
 const TITLE_Y = ROW_Y + 2 * ROW_H + 3;
-const DETAIL_Y = TITLE_Y + 22;
+const JOB_Y = TITLE_Y + 21;
+/** The detail block starts under the job lines (one per job, at most two). */
+const detailY = (jobLines: number): number => JOB_Y + 1 + 10 * Math.max(1, jobLines);
 
 interface Slot {
   title: string;
@@ -89,6 +92,19 @@ export class CertsScene extends Screen {
     if (earned.length > 0) out.push(pixelText(this, tx, TITLE_Y, ellipsize(earned.map((x) => t(x.title)).join(t('ui.list_sep')), P.x + P.w - 8 - tx), C.gold));
     else if (view.titles[0]) out.push(pixelText(this, tx, TITLE_Y, wrap(t(view.titles[0].where), P.x + P.w - 8 - tx).slice(0, 2).join('\n'), C.grey));
 
+    // the jobs, in words: the title and the company, else where to get hired
+    const jobs = store.jobsHeld();
+    const jobLabel = t('ui.certs.jobs');
+    out.push(pixelText(this, P.x + 8, JOB_Y, jobLabel, C.mist));
+    const jx = P.x + 8 + measure(jobLabel) + 6;
+    // the jobs in words, up to two lines (you may work for two companies)
+    const jw = P.x + P.w - 8 - jx;
+    const said = jobs.slice(0, 2).map((j) => t('ui.certs.job', { title: t(j.title), company: t(j.name) }));
+    // one job may wrap onto a second line; two jobs take a line each
+    const jobLines = said.length === 0 ? [ellipsize(t('ui.certs.jobs_none'), jw)] : said.length === 1 ? wrap(said[0]!, jw).slice(0, 2) : said.map((x) => ellipsize(x, jw));
+    out.push(pixelText(this, jx, JOB_Y, jobLines.join('\n'), jobs.length > 0 ? C.gold : C.grey));
+    this.detailTop = detailY(jobLines.length);
+
     const close = t('ui.close');
     // Close sits at the end of the Medior row (three seals), so the lines under the rows have the full width
     out.push(...this.addButton(button(this, P.x + P.w - 8 - buttonWidth(close), ROW_Y + ROW_H + 6, close, () => this.close())));
@@ -98,6 +114,7 @@ export class CertsScene extends Screen {
   }
 
   private detail: Phaser.GameObjects.Container | null = null;
+  private detailTop = detailY(1);
 
   /** The line under the rows: the focused seal's name, whether it is earned, and what it is or where to get it. */
   private showDetail(i: number): void {
@@ -108,9 +125,11 @@ export class CertsScene extends Screen {
     // the name, and after it whether it is earned; then what it covers, or where to get it
     const status = slot.earned ? t('ui.certs.earned') : slot.studied ? t('ui.certs.studied') : t('ui.certs.locked');
     const name = ellipsize(slot.title, P.w - 16 - measure(status) - 8);
-    this.detail.add(pixelText(this, P.x + 8, DETAIL_Y + 2, name, slot.earned ? C.gold : C.paper));
-    this.detail.add(pixelText(this, P.x + 8 + measure(name) + 8, DETAIL_Y + 2, status, slot.earned ? C.leaf : slot.studied ? C.gold : C.grey));
-    const lines = wrap(slot.earned ? slot.description : slot.where, P.w - 16).slice(0, 3);
-    this.detail.add(pixelText(this, P.x + 8, DETAIL_Y + 13, lines.join('\n'), C.mist));
+    this.detail.add(pixelText(this, P.x + 8, this.detailTop + 2, name, slot.earned ? C.gold : C.paper));
+    this.detail.add(pixelText(this, P.x + 8 + measure(name) + 8, this.detailTop + 2, status, slot.earned ? C.leaf : slot.studied ? C.gold : C.grey));
+    // as many lines as fit above the panel's bottom edge (three with one job, two with two)
+    const room = Math.max(1, Math.floor((P.y + P.h - 2 - (this.detailTop + 13)) / 10));
+    const lines = wrap(slot.earned ? slot.description : slot.where, P.w - 16).slice(0, room);
+    this.detail.add(pixelText(this, P.x + 8, this.detailTop + 13, lines.join('\n'), C.mist));
   }
 }

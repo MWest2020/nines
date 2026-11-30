@@ -1,0 +1,21 @@
+# Stuiverstroom's first assignment (DESIGN.md, Senior Metropolis, Companies): rate-limit logins at the
+# edge against credential stuffing. Senior twist: edge-01 sits behind a load balancer, so without
+# the real client address every login shares one limit. Needs the job (content/companies.yaml).
+schema: 1
+id: login-ratelimit
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: security
+paths: [sre, systems, ethical, devops]
+roadmap_node: security-ratelimit
+requires: [stuiverstroom-interview]
+available_when: 'hired("stuiverstroom")'
+giver: anouk
+start: {map: stuiverstroom-office, object: stuiver-desk-edge}
+reward: {money: 650, xp: 80}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

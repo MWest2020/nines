@@ -15,7 +15,9 @@ import * as karma from '../core/karma';
 import * as tokens from '../core/tokens';
 import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
+import * as arcade from '../core/arcade';
 import * as certs from '../core/certs';
+import * as jobs from '../core/jobs';
 import * as drip from '../core/drip';
 import * as taxi from '../core/taxi';
 import * as unlock from '../core/unlock';
@@ -36,6 +38,7 @@ export type Change =
   | { kind: 'taxi'; to: string; fare: number }
   | { kind: 'unlock'; on: boolean }
   | { kind: 'study'; cert: string }
+  | { kind: 'arcade'; game: string; score: number; best: boolean }
   | { kind: 'other' };
 
 export type Listener = (game: GameState, change: Change) => void;
@@ -61,6 +64,8 @@ export class GameStore {
     if (JSON.stringify(outfit) !== JSON.stringify(this.state.outfit)) this.state = { ...this.state, outfit };
     // a won exam always shows its certificate (core/certs.ts fitCerts)
     this.state = certs.fitCerts(this.state, content);
+    // a won company interview always shows its job (core/jobs.ts fitJobs)
+    this.state = jobs.fitJobs(this.state, content);
     this.translate = createTranslator(content.locales, game.locale);
   }
 
@@ -229,6 +234,20 @@ export class GameStore {
 
   certCase(): certs.CaseView {
     return certs.certCase(this.state, this.content);
+  }
+
+  // ---- jobs and the arcade (core/jobs.ts, core/arcade.ts; DESIGN.md, Senior Metropolis)
+
+  /** The jobs the player holds: the company's name and the job title, as locale keys. */
+  jobsHeld(): ReturnType<typeof jobs.jobsHeld> {
+    return jobs.jobsHeld(this.state, this.content);
+  }
+
+  /** A finished arcade run: its score is kept (and saved) when it beats the best. */
+  recordArcade(gameId: string, score: number): boolean {
+    const r = arcade.recordScore(this.state, gameId, score);
+    if (r.best) this.commit(r.game, { kind: 'arcade', game: gameId, score, best: true }, true);
+    return r.best;
   }
 
   // ---- the taxi (core/taxi.ts)

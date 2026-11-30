@@ -1,0 +1,19 @@
+# Senior Metropolis's employers (DESIGN.md, Senior Metropolis): our own fictional companies, never a
+# real one. Winning the interview hires you with the job title (the save's jobs, core/jobs.ts); the
+# assignments need the job (available_when: hired("<id>")) and follow each other in order.
+schema: 1
+companies:
+  - id: stuiverstroom
+    name: company.stuiverstroom.name
+    pitch: company.stuiverstroom.pitch
+    title: company.stuiverstroom.title
+    map: stuiverstroom-office
+    interview: stuiverstroom-interview
+    assignments: [login-ratelimit, audit-trail]
+  - id: rackwerf
+    name: company.rackwerf.name
+    pitch: company.rackwerf.pitch
+    title: company.rackwerf.title
+    map: rackwerf-office
+    interview: rackwerf-interview
+    assignments: [tenant-firewall, badge-audit]

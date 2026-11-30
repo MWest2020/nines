@@ -1,0 +1,109 @@
+# edge-01: nginx in front of Stuiverstroom's payments API, behind the cloud load balancer
+# (10.40.0.0/24). What it teaches: limit_req_zone lives in the http context (conf.d files are
+# included there), limit_req in the location it protects; nginx answers 503 by default, 429 is what
+# clients understand as "slow down"; behind a load balancer $binary_remote_addr is the balancer, so
+# the real client address must come from X-Forwarded-For (set_real_ip_from, real_ip_header) or
+# every client shares one limit; test with nginx -t and reload (a restart drops open connections).
+schema: 1
+host: edge-01
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 6G}
+dirs: [/tmp, /srv/api]
+files:
+  /home/dev/handover.txt: |
+    From: Anouk (engineering)
+    - Last night Uilenwacht saw credential stuffing against our login: thousands of tries from
+      rented home connections. This machine (edge-01, nginx) lets every one of them through.
+    - Please limit logins per client at the edge: 10 a minute, a burst of 5. The runbook has the
+      directives: ~/runbook-ratelimit.md
+    - Over the limit, answer 429 Too Many Requests. The shops' apps treat 503 as "Stuiverstroom is
+      down" and page their own on-call.
+    - Only the login. Shops call /api/payments from a handful of servers; limit those and we
+      refuse money.
+    - Test before you reload, and reload, don't restart: a restart drops every open payment.
+  /home/dev/runbook-ratelimit.md: |
+    # Rate limits at the edge (nginx)
+
+    A zone: shared memory that counts requests per key. It belongs in the http context, so
+    outside any server block (the files in /etc/nginx/conf.d are included inside http):
+
+        limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+
+    Use the zone in the location it protects. burst lets a few quick retries through:
+
+        limit_req zone=login burst=5 nodelay;
+
+    What nginx answers when it refuses (without this line: 503):
+
+        limit_req_status 429;
+
+    Behind a load balancer every request comes from the balancer's own address. Tell nginx which
+    addresses are balancers and which header holds the client:
+
+        set_real_ip_from 10.40.0.0/24;
+        real_ip_header X-Forwarded-For;
+
+    Test: nginx -t. Apply without dropping connections: systemctl reload nginx (or nginx -s reload).
+  /etc/nginx/nginx.conf: |
+    user www-data;
+    events {}
+    http {
+      include /etc/nginx/conf.d/*.conf;
+    }
+  /etc/nginx/conf.d/payments.conf: |
+    # edge-01: the payments API's front door. TLS ends at the load balancer in front of us.
+    server {
+      listen 80;
+      server_name api.stuiverstroom.example.test;
+
+      location /api/login {
+        fastcgi_pass unix:/run/payments-api.sock;
+      }
+
+      location /api/payments {
+        fastcgi_pass unix:/run/payments-api.sock;
+      }
+    }
+  /var/log/nginx/access.log: |
+    10.40.0.7 - - [@{-6h12m|%d/%b/%Y:%H:%M:%S %z}] "POST /api/login HTTP/1.1" 401 54 "-" "okhttp/4.9" "203.0.113.9"
+    10.40.0.7 - - [@{-6h12m|%d/%b/%Y:%H:%M:%S %z}] "POST /api/login HTTP/1.1" 401 54 "-" "okhttp/4.9" "198.51.100.77"
+    10.40.0.8 - - [@{-6h11m|%d/%b/%Y:%H:%M:%S %z}] "POST /api/login HTTP/1.1" 200 312 "-" "okhttp/4.9" "203.0.113.120"
+    10.40.0.7 - - [@{-6h11m|%d/%b/%Y:%H:%M:%S %z}] "POST /api/payments HTTP/1.1" 201 220 "-" "shop-backend/2.1" "192.0.2.44"
+    10.40.0.8 - - [@{-6h10m|%d/%b/%Y:%H:%M:%S %z}] "POST /api/login HTTP/1.1" 401 54 "-" "okhttp/4.9" "198.51.100.40"
+    10.40.0.7 - - [@{-6h10m|%d/%b/%Y:%H:%M:%S %z}] "POST /api/login HTTP/1.1" 401 54 "-" "okhttp/4.9" "203.0.113.201"
+services:
+  nginx:
+    description: A high performance web server and a reverse proxy server
+    state: active
+    logs:
+      - "@{-2d 07:00:02} edge-01 systemd[1]: Starting nginx.service - A high performance web server and a reverse proxy server..."
+      - "@{-2d 07:00:02} edge-01 systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server."
+quick:
+  - "cat ~/handover.txt"
+  - "cat ~/runbook-ratelimit.md"
+  - "edit /etc/nginx/conf.d/payments.conf"
+  - nginx -t
+  - systemctl reload nginx
+  - "tail /var/log/nginx/access.log"
+objectives:
+  - {id: real-ip, text: obj.real_ip, done_when: 'file_contains("/etc/nginx/conf.d/payments.conf", "set_real_ip_from 10.40.0.0/24") && file_contains("/etc/nginx/conf.d/payments.conf", "real_ip_header X-Forwarded-For")'}
+  - {id: zone, text: obj.zone, done_when: 'file_contains("/etc/nginx/conf.d/payments.conf", "zone=login:")'}
+  - {id: login, text: obj.login, done_when: 'file_contains("/etc/nginx/conf.d/payments.conf", "limit_req zone=login")'}
+  - {id: status, text: obj.status, done_when: 'file_contains("/etc/nginx/conf.d/payments.conf", "limit_req_status 429")'}
+  # what nginx runs, not what is on disk: the fix counts once a reload (or a restart) loaded it
+  - {id: live, text: obj.live, done_when: 'service("nginx") == "active" && nginx_loaded_contains("limit_req zone=login") && nginx_loaded_contains("limit_req_status 429") && nginx_loaded_contains("set_real_ip_from 10.40.0.0/24")'}
+hints:
+  - {id: read, when: 'commands >= 3 && !opened("/home/dev/runbook-ratelimit.md")', text: hint.read}
+  - {id: balancer, when: 'opened("/var/log/nginx/access.log") && !file_contains("/etc/nginx/conf.d/payments.conf", "set_real_ip_from") && commands >= 8', text: hint.balancer}
+  - {id: context, when: 'file_contains("/etc/nginx/conf.d/payments.conf", "limit_req") && !nginx_config_ok && fails >= 1', text: hint.context}
+events:
+  - id: restart
+    when: 'ran("systemctl restart")'
+    say: event.restart
+    money: -30
+  - id: everyone
+    when: 'nginx_loaded_contains("limit_req zone=login") && !nginx_loaded_contains("set_real_ip_from")'
+    say: event.everyone

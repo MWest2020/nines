@@ -25,12 +25,13 @@ import { BoardScene } from './BoardScene';
 import { JukeboxScene } from './JukeboxScene';
 import { CertsScene } from './CertsScene';
 import { LibraryScene } from './LibraryScene';
+import { ArcadeScene } from './ArcadeScene';
 import { openTransfer } from './TransferOverlay';
 import { openPaygate } from './PaygateOverlay';
 import { billingFor, inApp } from '../paygate';
 
 /** The UI scenes, in drawing order. They go after the world scenes in the game config. */
-export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene, CertsScene, LibraryScene];
+export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene, CertsScene, LibraryScene, ArcadeScene];
 
 export class GameUi implements GameApi {
   private busy = 0;
@@ -172,6 +173,10 @@ export class GameUi implements GameApi {
 
   openLibrary(view: LibraryView): Promise<void> {
     return this.openScreen('library', { library: view });
+  }
+
+  openArcade(game: string): Promise<void> {
+    return this.openScreen('arcade', { game });
   }
 
   openCredits(): Promise<void> {

@@ -39,6 +39,9 @@ export const SCENARIO_FACTS: Registry = {
     age: { args: ['string'], returns: 'number', pathArgs: [0] },
     removed: { args: ['string'], returns: 'boolean', pathArgs: [0] },
     file_contains: { args: ['string', 'string'], returns: 'boolean', pathArgs: [0] },
+    /** the config the running nginx loaded (at start, or its last successful start, restart or
+     *  reload) contains the text: a fix on disk that was never loaded does not count */
+    nginx_loaded_contains: { args: ['string'], returns: 'boolean' },
     /** the cluster's copy of an object ("configmap/shop/shop-api-config") contains the text */
     applied_contains: { args: ['string', 'string'], returns: 'boolean' },
     /** the value of a `key: value` line in the cluster's copy of an object, or "" */
@@ -107,6 +110,8 @@ export const PROGRESS_FACTS: Registry = {
     has_cert: { args: ['string'], returns: 'boolean' },
     /** the certificate's study was read to its last page: its exam is offered */
     studied: { args: ['string'], returns: 'boolean' },
+    /** the company (content/companies.yaml) hired the player: its interview was won */
+    hired: { args: ['string'], returns: 'boolean' },
   },
 };
 

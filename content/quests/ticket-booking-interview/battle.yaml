@@ -7,7 +7,7 @@ schema: 1
 kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
-trigger: {kind: npc}
+trigger: {kind: gate, town: senior}
 opponent: {encounter: opponent.encounter}
 rounds:
   - id: clarify

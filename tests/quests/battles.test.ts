@@ -61,6 +61,7 @@ describe('the battles in content', () => {
       ['cert-off', 'stakeholder', 'npc', 'junior'],
       ['code-review', 'stakeholder', 'npc', 'medior'],
       ['collab-editor-interview', 'design', 'npc', 'senior'],
+      ['dc-tailgate', 'incident', 'npc', 'senior'],
       ['dr-budget', 'stakeholder', 'npc', 'senior'],
       ['error-budget', 'incident', 'npc', 'medior'],
       ['exam-cloud-cartographer', 'exam', 'npc', 'medior'],
@@ -72,11 +73,18 @@ describe('the battles in content', () => {
       ['exam-threat-spotter', 'exam', 'npc', 'medior'],
       ['friday-scope', 'stakeholder', 'npc', 'junior'],
       ['golden-path', 'design', 'npc', 'medior'],
+      ['mentor-lieke', 'design', 'npc', 'senior'],
+      ['mentor-pim', 'stakeholder', 'npc', 'senior'],
       ['nearby-places', 'design', 'npc', 'junior'],
       ['night-pager', 'incident', 'pager', 'junior'],
+      ['rackwerf-interview', 'design', 'npc', 'senior'],
       ['rate-limiter-interview', 'design', 'gate', 'junior'],
+      ['soc-cve', 'incident', 'npc', 'senior'],
+      ['soc-ddos', 'incident', 'npc', 'senior'],
+      ['soc-stuffing', 'incident', 'npc', 'senior'],
+      ['stuiverstroom-interview', 'design', 'npc', 'senior'],
       ['tabs-vs-spaces', 'stakeholder', 'npc', 'junior'],
-      ['ticket-booking-interview', 'design', 'npc', 'senior'],
+      ['ticket-booking-interview', 'design', 'gate', 'medior'],
       ['url-shortener', 'design', 'npc', 'medior'],
       ['vpc-review', 'design', 'npc', 'medior'],
     ]);
@@ -137,17 +145,21 @@ describe('the battles in content', () => {
       expect(mine.lines.at(-1)).toBe(theirs.lines.at(-1));
     }
   });
-  it('the Senior Summit interviews are started by their giver, who stands on the map roadmap.yaml plans for the town', () => {
+  it("Noor's ticket booking is the gate to Senior Metropolis, at Medior City's east end; Joris waits in the Metropolis", () => {
     const { roadmap, quests } = content();
-    const summit = roadmap.towns.find((t) => t.stage === 'senior')!;
-    for (const id of ['ticket-booking-interview', 'collab-editor-interview']) {
-      const q = quests.find((x) => x.id === id)!;
-      expect(q.battle?.trigger.kind, id).toBe('npc');
-      expect(q.quest.start.map, id).toBe(summit.map);
-      expect(q.npc?.spawn.map, id).toBe(summit.map);
-      expect(q.npc?.spawn.slot, id).toBe(q.quest.start.object);
-      expect(q.battle!.rounds.length, id).toBeGreaterThanOrEqual(6);
-      expect(q.battle!.rounds.length, id).toBeLessThanOrEqual(8);
+    const metropolis = roadmap.towns.find((t) => t.stage === 'senior')!;
+    const noor = quests.find((x) => x.id === 'ticket-booking-interview')!;
+    expect(noor.battle?.trigger).toEqual({ kind: 'gate', town: metropolis.id });
+    expect(noor.quest).toMatchObject({ stage: 'medior', start: { map: 'medior-city', object: 'gate-senior' }, requires: ['url-shortener'], available_when: 'path_chosen' });
+    expect(noor.npc?.spawn).toMatchObject({ map: 'medior-city', slot: 'gate-senior' });
+    const joris = quests.find((x) => x.id === 'collab-editor-interview')!;
+    expect(joris.battle?.trigger.kind).toBe('npc');
+    expect(joris.quest.requires).toEqual(['ticket-booking-interview']);
+    expect(joris.quest.start.map).toBe(metropolis.map);
+    expect(joris.npc?.spawn).toMatchObject({ map: metropolis.map, slot: joris.quest.start.object });
+    for (const q of [noor, joris]) {
+      expect(q.battle!.rounds.length, q.id).toBeGreaterThanOrEqual(6);
+      expect(q.battle!.rounds.length, q.id).toBeLessThanOrEqual(8);
     }
   });
   it('use every question type', () => {

@@ -1,0 +1,5 @@
+npc.name: "Anouk"
+idle.1: "Stuiverstroom moves money for four thousand shops. We hire people who ask what happens when the network drops halfway through a payment."
+idle.2: "Talk to me when you want the interview. Bring questions; I like questions."
+hired.1: "Welcome to the payments team. The desks over there are yours; the edge team and the ledger team both have work waiting."
+done.1: "The edge holds and the audit trail can only grow. That is exactly the boring we pay for."

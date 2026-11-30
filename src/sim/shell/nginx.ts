@@ -27,7 +27,7 @@ const DIRECTIVES = new Set(
   proxy_connect_timeout proxy_send_timeout proxy_buffering proxy_redirect proxy_cache proxy_cache_path proxy_hide_header
   fastcgi_pass fastcgi_param fastcgi_index upstream ssl_certificate ssl_certificate_key ssl_protocols ssl_ciphers
   ssl_prefer_server_ciphers ssl_session_cache ssl_session_timeout ssl_stapling add_header expires etag if set
-  allow deny auth_basic auth_basic_user_file limit_req limit_req_zone limit_conn limit_conn_zone error_page internal
+  allow deny auth_basic auth_basic_user_file limit_req limit_req_zone limit_req_status limit_req_log_level limit_conn limit_conn_zone limit_conn_status error_page internal
   charset resolver real_ip_header set_real_ip_from map geo split_clients multi_accept use daemon master_process
   worker_cpu_affinity load_module env open_file_cache satisfy sub_filter stub_status http2 ssl_dhparam
   large_client_header_buffers client_body_buffer_size limit_except break uwsgi_param uwsgi_pass
@@ -76,6 +76,13 @@ function tokenize(text: string, file: string): Token[] {
 }
 
 /** Test the configuration as `nginx -t` does. */
+/** What a (re)loading nginx reads now: its files joined, or what it ran before when the test fails. */
+export function nginxConfigText(s: SimState): string {
+  const r = nginxTest(s);
+  if (!r?.ok) return s.nginxLoaded;
+  return r.files.map((f) => { const n = s.fs[f]; return n?.type === 'file' ? (n.content ?? '') : ''; }).join('\n');
+}
+
 export function nginxTest(s: SimState): NginxTest | null {
   if (s.fs[ROOT]?.type !== 'file') return s.fs[ROOT] === undefined ? null : { ok: false, files: [], lines: [`nginx: [emerg] open() "${ROOT}" failed (21: Is a directory)`, `nginx: configuration file ${ROOT} test failed`] };
   const files: string[] = [];
@@ -161,6 +168,7 @@ export const nginx: Command = (ctx, args) => {
     if (signal === 'reload') {
       const r = test();
       if (!r.ok) return fail(r.lines.slice(0, 1));
+      ctx.s.nginxLoaded = nginxConfigText(ctx.s);
       svc.logs.push(`${clock(ctx.s)} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: signal process started`);
     }
     if (signal === 'stop' || signal === 'quit') svc.state = 'inactive';

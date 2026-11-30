@@ -11,10 +11,11 @@ const stands = () => taxiStands(content().maps.map((m) => readMap(m.id, m.map)))
 const gateWon = (money = 100) => ({ ...newGame('en', 2), money, quests: { 'rate-limiter-interview': 'done' as const } });
 
 describe('the taxi', () => {
-  it('has a stand in Junior Village and in Medior City, each with a spawn point to arrive at', () => {
+  it('has a stand in Junior Village, Medior City and Senior Metropolis, each with a spawn point to arrive at', () => {
     expect(stands()).toEqual([
       { map: 'junior-village', town: 'junior' },
       { map: 'medior-city', town: 'medior' },
+      { map: 'senior-metropolis', town: 'senior' },
     ]);
     for (const s of stands()) {
       const w = readMap(s.map, content().maps.find((m) => m.id === s.map)!.map);
@@ -23,7 +24,10 @@ describe('the taxi', () => {
   });
   it('never drives past the gate: no ride to Medior City before the rate-limiter interview is won', () => {
     const g = { ...newGame('en'), money: 100 };
-    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: false, paywalled: false }]);
+    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([
+      { map: 'medior-city', town: 'medior', open: false, paywalled: false },
+      { map: 'senior-metropolis', town: 'senior', open: false, paywalled: false },
+    ]);
     expect(rideTaxi(g, content(), stands(), 'junior-village', 'medior-city')).toMatchObject({ ok: false, reason: 'closed', game: g });
     // an active (not won) interview is not enough either
     const trying = { ...g, quests: { 'rate-limiter-interview': 'active' as const } };
@@ -31,7 +35,10 @@ describe('the taxi', () => {
   });
   it('once the gate is won: Junior to Medior and back, for the fare', () => {
     const g = gateWon(100);
-    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([{ map: 'medior-city', town: 'medior', open: true, paywalled: false }]);
+    expect(destinations(g, content(), stands(), 'junior-village')).toEqual([
+      { map: 'medior-city', town: 'medior', open: true, paywalled: false },
+      { map: 'senior-metropolis', town: 'senior', open: false, paywalled: false },
+    ]);
     const there = rideTaxi(g, content(), stands(), 'junior-village', 'medior-city');
     expect(there).toMatchObject({ ok: true, fare: TAXI_FARE });
     if (!there.ok) return;
@@ -55,19 +62,22 @@ describe('the taxi', () => {
     expect(rideTaxi(g, content(), stands(), 'junior-village', 'the-stack')).toMatchObject({ ok: false, reason: 'unknown' });
     expect(rideTaxi(g, content(), stands(), 'server-room', 'medior-city')).toMatchObject({ ok: false, reason: 'unknown' });
   });
-  it('is ready for a third town: a stand on its map is all it needs, and its gate holds', () => {
-    const third = [...stands(), { map: 'senior-summit', town: 'senior' }];
-    // Senior Summit has no gate interview yet; give it one, as its pull request will
-    const gate = content().quests.find((q) => q.id === 'rate-limiter-interview')!;
-    const seniorGate = { ...gate, id: 'senior-gate', quest: { ...gate.quest, id: 'senior-gate', stage: 'medior' as const }, battle: { ...gate.battle!, trigger: { kind: 'gate' as const, town: 'senior' } } };
-    const rules = { ...content(), quests: [...content().quests, seniorGate] };
+  it("drives to Senior Metropolis once Noor's interview, its gate, is won, and from there to both towns", () => {
     const g = gateWon();
-    expect(destinations(g, rules, third, 'medior-city')).toEqual([
+    expect(destinations(g, content(), stands(), 'medior-city')).toEqual([
       { map: 'junior-village', town: 'junior', open: true, paywalled: false },
-      { map: 'senior-summit', town: 'senior', open: false, paywalled: false },
+      { map: 'senior-metropolis', town: 'senior', open: false, paywalled: false },
     ]);
-    expect(rideTaxi(g, rules, third, 'medior-city', 'senior-summit')).toMatchObject({ ok: false, reason: 'closed' });
-    const won = { ...g, quests: { ...g.quests, 'senior-gate': 'done' as const } };
-    expect(rideTaxi(won, rules, third, 'medior-city', 'senior-summit').ok).toBe(true);
+    expect(rideTaxi(g, content(), stands(), 'medior-city', 'senior-metropolis')).toMatchObject({ ok: false, reason: 'closed' });
+    const won = { ...g, quests: { ...g.quests, 'url-shortener': 'done' as const, 'ticket-booking-interview': 'done' as const } };
+    expect(rideTaxi(won, content(), stands(), 'medior-city', 'senior-metropolis').ok).toBe(true);
+    expect(rideTaxi(won, content(), stands(), 'junior-village', 'senior-metropolis').ok).toBe(true);
+    expect(destinations(won, content(), stands(), 'senior-metropolis').map((d) => [d.map, d.open])).toEqual([
+      ['junior-village', true],
+      ['medior-city', true],
+    ]);
+    // Noor's interview won but the Medior gate not (a hand-edited save): the road is still shut
+    const odd = { ...newGame('en', 2), money: 100, quests: { 'ticket-booking-interview': 'done' as const } };
+    expect(rideTaxi(odd, content(), stands(), 'junior-village', 'senior-metropolis').ok).toBe(false);
   });
 });

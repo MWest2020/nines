@@ -1,0 +1,26 @@
+# The Exit 0 Arcade (DESIGN.md, Senior Metropolis, The arcade): Shell Sprint. A task in words and
+# four commands; pick the one that does it (core/arcade.ts). Commands are the same in every
+# language, so they are literal; every decoy is a real command that does something else.
+schema: 1
+games:
+  - id: shell-sprint
+    title: arcade.shell-sprint.title
+    intro: arcade.shell-sprint.intro
+    rounds: 8
+    cards:
+      - {id: disk, task: arcade.card.disk, answer: "df -h", decoys: ["du -sh", "free -h", "lsblk", "mount"]}
+      - {id: biggest, task: arcade.card.biggest, answer: "du -sh *", decoys: ["df -h .", "ls -lS", "wc -c *"]}
+      - {id: memory, task: arcade.card.memory, answer: "free -h", decoys: ["df -m", "uptime", "lscpu"]}
+      - {id: follow, task: arcade.card.follow, answer: "tail -f /var/log/syslog", decoys: ["cat /var/log/syslog", "head -n 50 /var/log/syslog", "wc -l /var/log/syslog"]}
+      - {id: status, task: arcade.card.status, answer: "systemctl status nginx", decoys: ["systemctl restart nginx", "nginx -s reload", "systemctl enable nginx"]}
+      - {id: nginx-test, task: arcade.card.nginx-test, answer: "nginx -t", decoys: ["nginx -v", "nginx -s reload", "systemctl restart nginx"]}
+      - {id: listen, task: arcade.card.listen, answer: "ss -tlnp", decoys: ["ip addr", "ping -c 1 localhost", "ip route"]}
+      - {id: pods-all, task: arcade.card.pods-all, answer: "kubectl get pods -A", decoys: ["kubectl get pods", "kubectl get ns", "kubectl top nodes"]}
+      - {id: crashed-logs, task: arcade.card.crashed-logs, answer: "kubectl logs -p api-7f9c", decoys: ["kubectl logs api-7f9c", "kubectl get events", "kubectl top pod api-7f9c"]}
+      - {id: rollback, task: arcade.card.rollback, answer: "kubectl rollout undo deploy/api", decoys: ["kubectl rollout restart deploy/api", "kubectl delete deploy/api", "kubectl scale deploy/api --replicas=0"]}
+      - {id: last-commit, task: arcade.card.last-commit, answer: "git show", decoys: ["git status", "git diff", "git stash"]}
+      - {id: revert, task: arcade.card.revert, answer: "git revert a1b2c3d", decoys: ["git reset --hard HEAD~1", "git commit --amend", "git push --force"]}
+      - {id: big-files, task: arcade.card.big-files, answer: "find / -size +1G", decoys: ["du -sh /", "df -h /", "ls -lh /"]}
+      - {id: preview, task: arcade.card.preview, answer: "terra plan", decoys: ["terra apply --yes", "terra state list", "terra import"]}
+      - {id: dns, task: arcade.card.dns, answer: "dig example.test", decoys: ["ip route", "ss -tn", "hostname"]}
+      - {id: perms, task: arcade.card.perms, answer: "ls -l notes.txt", decoys: ["chmod 644 notes.txt", "cat notes.txt", "wc -c notes.txt"]}

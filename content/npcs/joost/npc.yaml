@@ -1,0 +1,12 @@
+# Joost, security lead of Data centre MX (DESIGN.md, Senior Metropolis, Data centre MX): physical
+# security, the man-trap and the visitor log. A tinted placeholder.
+schema: 1
+id: joost
+author: {name: "Nines team"}
+name: npc.name
+tint: "#485860"
+spawn: {map: datacenter-mx, slot: npc-1, facing: down}
+dialogue:
+  - when: 'quest("dc-tailgate") == "done"'
+    lines: [done.1]
+  - lines: [idle.1, idle.2]

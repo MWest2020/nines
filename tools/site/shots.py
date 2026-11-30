@@ -12,7 +12,8 @@ encodes the WebP files):
 
 Scenes: terminal (disk full, after df and du), battle (the rate-limiter interview, one round in),
 paths (the Career Trail), karma (the vending machine job in the terminal, with its heat),
-tokens (the AI hint card in the Kubernetes quest), drip (the wardrobe, when the game has one).
+tokens (the AI hint card in the Kubernetes quest), drip (the wardrobe, when the game has one),
+metropolis (Senior Metropolis's financial quarter).
 It fails on any request that leaves the origin and on any page error.
 """
 
@@ -153,7 +154,13 @@ def drip(s: Shooter) -> None:
     s.shot(page, "drip")
 
 
-SCENES = {"terminal": terminal, "battle": battle, "paths": paths, "karma": karma, "tokens": tokens, "drip": drip}
+def metropolis(s: Shooter) -> None:
+    quests = {**JUNIOR_DONE, "rate-limiter-interview": "done", "url-shortener": "done", "ticket-booking-interview": "done"}
+    page = s.open(save(s.locale, {"map": "senior-metropolis", "x": 12, "y": 13, "facing": "down"}, quests, path="sre"))
+    s.shot(page, "metropolis")
+
+
+SCENES = {"terminal": terminal, "battle": battle, "paths": paths, "karma": karma, "tokens": tokens, "drip": drip, "metropolis": metropolis}
 
 
 def main() -> None:

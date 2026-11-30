@@ -1,0 +1,19 @@
+# Data centre security (DESIGN.md, Senior Metropolis, Data centre MX): somebody followed a tenant
+# through the man-trap. Joost gives it at the security desk.
+schema: 1
+id: dc-tailgate
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: security
+paths: [ethical, systems, sre]
+roadmap_node: security-physical
+requires: [ticket-booking-interview]
+giver: joost
+start: {map: datacenter-mx, object: npc-1}
+reward: {money: 600, xp: 70}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

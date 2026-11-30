@@ -170,11 +170,11 @@ describe('the Certificates screen', () => {
 
 describe('save format 8: certificates', () => {
   it('migrates a version-7 save to no certificates, studies or titles and keeps everything else', () => {
-    expect(SAVE_VERSION).toBe(8);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(8);
     expect(MIGRATIONS[7]!({ a: 1 })).toEqual({ a: 1, certs: [], studied: [], titles: [] });
     const { certs: _c, studied: _s, titles: _t, ...v7game } = { ...newGame('nl', 9), money: 420, quests: { 'disk-full': 'done' as const } };
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 7, game: v7game }), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v7game, certs: [], studied: [], titles: [] } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v7game, certs: [], studied: [], titles: [], jobs: [], arcade: {} } });
   });
   it('round-trips the lists and repairs broken ones (strings only, each once)', () => {
     const game = g({ certs: ['shell-scout'], studied: ['shell-scout', 'commit-keeper'], titles: ['localhost-legend'] });

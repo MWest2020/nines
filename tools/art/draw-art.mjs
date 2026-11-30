@@ -154,12 +154,16 @@ export function drawCharacter(spec) {
 //  27 counter (the drip and café tiles, DESIGN.md, Drip and The meme café)
 //  28, 29 bookcases (two runs of spines)  30 the magazine table  31 a study desk with an open book
 //  (the library, DESIGN.md, Certificates and the library)
+//  32 badge reader on a post  33 man-trap glass  34 cage mesh  35, 36 the SOC's video wall (left,
+//  right)  37 arcade cabinet  38 beer taps on the bar  39 the visitor log on its lectern
+//  (Senior Metropolis, DESIGN.md)
 
 export const TILE_NAMES = [
   'collision', 'rack-top-a', 'rack-top-b', 'rack-bottom-a', 'rack-bottom-b', 'laptop', 'floor', 'floor-vent',
   'wall-upper', 'wall-lower', 'whiteboard', 'edge', 'raspberry-pi', 'exit-mat', 'monitor', 'empty',
   'taxi-left', 'taxi-right', 'taxi-sign', 'mirror', 'jukebox', 'meme-board', 'espresso', 'clothes-rail',
   'swag-table', 'cafe-sign', 'router', 'counter', 'bookcase-a', 'bookcase-b', 'magazine-table', 'study-desk',
+  'badge-reader', 'mantrap-glass', 'cage-mesh', 'video-wall-left', 'video-wall-right', 'arcade-cabinet', 'bar-taps', 'visitor-log',
 ];
 
 function rackFront(img, ox, oy, fromRow, toRow, blink) {
@@ -198,7 +202,7 @@ function drawRackBottom(img, ox, oy, blink) {
 }
 
 export function drawTiles() {
-  const img = image(128, 64);
+  const img = image(128, 80);
   const at = (i) => [(i % 8) * 16, Math.floor(i / 8) * 16];
   let ox;
   let oy;
@@ -478,6 +482,92 @@ export function drawTiles() {
   rect(img, ox + 13, oy + 2, 1, 5, P.slate); // the lamp
   rect(img, ox + 12, oy + 1, 3, 2, P.gold);
 
+  // 32 a badge reader on a steel post: a dark panel, a card slot and a red and a green LED
+  [ox, oy] = at(32);
+  rect(img, ox + 6, oy + 6, 4, 10, P.slate);
+  rect(img, ox + 7, oy + 6, 1, 10, P.grey);
+  rect(img, ox + 4, oy + 1, 8, 7, P.ink);
+  rect(img, ox + 5, oy + 2, 6, 3, P.shadow);
+  rect(img, ox + 6, oy + 3, 4, 1, P.mist);
+  set(img, ox + 6, oy + 6, P.brick);
+  set(img, ox + 9, oy + 6, P.phosphor);
+  rect(img, ox + 5, oy + 15, 6, 1, P.ink);
+
+  // 33 man-trap glass: a frame of steel round a pane, a light streak, a floor rail
+  [ox, oy] = at(33);
+  rect(img, ox + 1, oy, 14, 16, P.slate);
+  rect(img, ox + 2, oy + 1, 12, 13, P.ice);
+  rect(img, ox + 3, oy + 2, 1, 8, P.paper);
+  rect(img, ox + 5, oy + 2, 1, 4, P.paper);
+  rect(img, ox + 2, oy + 14, 12, 2, P.shadow);
+  rect(img, ox + 7, oy + 1, 2, 13, P.sky);
+
+  // 34 cage mesh: a steel frame with a diamond wire pattern, the floor showing through
+  [ox, oy] = at(34);
+  rect(img, ox, oy, 16, 1, P.slate);
+  rect(img, ox, oy + 15, 16, 1, P.slate);
+  rect(img, ox, oy, 1, 16, P.slate);
+  rect(img, ox + 15, oy, 1, 16, P.slate);
+  for (let y = 1; y < 15; y++) for (let x = 1; x < 15; x++) if ((x + y) % 4 === 0 || (x - y + 16) % 4 === 0) set(img, ox + x, oy + y, P.grey);
+
+  // 35, 36 the SOC's video wall: two screens side by side; graphs and a map on the left, alert
+  // rows on the right
+  [ox, oy] = at(35);
+  rect(img, ox, oy + 1, 16, 13, P.ink);
+  rect(img, ox + 1, oy + 2, 15, 11, P.screen);
+  for (let x = 2; x < 15; x++) set(img, ox + x, oy + 10 - ((x * 5) % 6), P.phosphor);
+  rect(img, ox + 2, oy + 11, 12, 1, P.slate);
+  rect(img, ox + 3, oy + 3, 3, 2, P.sky);
+  rect(img, ox + 6, oy + 14, 4, 2, P.slate);
+  [ox, oy] = at(36);
+  rect(img, ox, oy + 1, 16, 13, P.ink);
+  rect(img, ox, oy + 2, 15, 11, P.screen);
+  for (let k = 0; k < 4; k++) {
+    rect(img, ox + 2, oy + 3 + k * 2, 2, 1, k === 1 ? P.orange : P.phosphor);
+    rect(img, ox + 5, oy + 3 + k * 2, 8 - (k % 3) * 2, 1, P.mist);
+  }
+  rect(img, ox + 6, oy + 14, 4, 2, P.slate);
+
+  // 37 an arcade cabinet: a tall plum case, a lit screen, a stick and two buttons
+  [ox, oy] = at(37);
+  rect(img, ox + 2, oy, 12, 16, P.ink);
+  rect(img, ox + 3, oy + 1, 10, 15, P.plum);
+  rect(img, ox + 4, oy + 2, 8, 2, P.gold);
+  rect(img, ox + 4, oy + 5, 8, 5, P.ink);
+  rect(img, ox + 5, oy + 6, 6, 3, P.screen);
+  set(img, ox + 6, oy + 7, P.phosphor);
+  set(img, ox + 9, oy + 7, P.gold);
+  rect(img, ox + 3, oy + 11, 10, 2, P.lilac);
+  set(img, ox + 5, oy + 10, P.ink);
+  set(img, ox + 5, oy + 11, P.brick);
+  set(img, ox + 9, oy + 11, P.gold);
+  set(img, ox + 11, oy + 11, P.sky);
+
+  // 38 beer taps on the bar: the counter with three tap handles and a drip tray
+  [ox, oy] = at(38);
+  rect(img, ox, oy + 7, 16, 9, P.bark);
+  rect(img, ox, oy + 7, 16, 2, P.wood);
+  rect(img, ox + 2, oy + 5, 12, 2, P.mist);
+  for (const [x, c] of [[3, P.gold], [7, P.clay], [11, P.forest]]) {
+    rect(img, ox + x, oy + 1, 2, 4, c);
+    set(img, ox + x, oy + 5, P.grey);
+  }
+  rect(img, ox + 2, oy + 9, 12, 1, P.slate);
+
+  // 39 the visitor log on a lectern: an open book, a pen on a cord
+  [ox, oy] = at(39);
+  rect(img, ox + 6, oy + 9, 4, 7, P.bark);
+  rect(img, ox + 4, oy + 15, 8, 1, P.ink);
+  rect(img, ox + 2, oy + 3, 12, 7, P.wood);
+  rect(img, ox + 3, oy + 3, 5, 5, P.paper);
+  rect(img, ox + 8, oy + 3, 5, 5, P.paper);
+  for (let k = 0; k < 2; k++) {
+    rect(img, ox + 4, oy + 4 + k * 2, 3, 1, P.grey);
+    rect(img, ox + 9, oy + 4 + k * 2, 3, 1, P.grey);
+  }
+  rect(img, ox + 12, oy + 7, 1, 3, P.ink);
+  set(img, ox + 13, oy + 10, P.grey);
+
   return img;
 }
 
@@ -490,6 +580,7 @@ export const TILES_FILE = 'assets/tiles/nines-tiles.png';
 const PLATE = {
   'server-room': P.night, office: P.slate, 'homelab-store': P.forest, 'career-office': P.plum,
   'the-stack': P.ink, grachtgarant: P.water, bakery: P.brick, library: P.bark,
+  stuiverstroom: P.forest, rackwerf: P.night, 'datacenter-mx': P.shadow, soc: P.water, 'kernel-koffie': P.bark, conflictmarker: P.brick, arcade: P.plum,
 };
 
 function drawPlate(img, ox, oy, widthTiles, text, fill) {
@@ -625,6 +716,17 @@ export const DRESSED = {
 // Certificates and the library)
 DRESSED.willemijn = ['content/npcs/willemijn/willemijn.png', look(['deep', 'deepShade'], ['shadow', 'ink'], { hair: 'locs', top: 'blazer', bottom: 'skirt', shoes: 'boots', accessory: 'glasses' }, { top: { main: 'forest', shade: 'deepGreen', accent: 'paper' }, bottom: { main: 'night', shade: 'ink', accent: 'gold' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'gold' } })];
 DRESSED.gerrit = ['content/npcs/gerrit/gerrit.png', look(['porcelain', 'porcelainShade'], ['mist', 'grey'], { hair: 'short', face: 'moustache', top: 'sweater', bottom: 'trousers', shoes: 'boots', accessory: 'lanyard' }, { top: { main: 'clay', shade: 'brick', accent: 'paper' }, bottom: { main: 'slate', shade: 'shadow' }, shoes: { main: 'ink', shade: 'ink' }, accessory: { main: 'water', accent: 'paper' } })];
+
+// Senior Metropolis's regulars, its barista and bartender, and the two people you mentor (DESIGN.md,
+// Senior Metropolis, Social places and Training others)
+DRESSED.floor = ['content/npcs/floor/floor.png', look(['sand', 'wood'], ['bark', 'shadow'], { hair: 'ponytail', top: 'tee', bottom: 'trousers', shoes: 'sneakers', accessory: 'mug' }, { top: { main: 'forest', shade: 'deepGreen' }, bottom: { main: 'bark', shade: 'shadow' }, shoes: { main: 'paper', accent: 'forest' }, accessory: { accent: 'paper' } })];
+DRESSED.teun = ['content/npcs/teun/teun.png', look(['porcelain', 'porcelainShade'], ['sand', 'wood'], { hair: 'short', face: 'stubble', top: 'blazer', bottom: 'trousers', shoes: 'boots', accessory: 'glasses' }, { top: { main: 'night', shade: 'ink', accent: 'paper' }, bottom: { main: 'slate', shade: 'shadow' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'ink' } })];
+DRESSED.noa = ['content/npcs/noa/noa.png', look(['deep', 'deepShade', 'mist'], ['shadow', 'ink'], { hair: 'curls', top: 'sweater', bottom: 'skirt', shoes: 'boots', accessory: 'laptop' }, { top: { main: 'gold', shade: 'sand', accent: 'clay' }, bottom: { main: 'shadow', shade: 'ink', accent: 'gold' }, shoes: { main: 'ink', shade: 'ink' }, accessory: { main: 'grey', accent: 'sky' } })];
+DRESSED.pim = ['content/npcs/pim/pim.png', look(['tan', 'tanShade'], ['ink', 'shadow'], { hair: 'buzz', top: 'hoodie', bottom: 'cargo', shoes: 'sneakers', accessory: 'headphones' }, { top: { main: 'clay', shade: 'brick' }, bottom: { main: 'sand', shade: 'wood', accent: 'bark' }, shoes: { main: 'paper', accent: 'sky' }, accessory: { main: 'ink' } })];
+DRESSED.sjoerd = ['content/npcs/sjoerd/sjoerd.png', look(['orange', 'clay'], ['brick', 'bark'], { hair: 'bun', face: 'beard', top: 'longsleeve', bottom: 'trousers', shoes: 'boots', accessory: 'none' }, { top: { main: 'ink', shade: 'shadow' }, bottom: { main: 'night', shade: 'ink' }, shoes: { main: 'bark', shade: 'shadow' } })];
+DRESSED.evi = ['content/npcs/evi/evi.png', look(['wood', 'bark'], ['ink', 'shadow'], { hair: 'locs', top: 'hoodie-logo', bottom: 'trousers', shoes: 'sneakers', accessory: 'lanyard' }, { top: { main: 'brick', shade: 'ink', accent: 'gold' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'ink', accent: 'clay' }, accessory: { main: 'clay', accent: 'paper' } })];
+DRESSED.gijs = ['content/npcs/gijs/gijs.png', look(['porcelain', 'porcelainShade'], ['mist', 'grey'], { hair: 'bald', face: 'moustache', top: 'sweater', bottom: 'trousers', shoes: 'socks', accessory: 'glasses' }, { top: { main: 'forest', shade: 'deepGreen', accent: 'sand' }, bottom: { main: 'sand', shade: 'wood' }, shoes: { main: 'paper', accent: 'grey' }, accessory: { main: 'gold' } })];
+DRESSED.lieke = ['content/npcs/lieke/lieke.png', look(['tan', 'tanShade'], ['clay', 'brick'], { hair: 'long', top: 'blazer', bottom: 'skirt', shoes: 'boots', accessory: 'none' }, { top: { main: 'plum', shade: 'ink', accent: 'gold' }, bottom: { main: 'night', shade: 'ink', accent: 'gold' }, shoes: { main: 'ink', shade: 'ink' } })];
 
 export function drawDressed() {
   const layers = Object.fromEntries(LAYER_ORDER.map((l) => [l, drawLayer(l)]));

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/companies.schema.json",
+  "title": "content/companies.yaml",
+  "description": "The companies of Senior Metropolis that hire the player (DESIGN.md, Senior Metropolis). Our own fictional names, never a real company, brand or logo. Winning a company's interview (a battle quest) hires the player with its job title (the save's jobs, core/jobs.ts); its assignments are quests whose available_when asks hired(\"<id>\").",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "companies"],
+  "properties": {
+    "schema": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "companies": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "pitch", "title", "map", "interview", "assignments"],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "name": {
+            "$ref": "common.schema.json#/$defs/localeKey",
+            "description": "the company's name: our own, fictional"
+          },
+          "pitch": {
+            "$ref": "common.schema.json#/$defs/localeKey",
+            "description": "one line on what the company does"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey",
+            "description": "the job title the company hires the player as"
+          },
+          "map": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "the company's building: its interior map, where the interview and the assignments start"
+          },
+          "interview": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "the hiring interview: a battle quest; winning it hires the player"
+          },
+          "assignments": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 6,
+            "items": {
+              "$ref": "common.schema.json#/$defs/id"
+            },
+            "description": "the assignment chain, in order: quests whose available_when asks hired(\"<id>\"), each requiring the one before"
+          }
+        }
+      }
+    }
+  }
+}

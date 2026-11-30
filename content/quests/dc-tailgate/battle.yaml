@@ -1,0 +1,60 @@
+# Incident: tailgating. Facts checked (common data-centre practice): challenge politely and never
+# physically, send the person back to the lobby and call security; every person badges in alone,
+# visitors sign the log, show ID, wear a visitor badge and are escorted; deliveries go to the loading
+# dock; record the event, secure footage and door logs, check the badge's other openings; badges are
+# personal, so an opening while the holder is elsewhere means a shared or stolen badge: suspend it.
+schema: 1
+kind: incident
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: meet
+    type: tradeoff
+    attack: meet.attack
+    prompt: [meet.prompt.1]
+    stakes: 25
+    options:
+      - {id: lobby, grade: best, text: meet.lobby.text, why: meet.lobby.why}
+      - {id: grab, grade: weak, text: meet.grab.text, why: meet.grab.why}
+      - {id: let, grade: weak, text: meet.let.text, why: meet.let.why}
+      - {id: photo, grade: fair, text: meet.photo.text, why: meet.photo.why}
+  - id: rule
+    type: tradeoff
+    attack: rule.attack
+    prompt: [rule.prompt.1]
+    stakes: 25
+    options:
+      - {id: alone, grade: best, text: rule.alone.text, why: rule.alone.why, crit: true}
+      - {id: vouch, grade: weak, text: rule.vouch.text, why: rule.vouch.why}
+      - {id: escort, grade: fair, text: rule.escort.text, why: rule.escort.why}
+      - {id: couriers, grade: weak, text: rule.couriers.text, why: rule.couriers.why}
+  - id: paperwork
+    type: order
+    attack: paperwork.attack
+    prompt: [paperwork.prompt.1]
+    stakes: 25
+    items:
+      - {id: log, text: paperwork.log.text, why: paperwork.log.why}
+      - {id: footage, text: paperwork.footage.text, why: paperwork.footage.why}
+      - {id: badge, text: paperwork.badge.text, why: paperwork.badge.why}
+      - {id: tenant, text: paperwork.tenant.text, why: paperwork.tenant.why}
+      - {id: review, text: paperwork.review.text, why: paperwork.review.why}
+  - id: cage
+    type: tradeoff
+    attack: cage.attack
+    prompt: [cage.prompt.1]
+    stakes: 25
+    options:
+      - {id: shared, grade: best, text: cage.shared.text, why: cage.shared.why}
+      - {id: glitch, grade: weak, text: cage.glitch.text, why: cage.glitch.why}
+      - {id: lend, grade: weak, text: cage.lend.text, why: cage.lend.why}
+      - {id: footage, grade: fair, text: cage.footage.text, why: cage.footage.why}
+hints:
+  - {id: rule, round: rule, when: 'attempts >= 1', text: hint.rule}
+  - {id: meet, round: meet, when: 'attempts >= 1', text: hint.meet}
+  - {id: cage, round: cage, when: 'attempts >= 1', text: hint.cage}
+outro:
+  won: [won.1]
+  lost: [lost.1]
