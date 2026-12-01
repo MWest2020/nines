@@ -63,6 +63,11 @@ jobs:
       # 3-button navigation, every screen with its own buttons (tests/e2e/insets_smoke.py).
       - name: Check that no button sits under the touch controls or the system bars
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/insets_smoke.py "$RUNNER_TEMP/insets-shots"'
+      # Turning the phone never breaks an overlay (Mark's S23, 1 Dec 2026: back in portrait the
+      # terminal stayed open): every overlay turned four times, its close control checked each
+      # time, then closed the normal way; terminal and battle closes save (tests/e2e/rotate_smoke.py).
+      - name: Check that every overlay survives turning the phone and still closes
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/rotate_smoke.py "$RUNNER_TEMP/rotate-shots"'
       # Medior City: the gate shut, the gate interview won, the walk through it, the career coach's
       # path choice and one path quest played in the terminal (tests/e2e/medior_smoke.py).
       - name: Walk into Medior City, choose a path, play its first quest

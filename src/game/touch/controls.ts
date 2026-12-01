@@ -15,6 +15,7 @@ import { computeLayout, controlsShown, type Insets, type Layout, type Rect } fro
 import { GLYPHS } from '../ui/font';
 import { PAD_EVENTS, padState } from './pad';
 import { controlsSetting, onControlsSetting } from './settings';
+import { pageSize } from './viewport';
 import './touch.css';
 
 /** A capital of the game's pixel font (5 x 7) as icon pixels, doubled and centred on the 16 grid. */
@@ -205,10 +206,12 @@ export function installTouchControls(game: Phaser.Game, api: GameApi, hooks: Tou
   parent.append(probe, root);
 
   // ---- layout: on every resize, rotation, and change of the setting
-  let current = computeLayout(window.innerWidth, window.innerHeight, false);
+  const first = pageSize();
+  let current = computeLayout(first.w, first.h, false);
   const layout = (): Layout => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    // the page's own size, not the visual viewport's: innerWidth grows when the page is zoomed out,
+    // and a layout made for that size kept it zoomed out after a rotation (Mark's S23, 1 Dec 2026)
+    const { w, h } = pageSize();
     const shown = controlsShown(controlsSetting(), isTouchDevice(), w);
     current = computeLayout(w, h, shown, readInsets(probe));
     place(gameEl, current.game);
@@ -225,7 +228,15 @@ export function installTouchControls(game: Phaser.Game, api: GameApi, hooks: Tou
     return current;
   };
   window.addEventListener('resize', layout);
-  window.addEventListener('orientationchange', layout);
+  // A rotation: now, and again once the browser has settled on the new size (some report the old
+  // one while orientationchange runs).
+  const settle = () => {
+    layout();
+    requestAnimationFrame(() => layout());
+    window.setTimeout(layout, 350);
+  };
+  window.addEventListener('orientationchange', settle);
+  globalThis.screen?.orientation?.addEventListener?.('change', settle);
   onControlsSetting(layout);
   // the labels follow the NL/EN toggle
   api.store.subscribe((_g, change) => {

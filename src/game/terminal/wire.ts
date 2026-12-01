@@ -8,6 +8,7 @@ import { RISK_CAP } from '../../core/karma';
 import { findNpc } from '../../core/talk';
 import { duckLine } from '../ui/duck';
 import type { GameApi } from '../api';
+import { saveNow } from '../autosave';
 import { openTerminal, type TerminalOverlay } from './TerminalOverlay';
 
 /** The terminal that is open now, if any: only one at a time. */
@@ -94,6 +95,9 @@ function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string):
       },
       closed: () => {
         current = null;
+        // however the terminal closed (✕, B, back, exit, a win, "Leave?"): the save is written now;
+        // the overlay kept its machine just before (src/game/autosave.ts)
+        saveNow(api.store);
         release();
         const finish = reward ? api.showQuestDone(reward) : Promise.resolve();
         void finish.then(done);

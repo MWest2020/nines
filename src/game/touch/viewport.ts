@@ -23,3 +23,10 @@ export function followVisualViewport(el: HTMLElement): () => void {
     vv.removeEventListener('scroll', apply);
   };
 }
+
+/** The page's own size in CSS px (the layout viewport), which a pinch zoom or a page zoomed out does
+ *  not change; window.innerWidth and innerHeight are the visual viewport's. */
+export function pageSize(): { w: number; h: number } {
+  const root = typeof document === 'undefined' ? null : document.documentElement;
+  return { w: root?.clientWidth || window.innerWidth, h: root?.clientHeight || window.innerHeight };
+}
