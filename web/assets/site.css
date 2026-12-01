@@ -429,6 +429,16 @@ code {
 .faq summary:hover { color: var(--gold); }
 .faq details p { margin: 0 0 18px; color: #e0dccc; }
 
+.orgs { padding: 8px 0 56px; }
+.orgs .wrap-narrow { max-width: 1120px; }
+.orgs h2 { font-size: 24px; }
+.orgs p { max-width: 760px; margin: 0; color: #e0dccc; }
+
+.uses { margin: 0 0 28px; display: grid; gap: 14px; }
+.uses div { border-left: 4px solid var(--gold); padding: 4px 0 4px 14px; }
+.uses dt { font: 16px/1.5 var(--pixel); color: var(--paper); }
+.uses dd { margin: 4px 0 0; }
+
 /* ---- document pages */
 
 .doc-head {

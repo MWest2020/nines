@@ -16,6 +16,8 @@ import type { HudScene } from './game/ui/HudScene';
 import { installGameApi, UI_SCENES } from './game/ui/install';
 import { WorldScene } from './game/WorldScene';
 import { unknownCommands } from './sim/unknown';
+import { battleRounds, previewRound } from './game/battle/open';
+import { openQuestTerminal } from './game/terminal/wire';
 
 const debugOn = (): boolean => {
   try {
@@ -54,6 +56,24 @@ new Phaser.Game({
       // the console in `vite dev`, or with localStorage nines.debug = 1 (the smoke test sets it).
       // Never shown in the game, never sent anywhere.
       if (import.meta.env.DEV || debugOn()) (globalThis as { ninesUnknownCommands?: () => readonly string[] }).ninesUnknownCommands = unknownCommands;
+      // The browser check that every choice is readable (tests/e2e/cards_smoke.py) opens each
+      // battle round on its own; nothing is recorded or paid. The same switch as above.
+      if (import.meta.env.DEV || debugOn()) {
+        Object.assign(globalThis, {
+          ninesBattleRounds: () => battleRounds(api),
+          ninesPreviewRound: (quest: string, index: number) => previewRound(game, api, quest, index),
+          // the screens with their own buttons, for the check that none sits under A or B (tests/e2e/insets_smoke.py)
+          ninesOpen: (what: string, arg?: string) => {
+            const quest = arg ? api.store.content.quests.find((q) => q.id === arg) : undefined;
+            if (what === 'terminal' && quest?.scenario) return openQuestTerminal(api, quest);
+            if (what === 'shop') return api.openShop(arg);
+            if (what === 'wardrobe') return api.openWardrobe();
+            if (what === 'transfer') return api.openTransfer();
+            if (what === 'doc') return api.openDoc(arg === 'privacy' ? 'privacy' : 'licenses');
+            return undefined;
+          },
+        });
+      }
     },
     // The page layout (the canvas scaled by a whole number where it fits) and, on touch screens
     // or narrow windows, the on-screen controls (src/game/touch).

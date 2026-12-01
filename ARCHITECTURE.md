@@ -171,7 +171,7 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
 ```
 
 Dependencies point one way: `game → battle, core, sim, rules, terminal, world, content/types`;
-`terminal → sim, rules`; `sim → rules`; `battle → core, rules`; `core → battle/seed.ts` (the
+`terminal → sim, rules`; `sim → rules` (and `sim/keep.ts → battle/seed.ts`, its hash only); `battle → core, rules`; `core → battle/seed.ts` (the
 seeded roll only: that file imports nothing); `core/taxi.ts → world/grid.ts` (the WorldMap type only); `tools → battle, sim, rules, world` (to validate content with the same code
 the game runs). Nothing in
 `rules`, `sim`, `core`, `battle`, `world` or `terminal` imports Phaser or touches `window`, `document` or `localStorage`
@@ -409,6 +409,15 @@ loses at once. After the last round the battle is **won when Pressure is 0** and
 otherwise. Stakes may add up to more than the maximum, which leaves room for a slip: the battles
 in content add up to 120.
 
+**Short fights and the long version** (Mark, 30 Nov 2026, #58). A battle plays at most
+`MAX_ROUNDS` (6) rounds, unless it is an exam or `boss: true` (the café's certificate-off):
+`mayRunLong` in engine.ts. A round marked `extra: true` is left out of the first fight
+(`mainRounds`) and played in the long version: `compileBattle(id, spec, {practice: true})` keeps
+every round in its place and grows both meters by the share the extra rounds add to the stakes
+(and costs), so the long version balances like the short one. `open.ts` fights the long version
+when the quest is done (a replay pays nothing anyway) and the transcript says so
+(`ui.battle.long_version`). The main rounds of the trimmed battles add up to 120 (6 x 20).
+
 **Explanations, every time.** Every option, step and range has a `why` (locale key, both
 languages, enforced by the schema and the validator). After each answer the engine returns the
 explanations of what was picked, then of the best answer when the answer was not perfect, and
@@ -467,7 +476,7 @@ hintBoost})`, `presentRound(b, s)` → round, cards in display order, how many t
 `answerRound(b, s, ids)` → new state and a `RoundResult` (quality, grade, meter changes,
 explanations, the best answer, status); `retryBattle(b, s)`. An answer of the wrong shape or an
 answer to a finished battle throws `BattleError`: the UI builds answers, so that is a bug.
-Battle sessions are not saved, like terminal sessions; the quest's state is.
+Battle sessions are not saved (terminal sessions are kept apart, Saves below); the quest's state is.
 
 **Validation** of a battle, besides its schema: every locale key exists in both languages;
 ids are unique; a pick round has an option graded best and `pick` below the number of options;
@@ -475,7 +484,8 @@ an order round lists its steps in the right order (ranks never go down) and has 
 ranks; an estimate has exactly one best range, ranges ascend and touch, and `value` lies in the
 best one; hint rounds exist and hint conditions type-check against `BATTLE_FACTS`; a pager's
 condition type-checks against `PROGRESS_FACTS` and names real quests; a gate's town exists.
-Finally the validator **plays the battle twice**: the perfect answers must win and the worst
+At most 6 rounds that are not `extra`, unless an exam or a boss, and at least 3. Finally the
+validator **plays the battle twice** (and the long version twice more, when there is one): the perfect answers must win and the worst
 answers must lose. The fight's fields: their locale keys exist in both languages; a round gives
 every card a `move` or none, and no label is carried only by a round's best answer (so a label
 never singles out an answer); `crit` only on an option graded `best`; an incident sets
@@ -1040,8 +1050,21 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   wrong type falls back to a new game's value, so a hand-edited or partly broken save still
   loads. An unreadable save is copied to the next free `nines.save.unreadable.<n>` (never
   overwriting an earlier backup) before a new game starts, and the player is told.
-- **What is not saved.** Terminal sessions and battle sessions. Opening a quest's terminal again starts its machine
-  fresh, so content changes can never strand a save in a half-finished scenario. Quest ids are
+- **What is not saved.** Battle sessions. Terminal sessions are kept apart from the save
+  (Mark, 30 Nov 2026, #58), so the save format stays at its version and Transfer progress does
+  not carry them: `src/sim/keep.ts` writes one JSON per quest under `nines.terminal.<quest>`
+  (format `nines-terminal`, version 1) after every command and editor save, a moment after typing
+  in the built-in editor (vim and nano on a save), on leaving and when the page is hidden: the `SimState` (files, history, packages,
+  cwd, variables), whose `clock` restarts the session on the same story day, the unlocked hints,
+  the input history and line, the last 200 lines of the screen, and an open editor (the built-in
+  one's text and original, or vim's or nano's whole state). It is removed when the quest is
+  completed on that machine (paid, or a hustle caught) and on Start over; a machine left untouched
+  is not kept. Reading it back refuses another format, version or quest, a scenario whose
+  fingerprint (a hash of its bundled JSON) changed, and a state whose parts differ from what this
+  version builds, so content and game updates can never strand a player in a half-finished
+  scenario: the machine starts fresh. It also carries the save's seed and whether it was a
+  practice run: a machine kept for another save (an import, a new game) or another kind of run
+  starts fresh too. Over 1.5 million characters of JSON, it is not written. Quest ids are
   stable; a save that mentions a quest the content no longer has keeps the entry and ignores it.
 - **When.** After a quest completes, after a purchase, after a hint is paid for, after wearing something, after a taxi ride, on a locale change, when entering a map,
   and on `visibilitychange` to hidden (covers closing the tab and Android backgrounding).
@@ -1255,7 +1278,13 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   click with no pointer before it does the same. A tap on the map walks the shortest
   grid path there (`findPath` in `src/world/grid.ts`; doors only as the goal); a tap on an NPC,
   a terminal, a battle object or the shop counter walks up to it (`approach`), faces it and uses
-  it; a tap on a wall does nothing. A key or the D-pad takes over from a tap walk. No zoom or scroll: `touch-action: none` on
+  it; a tap on a wall does nothing. **Across a counter** (Mark, 30 Nov 2026, #58): tiles whose
+  tileset tile has `counter: true` (the counters, tables and desks of Roguelike Indoors, our desk
+  and bar tiles; `tools/maps/build-maps.mjs`) are read into `WorldMap.counter`; facing one with
+  nothing to use on it (`talksAcross`), the player talks to the person standing beyond it
+  (`acrossCounter`), and a tap on that person walks to whichever side is shorter (`approachNpc`).
+  The validator requires every NPC slot to be talkable from a reachable tile, next to it or across
+  a counter, and refuses a slot behind a counter whose front is floor nobody can reach. A key or the D-pad takes over from a tap walk. No zoom or scroll: `touch-action: none` on
   the canvas and the controls, `manipulation` on the page and the overlays, no overscroll.
 - **TerminalOverlay**: DOM, not canvas, so text is crisp and the Android soft keyboard works.
   xterm.js renders the output (ANSI colours for prompts and errors). Input is our own
@@ -1267,8 +1296,8 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   - **Opening.** Using a `terminal` object runs `openQuestTerminal(api, quest)` from
     `bridge.ts`. A locked quest only says so; an available one is accepted first, so a player
     may fix the machine before talking to its giver. A done quest's machine opens again as a
-    replay that pays nothing. One terminal at a time, a fresh machine every time (sessions are
-    not saved). The overlay holds the UI busy (`api.hold()`) while open.
+    replay that pays nothing. One terminal at a time; a machine left half-way comes back as it was
+    (`src/sim/keep.ts`; Saves, What is not saved), else a fresh one. The overlay holds the UI busy (`api.hold()`) while open.
   - **Input.** Our own `<input>`: Enter runs the line, Tab completes (`terminal/complete.ts`;
     several matches are listed in the output, like bash), ↑/↓ walk the history, Ctrl-C drops
     the line (`^C`), Ctrl-L clears. Keys typed in the overlay stop at its root, so Phaser's
@@ -1553,7 +1582,9 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
 
 ## The website (worldofnines.com)
 
-A static site around the game, built by `web/build.mjs` (plain Node, no dependencies) into
+Players first (Mark, 30 Nov 2026, #58): the main call is "Join the world of Nines" (NL "Stap in de
+wereld van Nines"); `/for-organisations/` (NL `/nl/voor-organisaties/`) is for schools, bootcamps
+and company academies, and the old `/for-schools/` pages redirect there (`_redirects`). A static site around the game, built by `web/build.mjs` (plain Node, no dependencies) into
 `dist-site/` after the game's own build, with `dist/` copied to `dist-site/play/` unchanged (the
 game's relative URLs and its service worker's scope make it run from that folder). Pages in English
 and Dutch (`web/copy.mjs`), the game's pixel font turned into a WOFF file at build time
@@ -1629,6 +1660,20 @@ Pinned exactly, each version published at least two weeks before it was added (c
   Medior City (the Byte Bakery's plate); on an emulated Pixel 7 in Dutch it checks the round A and
   B buttons (and their screen-reader labels) and reads a sign with A. Screenshots: a street with
   name plates per town, two interiors, the signs read. CI runs it after the Medior smoke test.
+- `tests/e2e/cards_smoke.py` (Python Playwright): with `nines.debug = 1` the page has
+  `ninesPreviewRound` (src/main.ts, `previewRound` in src/game/battle/open.ts: one round on its
+  own, nothing recorded); it opens every round of every battle, extra rounds included, and
+  measures every card and order step for sideways overflow, clipped or ellipsised text, cards that
+  cannot be scrolled into full view, text under 12 px and contrast under 4.5:1, on a desktop
+  (EN, NL), a Pixel 7 in portrait (EN, NL) and landscape (NL) and a 360 x 640 phone (NL). CI runs
+  it after the battle smoke tests.
+- `tests/e2e/insets_smoke.py` (Python Playwright; Mark's Samsung S23, 30 Nov 2026: Send under the
+  back button): an S23-sized phone (360 x 780, DPR 3) in portrait and landscape, with no system
+  bar, a gesture bar and the 3-button navigation given as Capacitor's `--safe-area-inset-*`
+  variables; on the world, a battle round, a terminal, Transfer progress, the licences page, the
+  shop and the wardrobe (opened with `ninesOpen`, debug only) it fails when an on-screen button
+  intersects A or B while they show, reaches into the insets or is covered at its centre, or
+  when the canvas reaches under the controls. CI runs it after the cards smoke test.
 - `tests/e2e/medior_smoke.py` (Python Playwright, the helpers of the two scripts above): serves
   `dist/` under `/nines/` and, in one page, walks into the shut gate (the save stays in Junior
   Village), wins the gate interview, walks through the gate into Medior City, talks to Petra,

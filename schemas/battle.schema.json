@@ -48,6 +48,7 @@
         }
       ]
     },
+    "boss": { "type": "boolean", "description": "a boss fight (the café's certificate-off): like an exam, it may have more than 6 rounds" },
     "meters": {
       "type": "object",
       "additionalProperties": false,
@@ -137,6 +138,7 @@
             "attack": { "$ref": "#/$defs/attack" },
             "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
+            "extra": { "$ref": "#/$defs/extra" },
             "cost": { "$ref": "#/$defs/cost" },
             "options": { "$ref": "#/$defs/options" }
           }
@@ -153,6 +155,7 @@
             "attack": { "$ref": "#/$defs/attack" },
             "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
+            "extra": { "$ref": "#/$defs/extra" },
             "cost": { "$ref": "#/$defs/cost" },
             "proposal": { "$ref": "common.schema.json#/$defs/lines" },
             "options": { "$ref": "#/$defs/options" }
@@ -170,6 +173,7 @@
             "attack": { "$ref": "#/$defs/attack" },
             "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
+            "extra": { "$ref": "#/$defs/extra" },
             "cost": { "$ref": "#/$defs/cost" },
             "pick": { "type": "integer", "minimum": 1, "maximum": 3, "description": "how many questions the player may ask (default 1)" },
             "options": { "type": "array", "minItems": 3, "maxItems": 8, "items": { "$ref": "#/$defs/option" } }
@@ -187,6 +191,7 @@
             "attack": { "$ref": "#/$defs/attack" },
             "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
+            "extra": { "$ref": "#/$defs/extra" },
             "cost": { "$ref": "#/$defs/cost" },
             "items": {
               "type": "array",
@@ -220,6 +225,7 @@
             "attack": { "$ref": "#/$defs/attack" },
             "move": { "$ref": "#/$defs/move" },
             "stakes": { "$ref": "#/$defs/stakes" },
+            "extra": { "$ref": "#/$defs/extra" },
             "cost": { "$ref": "#/$defs/cost" },
             "value": { "type": "number", "minimum": 0, "description": "the reference estimate; it must lie in the range graded best" },
             "working": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the arithmetic, step by step, shown after every answer" },
@@ -253,6 +259,7 @@
       "description": "the label on an answer card: what kind of move it is, never whether it is right. On a round: every card's, unless a card sets its own. Default: derived from the round (src/battle/fight.ts)"
     },
     "crit": { "type": "boolean", "description": "only on a best option: picking it lands as a critical hit (looks only: the meters are the same)" },
+    "extra": { "type": "boolean", "description": "a practice round: left out of the first fight (at most 6 rounds, Mark 30 Nov 2026, #58), played in the long version when the player fights again after winning" },
     "stakes": { "type": "integer", "minimum": 1, "maximum": 100, "description": "pressure a perfect answer removes" },
     "cost": { "type": "integer", "minimum": 0, "maximum": 100, "description": "confidence a fully wrong answer costs (default: stakes)" }
   }

@@ -12,7 +12,7 @@ rounds:
     type: clarify
     attack: clarify.attack
     prompt: [clarify.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: key, grade: best, text: clarify.key.text, why: clarify.key.why}
@@ -24,7 +24,7 @@ rounds:
     type: tradeoff
     attack: algorithm.attack
     prompt: [algorithm.prompt.1, algorithm.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: bucket, grade: best, text: algorithm.bucket.text, why: algorithm.bucket.why, crit: true}
       - {id: smooth, grade: weak, text: algorithm.smooth.text, why: algorithm.smooth.why}
@@ -35,6 +35,7 @@ rounds:
     attack: burst.attack
     prompt: [burst.prompt.1, burst.prompt.2]
     stakes: 15
+    extra: true
     options:
       - {id: right, grade: best, text: burst.right.text, why: burst.right.why}
       - {id: all, grade: weak, text: burst.all.text, why: burst.all.why}
@@ -44,7 +45,7 @@ rounds:
     type: flaw
     attack: local.attack
     prompt: [local.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [local.proposal.1, local.proposal.2, local.proposal.3]
     options:
       - {id: multiply, grade: best, text: local.multiply.text, why: local.multiply.why, crit: true}
@@ -55,7 +56,7 @@ rounds:
     type: tradeoff
     attack: store.attack
     prompt: [store.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: redis, grade: best, text: store.redis.text, why: store.redis.why}
       - {id: sql, grade: weak, text: store.sql.text, why: store.sql.why}
@@ -65,7 +66,7 @@ rounds:
     type: estimate
     attack: estimate.attack
     prompt: [estimate.prompt.1, estimate.prompt.2]
-    stakes: 15
+    stakes: 20
     value: 1736
     working: estimate.working
     options:
@@ -79,6 +80,7 @@ rounds:
     attack: response.attack
     prompt: [response.prompt.1]
     stakes: 15
+    extra: true
     options:
       - {id: too-many, grade: best, text: response.too-many.text, why: response.too-many.why}
       - {id: unavailable, grade: weak, text: response.unavailable.text, why: response.unavailable.why}
@@ -88,7 +90,7 @@ rounds:
     type: tradeoff
     attack: outage.attack
     prompt: [outage.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: open, grade: best, text: outage.open.text, why: outage.open.why}
       - {id: per-endpoint, grade: best, text: outage.per-endpoint.text, why: outage.per-endpoint.why}

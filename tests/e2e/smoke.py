@@ -321,6 +321,34 @@ def disk_full(page: Page, shots: Path | None) -> None:
     run(page, "ls -lh nginx", "access.log.9.gz")
     if shots:
         page.screenshot(path=str(shots / "terminal-disk-full.png"))
+    # an accidental ✕ (Mark, 30 Nov 2026, #58): it asks, and the work is kept for the next visit
+    page.locator(".nt-close").click()
+    dialog = page.locator(".nt-dialog")
+    dialog.wait_for(state="visible", timeout=5000)
+    assert "Leave? Your work is kept." in dialog.inner_text(), dialog.inner_text()
+    if shots:
+        page.screenshot(path=str(shots / "terminal-leave.png"))
+    dialog.locator(".nt-again").click()  # Stay
+    dialog.wait_for(state="hidden")
+    run(page, "pwd", "/var/log")
+    page.locator(".nt-close").click()
+    dialog.wait_for(state="visible", timeout=5000)
+    dialog.locator(".nt-primary").click()  # Leave
+    page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
+    kept = page.evaluate("() => localStorage.getItem('nines.terminal.disk-full')")
+    assert kept and '"cwd":"/var/log"' in kept, (kept or "")[:200]
+    page.wait_for_timeout(400)
+    page.keyboard.press("Enter")  # still facing the machine: open it again
+    page.locator(".nt-overlay").wait_for(state="visible", timeout=5000)
+    dialog.wait_for(state="visible", timeout=5000)
+    assert "Welcome back" in dialog.inner_text(), dialog.inner_text()
+    wait_term(page, "ls -lh nginx")  # the screen as it was, redrawn
+    if shots:
+        page.screenshot(path=str(shots / "terminal-welcome-back.png"))
+    page.keyboard.press("Enter")  # Carry on has the focus
+    dialog.wait_for(state="hidden")
+    run(page, "pwd", "/var/log")
+    print("  an accidental close asks first, and the machine comes back as it was left")
     # a dangerous command: the consequence is told in dialogue and the machine is restored
     run(page, "rm -r /var/lib/postgresql")
     dialog = page.locator(".nt-dialog")
@@ -1235,6 +1263,9 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
     print(f"  soft keyboard ({vh - kb} px, both kinds): input line and quick strip stay above it")
     phone_editors(page, f, vh, shots)
     f.button(".nt-close")
+    # there is work on this machine: "Leave? Your work is kept." asks first
+    page.locator(".nt-dialog .nt-primary").wait_for(state="visible", timeout=5000)
+    f.button(".nt-dialog .nt-primary")
     page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
     page.wait_for_timeout(500)
 

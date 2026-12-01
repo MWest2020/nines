@@ -43,7 +43,7 @@ import {
   type WardrobeSpec,
   type TiledTileLayer,
 } from '../../src/content/types';
-import { covers, GID_MASK, isFacing, isNpcSlot, objectTile, openMaps, reachable, readMap, tileLayer, usableAt, type WorldMap } from '../../src/world/grid';
+import { covers, FACINGS, GID_MASK, isFacing, isNpcSlot, isSolid, objectTile, openMaps, reachable, readMap, STEP, talksAcross, tileLayer, usableAt, type WorldMap } from '../../src/world/grid';
 import { doorGids, exitGids, HOST_NAME, hostList, RACK_ID, rackGids, signGids, tileStrings } from '../../src/world/signs';
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
@@ -56,7 +56,7 @@ import { grade } from '../../src/sim/check';
 import { createSession, expandScenario, scenarioStrings } from '../../src/sim/session';
 import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
-import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
+import { answerRound, compileBattle, hasPractice, MAX_ROUNDS, mainRounds, mayRunLong, startBattle } from '../../src/battle/engine';
 import { moveOf } from '../../src/battle/fight';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
 import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
@@ -726,11 +726,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         else if (town.map !== id) err(file, `taxi "${o.name}": town ${town.id}'s map is ${town.map ?? 'not set'}, not ${id}; a stand stands in its own town`);
       }
     }
-    // tile properties: collides is a flag, nl names a tile of the same tileset, rack_label a rack
+    // tile properties: collides and counter are flags, nl names a tile of the same tileset, rack_label a rack
     for (const ts of map.tilesets) {
       for (const t of ts.tiles ?? []) {
         for (const x of t.properties) {
-          const ok = x.name === 'collides' ? typeof x.value === 'boolean' : x.name === 'nl' ? Number.isInteger(x.value) && (x.value as number) >= 0 && (x.value as number) < ts.tilecount : /^[A-Z][0-9]{1,2}$/.test(String(x.value));
+          const ok = x.name === 'collides' || x.name === 'counter' ? typeof x.value === 'boolean' : x.name === 'nl' ? Number.isInteger(x.value) && (x.value as number) >= 0 && (x.value as number) < ts.tilecount : /^[A-Z][0-9]{1,2}$/.test(String(x.value));
           if (!ok) err(file, `tileset "${ts.name}": tile ${t.id} has a bad ${x.name} property (${String(x.value)})`);
         }
       }
@@ -1035,13 +1035,22 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (gates.has(t.town)) err(file, `trigger: ${gates.get(t.town)} already guards the road to ${t.town}`);
       gates.set(t.town, id);
     }
-    // Play it both ways: a perfect play must win, the worst play must lose.
+    // Short fights (Mark, 30 Nov 2026, #58): at most MAX_ROUNDS rounds, unless an exam or a boss;
+    // the rest can stay as practice rounds (`extra: true`), for the long version after a win.
+    const main = mainRounds(b).length;
+    if (main > MAX_ROUNDS && !mayRunLong(b)) err(file, `${main} rounds; a street, NPC or quest battle has at most ${MAX_ROUNDS} (only an exam or a boss may run longer): mark the others extra: true, to keep them as practice`);
+    if (main < 3) err(file, `only ${main} rounds are not extra; the first fight needs at least 3`);
+    // Play it both ways: a perfect play must win, the worst play must lose; the long version too.
     try {
-      const c = compileBattle(id, b);
-      for (const [how, pick, want] of [['a perfect play', perfectAnswer, 'won'], ['the worst play', worstAnswer, 'lost']] as const) {
-        let st = startBattle(c);
-        for (let n = 0; n < b.rounds.length && st.status === 'active'; n++) st = answerRound(c, st, pick(b.rounds[st.round]!)).state;
-        if (st.status !== want) err(file, `${how} ends ${st.status}; raise or lower the rounds' stakes (pressure ${c.max.pressure}, stakes add up to ${b.rounds.reduce((x, r) => x + r.stakes, 0)})`);
+      for (const practice of hasPractice(b) ? [false, true] : [false]) {
+        const c = compileBattle(id, b, { practice });
+        const rounds = c.spec.rounds;
+        const version = practice ? ' in the long version (with the extra rounds)' : '';
+        for (const [how, pick, want] of [['a perfect play', perfectAnswer, 'won'], ['the worst play', worstAnswer, 'lost']] as const) {
+          let st = startBattle(c);
+          for (let n = 0; n < rounds.length && st.status === 'active'; n++) st = answerRound(c, st, pick(rounds[st.round]!)).state;
+          if (st.status !== want) err(file, `${how}${version} ends ${st.status}; raise or lower the rounds' stakes (pressure ${c.max.pressure}, stakes add up to ${rounds.reduce((x, r) => x + r.stakes, 0)})`);
+        }
       }
     } catch (e) {
       err(file, `cannot start: ${(e as Error).message}`);
@@ -1462,6 +1471,21 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         if (!ok && !named) err(file, `sign "${o.name}" at (${o.x},${o.y}) cannot be read: no solid tile of it that reads it is next to a tile the player can walk to`);
         continue;
       }
+      if (isNpcSlot(o.name)) {
+        // a person is talked to from a tile next to them, or across a counter, a desk or a bar
+        // (Mark, 30 Nov 2026, #58: "speak to people from before the counter, not have to walk
+        // behind them"): whoever stands behind a counter can be talked to from its other side
+        let talkable = next(o.x, o.y);
+        for (const f of FACINGS) {
+          const c = { x: o.x + STEP[f].dx, y: o.y + STEP[f].dy };
+          if (!talksAcross(w, c.x, c.y)) continue;
+          const front = { x: c.x + STEP[f].dx, y: c.y + STEP[f].dy };
+          if (at(front.x, front.y)) talkable = true;
+          else if (!isSolid(w, front.x, front.y)) err(file, `${o.name} at (${o.x},${o.y}) stands behind the counter at (${c.x},${c.y}), but nobody can reach its front (${front.x},${front.y}) to talk across it`);
+        }
+        if (!talkable) err(file, `${o.name} at (${o.x},${o.y}) cannot be talked to: no tile next to it, and none across a counter, can be reached on foot`);
+        continue;
+      }
       ok = standOn ? at(o.x, o.y) : next(o.x, o.y);
       if (!ok) err(file, `${o.type} "${o.name}" at (${o.x},${o.y}) cannot be reached on foot`);
     }
@@ -1522,6 +1546,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     for (const t of badges.titles) {
       if (!quests.some((x) => x.id === t.quest)) errors.push(`${f}: title "${t.id}": quest "${t.quest}" does not exist`);
       if (badges.badges.some((c) => c.exam === t.quest)) errors.push(`${f}: title "${t.id}": "${t.quest}" is an exam; a title comes from a quest of its own`);
+    }
+  }
+  // ---- a boss (boss: true, which may run past 6 rounds; #58) is a local boss that grants a title
+  for (const q of quests) {
+    if (q.battle?.boss === true && !(badges?.titles ?? []).some((t) => t.quest === q.id)) {
+      errors.push(`content/quests/${q.id}/battle.yaml: boss: true is for a local boss, a quest that grants a title in content/badges.yaml; a street or NPC battle has at most 6 rounds`);
     }
   }
   // ---- certificates against the quests: the exam is a terminal quest with a clock (exam.minutes)

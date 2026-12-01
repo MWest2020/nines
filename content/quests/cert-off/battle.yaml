@@ -4,6 +4,7 @@ kind: stakeholder
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+boss: true
 meters: {confidence: 80}
 rounds:
   - id: disk

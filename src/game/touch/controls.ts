@@ -234,6 +234,15 @@ export function installTouchControls(game: Phaser.Game, api: GameApi, hooks: Tou
   });
   // a finger lifted outside the page (or the app sent to the background) lets go of the D-pad
   window.addEventListener('blur', () => hold(null));
+  // a DOM overlay with its own buttons (aria-modal) replaces the controls while it is open, so A
+  // and B never sit over its Send or Close (Mark's S23, 30 Nov 2026)
+  const underModal = () => {
+    const modal = document.querySelector('body > [aria-modal="true"]') !== null;
+    root.classList.toggle('tc-under-modal', modal);
+    if (modal) hold(null);
+  };
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(underModal).observe(document.body, { childList: true });
+  underModal();
   layout();
   return () => current;
 }

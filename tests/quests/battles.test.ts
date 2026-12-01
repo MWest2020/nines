@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleRound, BattleSpec } from '../../src/content/types';
 import { questKey } from '../../src/content/types';
-import { answerRound, type BattleState, compileBattle, presentRound, retryBattle, startBattle } from '../../src/battle/engine';
+import { answerRound, type BattleState, compileBattle, hasPractice, mainRounds, MAX_ROUNDS, mayRunLong, presentRound, retryBattle, startBattle } from '../../src/battle/engine';
 import { explanations, perfectAnswer, quality, worstAnswer } from '../../src/battle/score';
 import { shuffle } from '../../src/battle/seed';
 import { questState } from '../../src/core/progress';
@@ -47,12 +47,15 @@ function keysOf(spec: BattleSpec): string[] {
   return keys;
 }
 
-function play(id: string, spec: BattleSpec, pick: (r: BattleRound) => string[], s?: BattleState) {
-  const b = compileBattle(id, spec);
+function play(id: string, spec: BattleSpec, pick: (r: BattleRound) => string[], s?: BattleState, practice = false) {
+  const b = compileBattle(id, spec, { practice });
   let st = s ?? startBattle(b);
-  while (st.status === 'active') st = answerRound(b, st, pick(spec.rounds[st.round]!)).state;
+  while (st.status === 'active') st = answerRound(b, st, pick(b.spec.rounds[st.round]!)).state;
   return st;
 }
+
+/** The first fight, and the long version when the battle has one. */
+const versions = (spec: BattleSpec): boolean[] => (hasPractice(spec) ? [false, true] : [false]);
 
 describe('the battles in content', () => {
   it('cover the four encounter kinds and the three ways to start', () => {
@@ -158,8 +161,9 @@ describe('the battles in content', () => {
     expect(joris.quest.start.map).toBe(metropolis.map);
     expect(joris.npc?.spawn).toMatchObject({ map: metropolis.map, slot: joris.quest.start.object });
     for (const q of [noor, joris]) {
-      expect(q.battle!.rounds.length, q.id).toBeGreaterThanOrEqual(6);
-      expect(q.battle!.rounds.length, q.id).toBeLessThanOrEqual(8);
+      // a short first fight (#58), with the rest kept as practice for the long version
+      expect(mainRounds(q.battle!).length, q.id).toBe(6);
+      expect(q.battle!.rounds.length, q.id).toBe(8);
     }
   });
   it('use every question type', () => {
@@ -188,13 +192,25 @@ describe('the battles in content', () => {
       }
     }
   });
-  it('are won by a perfect play and lost by an all-wrong play', () => {
+  it('are won by a perfect play and lost by an all-wrong play, in the short and the long version', () => {
     for (const b of battles()) {
-      const won = play(b.id, b.spec, perfectAnswer);
-      expect(won.status, b.id).toBe('won');
-      expect(won.log).toHaveLength(b.spec.rounds.length);
-      expect(play(b.id, b.spec, worstAnswer).status, b.id).toBe('lost');
+      for (const practice of versions(b.spec)) {
+        const won = play(b.id, b.spec, perfectAnswer, undefined, practice);
+        expect(won.status, b.id).toBe('won');
+        expect(won.log).toHaveLength(practice ? b.spec.rounds.length : mainRounds(b.spec).length);
+        expect(play(b.id, b.spec, worstAnswer, undefined, practice).status, b.id).toBe('lost');
+      }
     }
+  });
+  it('are short: at most 6 rounds in the first fight, unless an exam or a boss (Mark, 30 Nov 2026, #58)', () => {
+    for (const b of battles()) {
+      const n = mainRounds(b.spec).length;
+      if (!mayRunLong(b.spec)) expect(n, b.id).toBeLessThanOrEqual(MAX_ROUNDS);
+      expect(compileBattle(b.id, b.spec).spec.rounds, b.id).toHaveLength(n);
+    }
+    // the exceptions are the certificate exams and the café's boss
+    const long = battles().filter((b) => mainRounds(b.spec).length > MAX_ROUNDS).map((b) => b.id);
+    expect(long).toEqual(['cert-off']);
   });
   it('always finish, and a lost battle can be retried and won', () => {
     for (const b of battles()) {
@@ -280,7 +296,7 @@ describe('the battles in content', () => {
     const { locales } = content();
     for (const b of battles()) {
       for (const lang of ['en', 'nl'] as const) {
-        const rounds = b.spec.rounds.flatMap((r) => (r.type === 'order' ? [] : [r]));
+        const rounds = mainRounds(b.spec).flatMap((r) => (r.type === 'order' ? [] : [r]));
         const len = (o: { text: string }) => locales[lang][questKey(b.id, o.text)]!.length;
         const longestIsBest = rounds.filter((r) => [...r.options].sort((x, y) => len(y) - len(x))[0]!.grade === 'best').length;
         expect(longestIsBest / rounds.length, `${b.id} ${lang}: the longest card is the best`).toBeLessThanOrEqual(0.5);
@@ -297,7 +313,7 @@ describe('the battles in content', () => {
       const seen = new Set<string>();
       while (s.status === 'active') {
         presentRound(c, s)!.hints.forEach((h) => seen.add(h));
-        s = answerRound(c, s, perfectAnswer(b.spec.rounds[s.round]!)).state;
+        s = answerRound(c, s, perfectAnswer(c.spec.rounds[s.round]!)).state;
       }
       expect(seen.size, b.id).toBeGreaterThanOrEqual(3);
     }

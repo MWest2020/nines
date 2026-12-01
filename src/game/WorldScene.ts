@@ -33,6 +33,8 @@ import {
   TILE,
   type Facing,
   usableAt,
+  acrossCounter,
+  approachNpc,
   type WorldMap,
   type WorldObject,
 } from '../world/grid';
@@ -311,8 +313,8 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     if (npc || thing) {
-      // a person or a thing: stand next to it, face it and use it
-      const a = approach(this.world, p, { x, y }, occupied, doors);
+      // a person or a thing: stand next to it (or across the counter from a person), face it and use it
+      const a = (npc ? approachNpc : approach)(this.world, p, { x, y }, occupied, doors);
       if (!a) return;
       this.route = a.path;
       this.routeEnd = { facing: a.facing, use: true };
@@ -451,8 +453,18 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const obj = usableAt(this.world, at.x, at.y);
-    if (obj) this.use(obj);
-    else this.paygateAt(at.x, at.y);
+    if (obj) {
+      this.use(obj);
+      return;
+    }
+    // someone behind the counter, desk or bar in front of the player: talk across it (#58)
+    const behind = acrossCounter(this.world, p.x, p.y, p.facing);
+    const across = behind && this.npcs.find((n) => n.x === behind.x && n.y === behind.y);
+    if (across) {
+      this.talk(across);
+      return;
+    }
+    this.paygateAt(at.x, at.y);
   }
 
   /**

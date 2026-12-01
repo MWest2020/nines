@@ -19,6 +19,22 @@ import { shuffle } from './seed';
 
 export const DEFAULT_METERS = { confidence: 100, pressure: 100 } as const;
 
+/**
+ * Street, NPC and quest battles have at most this many rounds (Mark, 30 Nov 2026, #58: "think
+ * 5-6 questions would do better ... A user walking on street often just is curious"). Exams and
+ * bosses may run longer. Rounds marked `extra` do not count: they wait for the long version.
+ */
+export const MAX_ROUNDS = 6;
+
+/** May this battle run longer than MAX_ROUNDS? Exams (the certificate tests) and boss fights. */
+export const mayRunLong = (spec: BattleSpec): boolean => spec.kind === 'exam' || spec.boss === true;
+
+/** The rounds of the first fight: every round not marked extra. */
+export const mainRounds = (spec: BattleSpec): BattleRound[] => spec.rounds.filter((r) => r.extra !== true);
+
+/** Does the battle have a long version (rounds marked extra) to practise after a win? */
+export const hasPractice = (spec: BattleSpec): boolean => spec.rounds.some((r) => r.extra === true);
+
 export type BattleStatus = 'active' | 'won' | 'lost';
 
 export interface BattleState {
@@ -44,7 +60,10 @@ export interface BattleState {
 
 export interface CompiledBattle {
   id: string;
+  /** the spec with the rounds this fight plays: the main rounds, or all of them for practice */
   spec: BattleSpec;
+  /** the long version, with the extra rounds (after a win; no reward) */
+  practice: boolean;
   max: { confidence: number; pressure: number };
   hints: { id: string; round?: string; text: string; when: Compiled }[];
 }
@@ -82,14 +101,28 @@ export class BattleError extends Error {
   override name = 'BattleError';
 }
 
-/** Compile a battle's hint conditions. Throws on bad content (the validator runs this too). */
-export function compileBattle(id: string, spec: BattleSpec): CompiledBattle {
+/**
+ * Compile a battle's hint conditions. Throws on bad content (the validator runs this too).
+ *
+ * The first fight plays the main rounds. With `practice` (the long version, after a win) it plays
+ * every round, extra ones included, and both meters grow by the share the extra rounds add, so
+ * the long version is balanced like the short one: a perfect play wins, the worst play loses.
+ */
+export function compileBattle(id: string, spec: BattleSpec, opts: { practice?: boolean } = {}): CompiledBattle {
+  const practice = opts.practice === true && hasPractice(spec);
+  const main = mainRounds(spec);
+  const rounds = practice || main.length === spec.rounds.length ? spec.rounds : main;
+  const sum = (rs: BattleRound[], f: (r: BattleRound) => number) => rs.reduce((x, r) => x + f(r), 0);
+  const grow = (f: (r: BattleRound) => number) => (practice ? sum(spec.rounds, f) / Math.max(1, sum(main, f)) : 1);
+  const confidence = spec.meters?.confidence ?? DEFAULT_METERS.confidence;
+  const pressure = spec.meters?.pressure ?? DEFAULT_METERS.pressure;
   return {
     id,
-    spec,
+    spec: rounds === spec.rounds ? spec : { ...spec, rounds },
+    practice,
     max: {
-      confidence: spec.meters?.confidence ?? DEFAULT_METERS.confidence,
-      pressure: spec.meters?.pressure ?? DEFAULT_METERS.pressure,
+      confidence: Math.round(confidence * grow((r) => r.cost ?? r.stakes)),
+      pressure: Math.round(pressure * grow((r) => r.stakes)),
     },
     hints: (spec.hints ?? []).map((h) => ({
       id: h.id,

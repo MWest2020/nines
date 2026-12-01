@@ -1,7 +1,7 @@
 title: "Hotfix: de webshop van de bakker"
 summary: "De webshop van Bakkerij De Korst ligt plat na een prijswijziging. Volgens het boekje: fix, changeticket, commit. Of als zzp'er: sla het papierwerk over, verdien meer, en betaal wat je stukmaakt."
 offer.1: "De webshop van Bakkerij De Korst ligt plat, en om tien uur zijn hun croissants uitverkocht. Hun server staat in de serverruimte, voorste rij."
-offer.2: "Volgens het boekje: repareren, een changeticket invullen, de fix committen voor review. Mijn regels staan in ~/rules.txt op de machine."
+offer.2: "Volgens het boekje: repareren, een changeticket invullen, de fix committen voor een handmatige review. Mijn regels staan in ~/rules.txt op de machine."
 offer.3: "Of werk als zzp'er (menu, Werk als): sla het papierwerk over en factureer 50% meer. Maar alles wat je stukmaakt komt op jouw factuur. Keer drie."
 active.1: "De webshop van de bakker staat in de serverruimte. Eerst systemctl status, en let op de komma's."
 done.1: "De croissants zijn weer online. Kan iemand de bakker vertellen dat een komma geen decimaalteken is? In YAML in elk geval niet."

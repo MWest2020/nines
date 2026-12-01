@@ -49,7 +49,7 @@ switch.agree.why: "Eerst: een tool die een regel afdwingt waar niemand mee inste
 switch.config.text: "Zet een .editorconfig en de config van de formatter in de repository"
 switch.config.why: "Dan doet elke editor en elke run van de formatter hetzelfde."
 switch.format.text: "Draai de formatter in één commit die verder niets doet"
-switch.format.why: "Eén commit, alleen witruimte, makkelijk te reviewen en makkelijk over te slaan."
+switch.format.why: "Eén commit, alleen witruimte, makkelijk handmatig te reviewen en makkelijk over te slaan."
 switch.ignore.text: "Zet die commit in .git-blame-ignore-revs zodat git blame hem overslaat"
 switch.ignore.why: "git blame --ignore-revs-file (of de instelling blame.ignoreRevsFile) houdt de echte auteurs op elke regel."
 switch.enforce.text: "Controleer de opmaak in CI en met een pre-commit-hook"

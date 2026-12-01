@@ -27,12 +27,29 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = 16;
 const SIGNS = signLayout();
 
+/** A furniture tile the player talks across (src/world/grid.ts, isCounter). */
+function counterTile(id) {
+  return { id, properties: [{ name: 'counter', type: 'bool', value: true }] };
+}
+
 // ---- tilesets, embedded in every map (same firstgids everywhere)
 const TILESETS = [
   { name: 'kenney-rpg-urban', image: '../../assets/kenney/rpg-urban-pack/tilemap_packed.png', imagewidth: 432, imageheight: 288, columns: 27, tilecount: 486, spacing: 0 },
   { name: 'kenney-tiny-town', image: '../../assets/kenney/tiny-town/tilemap_packed.png', imagewidth: 192, imageheight: 176, columns: 12, tilecount: 132, spacing: 0 },
-  { name: 'kenney-roguelike-indoors', image: '../../assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png', imagewidth: 458, imageheight: 305, columns: 27, tilecount: 486, spacing: 1 },
-  { name: 'nines-tiles', image: '../../assets/tiles/nines-tiles.png', imagewidth: 128, imageheight: 80, columns: 8, tilecount: 40, spacing: 0, tiles: [{ id: 0, properties: [{ name: 'collides', type: 'bool', value: true }] }] },
+  // counter: true marks furniture the player talks across, as at a shop counter (Mark, 30 Nov
+  // 2026, #58: "speak to people from before the counter"): the kitchen counters, the tables and
+  // desks of Roguelike Indoors, and our own desk and bar tiles
+  { name: 'kenney-roguelike-indoors', image: '../../assets/kenney/roguelike-indoors/roguelikeIndoor_transparent.png', imagewidth: 458, imageheight: 305, columns: 27, tilecount: 486, spacing: 1, tiles: [7, 324, 325, 326].map(counterTile) },
+  {
+    name: 'nines-tiles',
+    image: '../../assets/tiles/nines-tiles.png',
+    imagewidth: 128,
+    imageheight: 80,
+    columns: 8,
+    tilecount: 40,
+    spacing: 0,
+    tiles: [{ id: 0, properties: [{ name: 'collides', type: 'bool', value: true }] }, counterTile(27), counterTile(38)],
+  },
   {
     name: 'nines-signs',
     image: `../../${SIGNS_FILE}`,

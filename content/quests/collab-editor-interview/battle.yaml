@@ -16,7 +16,7 @@ rounds:
     type: clarify
     attack: clarify.attack
     prompt: [clarify.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: scale, grade: best, text: clarify.scale.text, why: clarify.scale.why}
@@ -30,6 +30,7 @@ rounds:
     attack: overwrite.attack
     prompt: [overwrite.prompt.1]
     stakes: 15
+    extra: true
     proposal: [overwrite.proposal.1, overwrite.proposal.2, overwrite.proposal.3]
     options:
       - {id: lost, grade: best, text: overwrite.lost.text, why: overwrite.lost.why}
@@ -40,7 +41,7 @@ rounds:
     type: tradeoff
     attack: model.attack
     prompt: [model.prompt.1, model.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: crdt, grade: best, text: model.crdt.text, why: model.crdt.why}
       - {id: ot, grade: best, text: model.ot.text, why: model.ot.why}
@@ -51,7 +52,7 @@ rounds:
     type: tradeoff
     attack: intent.attack
     prompt: [intent.prompt.1, intent.prompt.2]
-    stakes: 15
+    stakes: 20
     options:
       - {id: keep, grade: best, text: intent.keep.text, why: intent.keep.why, crit: true}
       - {id: drop, grade: fair, text: intent.drop.text, why: intent.drop.why}
@@ -61,7 +62,7 @@ rounds:
     type: order
     attack: reconnect.attack
     prompt: [reconnect.prompt.1]
-    stakes: 15
+    stakes: 20
     items:
       - {id: auth, text: reconnect.auth.text, why: reconnect.auth.why, rank: 1}
       - {id: vectors, text: reconnect.vectors.text, why: reconnect.vectors.why, rank: 2}
@@ -73,7 +74,7 @@ rounds:
     type: flaw
     attack: servers.attack
     prompt: [servers.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [servers.proposal.1, servers.proposal.2, servers.proposal.3]
     options:
       - {id: owner, grade: best, text: servers.owner.text, why: servers.owner.why, crit: true}
@@ -85,6 +86,7 @@ rounds:
     attack: storage.attack
     prompt: [storage.prompt.1]
     stakes: 15
+    extra: true
     options:
       - {id: logsnap, grade: best, text: storage.logsnap.text, why: storage.logsnap.why}
       - {id: latest, grade: weak, text: storage.latest.text, why: storage.latest.why}
@@ -95,7 +97,7 @@ rounds:
     type: estimate
     attack: fanout.attack
     prompt: [fanout.prompt.1, fanout.prompt.2]
-    stakes: 15
+    stakes: 20
     value: 12250
     working: fanout.working
     options:

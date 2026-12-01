@@ -15,7 +15,7 @@ rounds:
     type: clarify
     attack: clarify.attack
     prompt: [clarify.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: radius, grade: best, text: clarify.radius.text, why: clarify.radius.why}
@@ -27,7 +27,7 @@ rounds:
     type: flaw
     attack: btree.attack
     prompt: [btree.prompt.1, btree.prompt.2]
-    stakes: 15
+    stakes: 20
     proposal: [btree.proposal.1, btree.proposal.2, btree.proposal.3]
     options:
       - {id: band, grade: best, text: btree.band.text, why: btree.band.why, crit: true}
@@ -38,7 +38,7 @@ rounds:
     type: tradeoff
     attack: index.attack
     prompt: [index.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: postgis, grade: best, text: index.postgis.text, why: index.postgis.why}
       - {id: geohash, grade: best, text: index.geohash.text, why: index.geohash.why}
@@ -61,6 +61,7 @@ rounds:
     attack: ranking.attack
     prompt: [ranking.prompt.1]
     stakes: 20
+    extra: true
     proposal: [ranking.proposal.1, ranking.proposal.2, ranking.proposal.3]
     options:
       - {id: prefix, grade: best, text: ranking.prefix.text, why: ranking.prefix.why, crit: true}
@@ -71,7 +72,7 @@ rounds:
     type: order
     attack: steps.attack
     prompt: [steps.prompt.1]
-    stakes: 15
+    stakes: 20
     items:
       - {id: cell, text: steps.cell.text, why: steps.cell.why}
       - {id: neighbours, text: steps.neighbours.text, why: steps.neighbours.why}

@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  acrossCounter,
   ahead,
   approach,
+  approachNpc,
   approachArea,
   canEnter,
   covers,
@@ -15,6 +17,7 @@ import {
   type Facing,
   facingOf,
   findPath,
+  isCounter,
   isNpcSlot,
   isSolid,
   objectArea,
@@ -349,5 +352,46 @@ describe('the gate to Medior City', () => {
     for (const d of back) expect(d.props.town).toBeUndefined();
     const exit = objectNamed(world('junior-village'), back[0]!.props.to_point!)!;
     expect([exit.x, exit.y]).toEqual([38, 15]);
+  });
+});
+
+describe('talking across a counter (Mark, 30 Nov 2026, #58)', () => {
+  // everyone who works behind a counter, a desk or a bar, and the tile in front of it
+  const BEHIND: [string, string, { x: number; y: number }][] = [
+    ['byte-bakery', 'npc-1', { x: 7, y: 4 }], // Lotte, the baker
+    ['career-office', 'npc-1', { x: 7, y: 4 }], // Fatima
+    ['conflictmarker', 'npc-1', { x: 4, y: 4 }], // Sjoerd, behind the bar
+    ['datacenter-mx', 'npc-1', { x: 3, y: 12 }], // Joost, at the security desk
+    ['grachtgarant-lobby', 'npc-1', { x: 6, y: 5 }], // Ruud, at reception
+    ['library', 'npc-2', { x: 12, y: 8 }], // Ans, at the library desk
+    ['rackwerf-office', 'npc-1', { x: 5, y: 4 }], // Kees
+    ['stuiverstroom-office', 'npc-1', { x: 7, y: 4 }], // Anouk
+  ];
+  for (const [map, slot, front] of BEHIND) {
+    it(`${map}: ${slot} is talked to from the customer side, facing up across the counter`, () => {
+      const w = world(map);
+      const o = objectNamed(w, slot)!;
+      expect(isCounter(w, o.x, o.y + 1)).toBe(true);
+      expect(canEnter(w, front.x, front.y)).toBe(true);
+      expect(acrossCounter(w, front.x, front.y, 'up')).toEqual({ x: o.x, y: o.y });
+      // a tap on them walks to the front of the counter when that is the shorter way
+      const occupied = new Set(w.objects.filter((x) => isNpcSlot(x.name)).map((x) => `${x.x},${x.y}`));
+      const a = approachNpc(w, front, { x: o.x, y: o.y }, occupied, doorTiles(w));
+      expect(a).toEqual({ path: [], facing: 'up' });
+    });
+  }
+  it('walls, racks and shelves are no counters: nobody is talked to through a wall', () => {
+    const w = world('byte-bakery');
+    expect(isCounter(w, 0, 0)).toBe(false);
+    expect(acrossCounter(w, 7, 5, 'up')).toBeNull(); // open floor ahead
+    // a rack is no counter: nobody is talked to through the servers
+    const room = world('server-room');
+    for (const rack of room.objects.filter((o) => o.props['rack'] !== undefined)) for (let y = rack.y; y < rack.y + rack.h; y++) expect(isCounter(room, rack.x, y), rack.name).toBe(false);
+  });
+  it('a person in the open is still approached next to them', () => {
+    const w = world('junior-village');
+    const iris = objectNamed(w, 'npc-4')!;
+    const start = objectNamed(w, 'player-start')!;
+    expect(approachNpc(w, start, iris)).toEqual(approach(w, start, iris));
   });
 });

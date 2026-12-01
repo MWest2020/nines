@@ -16,6 +16,7 @@ import { ARREST_AFTER, clampRisk, DAMAGE_MULTIPLIER } from '../../core/karma';
 import type { PackageCatalog } from '../../content/types';
 import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, shellChanges, stripControl } from '../../sim/session';
 import { resolve } from '../../sim/path';
+import { keep, keepJson, keepKey, type KeptEditor, type KeptTerminal, readKept, resumeSession } from '../../sim/keep';
 import { ModalEditor, type ModalMode } from './ModalEditor';
 import { deviceClock } from './clock';
 import { expandTimes, type SimClock } from '../../sim/time';
@@ -48,6 +49,10 @@ export interface TerminalHost {
   achieve?(id: string): boolean;
   /** has the player got this achievement already? */
   achieved?(id: string): boolean;
+  /** the save the kept machine belongs to (the game's seed): a machine kept for another save starts fresh */
+  saveId?: number;
+  /** where the machine is kept between visits (src/sim/keep.ts); default localStorage, null: not kept */
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   /** the device's now, read when a machine starts (src/game/terminal/clock.ts); tests pass a fixed one */
   clock?(): SimClock;
   /** the server rack the machine stands in (JV-A3): the header reads "web-01 · rack JV-A3" */
@@ -102,6 +107,17 @@ interface Dialog {
   then?: () => void;
   /** the done banner: Close and Practice again instead of the one button */
   done?: true;
+  /** a second button next to the first: Stay, Start over */
+  alt?: { label: string; then: () => void };
+}
+
+/** localStorage, or null where the browser refuses it (the terminal is then not kept). */
+function defaultStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch {
+    return null;
+  }
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => {
@@ -151,6 +167,9 @@ export class TerminalOverlay {
   private won = false;
   /** the exam clock's interval, while it runs */
   private examTimer: ReturnType<typeof setInterval> | null = null;
+  /** the exam's deadline (epoch ms), kept with the machine; null without an exam clock */
+  private examEnds: number | null = null;
+  private examTag: HTMLSpanElement | null = null;
   private closedAlready = false;
   /** False until the key that opened the terminal is released: its Enter must not run a line. */
   private ready = false;
@@ -165,6 +184,18 @@ export class TerminalOverlay {
   /** "practice" in the header: the quest is done, this run pays nothing */
   private readonly practiceTag: HTMLSpanElement;
   private practicing = false;
+  /** where the machine is kept between visits; null: not kept */
+  private readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  /** the machine came back from an earlier visit (src/sim/keep.ts) */
+  private readonly kept: KeptTerminal | null;
+  /** the machine was finished (or started over): nothing more to keep until the next start */
+  private keepOff = false;
+  /** "Leave? Your work is kept." is on screen */
+  private leaving = false;
+  private keepTimer: number | undefined;
+  private readonly onHide = (): void => {
+    if (document.visibilityState === 'hidden') this.persist();
+  };
 
   constructor(
     private readonly quest: QuestEntry,
@@ -175,7 +206,21 @@ export class TerminalOverlay {
     if (!scenario) throw new Error(`quest ${quest.id} has no scenario`);
     this.t = host.t;
     const t = this.t;
-    this.session = this.newSession();
+    this.storage = host.storage !== undefined ? host.storage : defaultStorage();
+    // a machine left half-way comes back as it was (Mark, 30 Nov 2026, #58)
+    const fresh = this.newSession();
+    let kept: KeptTerminal | null = null;
+    try {
+      kept = readKept(this.storage?.getItem(keepKey(quest.id)) ?? null, quest.id, scenario, fresh.initial);
+      // a machine of another save (an import, a new game) or of another kind of run starts fresh
+      if (kept && (kept.save !== (host.saveId ?? 0) || kept.practice !== (host.practice === true))) kept = null;
+      this.session = kept ? resumeSession(scenario, kept, this.sessionOpts()) : fresh;
+    } catch {
+      kept = null;
+      this.session = fresh;
+    }
+    if (!kept) this.forget();
+    this.kept = kept;
 
     // ---- the frame
     this.root = el('div', 'nt-overlay');
@@ -234,23 +279,10 @@ export class TerminalOverlay {
     // out the attempt ends with nothing else lost (DESIGN.md, Badges, certificates and the library)
     const exam = scenario.exam;
     if (exam && !host.practice) {
-      const tag = el('span', 'nt-tag nt-clock');
-      head.append(tag);
-      const ends = Date.now() + exam.minutes * 60_000;
-      const tick = () => {
-        const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
-        tag.textContent = t('ui.terminal.exam_clock', { left: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
-        tag.classList.toggle('nt-clock-low', left < 300);
-        if (left === 0 && !this.won && this.examTimer !== null) {
-          clearInterval(this.examTimer);
-          this.examTimer = null;
-          this.print(['', t('ui.terminal.exam_over')], SGR.gold);
-          this.input.disabled = true;
-          this.setQuickEnabled(false);
-        }
-      };
-      this.examTimer = setInterval(tick, 1000);
-      tick();
+      this.examTag = el('span', 'nt-tag nt-clock');
+      head.append(this.examTag);
+      // a kept attempt keeps its deadline: the clock ran on while the player was away (#58)
+      this.startExamClock(kept?.examEnds ?? Date.now() + exam.minutes * 60_000);
     }
     this.objToggle = el('button', 'nt-objtoggle');
     this.objToggle.type = 'button';
@@ -261,7 +293,7 @@ export class TerminalOverlay {
     close.type = 'button';
     close.title = t('ui.terminal.close');
     close.setAttribute('aria-label', t('ui.terminal.close'));
-    close.addEventListener('click', () => this.close());
+    close.addEventListener('click', () => this.requestClose());
     head.append(this.objToggle, close);
 
     const body = el('div', 'nt-body');
@@ -327,7 +359,8 @@ export class TerminalOverlay {
     const title = el('span', 'nt-host');
     const cancel = el('button', 'nt-btn', t('ui.editor.cancel'));
     cancel.type = 'button';
-    cancel.addEventListener('click', () => this.closeEditor(false));
+    // a changed buffer asks twice, like Esc, so a stray tap does not throw the work away (#58)
+    cancel.addEventListener('click', () => this.editorEscape());
     const save = el('button', 'nt-btn nt-primary', t('ui.save'));
     save.type = 'button';
     save.addEventListener('click', () => this.closeEditor(true));
@@ -346,6 +379,8 @@ export class TerminalOverlay {
     this.editor = { box, title, gutter: gut, area, status, path: '' };
     area.addEventListener('keydown', (e) => this.onEditorKey(e));
     for (const ev of ['input', 'click', 'keyup', 'select'] as const) area.addEventListener(ev, () => this.renderEditor());
+    // the unsaved text is kept too, a moment after typing stops
+    area.addEventListener('input', () => this.persistSoon());
     area.addEventListener('scroll', () => {
       gut.scrollTop = area.scrollTop;
     });
@@ -393,15 +428,158 @@ export class TerminalOverlay {
     this.fit();
 
     this.practicing = host.practice === true;
-    this.greet();
-    // The Android back button: Esc in the editor (a changed buffer asks twice), else ✕.
-    this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : this.editor.box.hidden ? this.close() : this.editorEscape()));
+    if (kept) this.resume(kept);
+    else this.greet();
+    // The Android back button: Esc in the editor (a changed buffer asks twice), Stay while
+    // "Leave?" is asked, else ✕.
+    this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
+    document.addEventListener('visibilitychange', this.onHide);
     this.focus();
   }
 
-  private newSession(): Session {
+  /** Run the exam clock to `ends`. When it reaches 0 the attempt ends, and so does the kept machine. */
+  private startExamClock(ends: number): void {
+    const tag = this.examTag;
+    if (!tag) return;
+    if (this.examTimer !== null) clearInterval(this.examTimer);
+    this.examEnds = ends;
+    const t = this.t;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
+      tag.textContent = t('ui.terminal.exam_clock', { left: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` });
+      tag.classList.toggle('nt-clock-low', left < 300);
+      if (left === 0 && !this.won && this.examTimer !== null) {
+        clearInterval(this.examTimer);
+        this.examTimer = null;
+        this.print(['', t('ui.terminal.exam_over')], SGR.gold);
+        this.input.disabled = true;
+        this.setQuickEnabled(false);
+        // the attempt is over: the next visit is a fresh sheet
+        this.keepOff = true;
+        this.forget();
+      }
+    };
+    this.examTimer = setInterval(tick, 1000);
+    tick();
+  }
+
+  private sessionOpts(): Omit<Parameters<typeof createSession>[1], 'clock'> {
     const host = this.host;
-    return createSession(this.quest.scenario!, { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}), clock: host.clock ? host.clock() : deviceClock(), ...(host.dotfiles ? { dotfiles: host.dotfiles } : {}), ...(host.shell ? { shell: host.shell } : {}) });
+    return { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}), ...(host.dotfiles ? { dotfiles: host.dotfiles } : {}), ...(host.shell ? { shell: host.shell } : {}) };
+  }
+
+  private newSession(): Session {
+    return createSession(this.quest.scenario!, { ...this.sessionOpts(), clock: this.host.clock ? this.host.clock() : deviceClock() });
+  }
+
+  // ---- keeping the machine between visits (src/sim/keep.ts)
+
+  /** Write the machine as it is now, unless it is finished or there is nowhere to keep it. */
+  private persist(): void {
+    window.clearTimeout(this.keepTimer);
+    // once closed, nothing more: the editor's own closing must not overwrite what was just kept
+    if (!this.storage || this.keepOff || this.closedAlready) return;
+    const editor = this.editorKept();
+    // a machine looked at and left untouched starts fresh next time, without a welcome back
+    if (this.untouched() && !editor) {
+      this.forget();
+      return;
+    }
+    try {
+      const json = keepJson(
+        keep(this.quest.id, this.quest.scenario!, this.session, {
+          practice: this.practicing,
+          hints: this.hints,
+          history: this.history.entries,
+          screen: this.screenText(),
+          // an answer to a question (sudo's password) is never kept: it would come back as a command
+          input: this.asking ? '' : this.input.value,
+          editor,
+          save: this.host.saveId ?? 0,
+          examEnds: this.examEnds,
+        }),
+      );
+      if (json) this.storage.setItem(keepKey(this.quest.id), json);
+    } catch {
+      // storage full or refused: the game plays on, the machine is just not kept
+    }
+  }
+
+  private persistSoon(): void {
+    window.clearTimeout(this.keepTimer);
+    this.keepTimer = window.setTimeout(() => this.persist(), 400);
+  }
+
+  /** Nothing kept any more: the machine was finished, or the player starts over. */
+  private forget(): void {
+    window.clearTimeout(this.keepTimer);
+    try {
+      this.storage?.removeItem(keepKey(this.quest.id));
+    } catch {
+      // nothing to forget
+    }
+  }
+
+  /** The lines on the screen (scrollback included), as text, for the redraw on resume. */
+  private screenText(): string[] {
+    const b = this.term.buffer.active;
+    const lines: string[] = [];
+    for (let i = 0; i < b.length; i++) lines.push(b.getLine(i)?.translateToString(true) ?? '');
+    while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+    return lines;
+  }
+
+  private editorKept(): KeptEditor | null {
+    const m = this.modal.snapshot();
+    if (m) return m;
+    if (!this.editor.box.hidden) return { kind: 'edit', path: this.editor.path, text: this.editor.area.value, original: this.editorOriginal };
+    return null;
+  }
+
+  /** Back on a kept machine: the screen as it was, then a word and the choice to start over. */
+  private resume(kept: KeptTerminal): void {
+    this.print(kept.screen);
+    this.print(['', this.t('ui.terminal.resumed')], SGR.prompt);
+    this.hints = [...kept.hints];
+    for (const line of kept.history) this.history = record(this.history, line);
+    this.handle(run(this.session, ''));
+    this.input.value = kept.input;
+    const e = kept.editor;
+    if (e?.kind === 'edit') {
+      this.openEditor(e.path, e.original);
+      this.editor.area.value = e.text;
+      this.renderEditor();
+    } else if (e) {
+      this.modal.restore({ kind: e.kind, path: e.path, state: e.state });
+    }
+    this.queue({
+      text: this.t('ui.terminal.welcome_back', { host: this.quest.scenario!.host }),
+      button: this.t('ui.terminal.carry_on'),
+      alt: { label: this.t('ui.terminal.start_over'), then: () => this.restart(this.host.practice === true) },
+    });
+  }
+
+  /** Nothing typed but exit (and no line half-typed): there is no work to keep. */
+  private untouched(): boolean {
+    return this.session.state.history.every((l) => /^\s*(exit|logout)?\s*$/.test(l)) && this.input.value === '' && this.editor.box.hidden && !this.modal.isOpen;
+  }
+
+  /** ✕ and the back button: leave, after "Leave? Your work is kept." when there is work to keep. */
+  private requestClose(): void {
+    // paced output (apt install) is still printing: its step is not settled, so wait for it
+    if (this.busy) return;
+    if (this.keepOff || !this.storage || this.untouched() || !this.dialog.hidden || this.dialogs.length > 0) {
+      this.close();
+      return;
+    }
+    this.queue({
+      text: this.t('ui.terminal.leave'),
+      extra: this.t('ui.terminal.leave_note'),
+      button: this.t('ui.terminal.leave_button'),
+      then: () => this.close(),
+      alt: { label: this.t('ui.terminal.stay'), then: () => this.nextDialog() },
+    });
+    this.leaving = true;
   }
 
   /** The machine's motd, and on a practice run the line that says so; then the first objectives. */
@@ -416,15 +594,34 @@ export class TerminalOverlay {
 
   /** Practice again: the same machine from a fresh start, no reward (the quest is done). */
   private practiceAgain(): void {
+    this.restart(true);
+  }
+
+  /** The same machine from a fresh start: Practice again (the quest is done) or Start over. */
+  private restart(practice: boolean): void {
+    this.forget();
+    this.keepOff = false;
     this.dialogs = [];
     this.dialog.hidden = true;
     this.input.disabled = false;
     this.setQuickEnabled(true);
     this.session = this.newSession();
     this.hints = [];
+    this.history = newHistory();
+    this.input.value = '';
     this.risk = undefined;
-    this.practicing = true;
-    this.practiceTag.hidden = false;
+    this.practicing = practice;
+    this.practiceTag.hidden = !practice;
+    // Start over on an exam: a fresh sheet, a fresh clock (Practice again has none)
+    const exam = this.quest.scenario!.exam;
+    if (exam && this.examTag && !practice) this.startExamClock(Date.now() + exam.minutes * 60_000);
+    else if (this.examTimer !== null) {
+      clearInterval(this.examTimer);
+      this.examTimer = null;
+      this.examEnds = null;
+      if (this.examTag) this.examTag.hidden = true;
+    }
+    if (!this.editor.box.hidden) this.editor.box.hidden = true;
     this.closeAfterDialogs = false;
     this.escArmed = false;
     this.modal.dismiss();
@@ -563,6 +760,7 @@ export class TerminalOverlay {
         if (this.dialog.hidden) this.close();
         else this.closeAfterDialogs = true;
       }
+      this.persist();
     };
     if (r.ui?.paced && r.out.length > 0) this.printPaced(r.out, color, rest);
     else {
@@ -635,6 +833,9 @@ export class TerminalOverlay {
         this.examTimer = null;
       }
       this.won = true;
+      // finished (paid, or a hustle that got caught): the next visit starts a fresh machine
+      this.keepOff = true;
+      this.forget();
       const end = this.host.complete(this.risk);
       if (end?.kind === 'caught') {
         // the job is not done: the quest stays open, and the terminal closes on the bad news
@@ -754,6 +955,7 @@ export class TerminalOverlay {
   }
 
   private nextDialog(): void {
+    this.leaving = false;
     const d = this.dialogs.shift();
     if (!d) {
       this.dialog.hidden = true;
@@ -787,6 +989,17 @@ export class TerminalOverlay {
     });
     const row = el('div', 'nt-buttons');
     row.append(b);
+    if (d.alt) {
+      const alt = d.alt;
+      const second = el('button', 'nt-btn nt-again', alt.label);
+      second.type = 'button';
+      // Stay goes on to whatever waits behind the question; Start over clears the queue itself
+      second.addEventListener('click', () => {
+        this.leaving = false;
+        alt.then();
+      });
+      row.append(second);
+    }
     if (d.done) {
       const again = el('button', 'nt-btn nt-again', this.t('ui.terminal.practice_again'));
       again.type = 'button';
@@ -890,6 +1103,7 @@ export class TerminalOverlay {
       const out = cancelEdit(this.session, e.path);
       if (out.length > 0) this.print(out);
     }
+    this.persist();
     this.focus();
   }
 
@@ -903,6 +1117,7 @@ export class TerminalOverlay {
     // kubectl edit answers like kubectl ("configmap/x edited"); the terminal shows it once the editor closes
     if (r.out.length > 0) this.print(r.out, r.exit !== 0 ? SGR.error : undefined);
     this.handle(r);
+    this.persistSoon();
     if (r.ui?.editor) return { reopen: { content: r.ui.editor.content, note: r.out[0] ?? '' } };
     return {};
   }
@@ -913,6 +1128,7 @@ export class TerminalOverlay {
     if (mode === 'vim' && viaCommand && this.host.achieve?.('escaped_vim')) {
       this.print([this.t('ui.vim.escaped')], SGR.gold);
     }
+    this.persist();
     this.focus();
   }
 
@@ -920,8 +1136,12 @@ export class TerminalOverlay {
 
   close(): void {
     if (this.closedAlready) return;
+    // the machine as it is now, the open editor included, for the next visit
+    this.persist();
     this.closedAlready = true;
     if (this.examTimer !== null) clearInterval(this.examTimer);
+    this.leaving = false;
+    document.removeEventListener('visibilitychange', this.onHide);
     this.unback();
     this.modal.dismiss();
     this.resize?.disconnect();

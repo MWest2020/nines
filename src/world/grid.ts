@@ -37,6 +37,8 @@ export interface WorldMap {
   height: number;
   /** 1 where the collision layer blocks the tile */
   solid: Uint8Array;
+  /** 1 where a tile of any layer is furniture the player talks across (a counter, a desk, a bar) */
+  counter: Uint8Array;
   objects: WorldObject[];
 }
 
@@ -74,16 +76,22 @@ export function objectArea(o: Pick<TiledObject, 'type' | 'x' | 'y' | 'width' | '
 /** Does the object cover tile (x, y)? */
 export const covers = (o: Pick<WorldObject, 'x' | 'y' | 'w' | 'h'>, x: number, y: number): boolean => x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h;
 
-/** Tile ids (global) whose tile has collides: true. */
-export function collidingGids(map: TiledMap): Set<number> {
+/** Tile ids (global) whose tile has the bool property `name` set: collides, counter. */
+function gidsWith(map: TiledMap, name: string): Set<number> {
   const out = new Set<number>();
   for (const ts of map.tilesets) {
     for (const t of ts.tiles ?? []) {
-      if (t.properties.some((p) => p.name === 'collides' && p.value === true)) out.add(ts.firstgid + t.id);
+      if (t.properties.some((p) => p.name === name && p.value === true)) out.add(ts.firstgid + t.id);
     }
   }
   return out;
 }
+
+/** Tile ids (global) whose tile has collides: true. */
+export const collidingGids = (map: TiledMap): Set<number> => gidsWith(map, 'collides');
+
+/** Tile ids (global) whose tile has counter: true: furniture the player talks across. */
+export const counterGids = (map: TiledMap): Set<number> => gidsWith(map, 'counter');
 
 export function readMap(id: string, map: TiledMap): WorldMap {
   const solid = new Uint8Array(map.width * map.height);
@@ -92,17 +100,43 @@ export function readMap(id: string, map: TiledMap): WorldMap {
   layer?.data.forEach((gid, i) => {
     if (collides.has(gid & GID_MASK)) solid[i] = 1;
   });
+  // a counter is furniture on any visible layer, and solid (the player stands in front of it)
+  const counter = new Uint8Array(map.width * map.height);
+  const counters = counterGids(map);
+  for (const l of map.layers) {
+    if (l.type !== 'tilelayer' || l.name === 'collision') continue;
+    l.data.forEach((gid, i) => {
+      if (counters.has(gid & GID_MASK) && solid[i] === 1) counter[i] = 1;
+    });
+  }
   const objects = (objectLayer(map)?.objects ?? []).map((o) => {
     const props: Record<string, string> = {};
     for (const p of o.properties ?? []) if (typeof p.value === 'string') setOwn(props, p.name, p.value);
     return { name: o.name, type: o.type, ...objectArea(o), props };
   });
-  return { id, width: map.width, height: map.height, solid, objects };
+  return { id, width: map.width, height: map.height, solid, counter, objects };
 }
 
 export const inside = (w: WorldMap, x: number, y: number): boolean => x >= 0 && y >= 0 && x < w.width && y < w.height;
 
 export const isSolid = (w: WorldMap, x: number, y: number): boolean => !inside(w, x, y) || w.solid[y * w.width + x] === 1;
+
+/** Is (x, y) a counter, a desk or a bar: furniture the player talks across? */
+export const isCounter = (w: WorldMap, x: number, y: number): boolean => inside(w, x, y) && w.counter[y * w.width + x] === 1;
+
+/** Can the player talk across (x, y)? A counter with nothing on it to use (a laptop's terminal, the shop's till is used instead). */
+export const talksAcross = (w: WorldMap, x: number, y: number): boolean => isCounter(w, x, y) && usableAt(w, x, y) === undefined;
+
+/**
+ * Talking across a counter (Mark, 30 Nov 2026, #58: "We should be able to speak to people from
+ * before the counter, not have to walk behind them"): standing at (x, y) and facing a counter,
+ * the tile beyond it, where the person behind the counter stands. Null when the tile ahead is no
+ * counter. The shop counter works this way already, through its shop object.
+ */
+export function acrossCounter(w: WorldMap, x: number, y: number, facing: Facing): { x: number; y: number } | null {
+  const a = ahead(x, y, facing);
+  return talksAcross(w, a.x, a.y) ? ahead(a.x, a.y, facing) : null;
+}
 
 export function objectNamed(w: WorldMap, name: string): WorldObject | undefined {
   return w.objects.find((o) => o.name === name);
@@ -280,6 +314,30 @@ export function approach(
   for (const facing of FACINGS) {
     // stand one step back from the target, looking towards it
     const spot = { x: target.x - STEP[facing].dx, y: target.y - STEP[facing].dy };
+    if (avoid.has(key(spot.x, spot.y))) continue;
+    const path = findPath(w, from, spot, occupied, avoid);
+    if (path && (!best || path.length < best.path.length)) best = { path, facing };
+  }
+  return best;
+}
+
+/**
+ * How to walk up to a person and face them (tap an NPC): next to them, or in front of the counter,
+ * desk or bar they stand behind (acrossCounter), whichever walk is shorter. Null when neither can
+ * be reached.
+ */
+export function approachNpc(
+  w: WorldMap,
+  from: { x: number; y: number },
+  target: { x: number; y: number },
+  occupied: ReadonlySet<string> = new Set(),
+  avoid: ReadonlySet<string> = new Set(),
+): { path: Facing[]; facing: Facing } | null {
+  let best = approach(w, from, target, occupied, avoid);
+  for (const facing of FACINGS) {
+    const { dx, dy } = STEP[facing];
+    if (!talksAcross(w, target.x - dx, target.y - dy)) continue;
+    const spot = { x: target.x - 2 * dx, y: target.y - 2 * dy };
     if (avoid.has(key(spot.x, spot.y))) continue;
     const path = findPath(w, from, spot, occupied, avoid);
     if (path && (!best || path.length < best.path.length)) best = { path, facing };

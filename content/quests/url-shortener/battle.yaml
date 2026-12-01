@@ -15,7 +15,7 @@ rounds:
     type: clarify
     attack: clarify.attack
     prompt: [clarify.prompt.1]
-    stakes: 15
+    stakes: 20
     pick: 2
     options:
       - {id: volume, grade: best, text: clarify.volume.text, why: clarify.volume.why}
@@ -27,7 +27,7 @@ rounds:
     type: estimate
     attack: storage.attack
     prompt: [storage.prompt.1, storage.prompt.2]
-    stakes: 15
+    stakes: 20
     value: 3
     working: storage.working
     options:
@@ -40,7 +40,7 @@ rounds:
     type: tradeoff
     attack: ids.attack
     prompt: [ids.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: blocks, grade: best, text: ids.blocks.text, why: ids.blocks.why}
       - {id: random, grade: best, text: ids.random.text, why: ids.random.why}
@@ -52,7 +52,7 @@ rounds:
     type: flaw
     attack: counters.attack
     prompt: [counters.prompt.1]
-    stakes: 15
+    stakes: 20
     proposal: [counters.proposal.1, counters.proposal.2, counters.proposal.3]
     options:
       - {id: duplicates, grade: best, text: counters.duplicates.text, why: counters.duplicates.why, crit: true}
@@ -63,7 +63,7 @@ rounds:
     type: tradeoff
     attack: redirect.attack
     prompt: [redirect.prompt.1]
-    stakes: 15
+    stakes: 20
     options:
       - {id: temporary, grade: best, text: redirect.temporary.text, why: redirect.temporary.why}
       - {id: max-age, grade: fair, text: redirect.max-age.text, why: redirect.max-age.why}
@@ -74,6 +74,7 @@ rounds:
     attack: cache.attack
     prompt: [cache.prompt.1, cache.prompt.2]
     stakes: 15
+    extra: true
     options:
       - {id: aside, grade: best, text: cache.aside.text, why: cache.aside.why, crit: true}
       - {id: everything, grade: weak, text: cache.everything.text, why: cache.everything.why}
@@ -83,7 +84,7 @@ rounds:
     type: order
     attack: create.attack
     prompt: [create.prompt.1]
-    stakes: 15
+    stakes: 20
     items:
       - {id: limit, text: create.limit.text, why: create.limit.why}
       - {id: validate, text: create.validate.text, why: create.validate.why}
@@ -96,6 +97,7 @@ rounds:
     attack: abuse.attack
     prompt: [abuse.prompt.1, abuse.prompt.2]
     stakes: 15
+    extra: true
     options:
       - {id: layers, grade: best, text: abuse.layers.text, why: abuse.layers.why}
       - {id: accounts, grade: fair, text: abuse.accounts.text, why: abuse.accounts.why}

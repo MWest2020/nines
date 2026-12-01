@@ -126,6 +126,8 @@ function begin(b: CompiledBattle, quest: string, state: BattleState): Screen {
     ...(first !== undefined ? [{ kind: 'announce' as const, text: questKey(quest, first) }] : []),
     { kind: 'encounter' as const },
     ...rest.map((k) => ({ kind: 'narration' as const, text: questKey(quest, k) })),
+    // the long version, after a win: say so, and that it pays nothing (#58)
+    ...(b.practice ? [{ kind: 'narration' as const, text: 'ui.battle.long_version' }] : []),
     ...promptEntries(quest, view),
   ];
   return { battle: b, quest, state, phase: 'answer', view, selection: freshSelection(view), transcript, debrief: [], last: null };

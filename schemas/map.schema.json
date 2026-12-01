@@ -397,10 +397,11 @@
                     "name": {
                       "enum": [
                         "collides",
+                        "counter",
                         "nl",
                         "rack_label"
                       ],
-                      "description": "collides (bool): the collision layer may hold it; nl (int): the tile id of this name plate's Dutch twin; rack_label (string): the rack a label tile names (row and number, e.g. A3)"
+                      "description": "collides (bool): the collision layer may hold it; counter (bool): furniture the player talks across, as at a shop counter (src/world/grid.ts); nl (int): the tile id of this name plate's Dutch twin; rack_label (string): the rack a label tile names (row and number, e.g. A3)"
                     },
                     "type": {
                       "enum": [

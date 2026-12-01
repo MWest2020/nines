@@ -1,7 +1,7 @@
 title: "Hotfix: the bakery's web shop"
 summary: "Bakkerij De Korst's web shop is down after a price update. By the book: fix, change ticket, commit. Or as a contractor: skip the paperwork, earn more, and pay for what you break."
 offer.1: "Bakkerij De Korst's web shop is down, and they sell out of croissants by ten. Their box is in the server room, front row."
-offer.2: "By the book: fix it, fill in a change ticket, commit the fix for review. My rules are in ~/rules.txt on the box."
+offer.2: "By the book: fix it, fill in a change ticket, commit the fix for a manual review. My rules are in ~/rules.txt on the box."
 offer.3: "Or work as a contractor (menu, Work as): skip the paperwork and bill 50% more. But anything you break goes on your invoice. Times three."
 active.1: "The bakery's shop is in the server room. systemctl status first, then mind the commas."
 done.1: "Croissants are back online. Somebody tell the bakery that a comma is not a decimal point. In YAML, anyway."

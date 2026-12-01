@@ -10,7 +10,11 @@ import {
   BattleError,
   cardsFor,
   compileBattle,
+  hasPractice,
   hintsFor,
+  mainRounds,
+  MAX_ROUNDS,
+  mayRunLong,
   presentRound,
   retryBattle,
   startBattle,
@@ -318,5 +322,61 @@ describe('triggers', () => {
     expect(gateOpen('senior', quests, game)).toBe(true);
     game.quests['interview'] = 'done';
     expect(gateOpen('medior', quests, game)).toBe(true);
+  });
+});
+
+describe('short fights and the long version (Mark, 30 Nov 2026, #58)', () => {
+  const tr = (id: string, stakes: number, extra = false) => ({
+    id,
+    type: 'tradeoff' as const,
+    prompt: ['p'],
+    stakes,
+    ...(extra ? { extra: true } : {}),
+    options: [opt(`${id}a`, 'best'), opt(`${id}b`, 'fair'), opt(`${id}c`, 'weak')],
+  });
+  const LONG: BattleSpec = { ...SPEC, rounds: [tr('r1', 20), tr('x1', 15, true), tr('r2', 20), tr('r3', 20), tr('r4', 20), tr('x2', 15, true), tr('r5', 20), tr('r6', 20)] };
+  const playAll = (practice: boolean, pick: typeof perfectAnswer) => {
+    const b = compileBattle('long', LONG, { practice });
+    let s = startBattle(b);
+    while (s.status === 'active') s = answerRound(b, s, pick(b.spec.rounds[s.round]!)).state;
+    return { b, s };
+  };
+
+  it('the first fight plays the main rounds only, in their order, at most six of them', () => {
+    expect(MAX_ROUNDS).toBe(6);
+    const b = compileBattle('long', LONG);
+    expect(b.practice).toBe(false);
+    expect(b.spec.rounds.map((r) => r.id)).toEqual(['r1', 'r2', 'r3', 'r4', 'r5', 'r6']);
+    expect(mainRounds(LONG)).toHaveLength(6);
+    expect(presentRound(b, startBattle(b))!.of).toBe(6);
+    expect(b.max).toEqual({ confidence: 100, pressure: 100 });
+  });
+  it('the long version plays every round, with both meters grown by what the extra rounds add', () => {
+    const b = compileBattle('long', LONG, { practice: true });
+    expect(b.practice).toBe(true);
+    expect(b.spec.rounds.map((r) => r.id)).toEqual(['r1', 'x1', 'r2', 'r3', 'r4', 'x2', 'r5', 'r6']);
+    // 150 of stakes over 120 in the main rounds: the meters grow by a quarter
+    expect(b.max).toEqual({ confidence: 125, pressure: 125 });
+    expect(presentRound(b, startBattle(b))!.of).toBe(8);
+  });
+  it('both versions are won by a perfect play and lost by the worst one', () => {
+    for (const practice of [false, true]) {
+      expect(playAll(practice, perfectAnswer).s.status).toBe('won');
+      expect(playAll(practice, worstAnswer).s.status).toBe('lost');
+    }
+    // a six round fight is still lost by three half-right answers
+    const b = compileBattle('long', LONG);
+    let s = startBattle(b);
+    for (const r of b.spec.rounds) s = answerRound(b, s, [['r1', 'r2', 'r3'].includes(r.id) ? `${r.id}b` : `${r.id}a`]).state;
+    expect(s.status).toBe('lost');
+  });
+  it('a battle without extra rounds has no long version, and only exams and bosses may run long', () => {
+    expect(hasPractice(SPEC)).toBe(false);
+    expect(hasPractice(LONG)).toBe(true);
+    expect(compileBattle('plain', SPEC, { practice: true }).practice).toBe(false);
+    expect(compileBattle('plain', SPEC, { practice: true }).spec).toBe(SPEC);
+    expect(mayRunLong(SPEC)).toBe(false);
+    expect(mayRunLong({ ...SPEC, kind: 'exam' })).toBe(true);
+    expect(mayRunLong({ ...SPEC, boss: true })).toBe(true);
   });
 });

@@ -9,7 +9,7 @@ export const LOCALES = ['en', 'nl'];
 export const ROUTES = {
   home: { en: '/', nl: '/nl/' },
   contribute: { en: '/contribute/', nl: '/nl/bijdragen/' },
-  schools: { en: '/for-schools/', nl: '/nl/voor-scholen/' },
+  organisations: { en: '/for-organisations/', nl: '/nl/voor-organisaties/' },
   privacy: { en: '/privacy/', nl: '/nl/privacy/' },
 };
 
@@ -22,15 +22,15 @@ export const COPY = {
     lang: 'English',
     langShort: 'EN',
     skip: 'Skip to content',
-    nav: { play: 'Play', contribute: 'Contribute', schools: 'For schools', menu: 'Menu', switchTo: 'Nederlands', switchLabel: 'Deze site in het Nederlands' },
+    nav: { play: 'Play', contribute: 'Contribute', organisations: 'For organisations', menu: 'Menu', switchTo: 'Nederlands', switchLabel: 'Deze site in het Nederlands' },
     footer: {
       line: 'Nines is built in the open. Code under PolyForm Noncommercial 1.0.0; quests and art CC0.',
       source: 'Source on GitHub',
       privacy: 'Privacy',
       contact: 'Contact',
     },
-    playCta: 'Play in your browser',
-    playNote: 'Free for now. Nothing to install. No account.',
+    playCta: 'Join the world of Nines',
+    playNote: 'Play in your browser. Free for now. Nothing to install. No account.',
     // shown only a week before the supporter gate goes on (src/core/paywall.json, announce)
     paygateNotice: 'From {date}, everything after Junior Village asks a one-time supporter unlock of {price}: no subscription, no ads. Junior Village, the Career Trail and the terminal stay free, and everyone who started before keeps playing all of it for free.',
     googlePlay: 'Coming to Google Play',
@@ -111,6 +111,9 @@ export const COPY = {
         ['Dutch or English?', 'Both. Switch any time in the game’s menu.'],
         ['Can I add a quest?', 'Yes, without writing code: a quest is one folder of YAML. See <a href="/contribute/">Contribute</a>.'],
       ],
+      orgsTitle: 'For schools and companies',
+      orgsText: 'The same world works as a practice ground for a class, a bootcamp or a team: in place of an in-house company academy, or next to one. Please ask us first.',
+      orgsLink: 'Nines for organisations',
     },
     contribute: {
       title: 'Contribute',
@@ -151,10 +154,16 @@ export const COPY = {
       ctaGuide: 'CONTRIBUTING.md',
       ctaIssues: 'Issues and ideas',
     },
-    schools: {
-      title: 'For schools and teams',
-      description: 'Nines for bootcamps, schools and teams onboarding junior engineers: a safe place to practise the first hour of an incident, in the browser, in Dutch or English.',
-      lead: 'Bootcamps, schools, and teams onboarding junior engineers: Nines is a safe place to practise the first hour of an incident. Nobody gets paged for real, and nobody’s production gets hurt.',
+    organisations: {
+      title: 'For organisations',
+      description: 'Nines for schools, bootcamps and companies: a practice world for engineers, to replace or support an in-house company academy. In the browser, in Dutch or English.',
+      lead: 'Nines is a game first: you join its world as a player. But the same world works at school and at work. A school or a bootcamp can teach with it, and a company can use it in place of an in-house academy, or next to one, to bring new engineers up to speed and keep the rest sharp. Nobody gets paged for real, and nobody’s production gets hurt.',
+      usesTitle: 'Who uses it how',
+      uses: [
+        ['Schools and bootcamps', 'A lab that is never broken for the next class: the first hour of an incident, Git, CI and Kubernetes, practised instead of read.'],
+        ['Company academies', 'Onboarding without a sandbox to keep alive. New engineers learn the habits before they get production access: read before you <code>rm</code>, test before you restart. Use it for the parts of your own academy that are hard to keep up to date, or for all of them.'],
+        ['Teams', 'Keeping the reflexes warm between real incidents, and practice for the system-design interview on either side of the table.'],
+      ],
       coversTitle: 'What it covers',
       covers: [
         'Linux basics: files, disks, logs, processes, users',
@@ -165,7 +174,7 @@ export const COPY = {
         'System-design interviews and incident conversations',
         'Habits: read before you <code>rm</code>, test before you restart, write down what you did',
       ],
-      howTitle: 'How it works in a class',
+      howTitle: 'How it works in a class or a team',
       how: [
         'It is a website. Nothing to install and no accounts, so it works on locked-down laptops.',
         'Progress is saved in each player’s browser.',
@@ -173,11 +182,11 @@ export const COPY = {
         'Phones and tablets work too, with touch controls.',
       ],
       customTitle: 'Your own quests',
-      customText: 'Quests are YAML, so a teacher or a team can write their own: your stack, your runbooks, your favourite outage. We are happy to help with the first one.',
+      customText: 'Quests are YAML, so a teacher, a team or an academy can write their own: your stack, your runbooks, your favourite outage. We are happy to help with the first one.',
       licenceTitle: 'The licence, plainly',
-      licenceText: 'Please ask us first, whoever you are: schools, universities, public bodies, charities and bootcamps alike. Nines is under the PolyForm Noncommercial licence, which already lets schools and other non-profits use it for noncommercial teaching; we still like to know where it is played, and we can offer more than the licence does: a partnership in which your organisation gets its own building in the game, or a whole village or city. Companies, and bootcamps that run as a business, need our permission anyway. We’re easy to reach.',
+      licenceText: 'Please ask us first, whoever you are: schools, universities, public bodies, charities, bootcamps and companies alike. Nines is under the PolyForm Noncommercial licence, which already lets schools and other non-profits use it for noncommercial teaching; we still like to know where it is played, and we can offer more than the licence does: a partnership in which your organisation gets its own building in the game, or a whole village or city. Companies, a company academy included, and bootcamps that run as a business, need our permission anyway. We’re easy to reach.',
       contactTitle: 'Contact',
-      contactText: 'Questions, a pilot, or a quest you want to see: mail',
+      contactText: 'Questions, a pilot, a partnership, or a quest you want to see: mail',
     },
     privacy: {
       title: 'Privacy',
@@ -196,15 +205,15 @@ export const COPY = {
     lang: 'Nederlands',
     langShort: 'NL',
     skip: 'Naar de inhoud',
-    nav: { play: 'Spelen', contribute: 'Bijdragen', schools: 'Voor scholen', menu: 'Menu', switchTo: 'English', switchLabel: 'This site in English' },
+    nav: { play: 'Spelen', contribute: 'Bijdragen', organisations: 'Voor organisaties', menu: 'Menu', switchTo: 'English', switchLabel: 'This site in English' },
     footer: {
       line: 'Aan Nines wordt in het openbaar gewerkt. Code onder PolyForm Noncommercial 1.0.0; quests en art CC0.',
       source: 'Broncode op GitHub',
       privacy: 'Privacy',
       contact: 'Contact',
     },
-    playCta: 'Speel in je browser',
-    playNote: 'Nu nog gratis. Niets te installeren. Geen account.',
+    playCta: 'Stap in de wereld van Nines',
+    playNote: 'Speel in je browser. Nu nog gratis. Niets te installeren. Geen account.',
     // alleen te zien een week voordat de supporter-slagboom aangaat (src/core/paywall.json, announce)
     paygateNotice: 'Vanaf {date} vraagt alles na Junior Village een eenmalige supporter-unlock van {price}: geen abonnement, geen advertenties. Junior Village, de Career Trail en de terminal blijven gratis, en wie daarvoor al begon speelt alles gratis verder.',
     googlePlay: 'Binnenkort op Google Play',
@@ -285,6 +294,9 @@ export const COPY = {
         ['Nederlands of Engels?', 'Allebei. Wissel wanneer je wilt in het menu van het spel.'],
         ['Kan ik een quest toevoegen?', 'Ja, zonder te programmeren: een quest is één map met YAML. Zie <a href="/nl/bijdragen/">Bijdragen</a>.'],
       ],
+      orgsTitle: 'Voor scholen en bedrijven',
+      orgsText: 'Dezelfde wereld werkt ook als oefenterrein voor een klas, een bootcamp of een team: in plaats van een eigen bedrijfsacademie, of ernaast. Vraag het ons eerst even.',
+      orgsLink: 'Nines voor organisaties',
     },
     contribute: {
       title: 'Bijdragen',
@@ -325,10 +337,16 @@ export const COPY = {
       ctaGuide: 'CONTRIBUTING.md',
       ctaIssues: 'Issues en ideeën',
     },
-    schools: {
-      title: 'Voor scholen en teams',
-      description: 'Nines voor bootcamps, scholen en teams die junior engineers inwerken: een veilige plek om het eerste uur van een incident te oefenen, in de browser, in het Nederlands of Engels.',
-      lead: 'Bootcamps, scholen en teams die junior engineers inwerken: Nines is een veilige plek om het eerste uur van een incident te oefenen. Niemand wordt echt opgepiept, en niemands productie lijdt eronder.',
+    organisations: {
+      title: 'Voor organisaties',
+      description: 'Nines voor scholen, bootcamps en bedrijven: een oefenwereld voor engineers, in plaats van of naast een eigen bedrijfsacademie. In de browser, in het Nederlands of Engels.',
+      lead: 'Nines is eerst een spel: je stapt als speler in zijn wereld. Maar dezelfde wereld werkt ook op school en op het werk. Een school of bootcamp kan ermee lesgeven, en een bedrijf kan het gebruiken in plaats van een eigen academie, of ernaast, om nieuwe engineers op weg te helpen en de rest scherp te houden. Niemand wordt echt opgepiept, en niemands productie lijdt eronder.',
+      usesTitle: 'Wie gebruikt het hoe',
+      uses: [
+        ['Scholen en bootcamps', 'Een lab dat nooit kapot is voor de volgende klas: het eerste uur van een incident, Git, CI en Kubernetes, geoefend in plaats van gelezen.'],
+        ['Bedrijfsacademies', 'Inwerken zonder een sandbox die je in de lucht moet houden. Nieuwe engineers leren de gewoontes voordat ze bij productie mogen: lees voordat je <code>rm</code> typt, test voordat je herstart. Gebruik het voor de delen van je eigen academie die lastig bij te houden zijn, of voor alles.'],
+        ['Teams', 'De reflexen warm houden tussen echte incidenten door, en oefenen voor het system-design-interview, aan welke kant van de tafel je ook zit.'],
+      ],
       coversTitle: 'Wat erin zit',
       covers: [
         'Linux-basis: bestanden, schijven, logs, processen, gebruikers',
@@ -339,7 +357,7 @@ export const COPY = {
         'System-design-interviews en gesprekken tijdens een incident',
         'Gewoontes: lees voordat je <code>rm</code> typt, test voordat je herstart, schrijf op wat je deed',
       ],
-      howTitle: 'Zo werkt het in de klas',
+      howTitle: 'Zo werkt het in de klas of in een team',
       how: [
         'Het is een website. Niets te installeren en geen accounts, dus het werkt ook op dichtgetimmerde laptops.',
         'De voortgang wordt per speler in de browser bewaard.',
@@ -347,11 +365,11 @@ export const COPY = {
         'Telefoons en tablets werken ook, met aanraakbediening.',
       ],
       customTitle: 'Eigen quests',
-      customText: 'Quests zijn YAML, dus een docent of team kan ze zelf schrijven: jullie stack, jullie runbooks, jullie favoriete storing. We helpen graag met de eerste.',
+      customText: 'Quests zijn YAML, dus een docent, een team of een academie kan ze zelf schrijven: jullie stack, jullie runbooks, jullie favoriete storing. We helpen graag met de eerste.',
       licenceTitle: 'De licentie, in gewone taal',
-      licenceText: 'Vraag het ons eerst even, wie je ook bent: scholen, universiteiten, overheden, goede doelen en bootcamps allemaal. Nines valt onder de PolyForm Noncommercial-licentie, die scholen en andere non-profits al toestaat het voor niet-commercieel onderwijs te gebruiken; we willen toch graag weten waar het gespeeld wordt, en we kunnen meer bieden dan de licentie: een samenwerking waarin jullie organisatie een eigen gebouw in het spel krijgt, of een heel dorp of een stad. Bedrijven, en bootcamps die als bedrijf draaien, hebben sowieso onze toestemming nodig. We zijn makkelijk te bereiken.',
+      licenceText: 'Vraag het ons eerst even, wie je ook bent: scholen, universiteiten, overheden, goede doelen, bootcamps en bedrijven allemaal. Nines valt onder de PolyForm Noncommercial-licentie, die scholen en andere non-profits al toestaat het voor niet-commercieel onderwijs te gebruiken; we willen toch graag weten waar het gespeeld wordt, en we kunnen meer bieden dan de licentie: een samenwerking waarin jullie organisatie een eigen gebouw in het spel krijgt, of een heel dorp of een stad. Bedrijven, een bedrijfsacademie inbegrepen, en bootcamps die als bedrijf draaien, hebben sowieso onze toestemming nodig. We zijn makkelijk te bereiken.',
       contactTitle: 'Contact',
-      contactText: 'Vragen, een pilot, of een quest die je graag zou zien: mail',
+      contactText: 'Vragen, een pilot, een samenwerking, of een quest die je graag zou zien: mail',
     },
     privacy: {
       title: 'Privacy',

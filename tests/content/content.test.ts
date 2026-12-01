@@ -252,6 +252,20 @@ describe('the validator rejects broken content', () => {
   it('battles: a perfect play must win and the worst play must lose', () => {
     expect(errorsAfter('quests/friday-scope/battle.yaml', (s) => s.replaceAll('stakes: 20', 'stakes: 10'))).toMatch(/a perfect play ends lost/);
   });
+  it('battles: at most 6 rounds unless an exam or a boss; the rest wait as practice (Mark, 30 Nov 2026, #58)', () => {
+    // url-shortener keeps two of its eight rounds as practice; without the marks it is too long
+    expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replaceAll('    extra: true\n', ''))).toMatch(/8 rounds; a street, NPC or quest battle has at most 6/);
+    // the café's boss may run longer, but only while it is a boss
+    expect(errorsAfter('quests/cert-off/battle.yaml', (s) => s.replace('boss: true\n', ''))).toMatch(/7 rounds; a street, NPC or quest battle has at most 6/);
+    // and only a local boss (a quest that grants a title) may be a boss
+    expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replace('kind: design', 'kind: design\nboss: true'))).toMatch(/boss: true is for a local boss/);
+    // an exam may run longer too
+    expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replaceAll('    extra: true\n', '').replace('kind: design', 'kind: exam'))).not.toMatch(/at most 6/);
+    // the first fight still needs a few rounds
+    expect(errorsAfter('quests/tabs-vs-spaces/battle.yaml', (s) => s.replace(/^(    stakes: \d+)$/gm, '$1\n    extra: true'))).toMatch(/only 0 rounds are not extra/);
+    // an extra round is checked like any other
+    expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replace('{id: aside, grade: best', '{id: aside, grade: weak'))).toMatch(/round "cache": needs an option graded best/);
+  });
   it('battles: triggers and hints refer to things that exist', () => {
     expect(errorsAfter('quests/rate-limiter-interview/battle.yaml', (s) => s.replace('town: medior', 'town: atlantis'))).toMatch(/unknown town "atlantis"/);
     expect(errorsAfter('quests/rate-limiter-interview/battle.yaml', (s) => s.replace('town: medior', 'town: senior'))).toMatch(/must be a quest of the stage before it/);
