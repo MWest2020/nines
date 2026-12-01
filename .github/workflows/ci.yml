@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     # main took 13-14.5 minutes with eight browser smoke runs; 25 leaves room for more content
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
