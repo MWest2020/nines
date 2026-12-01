@@ -64,6 +64,9 @@ nodes:
   - {id: ckad-networking, branch: kubernetes, stage: medior, title: node.ckad.networking, requires: [k8s-fundamentals]}
   - {id: linux-raid, branch: linux, stage: medior, title: node.linux.raid, requires: [linux-disk]}
   - {id: linux-tls, branch: linux, stage: medior, title: node.linux.tls, requires: [linux-services]}
+  # the hands-on certificate exams in the Career Office (DESIGN.md, Badges, certificates and the library)
+  - {id: linux-admin, branch: linux, stage: medior, title: node.linux.admin, requires: [linux-services]}
+  - {id: k8s-admin, branch: kubernetes, stage: medior, title: node.k8s.admin, requires: [k8s-architecture]}
   - {id: security-web-scope, branch: security, stage: medior, title: node.security.web_scope, requires: [linux-files]}
   - {id: security-defaults, branch: security, stage: medior, title: node.security.defaults, requires: [linux-files]}
   # The Cloud branch (DESIGN.md, Cloud branch): one stone per quest, mapped to certification domains

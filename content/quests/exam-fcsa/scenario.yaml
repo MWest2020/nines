@@ -1,0 +1,64 @@
+# exam-03, the Career Office's third exam desk: a fresh enterprise-Linux-like server with ten tasks
+# on a sheet (~/exam.txt). Each task is an objective checked by end state: several ways to get there
+# count (UUID= or /dev/mapper in fstab, chmod 2770 or g+s, setfacl rx or r-x). SELinux stays on: a
+# permissive machine is no fix, and the label must survive a relabel (semanage, then restorecon).
+schema: 1
+host: exam-03
+user: student
+home: /home/student
+distro: rhel
+motd: motd
+exam: {minutes: 75}
+mounts:
+  - {path: /, device: /dev/vda1, size: 20G, base_used: 3G}
+dirs: [/srv, /mnt, /usr/local/bin, /tmp]
+disks: {/dev/vdb: 2G}
+files:
+  /home/student/exam.txt: |
+    Hands-on exam: FCSA (exam-03)        75 minutes. sudo works without a password.
+    Every task is checked by how this machine ends up, not by the commands you type.
+
+     1. Install the full vim editor and the httpd web server.
+     2. httpd runs now and starts at boot.
+     3. The firewall lets http in, now and after a reload.
+     4. The web content in /srv/web carries the SELinux type httpd_sys_content_t, and keeps it
+        after a relabel. SELinux stays enforcing.
+     5. A group sysadmins with natasha and harry in it (as an extra group). A user sarah who is
+        not in sysadmins and has no interactive shell (/sbin/nologin).
+     6. /srv/shared belongs to the group sysadmins, mode 2770 (new files take the group), and
+        sarah may read it and go into it (r-x) through an ACL, nothing more.
+     7. natasha runs /usr/local/bin/backup.sh every day at 14:23 (her own crontab).
+     8. A 512 MiB logical volume "data" in a volume group "vgdata" on /dev/vdb, with XFS on it,
+        mounted at /mnt/data now and at every boot (/etc/fstab).
+     9. A gzip-compressed tar archive of /etc at /root/etc-backup.tar.gz.
+    10. The host name is srv-01.lab.example; the connection eth0 has the static address
+        10.20.0.50/24 with gateway 10.20.0.1.
+  /srv/web/index.html: {content: "<h1>srv-01</h1>\n", context: default_t}
+  /usr/local/bin/backup.sh: {content: "#!/bin/sh\n# copies /srv/shared to the backup server\nrsync -a /srv/shared/ backup-01:/backups/srv-01/\n", mode: "0755"}
+  /etc/selinux/config: "SELINUX=enforcing\nSELINUXTYPE=targeted\n"
+  /etc/fstab: "/dev/vda1  /  xfs  defaults  0 0\n"
+objectives:
+  - {id: packages, text: obj.packages, done_when: 'installed("vim") && installed("httpd")'}
+  - {id: httpd, text: obj.httpd, done_when: 'service("httpd") == "active" && enabled("httpd")'}
+  - {id: firewall, text: obj.firewall, done_when: 'firewall_allows("http") && firewall_permanent("http")'}
+  - {id: selinux, text: obj.selinux, done_when: 'selinux == "enforcing" && file_context("/srv/web/index.html") == "httpd_sys_content_t" && fcontext("/srv/web/index.html") == "httpd_sys_content_t"'}
+  - {id: users, text: obj.users, done_when: 'group_exists("sysadmins") && user_in_group("natasha", "sysadmins") && user_in_group("harry", "sysadmins") && user_exists("sarah") && !user_in_group("sarah", "sysadmins") && (user_shell("sarah") == "/sbin/nologin" || user_shell("sarah") == "/usr/sbin/nologin")'}
+  - {id: shared, text: obj.shared, done_when: 'file_group("/srv/shared") == "sysadmins" && file_mode("/srv/shared") == "2770" && acl("/srv/shared", "user:sarah") == "r-x"'}
+  - {id: cron, text: obj.cron, done_when: 'cron_job("natasha", "23 14 * * *", "/usr/local/bin/backup.sh")'}
+  - {id: lvm, text: obj.lvm, done_when: 'lv_size("vgdata/data") >= 508 && lv_size("vgdata/data") <= 516 && lv_fs("vgdata/data") == "xfs" && mounted("/mnt/data") != "" && fstab_mounts("/mnt/data")'}
+  - {id: archive, text: obj.archive, done_when: 'archive_has("/root/etc-backup.tar.gz", "etc/hosts") && archive_has("/root/etc-backup.tar.gz", "etc/fstab") && archive_compression("/root/etc-backup.tar.gz") == "gzip"'}
+  - {id: network, text: obj.network, done_when: 'hostname == "srv-01.lab.example" && nm_value("eth0", "ipv4.addresses") == "10.20.0.50/24" && nm_value("eth0", "ipv4.gateway") == "10.20.0.1" && nm_value("eth0", "ipv4.method") == "manual"'}
+hints:
+  - {id: sheet, when: 'commands >= 3 && !opened("/home/student/exam.txt")', text: hint.sheet}
+  - {id: label, when: 'file_context("/srv/web/index.html") == "httpd_sys_content_t" && fcontext("/srv/web/index.html") != "httpd_sys_content_t" && commands >= 10', text: hint.label}
+  - {id: fstab, when: 'mounted("/mnt/data") != "" && !fstab_mounts("/mnt/data") && commands >= 20', text: hint.fstab}
+events:
+  - {id: permissive, when: 'selinux == "permissive"', say: event.permissive}
+quick:
+  - "cat ~/exam.txt"
+  - sudo dnf install vim
+  - sudo systemctl enable --now httpd
+  - sudo firewall-cmd --list-all
+  - ls -Z /srv/web
+  - lsblk
+  - nmcli con show eth0

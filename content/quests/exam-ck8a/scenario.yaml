@@ -1,0 +1,109 @@
+# exam-01: a jump host with kubectl to the exam cluster. Seven tasks on ~/exam.txt, checked on the
+# cluster: the troubleshooting tasks (a crash loop from a bad ConfigMap value, a Service whose
+# selector matches nothing) and the operator's tasks (scale, a node out for maintenance, a PVC, RBAC,
+# a namespace). Imperative or declarative both count.
+schema: 1
+host: exam-01
+user: student
+home: /home/student
+motd: motd
+exam: {minutes: 60}
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+dirs: [/tmp]
+files:
+  /home/student/exam.txt: |
+    Hands-on exam: CK8A (exam-01)        60 minutes.
+    kubectl talks to the exam cluster. Manifests are in ~/exam. Every task is checked on the cluster.
+
+     1. The Deployment web in the namespace shop runs 3 replicas.
+     2. The Service web in shop sends traffic to web's pods (it has endpoints).
+     3. The Deployment api in shop crash-loops. Make its pods run.
+     4. The node worker-2 goes in for maintenance: no new pods on it, and its pods moved off.
+     5. A PersistentVolumeClaim data in shop: 1Gi, storage class standard, ReadWriteOnce.
+     6. A Role pod-reader in shop that may get, list and watch pods, and a RoleBinding read-pods
+        that gives it to the user jane.
+     7. A namespace monitoring.
+  /home/student/exam/web.yaml: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: web
+      namespace: shop
+    spec:
+      replicas: 2
+      selector:
+        matchLabels:
+          app: web
+      template:
+        metadata:
+          labels:
+            app: web
+        spec:
+          containers:
+            - name: web
+              image: registry.example.test/web:3.1.0
+  /home/student/exam/web-svc.yaml: |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: web
+      namespace: shop
+    spec:
+      selector:
+        app: wbe
+      ports:
+        - port: 80
+          targetPort: 8080
+  /home/student/exam/api-config.yaml: |
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: api-config
+      namespace: shop
+    data:
+      DB_HOST: postgres.shop.svc.cluster.local
+      DB_PORT: "five-four-three-two"
+cluster: [/home/student/exam/web.yaml, /home/student/exam/web-svc.yaml, /home/student/exam/api-config.yaml]
+deployments:
+  web:
+    namespace: shop
+    replicas: 2
+    status: Running
+    image: registry.example.test/web:3.1.0
+    logs:
+      - "@{-12m|!%Y-%m-%dT%H:%M:%SZ} INFO  web 3.1.0 listening on :8080"
+  api:
+    namespace: shop
+    replicas: 1
+    status: CrashLoopBackOff
+    restarts: 9
+    image: registry.example.test/api:2.4.1
+    config_map: api-config
+    logs:
+      - "@{-3m10s|!%Y-%m-%dT%H:%M:%SZ} INFO  starting api 2.4.1"
+      - "@{-3m10s|!%Y-%m-%dT%H:%M:%SZ} FATAL DB_PORT \"five-four-three-two\" is not a port number"
+    restart:
+      succeeds_if: 'applied_value("configmap/shop/api-config", "DB_PORT") == "5432"'
+      logs_on_success:
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} INFO  starting api 2.4.1"
+        - "@{+1s|!%Y-%m-%dT%H:%M:%SZ} INFO  connected to postgres.shop.svc.cluster.local:5432"
+      logs_on_failure:
+        - "@{now|!%Y-%m-%dT%H:%M:%SZ} FATAL DB_PORT is not a port number"
+objectives:
+  - {id: scale, text: obj.scale, done_when: 'replicas("web") == 3'}
+  - {id: endpoints, text: obj.endpoints, done_when: 'endpoints("service/shop/web") >= 1'}
+  - {id: crashloop, text: obj.crashloop, done_when: 'pods_running("api")'}
+  - {id: drain, text: obj.drain, done_when: '!node_schedulable("worker-2") && node_drained("worker-2")'}
+  - {id: pvc, text: obj.pvc, done_when: 'applied_value("persistentvolumeclaim/shop/data", "storage") == "1Gi" && applied_value("persistentvolumeclaim/shop/data", "storageClassName") == "standard" && applied_contains("persistentvolumeclaim/shop/data", "ReadWriteOnce")'}
+  - {id: rbac, text: obj.rbac, done_when: 'applied_contains("role/shop/pod-reader", "pods") && applied_contains("role/shop/pod-reader", "list") && applied_contains("role/shop/pod-reader", "watch") && applied_contains("rolebinding/shop/read-pods", "jane") && applied_contains("rolebinding/shop/read-pods", "pod-reader")'}
+  - {id: namespace, text: obj.namespace, done_when: 'applied_contains("namespace/default/monitoring", "Namespace")'}
+hints:
+  - {id: sheet, when: 'commands >= 3 && !opened("/home/student/exam.txt")', text: hint.sheet}
+  - {id: logs, when: '!pods_running("api") && ran("kubectl get") && !ran("kubectl logs") && commands >= 12', text: hint.logs}
+quick:
+  - "cat ~/exam.txt"
+  - kubectl get all -n shop
+  - kubectl get nodes
+  - kubectl describe svc web -n shop
+  - kubectl logs deploy/api -n shop

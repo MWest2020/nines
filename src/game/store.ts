@@ -17,6 +17,7 @@ import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
 import * as arcade from '../core/arcade';
 import * as badges from '../core/badges';
+import * as certs from '../core/certs';
 import * as jobs from '../core/jobs';
 import * as drip from '../core/drip';
 import * as taxi from '../core/taxi';
@@ -64,6 +65,8 @@ export class GameStore {
     if (JSON.stringify(outfit) !== JSON.stringify(this.state.outfit)) this.state = { ...this.state, outfit };
     // a won exam always shows its badge (core/badges.ts fitBadges)
     this.state = badges.fitBadges(this.state, content);
+    // a passed hands-on exam always shows its certificate (core/certs.ts fitCerts)
+    this.state = certs.fitCerts(this.state, content);
     // a won company interview always shows its job (core/jobs.ts fitJobs)
     this.state = jobs.fitJobs(this.state, content);
     this.translate = createTranslator(content.locales, game.locale);
@@ -243,6 +246,11 @@ export class GameStore {
 
   badgeCase(): badges.CaseView {
     return badges.badgeCase(this.state, this.content);
+  }
+
+  /** The Certificates tab: each certificate, earned, open (its exam can be taken) or locked. */
+  certCards(): ReturnType<typeof certs.certCards> {
+    return certs.certCards(this.state, this.content, (q) => this.questState(q));
   }
 
   // ---- jobs and the arcade (core/jobs.ts, core/arcade.ts; DESIGN.md, Senior Metropolis)

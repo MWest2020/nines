@@ -826,6 +826,13 @@ function careerOffice() {
     m.object(`study-${badge}`, 'study', 9 + i, 5, { badge });
   });
   m.object('npc-2', 'spawn', 10, 7, { facing: 'up' }); // Gerrit, the exam desk
+  // the hands-on exam desks of the four certificates (DESIGN.md, Badges, certificates and the
+  // library): CK8A, CK8D, FCSA, FCE, a laptop each, and the notice that says which is which
+  signAt(m, 'exams-notice', 'detail', 1, 1, S(SIGNS.board), 'sign.career-office.exams');
+  [1, 2, 3, 4].forEach((n) => {
+    table(m, n, 3, { laptop: true, chair: false });
+    m.object(`exam-desk-${n}`, 'terminal', n, 3, { host: `exam-0${n}` });
+  });
   return m;
 }
 

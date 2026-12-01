@@ -32,6 +32,7 @@ import {
   riskRoll,
 } from './karma';
 import { grant } from './badges';
+import { grantCert } from './certs';
 import { hire } from './jobs';
 import { questState } from './progress';
 import { gateAllows, PAYWALL_ENABLED } from './paywall';
@@ -40,7 +41,7 @@ import { addTokens, paidHints, rewardPercent, scaled } from './tokens';
 
 /** The parts of the content bundle the rules read. Certificates are optional: a quest that is no
  *  exam pays the same with or without them (core/badges.ts). */
-export type Rules = Pick<ContentBundle, 'quests' | 'roadmap' | 'shop'> & Partial<Pick<ContentBundle, 'badges' | 'companies'>>;
+export type Rules = Pick<ContentBundle, 'quests' | 'roadmap' | 'shop'> & Partial<Pick<ContentBundle, 'badges' | 'certificates' | 'companies'>>;
 
 const findQuest = (rules: Rules, id: string): QuestEntry | undefined => rules.quests.find((q) => q.id === id);
 const specs = (rules: Pick<Rules, 'quests'>) => rules.quests.map((q) => q.quest);
@@ -129,6 +130,8 @@ export interface Reward {
   drip: string | null;
   /** the badge this quest examined, granted now (core/badges.ts), or null */
   badge: string | null;
+  /** the certificate this quest's hands-on exam granted now (core/certs.ts), or null */
+  cert: string | null;
   /** the title this quest carries, granted now, or null */
   title: string | null;
   /** the company whose interview this was, which hired the player now (core/jobs.ts), or null */
@@ -188,6 +191,9 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
   // a won exam grants its badge, the local boss its title (DESIGN.md, Badges)
   const granted = grant(next, rules, id);
   next = granted.game;
+  // a passed hands-on exam grants its certificate (DESIGN.md, Badges, certificates and the library)
+  const certified = grantCert(next, rules, id);
+  next = certified.game;
   // a won company interview hires the player (DESIGN.md, Senior Metropolis)
   const hired = hire(next, rules, id);
   next = hired.game;
@@ -219,6 +225,7 @@ function pay(game: GameState, rules: Rules, entry: QuestEntry): CompleteResult {
       contract,
       drip,
       badge: granted.badge,
+      cert: certified.cert,
       title: granted.title,
       job: hired.job,
     },

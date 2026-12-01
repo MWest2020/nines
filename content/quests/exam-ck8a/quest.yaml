@@ -1,0 +1,21 @@
+# The CK8A certificate's hands-on exam (content/certificates.yaml; DESIGN.md,
+# Certificates): modelled on the public CKA exam objectives, in our own words and tasks.
+# Troubleshooting first, then workloads, networking, storage, access and nodes; 60 minutes.
+schema: 1
+id: exam-ck8a
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: kubernetes
+paths: [platform, sre, devops]
+roadmap_node: k8s-admin
+requires: []
+available_when: 'has_badge("cluster-cadet") && has_badge("manifest-mechanic")'
+giver: gerrit
+start: {map: career-office, object: exam-desk-1}
+reward: {money: 500, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

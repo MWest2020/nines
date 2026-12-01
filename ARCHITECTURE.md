@@ -54,6 +54,14 @@ src/
     session.ts      run a line, save a file, evaluate events, hints, objectives
     shell/pkgcmds.ts  apt, apt-get, apt-cache and dpkg (Debian-like), apk (Alpine-like)
     shell/dnf.ts    dnf and yum (one tool) and rpm's queries on an enterprise-Linux-like machine (rhel)
+    admin.ts        an RHCSA-style machine's state: users and groups (in /etc/passwd and /etc/group),
+                    modes, owners, ACLs, SELinux contexts and rules, firewalld, cron
+    ansible.ts      Ansible: ansible.cfg, INI and YAML inventories, patterns, playbooks, templating,
+                    when, the modules on the scenario's nodes, the PLAY RECAP
+    shell/admin.ts  useradd, usermod, groupadd, passwd, id, chmod, chown, setfacl, getfacl, SELinux's
+                    commands, firewall-cmd, crontab, at, hostnamectl, nmcli
+    shell/storage.ts  lsblk, LVM, mkfs, mount, umount, findmnt, blkid, tar, gzip
+    shell/ansible.ts  ansible, ansible-playbook, ansible-inventory, ansible-doc
     shell/rc.ts     the player's own shell: alias expansion, functions, ~/.bashrc and ~/.zshrc lines,
                     the prompt's escapes (PS1, PROMPT), alias, unalias, type, chsh, test, source, zsh
     shell/files.ts  writing files (redirection, tee, touch, mkdir, rmdir, cp), cut, export, unset, true, false
@@ -84,6 +92,8 @@ src/
                     player's sheet from the drip layers (DESIGN.md, Drip)
     palette.ts      the palette by name (the art script has the same table; a test checks)
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
+    certs.ts        certificates (CK8A, CK8D, FCSA, FCE): a hands-on exam passed grants one; the
+                    Certificates tab's view (DESIGN.md, Badges, certificates and the library)
     badges.ts       badges (called certificates until 30 Nov 2026): reading a study, granting a badge or
                     title when its quest is won, fitting a loaded save, the Badges screen's view
                     (DESIGN.md, Badges, certificates and the library)
@@ -193,6 +203,7 @@ The terminal is not a shell. It is a small simulator of one machine per quest, d
 | Terra | `terra: {dir, managed} \| null` | From the scenario's `terra`: the configuration folder and the state, each managed resource as it was at the last apply (the scenario may give older attributes than the cloud has: that is drift). Plan compares only the attributes the code writes; apply refreshes the state, then creates, changes, replaces (destroy, then create, so `destroyed` records it) and destroys. |
 | Packages | `pkg: {distro, installed, auto, updated}` | `src/sim/pkg.ts`. The distro is the scenario's `distro` (`debian`, the default, `alpine`, or `rhel`: enterprise-Linux-like, with dnf, yum and rpm). A fresh machine has the catalogue's essential packages, its distro's `base` and the scenario's `packages.installed`, minus `packages.missing`. A command that a package on this distro provides exists only while one such package is installed; every other command is part of every machine. Installing adds the package's size to the mount that holds `/usr` (and checks room on `/var/cache/apt/archives` first); `auto` holds the dependencies apt pulled in, for `autoremove`. `installed("vim")` reads it. Practice again and an outage give the machine back without what was installed. |
 | Shell | `vars`, `exported`, `lastExit`, `rootShell`, `sudoOk`, `shell`, `loginShell`, `aliases`, `functions`, `shells`, `argv` | Shell variables (`NAME=value`; `export` makes `env` show them), `$?`, a root shell from `sudo -i`/`sudo su` (`exit` goes back to the player's own), and whether sudo has had its password this session (`sudo -k` forgets). The player's own shell (DESIGN.md, Your own shell; `src/sim/shell/rc.ts`): the shell typed into (bash, or zsh once installed), the login shell chsh set, aliases and functions from `~/.bashrc`, `~/.zshrc` or typed, shells started over this one (`zsh` in bash; `exit` goes back), and `$1`... while a function runs. |
+| Administration | `fs` nodes' `mode`, `owner`, `group`, `acl`, `context`; `selinux`, `firewall`, `network`, `lvm`, `nodes`, `cordoned` | `src/sim/admin.ts`, `shell/storage.ts`, `ansible.ts` (DESIGN.md, Certificates: hands-on exams). Modes and owners default to 644/755 and root (a home's user under /home), the SELinux type to what the policy gives the path; SELinux, firewalld and NetworkManager are there by default on `distro: rhel`. `nodes` are whole machines (SimStates) an Ansible control node manages. |
 | Bookkeeping | `history`, `unknown`, `cwd`, `oldpwd`, `counters {commands, fails}`, `ran[]`, `restarted[]`, `flags`, `firedEvents[]`, `shownHints[]`, `generation` | What the player did, for hints and conditions. `ran` holds command names and, for systemctl, kubectl and git, "name subcommand" (`git commit`). |
 
 No clock reads and no randomness inside the simulator. Time is relative to the player's real now
@@ -299,6 +310,10 @@ may change the working copy of the state.
 | `vim`, `vi`, `view` | where vim is installed (`vi` is busybox's on Alpine): the vim emulation (`src/terminal/vim.ts`): normal, insert and command-line modes; `i a I A o O`, Esc, `h j k l` and arrows, `w b e`, `0 ^ $`, `gg G` with counts, `x`, `dd yy cc`, `d`/`y`/`c` with `w b e $ 0`, `D C`, `p P`, `u` and Ctrl-R, `J`, `r`, `/` `?` `n N` (vim's magic patterns: `( ) | + ?` literal, `\(` `\|` `\+` operators, `\<` `\>`); `:w`, `:w name`, `:q`, `:q!`, `:wq`, `:x`, `ZZ`, `ZQ`, `:N`, `:set number`/`nonumber`/`expandtab`, `:s` and `:%s`; the mode in the status line. A first-timer who cannot get out (three tries: Esc three times in a row, Ctrl-C, `:q` on a changed buffer, `:wq` typed in insert mode) gets a hint; leaving vim with a command the first time earns "Escaped vim" (a save flag, `achievement.escaped_vim`) |
 | `nano` | the nano emulation (`src/terminal/nano.ts`): arrows, Home/End, ^O (with its file name prompt), ^S, ^X (Save modified buffer? Y/N/^C), ^W (repeats on an empty answer), ^K/^U, ^C, ^G, and F2/F3/F6 (a desktop browser closes the tab on Ctrl-W, so the page asks before leaving while an editor is open); the title bar and the two-line shortcut bar (buttons on a phone) |
 | `kubectl edit` | opens `$KUBE_EDITOR` or `$EDITOR` when that is vim or nano and installed, else the friendly editor |
+| admin (rhel) | `useradd/usermod/userdel/groupadd/groupdel`, `passwd --stdin`, `id`, `groups`, `chmod` (octal, symbolic, setgid), `chown`, `chgrp`, `setfacl -m/-x/-b/-d`, `getfacl`, `getenforce`, `setenforce`, `sestatus`, `semanage fcontext -a/-d/-l`, `restorecon -Rv`, `chcon -t`, `getsebool`, `setsebool -P`, `firewall-cmd` (--add/--remove/--query-service/port, --permanent, --reload, --list-all, --state), `systemctl enable/disable [--now]/is-enabled`, `crontab -l/-e/-r/-u/file`, `at`/`atq`/`atrm`, `hostnamectl set-hostname`, `nmcli connection show/modify/up/down`, `nmcli general hostname`, `ls -l` (mode, owner, `.` and `+`), `ls -Z`, `ls -d` |
+| storage | `lsblk`, `pvcreate`, `pvs`, `vgcreate`, `vgextend`, `vgs`, `lvcreate -L/-l`, `lvextend [-r]`, `lvremove`, `lvs`, `mkfs[.xfs\|.ext4]`, `blkid`, `mount [-a]`, `umount`, `findmnt`, `tar -c/-t/-x [-z/-j/-J] -f [-C]`, `gzip`, `gunzip`, `zcat` |
+| `ansible`, `ansible-playbook`, `ansible-inventory`, `ansible-doc` | where ansible-core is installed: see DESIGN.md, Certificates: hands-on exams |
+| `kubectl` (more) | `create namespace\|configmap\|secret generic\|deployment [--from-literal] [--image] [--replicas] [--dry-run=client -o yaml]`, `cordon`, `uncordon`, `drain --ignore-daemonsets`, `get pvc\|pv\|secret\|role\|rolebinding\|clusterrole\|netpol\|job\|cronjob\|ingress\|sa\|sc` (what was applied) |
 | `dnf`, `yum`, `rpm` | on `distro: rhel` only: `install [-y]`, `remove [-y]` (with unused dependencies), `search`, `info`, `list [installed\|available]`, `provides`, `repolist`, `check-update`, `makecache`, `upgrade`; `rpm -qa [pattern]`, `-q`, `-qi`, `-ql`, `-qf`; `rpm -i/-e` points at dnf |
 | `alias`, `unalias`, `type`, `source`/`.`, `chsh`, `zsh`, `bash`, `test`/`[` | the player's own shell (DESIGN.md, Your own shell): aliases expanded on the first word of each command (bash's rules, including an alias ending in a space), functions `name() { ...; }` with `$1 $@ $#`, rc files read by `source` and by a shell when it starts, `chsh -s /bin/zsh` for the next terminal, file and string tests; `set`, `shopt`, `setopt`, `unsetopt`, `autoload`, `bindkey`, `zstyle`, `compinit` accepted and change nothing |
 | `apt`, `apt-get`, `apt-cache`, `dpkg`, `apk` | see The package manager: `update`, `install [-y]`, `remove`, `purge`, `autoremove`, `search`, `show`, `list [--installed]`, `policy`; `dpkg -l [pattern] \| -L \| -s`; `apk update \| add \| del \| search [-v] \| info [-L] \| list` |
@@ -559,6 +574,13 @@ with the state they read:
 | `age(path)` | number: seconds since the file last changed, at the machine's clock (-1 when it does not exist); `age("/var/log/app.log") < 3600` is "rotated within the last hour" |
 | `installed(name)` | boolean: the package (content/packages.yaml) is installed on this machine |
 | `git_clean`, `commits`, `fails`, `commands` | boolean, numbers |
+| `selinux`, `hostname` | `enforcing` \| `permissive` \| `disabled`; the machine's name now |
+| `enabled(unit)`, `firewall_allows(svc or port)`, `firewall_permanent(...)` | booleans: starts at boot; firewalld lets it in now, and after a reload |
+| `file_mode(path)`, `file_owner(path)`, `file_group(path)`, `file_context(path)`, `fcontext(path)`, `acl(path, "user:x")` | strings: stat's `%a` ("2770"); owner; group; the SELinux type now; the type the rules give (what restorecon sets); an ACL entry's `r-x` |
+| `user_exists(u)`, `group_exists(g)`, `user_in_group(u, g)`, `user_shell(u)`, `cron_job(u, schedule, cmd)` | from /etc/passwd, /etc/group and the user's crontab (spaces aside) |
+| `lv_size("vg/lv")`, `lv_fs("vg/lv")`, `mounted(dir)`, `fstab_mounts(dir)`, `archive_has(tar, member)`, `archive_compression(tar)`, `nm_value(conn, key)`, `sebool(b)` | MiB; the file system; the device mounted there; fstab mounts it from a volume of that type (any spelling: /dev/vg/lv, /dev/mapper, UUID=); a tar holds it; a NetworkManager setting; a boolean on now and persistently |
+| `node_schedulable(node)`, `node_drained(node)`, `replicas(deployment)` | Kubernetes: not cordoned; drained (kubectl drain); desired replicas |
+| `host_installed(h, pkg)`, `host_service(h, unit)`, `host_enabled(h, unit)`, `host_file_contains(h, path, text)`, `host_exists(h, path)`, `host_in_group(h, u, g)`, `host_firewall(h, svc)`, `host_mode(h, path)`, `host_owner(h, path)`, `ansible_group(group, host)` | a managed node of the scenario (`nodes`); the project's inventory (`ansible.dir`) |
 
 | Progress facts (`core/progress.ts`) | Type |
 | ----------------------------------- | ---- |
@@ -569,6 +591,7 @@ with the state they read:
 | `probation`, `contractor` | booleans |
 | `path_chosen`, `career_path(id)` | booleans: a career path is chosen; it is this one (ids from `roadmap.yaml`) |
 | `has_badge(id)`, `studied(id)`, `badges` | booleans: the badge is earned; its study was read to the end (its exam's `available_when`); a number: badges earned (ids from `badges.yaml`; called `has_cert` and `certs` until 30 Nov 2026) |
+| `has_cert(id)`, `certs` | boolean: the certificate (`certificates.yaml`) is earned, its hands-on exam passed; a number of them |
 | `hired(id)` | boolean: the company (`companies.yaml`) hired the player, its interview won; an assignment's `available_when` asks it |
 
 | Battle facts (`battle/engine.ts`) | Type |
@@ -591,6 +614,7 @@ content/
   wardrobe.yaml                   drip: every piece the player can wear (free basics, swag, quest rewards)
   cafe.yaml                       Café Localhost: the meme board's memes and the jukebox's tunes
   badges.yaml                     badges (study pages, the exam quest, a picture) and titles
+  certificates.yaml               certificates: name, full name, what they are modelled on, the exam quest
   library.yaml                    the library: shelves of real books (and quoted nuggets), the magazines
   companies.yaml                  Senior Metropolis's companies: interview, job title, assignment chain
   arcade.yaml                     the arcade's games: Shell Sprint's cards (a task, the command, look-alikes)
@@ -646,6 +670,10 @@ user: dev
 home: /home/dev
 cwd?: /home/dev
 distro?: debian                     # debian (apt, dpkg; the default), alpine (apk) or rhel (dnf, yum, rpm)
+# selinux?: {mode, fcontext, booleans}; firewall?: {services, ports, running}; disks?: {/dev/vdb: 2G}
+# network?: {eth0: {ipv4.method: auto, ...}}; nodes?: {node1: {distro, packages, files, services}}
+# ansible?: {dir}; exam?: {minutes} (a certificate's hands-on exam: the overlay shows the clock)
+# files may give mode ("0644"), owner, group and context (an SELinux type)
 packages?: {installed: [vim], missing: [nano]}   # changes to the distro's base (content/packages.yaml)
 sudo?: {password: "hunter2"}        # sudo asks it once a session; without it sudo asks nothing
 motd: motd                          # shown when the terminal opens
@@ -981,7 +1009,8 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   `certs` to `badges` as it is and starts the new `certs` (hands-on certificate exams) empty, and adds
   `dotfiles` (empty) and `shell` (`bash`). Loading keeps only the known dotfile names
   (`core/save.ts DOTFILES`, the same list as `src/sim/shell/rc.ts PLAYER_DOTFILES`), strings of at
-  most 16 KiB each, and `shell` only as `zsh` or `bash`. Bad values are repaired (a missing, negative or fractional token count
+  most 16 KiB each, and `shell` only as `zsh` or `bash`. A passed hands-on exam fills `certs`
+  (`core/certs.ts grantCert`; the store's `fitCerts` grants what a done exam grants). Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`

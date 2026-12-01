@@ -1,0 +1,22 @@
+# The FCE certificate's hands-on exam (content/certificates.yaml; DESIGN.md, Certificates):
+# modelled on the public RHCE exam objectives (Ansible), in our own words and tasks. A control node
+# and three managed nodes; the player writes ansible.cfg, the inventory, playbooks and a template,
+# and the tasks are checked on the nodes. 60 minutes. Opens once FCSA is earned.
+schema: 1
+id: exam-fce
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: linux
+paths: [devops, platform, sre, systems]
+roadmap_node: linux-admin
+requires: []
+available_when: 'has_cert("fcsa")'
+giver: gerrit
+start: {map: career-office, object: exam-desk-4}
+reward: {money: 500, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

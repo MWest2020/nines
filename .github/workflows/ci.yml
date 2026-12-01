@@ -15,8 +15,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    # main took 13-14.5 minutes with eight browser smoke runs; 25 leaves room for more content
-    timeout-minutes: 25
+    # main took 13-14.5 minutes with eight browser smoke runs, then near 25 with eleven; 35 leaves room
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +67,11 @@ jobs:
       # (tests/e2e/badges_smoke.py).
       - name: Study, pass an exam, see the badge, read in the library
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/badges_smoke.py "$RUNNER_TEMP/badges-shots"'
+      # The certificates' hands-on exams: the FCE desk's clock, a saved .bashrc alias, sudo dnf
+      # install vim, an ansible-playbook run that passes the exam, the Certificates tab
+      # (tests/e2e/exams_smoke.py).
+      - name: Take a hands-on certificate exam
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/exams_smoke.py "$RUNNER_TEMP/exams-shots"'
       # Senior Metropolis: through Noor's gate, Stuiverstroom's interview won (the job), a SOC
       # incident, the data centre's man-trap and one Shell Sprint run, on a desktop and a phone
       # (tests/e2e/metropolis_smoke.py).
@@ -82,6 +87,14 @@ jobs:
         with:
           name: badges-screenshots
           path: ${{ runner.temp }}/badges-shots
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Keep the hands-on exam screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: exams-screenshots
+          path: ${{ runner.temp }}/exams-shots
           if-no-files-found: ignore
           retention-days: 14
       - name: Keep the Senior Metropolis screenshots

@@ -54,7 +54,7 @@ describe('tab completion', () => {
     expect(tab('sudo systemc').line).toBe('sudo systemctl ');
   });
   it('lists ambiguous commands and extends to a common prefix', () => {
-    expect(tab('c').options).toEqual(['cat', 'cd', 'chsh', 'clear', 'cp', 'cut']);
+    expect(tab('c').options).toEqual(['cat', 'cd', 'chcon', 'chgrp', 'chmod', 'chown', 'chsh', 'clear', 'cp', 'cut']);
     expect(tab('c').line).toBe('c');
     expect(tab('hel').line).toBe('help ');
   });
@@ -110,7 +110,7 @@ describe('tab completion', () => {
     const r = complete(s(), line, 6);
     expect(r.line).toBe('cat notes.txt | grep x');
     expect(r.cursor).toBe(14);
-    expect(tab('cat notes.txt | gr').line).toBe('cat notes.txt | grep ');
+    expect(tab('cat notes.txt | gre').line).toBe('cat notes.txt | grep ');
   });
   it('leaves quotes, flags and unknown words alone', () => {
     expect(tab("grep 'no")).toEqual({ line: "grep 'no", cursor: 8, options: [] });

@@ -36,6 +36,9 @@ export const EMPTY_CATALOG: PackageCatalog = {
 const DEBIAN_ONLY = new Set(['apt', 'apt-get', 'apt-cache', 'dpkg']);
 const ALPINE_ONLY = new Set(['apk']);
 const RHEL_ONLY = new Set(['dnf', 'yum', 'rpm']);
+/** Commands that exist only where a package of this distro brings them (no package on this distro
+ *  provides firewall-cmd on a Debian-like machine, so it has none). */
+const ONLY_PACKAGED = new Set([...DEBIAN_ONLY, ...ALPINE_ONLY, ...RHEL_ONLY, 'firewall-cmd', 'nmcli', 'getenforce', 'setenforce', 'getsebool', 'setsebool', 'sestatus', 'semanage', 'restorecon', 'ansible', 'ansible-playbook', 'ansible-inventory', 'ansible-doc']);
 
 export const buildOf = (c: PackageCatalog, distro: Distro, name: string): PackageBuild | undefined => own(c.packages, name)?.[distro];
 
@@ -92,7 +95,8 @@ export function commandInstalled(c: PackageCatalog, s: SimState, cmd: string): b
   if (d !== 'alpine' && ALPINE_ONLY.has(cmd)) return false;
   if (d !== 'rhel' && RHEL_ONLY.has(cmd)) return false;
   const from = providers(c, s.pkg.distro, cmd);
-  return from.length === 0 || from.some((p) => isInstalled(s, p));
+  if (from.length === 0) return !ONLY_PACKAGED.has(cmd);
+  return from.some((p) => isInstalled(s, p));
 }
 
 /**
@@ -168,6 +172,20 @@ export function applyInstall(c: PackageCatalog, s: SimState, plan: Plan): void {
     }
   }
   mountFor(s, '/usr').baseUsed += planBytes(c, s, plan.install);
+  // a package that runs a service brings its unit, stopped and disabled, as a real install does
+  for (const key of plan.install) {
+    const svc = own(c.packages, key)?.service;
+    if (svc && !has(s.services, svc.name)) setOwn(s.services, svc.name, { description: svc.description, state: 'inactive', enabled: false, logs: [] });
+    for (const d of own(c.packages, key)?.dirs ?? []) {
+      let cur = d;
+      const missing: string[] = [];
+      while (cur !== '/' && !s.fs[cur]) {
+        missing.push(cur);
+        cur = cur.slice(0, cur.lastIndexOf('/')) || '/';
+      }
+      for (const m of missing) s.fs[m] = { type: 'dir' };
+    }
+  }
 }
 
 /** Remove packages; returns the dependencies nothing needs any more (autoremove's list). */

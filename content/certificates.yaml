@@ -1,0 +1,44 @@
+# Certificates (DESIGN.md, Badges, certificates and the library; Mark, 30 Nov 2026: "the certificates
+# should mirror CKA, CKAD RHCSA RHCE for ansible, And for those certificates, an actual terminal exam
+# (hands on)"). The names are Mark's decision of 1 Dec 2026 (through the coordinator, issue #60):
+# CK8A, CK8D, FCSA and FCE, each with a small "modelled on the ... exam objectives" line, no logos and
+# nothing that implies endorsement. All naming lives here (name, full_name, the exam it is modelled
+# on, and a locale key for whose that exam is, which needs its articles per language), so it is one
+# file to change; the exam quests' own lines say the short
+# name too (content/quests/exam-ck8a, -ck8d, -fcsa, -fce).
+# The exam is a timed terminal quest of several tasks, checked by end state; passing it grants the
+# certificate (the save's `certs`). Badges and quests prepare for it (the exam's available_when).
+schema: 1
+certificates:
+  - id: ck8d
+    name: "CK8D"
+    full_name: "Certified K8s Developer"
+    modelled_on: {exam: CKAD, owner: cert.owner.linux-foundation}
+    description: cert.ck8d.description
+    domains: cert.ck8d.domains
+    where: cert.ck8d.where
+    exam: exam-ck8d
+  - id: ck8a
+    name: "CK8A"
+    full_name: "Certified K8s Administrator"
+    modelled_on: {exam: CKA, owner: cert.owner.linux-foundation}
+    description: cert.ck8a.description
+    domains: cert.ck8a.domains
+    where: cert.ck8a.where
+    exam: exam-ck8a
+  - id: fcsa
+    name: "FCSA"
+    full_name: "Fez Certified System Administrator"
+    modelled_on: {exam: RHCSA, owner: cert.owner.red-hat}
+    description: cert.fcsa.description
+    domains: cert.fcsa.domains
+    where: cert.fcsa.where
+    exam: exam-fcsa
+  - id: fce
+    name: "FCE"
+    full_name: "Fez Certified Engineer (Ansible)"
+    modelled_on: {exam: RHCE, owner: cert.owner.red-hat}
+    description: cert.fce.description
+    domains: cert.fce.domains
+    where: cert.fce.where
+    exam: exam-fce

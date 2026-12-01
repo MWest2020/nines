@@ -454,6 +454,17 @@
 }
 
 /* a practice run of a done quest, in the header */
+.nt-tag.nt-clock {
+  border-color: var(--ice);
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+
+.nt-tag.nt-clock-low {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
 .nt-tag.nt-practice {
   border-color: var(--ice);
   color: var(--ice);

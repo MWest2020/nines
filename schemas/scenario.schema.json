@@ -148,6 +148,24 @@
                 "type": "string",
                 "pattern": "^(now|[+-]([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?|[0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?|[+-][0-9]+d [0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?)$",
                 "description": "when it last changed, relative to now: -2h, -1d 03:12, or 03:12 on the story's day (ls -l, age())"
+              },
+              "mode": {
+                "type": "string",
+                "pattern": "^0?[0-7]{3,4}$",
+                "description": "the mode, octal: \"0644\", \"2770\""
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_-]{0,31}$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_-]{0,31}$"
+              },
+              "context": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+_t$",
+                "description": "the SELinux type it carries (default: what the policy gives its path)"
               }
             }
           }
@@ -332,7 +350,7 @@
     "objectives": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 8,
+      "maxItems": 10,
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -395,7 +413,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 8,
-                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, \u20ac1.25)",
+                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, €1.25)",
                 "items": {
                   "oneOf": [
                     {
@@ -765,6 +783,308 @@
           }
         }
       }
+    },
+    "selinux": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "enforcing",
+            "permissive",
+            "disabled"
+          ]
+        },
+        "fcontext": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "type"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "type": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+_t$"
+              }
+            }
+          }
+        },
+        "booleans": {
+          "type": "object",
+          "maxProperties": 40,
+          "propertyNames": {
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        }
+      },
+      "description": "SELinux on this machine (on by default with distro rhel): its mode, file-context rules already added, booleans"
+    },
+    "firewall": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "services": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          }
+        },
+        "ports": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?/(tcp|udp)$"
+          }
+        },
+        "running": {
+          "type": "boolean"
+        }
+      },
+      "description": "firewalld's public zone at the start (on by default with distro rhel)"
+    },
+    "disks": {
+      "type": "object",
+      "maxProperties": 6,
+      "propertyNames": {
+        "pattern": "^/dev/[a-z]+[0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/size"
+      },
+      "description": "block devices free for LVM: \"/dev/vdb\": 2G"
+    },
+    "network": {
+      "type": "object",
+      "maxProperties": 4,
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9 _.-]{1,40}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "maxProperties": 30,
+        "propertyNames": {
+          "pattern": "^(connection|ipv4|ipv6)\\.[a-z0-9-]+$"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "description": "NetworkManager's connection profiles (nmcli)"
+    },
+    "nodes": {
+      "type": "object",
+      "maxProperties": 6,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,30}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "distro": {
+            "enum": [
+              "debian",
+              "alpine",
+              "rhel"
+            ],
+            "description": "the machine's flavour: debian (apt, dpkg; the default), alpine (apk) or rhel (an enterprise-Linux-like machine: dnf, yum, rpm; DESIGN.md, RHEL-like machines)"
+          },
+          "packages": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "changes to the distro's base packages (content/packages.yaml)",
+            "properties": {
+              "installed": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$"
+                },
+                "uniqueItems": true,
+                "maxItems": 30,
+                "description": "installed on top of the base"
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9.+-]{0,40}$"
+                },
+                "uniqueItems": true,
+                "maxItems": 30,
+                "description": "base packages this machine lacks"
+              }
+            }
+          },
+          "files": {
+            "type": "object",
+            "maxProperties": 400,
+            "propertyNames": {
+              "$ref": "common.schema.json#/$defs/absPath"
+            },
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20000
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "properties": {
+                    "size": {
+                      "$ref": "common.schema.json#/$defs/size"
+                    },
+                    "content": {
+                      "type": "string",
+                      "maxLength": 20000,
+                      "description": "the visible text; with size, the tail of a bigger file"
+                    },
+                    "mtime": {
+                      "type": "string",
+                      "pattern": "^(now|[+-]([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?|[0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?|[+-][0-9]+d [0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?)$",
+                      "description": "when it last changed, relative to now: -2h, -1d 03:12, or 03:12 on the story's day (ls -l, age())"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "pattern": "^0?[0-7]{3,4}$",
+                      "description": "the mode, octal: \"0644\", \"2770\""
+                    },
+                    "owner": {
+                      "type": "string",
+                      "pattern": "^[a-z_][a-z0-9_-]{0,31}$"
+                    },
+                    "group": {
+                      "type": "string",
+                      "pattern": "^[a-z_][a-z0-9_-]{0,31}$"
+                    },
+                    "context": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+_t$",
+                      "description": "the SELinux type it carries (default: what the policy gives its path)"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "dirs": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/absPath"
+            },
+            "maxItems": 200
+          },
+          "services": {
+            "type": "object",
+            "maxProperties": 20,
+            "propertyNames": {
+              "pattern": "^[a-z0-9][a-z0-9_.@-]{0,40}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "description",
+                "state"
+              ],
+              "properties": {
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "state": {
+                  "enum": [
+                    "active",
+                    "inactive",
+                    "failed"
+                  ]
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "logs": {
+                  "$ref": "#/$defs/logLines"
+                },
+                "restart": {
+                  "$ref": "#/$defs/restartRule"
+                }
+              }
+            }
+          },
+          "firewall": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "services": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]+$"
+                }
+              },
+              "ports": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[0-9]{1,5}(-[0-9]{1,5})?/(tcp|udp)$"
+                }
+              },
+              "running": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "description": "machines this one manages with Ansible (the RHCE-style exam): host -> its machine"
+    },
+    "exam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minutes"
+      ],
+      "properties": {
+        "minutes": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 240
+        }
+      },
+      "description": "a certificate's hands-on exam: the minutes it may take"
+    },
+    "ansible": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dir"
+      ],
+      "properties": {
+        "dir": {
+          "$ref": "common.schema.json#/$defs/absPath"
+        }
+      },
+      "description": "the Ansible project folder: ansible_group() reads its inventory"
     }
   },
   "$defs": {

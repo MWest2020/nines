@@ -198,9 +198,8 @@ dependencies and asks "Is this ok [y/N]" (Enter is no, as in dnf; `-y` does not 
 makecache; `rpm -qa`, `-q`, `-qi`, `-ql`, `-qf`. A package that would come from an extra repository
 on a real machine (htop, ncdu) is "No match for argument" here. The catalogue is the same
 `content/packages.yaml`, with a `rhel` build per package (its name there, its version, its
-repository, and what it `provides`). The rest of what such a machine needs for its exams (SELinux,
-firewalld, users and ACLs, LVM, nmcli, cron, tar) comes with the certificate exams, scoped to what
-their tasks use.
+repository, and what it `provides`). What such a machine needs for its exam (SELinux, firewalld, users and
+ACLs, LVM, nmcli, cron, tar) is listed under Certificates: hands-on exams.
 
 ### Your own shell
 
@@ -1124,6 +1123,57 @@ an unearned one is a silhouette, and the line below says where to get it (or, on
 exam"). Under the badges, the title line: the title in words once earned, else how to earn it. Until
 30 Nov 2026 this was the Certificates screen with seals (https://github.com/MWest2020/nines/issues/52,
 closed with Mark's answer in #58).
+
+**Certificates: hands-on exams.** Four certificates, each modelled on a real exam's publicly listed
+objectives, written in our own words and tasks. Their names are Mark's decision of 1 Dec 2026, through
+the coordinator (issue #60, closed): **CK8A** (Certified K8s Administrator, modelled on the CKA exam
+objectives), **CK8D** (Certified K8s Developer, modelled on the CKAD), **FCSA** (Fez Certified System
+Administrator, modelled on the RHCSA) and **FCE** (Fez Certified Engineer (Ansible), modelled on the
+RHCE). Fedora-based names were dropped: Fedora is also a Red Hat trademark. Each certificate shows,
+small and in grey, "Modelled on the CKA exam objectives. Not affiliated with or endorsed by the Linux
+Foundation or the CNCF." (Red Hat for the other two); no logo, no exam code in a title, nothing that
+suggests the game prepares anyone officially. The line is always shown whole (a test checks it fits in
+both languages). All naming lives in one data file, `content/certificates.yaml` (`name`, `full_name`,
+`modelled_on: {exam, owner}`, the owner a locale key for its articles); the exam quests' own lines say
+the short names too.
+
+Each exam is a **terminal quest with a clock** (`exam: {minutes}` in its scenario): a machine, a task
+sheet (`~/exam.txt`) and generous time. Every task is an objective checked by **end state**, never by
+the commands typed: `UUID=` or `/dev/mapper/...` in fstab, `chmod 2770` or `g+s`, `kubectl create` or
+a manifest all count; a shortcut that only looks right does not (SELinux set to permissive, a `chcon`
+label without a `semanage` rule, a mount without an fstab line, a firewall rule only at runtime).
+When the clock runs out, the attempt ends and nothing else is lost; passing grants the certificate (the
+save's `certs`), Medior's top reward (€500, 60 XP) and a Career Trail stone. The exams are the Career
+Office's four laptops in Medior City, beside Gerrit's exam desk, under a notice that says which desk is
+which: the Career Office is the city's exam centre, and the badges that prepare for them are studied in
+the same room.
+
+| Certificate | Modelled on | Desk, host, minutes | The tasks (checked on the machine) | Opens with |
+| ----------- | ----------- | ------------------- | ---------------------------------- | ---------- |
+| CK8D | CKAD | 2, `exam-02`, 50 | a Deployment (image, replicas); a ConfigMap; a Secret; a readiness probe and limits on an existing Deployment; a CronJob; a Deployment whose image will not pull | the Manifest Mechanic badge |
+| CK8A | CKA | 1, `exam-01`, 60 | scale a Deployment; a Service without endpoints (selector); a crash loop from a ConfigMap value; cordon and drain a node; a PVC; a Role and RoleBinding; a namespace | Cluster Cadet and Manifest Mechanic |
+| FCSA | RHCSA | 3, `exam-03`, 75 | `dnf install vim httpd`; a service running and enabled; firewalld permanent; an SELinux label that survives a relabel, enforcing; users, a group, a nologin user; a setgid shared folder with an ACL; a crontab; LVM, XFS, a mount in fstab; a tar.gz of /etc; host name and a static address with nmcli | Shell Scout and Threat Spotter |
+| FCE | RHCE | 4, `exam-04`, 60 | ansible.cfg and an inventory (groups web and db); packages, services, firewalld, a template with facts, a user in wheel, lineinfile, all on three managed nodes | the FCSA certificate |
+
+The Badges screen has two tabs (Mark: "a screen with a Badges tab and a Certificates tab"): Badges, and
+Certificates, which lists the four by short name with earned, exam open or not yet; the focused one shows
+its full name, the small modelled-on line, and what it covers or where its exam is. Words only, no seal.
+
+**What the RHCSA-style machine simulates** (scoped to the tasks, to grow later): SELinux (`getenforce`,
+`setenforce`, `sestatus`, `semanage fcontext`, `restorecon`, `chcon`, `ls -Z`, booleans; a moved file
+keeps its label), firewalld (`firewall-cmd`, runtime and permanent), users and groups (`useradd`,
+`usermod -aG`, `groupadd`, `passwd --stdin`, `id`, `groups`, in /etc/passwd and /etc/group), modes,
+owners and ACLs (`chmod`, `chown`, `chgrp`, `setfacl`, `getfacl`, `ls -l` with `.` and `+`), `systemctl
+enable/disable --now`, cron and at, LVM (`pvcreate`, `vgcreate`, `lvcreate`, `lvextend -r`, `pvs`,
+`vgs`, `lvs`, `lsblk`, `blkid`), `mkfs`, `mount`/`mount -a`/`umount`/`findmnt` (a mounted volume shows in
+`df`), `tar` and `gzip`, `nmcli` and `hostnamectl`. **Ansible** on a control node: `ansible`,
+`ansible-playbook` (plays, tasks, handlers, loops, simple `when`, `{{ }}` with facts and a few filters,
+`--check`, `--syntax-check`, `--limit`), `ansible-inventory`, `ansible-doc`; modules ping, debug,
+dnf/yum/package, service/systemd, copy, template, file, user, group, lineinfile, firewalld,
+command/shell; output with ok/changed/failed per host and the PLAY RECAP. The managed nodes are small
+machines of their own in the scenario (`nodes`); `host_*()` facts read them. **Kubernetes** gained
+`kubectl create` (namespace, configmap, secret generic, deployment; `--dry-run=client -o yaml`),
+`cordon`, `uncordon`, `drain`, and `get` for applied kinds (pvc, role, rolebinding, secret, cronjob...).
 
 **The local boss.** Cora, the cert hunter in Café Localhost, has fourteen certificates and has
 never touched prod. With the village's four badges the player may challenge her to **the
