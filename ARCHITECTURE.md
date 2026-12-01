@@ -138,9 +138,12 @@ src/
                     strip with Esc and Ctrl for phones), terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
     touch/          layout.ts (pure: where the view and controls go), controls.ts (the D-pad and
-                    buttons, DOM), pad.ts (their events), settings.ts, viewport.ts (soft keyboard)
+                    buttons, DOM), pad.ts (their events), settings.ts, viewport.ts (soft keyboard, the
+                    page's own size)
     offline.ts      registers the service worker (not inside the Android app)
     back.ts         the Android back button: window.ninesBack(), called by MainActivity.java
+    autosave.ts     saving at once: a terminal or battle closing, the page hidden or closed, the
+                    Android app paused or inactive (Saves, When)
     paygate.ts      the supporter gate's browser side: billing per platform, the #unlock= link, the
                     start check of a code in the save, the notice; ui/PaygateOverlay.ts is its screen
   offline/sw.js     the service worker (hand-written; the build adds the file list and version)
@@ -1054,7 +1057,8 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   (Mark, 30 Nov 2026, #58), so the save format stays at its version and Transfer progress does
   not carry them: `src/sim/keep.ts` writes one JSON per quest under `nines.terminal.<quest>`
   (format `nines-terminal`, version 1) after every command and editor save, a moment after typing
-  in the built-in editor (vim and nano on a save), on leaving and when the page is hidden: the `SimState` (files, history, packages,
+  in the built-in editor (vim and nano on a save), on leaving (however the terminal closes) and on every
+  save-now (below: the page hidden or closed, the app paused): the `SimState` (files, history, packages,
   cwd, variables), whose `clock` restarts the session on the same story day, the unlocked hints,
   the input history and line, the last 200 lines of the screen, and an open editor (the built-in
   one's text and original, or vim's or nano's whole state). It is removed when the quest is
@@ -1066,8 +1070,18 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   practice run: a machine kept for another save (an import, a new game) or another kind of run
   starts fresh too. Over 1.5 million characters of JSON, it is not written. Quest ids are
   stable; a save that mentions a quest the content no longer has keeps the entry and ignores it.
-- **When.** After a quest completes, after a purchase, after a hint is paid for, after wearing something, after a taxi ride, on a locale change, when entering a map,
-  and on `visibilitychange` to hidden (covers closing the tab and Android backgrounding).
+- **When.** Every change to the save writes it on the spot, nothing is debounced or periodic
+  (`GameStore.commit`): a quest taken or completed, a purchase, a hint paid for, wearing something, a
+  taxi ride, a locale change, entering a map, a study, a battle recorded. On top of that, a
+  save-now (`src/game/autosave.ts`; Mark, 1 Dec 2026: "we should save on exiting terminal") keeps
+  every open terminal's machine first and then writes the save: when a terminal closes, however it
+  closes (✕, B or back and "Leave? Your work is kept", `exit`, a finished quest), when a battle ends
+  (won, lost or left), and whenever the game may stop running: `visibilitychange` to hidden (a tab
+  switched away, the app backgrounded), `pagehide` (the tab closed, a reload), and in the Android
+  app `pause` on the document (the activity's onPause) and `appStateChange` with `isActive: false`
+  on the window (the activity stopped), which `MainActivity.java` sends through Capacitor's bridge
+  under the names Capacitor's App plugin uses, without adding the plugin. Where the player stands
+  is saved when they enter a map, so the game starts again at the last door taken.
 
 ### Moving progress
 
@@ -1543,12 +1557,20 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   that calls `window.ninesBack()` (`src/game/back.ts`): it closes the newest DOM overlay (the
   terminal, with the editor's Esc rule, or a battle, like Escape), else sends the on-screen back
   button's event while a screen, the menu or a dialogue is open. With nothing open it returns
-  false and the app moves to the background (the game saves on `visibilitychange`). The callback
+  false and the app moves to the background (the game saves on the way: Saves, When). The callback
   is always enabled, so with predictive back (on at target SDK 36) the system shows no
   back-to-home preview animation; the press itself still arrives. Untested on a device yet.
 - Orientation: both (no `screenOrientation`). The Phaser canvas (the 240x160 view and the HUD
   band) is scaled by an integer where possible (above); the controls take the remaining space:
-  below the view in portrait, on both sides in landscape. The terminal overlay is a flex layout
+  below the view in portrait, on both sides in landscape. **Turning the phone** (Mark's S23, 1 Dec
+  2026: back in portrait the terminal stayed open and only `exit` closed it): the canvas was still
+  placed for landscape when the screen narrowed, wider than the page, so Chrome zoomed the page out
+  to fit it (scale 0.72, a 497 px wide window on a 360 px screen); the layout, measured from
+  `innerWidth` (the zoomed-out visual viewport), then kept it that wide, and every overlay was
+  stretched past the screen. Three guards, each enough alone: `minimum-scale=1` in the viewport
+  meta (zooming in stays possible), `#game` `position: fixed` (a fixed box never widens the page),
+  and the layout measured from the page's own size (`viewport.ts pageSize`, the layout viewport),
+  run again a frame and 350 ms after `orientationchange`. `tests/e2e/rotate_smoke.py` checks it. The terminal overlay is a flex layout
   that shrinks when the soft keyboard opens: `interactive-widget=resizes-content` in the viewport
   meta shrinks the page in Chrome on Android, and where a browser only shrinks the visual
   viewport, `src/game/touch/viewport.ts` fits the overlay to it, so the input line and the quick
@@ -1674,6 +1696,17 @@ Pinned exactly, each version published at least two weeks before it was added (c
   shop and the wardrobe (opened with `ninesOpen`, debug only) it fails when an on-screen button
   intersects A or B while they show, reaches into the insets or is covered at its centre, or
   when the canvas reaches under the controls. CI runs it after the cards smoke test.
+- `tests/e2e/rotate_smoke.py` (Python Playwright, insets_smoke.py's helpers; Mark's S23, 1 Dec 2026:
+  "back to portrait leaves the terminal open"): the S23-sized phone with the 3-button navigation
+  (moving with the phone) turns portrait, landscape, portrait, landscape, portrait with each overlay
+  open: a terminal with work on it, the kept terminal's welcome back, vim, nano and the built-in
+  editor, a certificate exam with its clock, a battle, the shop, the wardrobe, the badges, Transfer
+  progress and the licences. After every turn the page is not zoomed and exactly the screen's size,
+  the overlay's close control shows inside the screen minus the bars and is not covered, and every
+  button passes insets_smoke.py's checks. Then each closes the normal way (✕ and Leave, the back
+  button, Esc and `:q!`, ^X, Cancel, B, Close), and a terminal or battle closing has written the
+  save (it is removed first) and kept the machine. Built before the fix it fails on the zoom. CI
+  runs it after the insets smoke test.
 - `tests/e2e/medior_smoke.py` (Python Playwright, the helpers of the two scripts above): serves
   `dist/` under `/nines/` and, in one page, walks into the shut gate (the save stays in Junior
   Village), wins the gate interview, walks through the gate into Medior City, talks to Petra,
