@@ -28,7 +28,8 @@ Android back button (window.ninesBack, what MainActivity calls); vim with Esc an
 ^X, the built-in editor with Cancel; a battle with ✕; the shop, the wardrobe and the badges with
 B; Transfer progress and the licences with Close; a certificate exam (its clock in the header)
 with ✕. A terminal or a battle closing writes the save at once (it is removed first and must be
-back), and a terminal with work on it is kept. It fails on any request that leaves the origin and
+back), and a terminal with work on it is kept; the app's pause and its app state turning
+inactive keep an open terminal, its half-typed line included, and write the save. It fails on any request that leaves the origin and
 on any page error.
 """
 
@@ -179,6 +180,20 @@ def terminal(page: Page) -> None:
     open_(page, "terminal", "disk-full")
     page.wait_for_selector(".nt-overlay")
     typed(page, "df -h")
+    # the app leaving the screen keeps the machine and writes the save, a half-typed line included
+    # (typing alone keeps nothing): Capacitor's pause, then the app state MainActivity sends
+    kept_input = "() => JSON.parse(localStorage.getItem('nines.terminal.disk-full') || '{}').input"
+    leaving = [
+        ("pause", "du -sh /va", "() => { document.dispatchEvent(new Event('pause')); }"),
+        ("appStateChange", "du -sh /var/l", "() => { window.dispatchEvent(Object.assign(new Event('appStateChange'), { isActive: false })); }"),
+    ]
+    for name, line, fire in leaving:
+        page.locator(".nt-input").fill(line)
+        drop_save(page)
+        page.evaluate(fire)
+        check(page.evaluate(kept_input) == line, f"{name}: the machine is kept with its half-typed line")
+        saved(page, name)
+    page.locator(".nt-input").fill("")
     turns(page, "terminal", ".nt-close", "terminal")
     drop_save(page)
     page.locator(".nt-close").tap()
@@ -281,7 +296,9 @@ def battle(page: Page) -> None:
 
 def canvas_screen(page: Page, what: str) -> None:
     open_(page, what)
+    check(page.evaluate("() => window.__open === true"), f"the {what} is open")
     turns(page, what, ".tc-back", what if what == "shop" else None)
+    check(page.evaluate("() => window.__open === true"), f"the {what} is still open after the turns")
     page.locator(".tc-back").tap()
     closed(page, f"the {what}, by B")
 

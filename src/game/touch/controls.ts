@@ -206,7 +206,8 @@ export function installTouchControls(game: Phaser.Game, api: GameApi, hooks: Tou
   parent.append(probe, root);
 
   // ---- layout: on every resize, rotation, and change of the setting
-  let current = computeLayout(pageSize().w, pageSize().h, false);
+  const first = pageSize();
+  let current = computeLayout(first.w, first.h, false);
   const layout = (): Layout => {
     // the page's own size, not the visual viewport's: innerWidth grows when the page is zoomed out,
     // and a layout made for that size kept it zoomed out after a rotation (Mark's S23, 1 Dec 2026)

@@ -1077,10 +1077,12 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   every open terminal's machine first and then writes the save: when a terminal closes, however it
   closes (✕, B or back and "Leave? Your work is kept", `exit`, a finished quest), when a battle ends
   (won, lost or left), and whenever the game may stop running: `visibilitychange` to hidden (a tab
-  switched away, the app backgrounded), `pagehide` (the tab closed, a reload), and in the Android
-  app `pause` on the document (the activity's onPause) and `appStateChange` with `isActive: false`
-  on the window (the activity stopped), which `MainActivity.java` sends through Capacitor's bridge
-  under the names Capacitor's App plugin uses, without adding the plugin. Where the player stands
+  switched away, the app backgrounded), `pagehide` while the page still shows (the tab closed, a
+  reload; a tab already hidden saved when it hid, and saving again could write its old state over
+  another tab's newer play), and in the Android app `pause` on the document, which Capacitor sends
+  on every onPause, and `appStateChange` with `isActive: false` on the window (the activity
+  stopped), which `MainActivity.java` sends through Capacitor's bridge under the name Capacitor's App
+  plugin uses, without adding the plugin. Where the player stands
   is saved when they enter a map, so the game starts again at the last door taken.
 
 ### Moving progress

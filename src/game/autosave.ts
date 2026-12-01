@@ -6,9 +6,11 @@
 //
 // The game leaving the screen comes in four ways, and any of them may be the last thing the page
 // gets to run: the page hidden (visibilitychange: the tab switched away, the app backgrounded),
-// the page unloaded (pagehide: the tab closed, a reload), and in the Android app the activity
-// pausing or stopping, which MainActivity.java (android/) sends as `pause` on the document and as
-// `appStateChange` with `isActive: false` on the window, the way Capacitor's App plugin names it.
+// the page unloaded while it was still showing (pagehide; a tab already hidden saved then, and
+// saving again on close could write its old state over another tab's newer play), and in the
+// Android app the activity pausing or stopping: Capacitor sends `pause` on the document on every
+// onPause, and MainActivity.java (android/) sends `appStateChange` with `isActive: false` on the
+// window when the app stops, the way Capacitor's App plugin names it.
 
 type Saver = () => void;
 
@@ -50,6 +52,10 @@ const pageTargets = (): SaveTriggerTargets => {
 export function installSaveTriggers(save: () => void, targets: SaveTriggerTargets = pageTargets()): () => void {
   const { doc, win } = targets;
   const onSave = () => save();
+  // a page already hidden was saved when it hid: leave the storage to the tabs still playing
+  const onPageHide = () => {
+    if (doc.visibilityState !== 'hidden') save();
+  };
   const onVisibility = () => {
     if (doc.visibilityState === 'hidden') save();
   };
@@ -59,12 +65,12 @@ export function installSaveTriggers(save: () => void, targets: SaveTriggerTarget
   };
   doc.addEventListener('visibilitychange', onVisibility);
   doc.addEventListener('pause', onSave);
-  win.addEventListener('pagehide', onSave);
+  win.addEventListener('pagehide', onPageHide);
   win.addEventListener('appStateChange', onAppState);
   return () => {
     doc.removeEventListener('visibilitychange', onVisibility);
     doc.removeEventListener('pause', onSave);
-    win.removeEventListener('pagehide', onSave);
+    win.removeEventListener('pagehide', onPageHide);
     win.removeEventListener('appStateChange', onAppState);
   };
 }

@@ -25,7 +25,8 @@ vi.mock('../../src/game/battle/BattleOverlay', () => ({ runBattle: (opts: Battle
 vi.mock('../../src/game/world/sprites', () => ({ allNpcs: () => [], PLAYER_KEY: 'player', standFrame: () => 0 }));
 
 // The game layer is DOM and Phaser code, outside the Node typecheck (tsconfig.node.json): imported by
-// a path tsc does not follow, typed here by what the tests call.
+// a path tsc does not follow, typed here by what the tests call (so the stand-in API below is not
+// checked against GameApi: keep it to what wire.ts and open.ts use).
 const WIRE = '../../src/game/terminal/wire';
 const OPEN = '../../src/game/battle/open';
 type Api = Record<string, unknown>;
@@ -70,6 +71,7 @@ const appState = (isActive: boolean) => Object.assign(new Event('appStateChange'
 
 afterEach(() => {
   hosts.length = 0;
+  battleEnd = async (opts) => opts.screen;
 });
 
 describe('saving at once', () => {
@@ -112,11 +114,22 @@ describe('the game leaving the screen', () => {
     expect(saved).toBe(1);
   });
 
-  it('saves on pagehide (the tab closed, a reload)', () => {
+  it('saves on pagehide while the page shows (the tab closed, a reload)', () => {
     const doc = new Target();
     const win = new EventTarget();
     let saved = 0;
     installSaveTriggers(() => saved++, { doc, win });
+    win.dispatchEvent(new Event('pagehide'));
+    expect(saved).toBe(1);
+  });
+
+  it('does not save again when a tab that already hid is closed (another tab may be playing)', () => {
+    const doc = new Target();
+    const win = new EventTarget();
+    let saved = 0;
+    installSaveTriggers(() => saved++, { doc, win });
+    doc.visibilityState = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
     win.dispatchEvent(new Event('pagehide'));
     expect(saved).toBe(1);
   });
@@ -153,21 +166,20 @@ describe('the game leaving the screen', () => {
 describe('a terminal closing', () => {
   const quest = () => content().quests.find((q) => q.id === 'disk-full')!;
 
-  // ✕, B and the back button, `exit`, "Leave? Your work is kept" and a finished quest all end in
-  // the overlay's close(), which keeps the machine and then tells its host: closed().
-  for (const how of ['the close button, B or back', '"Leave? Your work is kept"', 'exit']) {
-    it(`writes the save at once after ${how}`, async () => {
-      const { storage, save, api } = game();
-      const done = openQuestTerminal(api, quest());
-      expect(hosts).toHaveLength(1);
-      save.mockClear();
-      storage.data.delete(SAVE_KEY);
-      hosts[0]!.closed(false);
-      await done;
-      expect(save).toHaveBeenCalledTimes(1);
-      expect(storage.data.get(SAVE_KEY)).toContain('"disk-full":"active"');
-    });
-  }
+  // ✕, B and the back button (after "Leave? Your work is kept"), `exit` and a finished quest all end
+  // in the overlay's close(), which keeps the machine and then tells its host: closed(). That every
+  // path reaches close() in the real overlay is tests/e2e/rotate_smoke.py's part; here, the host.
+  it('writes the save at once when the terminal tells it closed', async () => {
+    const { storage, save, api } = game();
+    const done = openQuestTerminal(api, quest());
+    expect(hosts).toHaveLength(1);
+    save.mockClear();
+    storage.data.delete(SAVE_KEY);
+    hosts[0]!.closed(false);
+    await done;
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(storage.data.get(SAVE_KEY)).toContain('"disk-full":"active"');
+  });
 
   it('writes the save after a completed quest is closed, its reward in it', async () => {
     const { storage, save, api } = game();
