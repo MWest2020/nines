@@ -9,7 +9,7 @@ import { createSession, run, saveFile } from '../../src/sim/session';
 import { newVim, vimKey } from '../../src/terminal/vim';
 import { content, FIXTURE, session, sh, steps, t } from '../helpers';
 
-const PARTS: KeepParts = { practice: false, hints: [], history: [], screen: [], input: '', editor: null, save: 4242 };
+const PARTS: KeepParts = { practice: false, hints: [], history: [], screen: [], input: '', editor: null, save: 4242, examEnds: null };
 const scenario = (id: string): ScenarioSpec => content().quests.find((q) => q.id === id)!.scenario!;
 const opts = { t, packages: content().packages };
 /** Keep, store as JSON, read back and resume, as the overlay does between two visits. */
@@ -80,6 +80,14 @@ describe('a kept terminal', () => {
     const edit = roundTrip('broken-pipeline', raw, s, { ...PARTS, editor: { kind: 'edit', path, text: 'changed\n', original: 'orig\n' } }).kept;
     expect(edit.editor).toEqual({ kind: 'edit', path, text: 'changed\n', original: 'orig\n' });
   });
+  it("keeps a certificate exam's deadline, so its clock runs on while the player is away", () => {
+    const s = session(FIXTURE);
+    run(s, 'cd /tmp');
+    const ends = Date.UTC(2026, 11, 1, 10, 30);
+    const { kept } = roundTrip('fixture', FIXTURE, s, { ...PARTS, examEnds: ends });
+    expect(kept.examEnds).toBe(ends);
+    expect(roundTrip('fixture', FIXTURE, s).kept.examEnds).toBeNull();
+  });
   it('lives under one key per quest, beside the save', () => {
     expect(keepKey('disk-full')).toBe('nines.terminal.disk-full');
     expect(keepKey('disk-full')).not.toBe('nines.save');
@@ -117,6 +125,7 @@ describe('a kept terminal that no longer fits is refused (the terminal starts fr
     expect(read({ ...good, state: { ...good.state, history: 'ls' } })).toBeNull();
     expect(read({ ...good, hints: [1] })).toBeNull();
     expect(read({ ...good, save: 'other' })).toBeNull();
+    expect(read({ ...good, examEnds: 'soon' })).toBeNull();
   });
   it('an editor of an unknown kind is dropped, the machine kept', () => {
     const k = read({ ...good, editor: { kind: 'emacs', path: '/x', text: '' } }) as KeptTerminal;
