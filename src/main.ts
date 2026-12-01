@@ -11,12 +11,13 @@ import { CANVAS } from './game/touch/layout';
 import { registerOffline } from './game/offline';
 import { getGameApi } from './game/api';
 import { installBackButton } from './game/back';
+import { installSaveTriggers, saveNow } from './game/autosave';
 import { startPaygate } from './game/paygate';
 import type { HudScene } from './game/ui/HudScene';
 import { installGameApi, UI_SCENES } from './game/ui/install';
 import { WorldScene } from './game/WorldScene';
 import { unknownCommands } from './sim/unknown';
-import { battleRounds, previewRound } from './game/battle/open';
+import { battleRounds, openBattle, previewRound } from './game/battle/open';
 import { openQuestTerminal } from './game/terminal/wire';
 
 const debugOn = (): boolean => {
@@ -63,11 +64,14 @@ new Phaser.Game({
           ninesBattleRounds: () => battleRounds(api),
           ninesPreviewRound: (quest: string, index: number) => previewRound(game, api, quest, index),
           // the screens with their own buttons, for the check that none sits under A or B (tests/e2e/insets_smoke.py)
+          // and that each can still be closed after the phone turns (tests/e2e/rotate_smoke.py)
           ninesOpen: (what: string, arg?: string) => {
             const quest = arg ? api.store.content.quests.find((q) => q.id === arg) : undefined;
             if (what === 'terminal' && quest?.scenario) return openQuestTerminal(api, quest);
+            if (what === 'battle' && arg) return openBattle(game, api, arg);
             if (what === 'shop') return api.openShop(arg);
             if (what === 'wardrobe') return api.openWardrobe();
+            if (what === 'badges') return api.openBadges();
             if (what === 'transfer') return api.openTransfer();
             if (what === 'doc') return api.openDoc(arg === 'privacy' ? 'privacy' : 'licenses');
             return undefined;
@@ -93,7 +97,6 @@ new Phaser.Game({
 // (src/offline/sw.js, docs/how-to/verify-offline.md).
 registerOffline();
 
-// Closing the tab or sending the Android app to the background saves (ARCHITECTURE.md, Saves).
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') store.save();
-});
+// Hiding or closing the page, or the Android app going to the background, saves at once, an open
+// terminal's machine included (src/game/autosave.ts; ARCHITECTURE.md, Saves).
+installSaveTriggers(() => saveNow(store));

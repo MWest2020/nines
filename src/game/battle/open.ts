@@ -14,6 +14,7 @@ import type { Reward } from '../../core/game';
 import { findNpc } from '../../core/talk';
 import { duckLine } from '../ui/duck';
 import type { GameApi } from '../api';
+import { saveNow } from '../autosave';
 import { allNpcs, PLAYER_KEY, standFrame } from '../world/sprites';
 import { runBattle } from './BattleOverlay';
 
@@ -133,6 +134,8 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
     attempts.set(entry.id, attemptsAfter(last));
   } finally {
     open = false;
+    // a battle's end (won, lost or left): the save is written now (src/game/autosave.ts)
+    saveNow(api.store);
     release();
   }
   // the end screen already said that a gate's town opens later

@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * The game in Capacitor's WebView. The back button does what the game's own back does
  * (src/game/back.ts): it closes the terminal, a battle, a screen, the menu or a dialogue. With
  * nothing open, the app goes to the background like any Android app's first screen; the game
- * saves on the way (visibilitychange in src/main.ts).
+ * saves on the way (onPause and the app state below, and visibilitychange: src/game/autosave.ts).
  *
  * "Export progress" (src/game/ui/TransferOverlay.ts) downloads a data: URL; a WebView saves no
  * downloads by itself, so the download listener below hands the file to Android's own "save as"
@@ -56,6 +56,15 @@ public class MainActivity extends BridgeActivity {
             }
         });
 
+        // The game saves at once when it leaves the screen (src/game/autosave.ts). Capacitor's own app
+        // state, sent the way its App plugin names it, without adding the plugin: active on resume,
+        // inactive once the app is stopped.
+        if (bridge != null) {
+            bridge.getApp().setStatusChangeListener(active -> {
+                if (bridge != null) bridge.triggerWindowJSEvent("appStateChange", active ? "{\"isActive\":true}" : "{\"isActive\":false}");
+            });
+        }
+
         saveAs = registerForActivityResult(new ActivityResultContracts.CreateDocument("application/octet-stream"), this::writeExport);
         WebView web = bridge == null ? null : bridge.getWebView();
         if (web != null) {
@@ -77,6 +86,13 @@ public class MainActivity extends BridgeActivity {
                 saveAs.launch(name);
             });
         }
+    }
+
+    /** The first sign of leaving (another app on top, the recent apps, the screen off): save now. */
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (bridge != null) bridge.triggerDocumentJSEvent("pause");
     }
 
     /** Android's "save as" screen answered: write the file there, or nothing when cancelled. */

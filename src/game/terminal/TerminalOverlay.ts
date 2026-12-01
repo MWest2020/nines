@@ -25,6 +25,7 @@ import { noteUnknown } from '../../sim/unknown';
 import { gutter, INDENT, insertIndent, isDirty, lineCol, lineCount, normalizeText, tabLines } from '../../terminal/editor';
 import { down, type History, newHistory, record, up } from '../../terminal/history';
 import { pushBack } from '../back';
+import { onSaveNow } from '../autosave';
 import { type HintGate, hintCards } from '../ui/hintcard';
 import { followVisualViewport } from '../touch/viewport';
 
@@ -193,9 +194,8 @@ export class TerminalOverlay {
   /** "Leave? Your work is kept." is on screen */
   private leaving = false;
   private keepTimer: number | undefined;
-  private readonly onHide = (): void => {
-    if (document.visibilityState === 'hidden') this.persist();
-  };
+  /** stops keeping the machine on the game's save-now (src/game/autosave.ts) */
+  private readonly unsave: () => void;
 
   constructor(
     private readonly quest: QuestEntry,
@@ -433,7 +433,8 @@ export class TerminalOverlay {
     // The Android back button: Esc in the editor (a changed buffer asks twice), Stay while
     // "Leave?" is asked, else ✕.
     this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
-    document.addEventListener('visibilitychange', this.onHide);
+    // the page hidden or closed, the app backgrounded: the machine is kept, then the save written
+    this.unsave = onSaveNow(() => this.persist());
     this.focus();
   }
 
@@ -1141,7 +1142,7 @@ export class TerminalOverlay {
     this.closedAlready = true;
     if (this.examTimer !== null) clearInterval(this.examTimer);
     this.leaving = false;
-    document.removeEventListener('visibilitychange', this.onHide);
+    this.unsave();
     this.unback();
     this.modal.dismiss();
     this.resize?.disconnect();
