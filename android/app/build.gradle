@@ -59,7 +59,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode((project.findProperty('ninesVersionCode') ?: '1') as Integer)
-        versionName packageVersion
+        // a build with the hidden test route says so in Play Console's version name too (issue #68)
+        versionName(project.hasProperty('ninesTestRoute') ? "${packageVersion}-test" : packageVersion)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

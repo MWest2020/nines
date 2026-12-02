@@ -75,7 +75,15 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
       const through = passes();
       body.replaceChildren();
       if (through) {
-        body.append(el('p', 'pg-lead pg-through', t(through === 'early' ? 'ui.paygate.through_early' : 'ui.paygate.through_unlocked')), gets, msg);
+        body.append(el('p', 'pg-lead pg-through', t(through === 'early' ? 'ui.paygate.through_early' : 'ui.paygate.through_unlocked')), gets);
+        // a Play purchase can be checked again here: Restore is Play's definitive answer (a refund
+        // takes the unlock back; game/billing-native.ts takes only "owned" at start)
+        if (through === 'unlocked' && store.game.unlock === 'play' && billing.kind === 'store') {
+          const row = el('div', 'pg-row');
+          row.append(btn('pg-restore', t('ui.paygate.restore'), () => void restore()));
+          body.append(row);
+        }
+        body.append(msg);
         return;
       }
       body.append(

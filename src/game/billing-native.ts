@@ -8,9 +8,12 @@
 // the device as soon as Play approves it; Play refunds one that is not acknowledged in three days.
 //
 // What it answers (the game writes it into the save, core/unlock.ts applyStoreAnswer):
-//   start    whether Play holds the purchase. game/paygate.ts takes only "owned" from it: a store
-//            that has not loaded every purchase yet must never take a paid unlock out of the save,
-//            so a refund is taken back only through Restore purchase.
+//   start    whether Play holds the purchase, once the product has loaded (the plugin loads the
+//            purchases with it); no answer while it has not. game/paygate.ts takes only "owned"
+//            from it: a store that has not loaded every purchase must never take a paid unlock out
+//            of the save, so a refund is taken back through Restore purchase (on the gate screen,
+//            also in its thank-you view for a Play unlock). The plugin sets up once per app run: a
+//            start that failed (offline) is retried with update().
 //   buy      owned, pending (a slow payment; onOwned tells the game when it goes through),
 //            cancelled or an error.
 //   restore  Play's answer, owned or not.
@@ -55,7 +58,11 @@ export interface CdvStore {
   verbosity: number;
   register(products: { id: string; type: string; platform: string }[]): void;
   when(): CdvWhen;
+  /** Once per app run: a second call does nothing (returns []), so a failed start is retried with update(). */
   initialize(platforms: string[]): Promise<CdvError[] | undefined>;
+  /** Loads the products again (only after initialize, and not more often than minTimeBetweenUpdates). */
+  update(): Promise<void>;
+  minTimeBetweenUpdates: number;
   get(id: string, platform?: string): CdvProduct | undefined;
   owned(product: { id: string; platform?: string }): boolean;
   order(offer: CdvOffer): Promise<CdvError | undefined>;
@@ -98,7 +105,10 @@ async function pluginReady(env: NativeEnv): Promise<CdvPurchaseLike | undefined>
 export function nativeBilling(env: NativeEnv = browserEnv): Billing {
   let C: CdvPurchaseLike | undefined;
   let platform = '';
+  /** initialize has finished (whatever it answered): from then on, emit may report */
   let ready = false;
+  /** the one setup of the plugin: register, the listeners and initialize run once per app run */
+  let setup: Promise<void> | null = null;
   let starting: Promise<StoreAnswer> | null = null;
   const listeners = new Set<() => void>();
 
@@ -110,37 +120,61 @@ export function nativeBilling(env: NativeEnv = browserEnv): Billing {
     for (const fn of [...listeners]) fn();
   };
 
-  function start(): Promise<StoreAnswer> {
-    if (starting) return starting;
-    starting = (async (): Promise<StoreAnswer> => {
-      const plugin = await pluginReady(env);
-      if (!plugin) {
-        starting = null; // try again at the next buy or restore
-        return { ok: false, reason: 'not-available' };
-      }
+  function setUp(plugin: CdvPurchaseLike): Promise<void> {
+    setup ??= (async () => {
       C = plugin;
       const store = plugin.store;
       store.verbosity = plugin.LogLevel.WARNING;
+      // a start that failed (offline) is retried with update(), which the plugin otherwise allows
+      // only every ten minutes
+      store.minTimeBetweenUpdates = 5000;
       platform = plugin.Platform.GOOGLE_PLAY;
       store.register([{ id: SUPPORTER_PRODUCT_ID, type: plugin.ProductType.NON_CONSUMABLE, platform }]);
       store
         .when()
         // no receipt server: deliver on the device, then acknowledge (Play refunds a purchase that
         // is not acknowledged within three days)
-        .approved((t) => void Promise.resolve(t.finish()).catch(() => undefined))
+        .approved((t) => {
+          try {
+            void Promise.resolve(t.finish()).catch(() => undefined);
+          } catch {
+            /* the plugin tries again at the next start */
+          }
+        })
         .finished(emit)
         .receiptUpdated(emit);
-      let errors: CdvError[] | undefined;
       try {
-        errors = await store.initialize([platform]);
+        await store.initialize([platform]);
       } catch {
-        errors = [{ code: -1 }];
-      }
-      if (errors?.length && !product()) {
-        starting = null;
-        return { ok: false, reason: 'error' };
+        /* no product loaded: start says so and update() tries again */
       }
       ready = true;
+    })();
+    return setup;
+  }
+
+  /** Play has answered when the product is loaded (the plugin loads purchases with it). */
+  function start(): Promise<StoreAnswer> {
+    if (starting) return starting;
+    starting = (async (): Promise<StoreAnswer> => {
+      const plugin = C ?? (await pluginReady(env));
+      if (!plugin) {
+        starting = null; // try again at the next buy or restore
+        return { ok: false, reason: 'not-available' };
+      }
+      const first = setup === null;
+      await setUp(plugin);
+      if (!product() && !first) {
+        try {
+          await plugin.store.update();
+        } catch {
+          /* still no product: an error below */
+        }
+      }
+      if (!product()) {
+        starting = null; // offline or Play unreachable: no answer, and try again later
+        return { ok: false, reason: 'error' };
+      }
       return { ok: true, owned: owned() };
     })();
     return starting;

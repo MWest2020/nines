@@ -32,7 +32,7 @@ describe('the switch', () => {
     expect(s.data.get(TESTER_KEY)).toBe('1');
     expect(testerOn(s, false)).toBe(false);
   });
-  it('production builds leave it out: vite.config.ts turns it on for a build only with NINES_TEST_ROUTE=on', () => {
+  it('the build config: vite.config.ts turns it on for a build only with NINES_TEST_ROUTE=on (tests/e2e/tester_smoke.py checks the built dist/)', () => {
     const cfg = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8');
     expect(cfg).toContain("const on = testRoute === 'on' || (testRoute === '' && env.command === 'serve');");
     // and never into the website's dist/ (an app build says so in the menu and Gradle checks it)

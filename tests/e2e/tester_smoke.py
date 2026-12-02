@@ -74,6 +74,13 @@ def hold(page: Page, x: float, y: float, ms: int) -> None:
     page.wait_for_timeout(300)
 
 
+def menu_panel(page: Page) -> bytes:
+    """The open menu's panel (opaque, so the world behind it never shows), as PNG bytes."""
+    x0, y0 = xy(page, 6, 25)
+    x1, y1 = xy(page, 234, 146)
+    return page.screenshot(clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
+
+
 def entries() -> list[str]:
     """The route's rows in file order: every place, then every feature (content/tester.yaml)."""
     text = (ROOT / "content" / "tester.yaml").read_text(encoding="utf-8")
@@ -129,6 +136,7 @@ def main() -> int:
         page.goto(origin + BASE)
         page.wait_for_timeout(2500)
         open_menu(page)
+        plain = menu_panel(page)
         hold(page, *VERSION_AT, 1300)
         assert page.evaluate("() => localStorage.getItem('nines.tester')") is None, "dist/ has no test route: the hold must do nothing"
         page.screenshot(path=str(SHOTS / "tester-dist-menu.png"))
@@ -137,6 +145,9 @@ def main() -> int:
         page.reload()
         page.wait_for_timeout(2500)
         open_menu(page)
+        # the stored switch is ignored: the menu is the same, pixel for pixel (no Test route row, the
+        # version number not lilac)
+        assert menu_panel(page) == plain, "dist/ with nines.tester = 1 must show the same menu, without a Test route row"
         hold(page, *VERSION_AT, 1300)
         assert page.evaluate("() => localStorage.getItem('nines.tester')") == "1", "the hold must not touch a stored switch in dist/"
         page.screenshot(path=str(SHOTS / "tester-dist-menu-stored.png"))

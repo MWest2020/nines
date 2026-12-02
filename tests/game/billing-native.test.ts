@@ -9,8 +9,8 @@ import { type CdvPurchaseLike, type NativeEnv, nativeBilling } from '../../src/g
 const CANCELLED = 6777006;
 
 /** A pretend plugin: the product, whether it is owned, what an order does, and what was called. */
-function fakePlugin(opts: { owned?: boolean; order?: 'owned' | 'pending' | 'cancelled' | 'error'; initErrors?: boolean; product?: boolean; restoreOwned?: boolean } = {}) {
-  const st = { owned: opts.owned ?? false, finished: 0, registered: [] as { id: string; type: string; platform: string }[], initialized: 0 };
+function fakePlugin(opts: { owned?: boolean; order?: 'owned' | 'pending' | 'cancelled' | 'error'; initErrors?: boolean; product?: boolean; loadsOnUpdate?: boolean; restoreOwned?: boolean } = {}) {
+  const st = { owned: opts.owned ?? false, finished: 0, registered: [] as { id: string; type: string; platform: string }[], initialized: 0, updated: 0, product: opts.product !== false, listeners: 0 };
   type Tx = { finish(): void };
   const cb: { approved?: (t: Tx) => void; finished?: (t: Tx) => void; receipt?: (r: unknown) => void } = {};
   const offer = { id: 'buy' };
@@ -47,12 +47,22 @@ function fakePlugin(opts: { owned?: boolean; order?: 'owned' | 'pending' | 'canc
     store: {
       verbosity: 0,
       register: (p) => void st.registered.push(...p),
-      when: () => when,
+      when: () => {
+        st.listeners++;
+        return when;
+      },
+      minTimeBetweenUpdates: 600000,
+      // like the plugin: initialize runs once per app run; a second call does nothing
       initialize: async () => {
         st.initialized++;
+        if (st.initialized > 1) return [];
         return opts.initErrors ? [{ code: 1 }] : [];
       },
-      get: (id, platform) => (opts.product === false || id !== 'supporter_unlock' || platform !== 'android-playstore' ? undefined : product),
+      update: async () => {
+        st.updated++;
+        if (opts.loadsOnUpdate) st.product = true;
+      },
+      get: (id, platform) => (!st.product || id !== 'supporter_unlock' || platform !== 'android-playstore' ? undefined : product),
       owned: (p) => p.id === 'supporter_unlock' && st.owned,
       order: async () => {
         if (opts.order === 'cancelled') return { code: CANCELLED };
@@ -82,6 +92,7 @@ describe('Google Play Billing (cordova-plugin-purchase)', () => {
     await b.restore();
     expect(st.registered).toEqual([{ id: 'supporter_unlock', type: 'non consumable', platform: 'android-playstore' }]);
     expect(st.initialized).toBe(1);
+    expect(st.listeners).toBe(1);
     expect(b.price()).toBe('€ 4,99');
   });
 
@@ -107,7 +118,9 @@ describe('Google Play Billing (cordova-plugin-purchase)', () => {
   it('buy: cancelled, an error, no product', async () => {
     expect(await nativeBilling(env(fakePlugin({ order: 'cancelled' }).plugin)).buy()).toEqual({ ok: false, reason: 'cancelled' });
     expect(await nativeBilling(env(fakePlugin({ order: 'error' }).plugin)).buy()).toEqual({ ok: false, reason: 'error' });
-    expect(await nativeBilling(env(fakePlugin({ product: false }).plugin)).buy()).toEqual({ ok: false, reason: 'no-product' });
+    // no product (not in Play yet, or offline): no answer at all, never "not owned"
+    expect(await nativeBilling(env(fakePlugin({ product: false }).plugin)).buy()).toEqual({ ok: false, reason: 'error' });
+    expect(await nativeBilling(env(fakePlugin({ product: false, owned: true }).plugin)).restore()).toEqual({ ok: false, reason: 'error' });
   });
 
   it('buy: a slow payment is pending, and onOwned says so once Play approves it', async () => {
@@ -158,11 +171,23 @@ describe('Google Play Billing (cordova-plugin-purchase)', () => {
     expect(await b.start()).toEqual({ ok: true, owned: true });
   });
 
-  it('a store that fails to start without the product is an error, and tried again later', async () => {
-    const { plugin, st } = fakePlugin({ initErrors: true, product: false });
+  it('a store that starts offline is an error, and later tried again with update(), never a second setup', async () => {
+    const { plugin, st } = fakePlugin({ initErrors: true, product: false, loadsOnUpdate: true, owned: true });
     const b = nativeBilling(env(plugin));
     expect(await b.start()).toEqual({ ok: false, reason: 'error' });
-    expect(await b.restore()).toEqual({ ok: false, reason: 'error' });
-    expect(st.initialized).toBe(2);
+    expect(st.updated).toBe(0);
+    // online again: the product loads through update(), and the purchase is there
+    expect(await b.restore()).toEqual({ ok: true, owned: true });
+    expect(st.initialized).toBe(1);
+    expect(st.updated).toBe(1);
+    expect(st.registered).toHaveLength(1);
+    expect(st.listeners).toBe(1);
+    expect(plugin.store.minTimeBetweenUpdates).toBeLessThan(600000);
+  });
+
+  it('a finish that throws is not passed on to the plugin', async () => {
+    const { plugin, cb } = fakePlugin();
+    await nativeBilling(env(plugin)).start();
+    expect(() => cb.approved!({ finish: () => { throw new Error('no'); } })).not.toThrow();
   });
 });
