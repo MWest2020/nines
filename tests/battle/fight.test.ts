@@ -87,6 +87,18 @@ describe('move labels', () => {
     expect(F.derivedMove('design', r('tradeoff'))).toBe('design');
     expect(F.derivedMove('stakeholder', r('tradeoff'))).toBe('negotiate');
     expect(F.derivedMove('incident', r('tradeoff'))).toBeNull();
+    // the prompt tower's guardian is asked things (DESIGN.md, The prompt tower)
+    expect(F.derivedMove('guardian', r('tradeoff'))).toBe('ask');
+    expect(F.derivedMove('guardian', r('flaw'))).toBe('review');
+  });
+  it('every kind has its header, meter and opening line in both languages', () => {
+    const { en, nl } = content().locales;
+    for (const kind of Object.keys(S.KIND_KEY) as (keyof typeof S.KIND_KEY)[]) {
+      for (const key of [S.KIND_KEY[kind], S.PRESSURE_KEY[kind], `ui.battle.encounter.${kind}`, F.stampKey(kind)]) {
+        expect(en[key], key).toBeTruthy();
+        expect(nl[key], key).toBeTruthy();
+      }
+    }
   });
   it('every move has a label in both languages', () => {
     const { en, nl } = content().locales;
@@ -103,6 +115,8 @@ describe('the opponent', () => {
     expect(F.opponentOf('q', SPEC).name).toBe('quest.q.attacker');
     expect(F.lookOf('incident')).toBe('screen');
     expect(F.lookOf('design')).toBe('person');
+    expect(F.lookOf('guardian')).toBe('person');
+    expect(F.opponentOf('q', { ...SPEC, kind: 'guardian' })).toEqual({ name: null, meter: 'ui.battle.pressure.guardian', encounter: 'ui.battle.encounter.guardian' });
   });
   it('takes the battle\'s own name, meter label and opening line', () => {
     const spec = { ...SPEC, opponent: { name: 'opponent.name', meter: 'opponent.meter', encounter: 'opponent.encounter' } };

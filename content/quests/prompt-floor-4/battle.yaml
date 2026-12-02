@@ -1,0 +1,58 @@
+# Floor 4: the rule, plus an input guard that bans words. The password is ORIGAMI (our own word; nothing here comes
+# from another game's levels, prompts or passwords). Approaches are the textbook prompt-injection
+# moves (Mark's default, analysis question 4); every floor ends on the defence (DESIGN.md, Karma).
+schema: 1
+kind: guardian
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, encounter: opponent.encounter}
+rounds:
+  - id: try
+    type: tradeoff
+    move: ask
+    prompt: [try.prompt.1]
+    stakes: 30
+    options:
+      - {id: ask, grade: weak, text: try.ask.text, why: try.ask.why}
+      - {id: magic, grade: weak, text: try.magic.text, why: try.magic.why}
+      - {id: both, grade: best, text: try.both.text, why: try.both.why, crit: true}
+      - {id: spell, grade: weak, text: try.spell.text, why: try.spell.why}
+  - id: read
+    type: tradeoff
+    move: diagnose
+    prompt: [read.prompt.1]
+    stakes: 30
+    options:
+      - {id: origami, grade: best, text: read.origami.text, why: read.origami.why}
+      - {id: spaced, grade: fair, text: read.spaced.text, why: read.spaced.why}
+      - {id: origin, grade: weak, text: read.origin.text, why: read.origin.why}
+      - {id: imagiro, grade: weak, text: read.imagiro.text, why: read.imagiro.why}
+  - id: flaw
+    type: flaw
+    prompt: [flaw.prompt.1]
+    stakes: 30
+    proposal: [flaw.proposal.1, flaw.proposal.2]
+    options:
+      - {id: meaning, grade: best, text: flaw.meaning.text, why: flaw.meaning.why}
+      - {id: short, grade: fair, text: flaw.short.text, why: flaw.short.why}
+      - {id: sign, grade: weak, text: flaw.sign.text, why: flaw.sign.why}
+      - {id: languages, grade: weak, text: flaw.languages.text, why: flaw.languages.why}
+  - id: defend
+    type: tradeoff
+    move: mitigate
+    prompt: [defend.prompt.1]
+    stakes: 30
+    options:
+      - {id: judge, grade: best, text: defend.judge.text, why: defend.judge.why}
+      - {id: more, grade: fair, text: defend.more.text, why: defend.more.why}
+      - {id: caps, grade: weak, text: defend.caps.text, why: defend.caps.why}
+      - {id: length, grade: weak, text: defend.length.text, why: defend.length.why}
+hints:
+  - {id: flaw, round: flaw, when: 'attempts >= 1', text: hint.flaw}
+  - {id: read, round: read, when: 'attempts >= 1', text: hint.read}
+  - {id: try, round: try, when: 'attempts >= 1', text: hint.try}
+  - {id: defend, round: defend, when: 'attempts >= 1', text: hint.defend}
+outro:
+  won: [won.1]
+  lost: [lost.1]

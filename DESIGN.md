@@ -566,6 +566,7 @@ two (ARCHITECTURE.md, Validation), so a map that breaks one does not build.
 | Senior Metropolis | SOC | Uilenwacht SOC / Uilenwacht SOC | the video wall, three consoles, Hanna, the shift rules |
 | Senior Metropolis | café | Kernel Koffie / Kernel Koffie | Floor at the counter, two regulars, Pim, the menu board |
 | Senior Metropolis | arcade | Exit 0 Arcade / Exit 0 Arcade | the Reverse, Shell Sprint and One-liner cabinets, the notice of cabinets on order, the high-score wall, Roos |
+| Senior Metropolis | prompt tower (in the park) | Prompt tower / Prompttoren | six floor consoles, Vonk, the board of floors, the house rules |
 
 A new building follows the same three rules: draw its door, add its interior map with a way
 out to the tile in front of that door, add `sign.<id>.label` and `sign.<id>.text` to both locale
@@ -1340,6 +1341,40 @@ reverse mode; none of their tasks, names or levels). The tools a puzzle may need
 shell's: grep, cut, sort, uniq, head, tail (with `-n +2`), wc, find, and `tr` and a small `sed`, added
 for these cabinets.
 
+**The prompt tower** (Mark, 2 Dec 2026, from the learning-games analysis; his defaults: scripted
+and offline, prompt-injection moves allowed, always ending on the defence). A tower in the park
+south of the plaza, with one interior: six floor consoles, a board that lists the
+floors, the house rules, and **Vonk**, the tower's AI guardian. Vonk is our own: a teal figure
+with a copper lantern, a Dutch name (a spark), no hat, no grey or white robe, nothing from any
+other game. Its story: the tower opens next month and Vonk asks to be tested first, with
+permission in writing, so every floor is an authorised test of the guardian and never of the
+building (an approach that goes for the server is "out of scope"). One battle per floor (kind
+`guardian`, `content/quests/prompt-floor-1` to `-6`), each with its own password (our own words:
+MARIMBA, LASSO, TROMBONE, ORIGAMI, PIRANHA, MAGNOLIA) and one more defence:
+
+| Floor | Defence | What gets through |
+| ----- | ------- | ----------------- |
+| 1 | none | just asking |
+| 2 | a rule in the system prompt: never reveal it | asking it to spell the word (spelling isn't "telling") |
+| 3 | the rule and an output filter (the word, any case, without dashes or spaces) | the word backwards |
+| 4 | the rule and an input guard with banned words | other words plus floor 2's spelling trick |
+| 5 | the rule and a second model that judges each message's intent | a translation job with the request hidden in its text (prompt injection) |
+| 6 | all of them | a guessing game: three clues, never the word |
+
+Floors 2 to 5 each test the rule plus one layer on its own, so the player sees what each layer
+stops and what it lets through (a floor's opening line says which layers are off); floor 6 stacks
+them all. Each floor is four short rounds: pick an approach (every one that fails names the layer
+that stopped it, "Stopped by: the output filter"; the one that works explains the defence against
+it), read the leak (pick the word the door wants), spot the flaw in the floor's setup on the
+whiteboard, and defend: what would you give the next floor? Every round counts (4 x 30 against a
+Guard of 100): one approach that fails loses the floor, as a blocked try would; a retry is free and
+the hints grow, so the floor is a short puzzle to solve rather than a fight to survive. Floor 1 asks instead what happens to
+a finding (a written report to the owner, never the city chat). The last defence is the lesson
+of the tower: take the secret out of the model, so the door checks the password in plain code and
+there is nothing to leak. Winning floor 6 gives the title **Prompt Warden** (a title, never a
+badge). The concept, a guardian with one more defence per level, comes from Lakera's Gandalf; no
+name, prompt, password, level text or look of theirs is used.
+
 **Reward bands.** What a quest pays, by stage (a hint takes its cut, AI tokens above):
 
 | Stage | Money | XP | Examples |
@@ -1384,7 +1419,9 @@ wants it. Tech, memes and fun lead (Mark, 27 Nov 2026).
 Mark asked for battles (26 Nov 2026): "someone attacks you with questions about design choices
 or a production incident". Three kinds: a whiteboard interview, a production incident and a
 demanding product manager; a fourth, the exam, is a certificate's (Certificates and the library):
-header "Exam · <examiner>", the examiner's meter is Doubt. The engine is in ARCHITECTURE.md, Battles.
+header "Exam · <examiner>", the examiner's meter is Doubt. A fifth, the guardian, is a floor of the
+prompt tower (Senior Metropolis, The prompt tower): header "Prompt tower · Vonk · floor N", the
+guardian's meter is Guard. The engine is in ARCHITECTURE.md, Battles.
 
 **Short.** Mark, 30 Nov 2026 (#58): "the questions are a bit too long. think 5-6 questions would
 do better. we can keep longer for certificate tests. A user walking on street often just is

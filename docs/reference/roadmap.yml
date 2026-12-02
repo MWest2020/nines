@@ -187,7 +187,7 @@ phases:
       - {item: "Kraakwijk, the security quarter by night bus, and the Lighthouse wargame (ssh between a scenario's hosts)", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
       - {item: "A CTF board in Kraakwijk: categories by points, flag submit", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
       - {item: "One-liner and Reverse cabinets in the Exit 0 Arcade: type the command, the simulator checks the output (on the files shown and on an unseen twin, so echo never passes); 12 and 14 puzzles of our own as content, every answer run by the validator; tr, a small sed and tail -n +N in the simulator; test route Play: One-liner, Play: Reverse", status: done, evidence: "https://github.com/MWest2020/nines/pull/70"}
-      - {item: "The prompt tower: one defence per floor as scripted, offline battles, each ending on the defence", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
+      - {item: "The prompt tower: one defence per floor as scripted, offline battles, each ending on the defence; a tower in the Metropolis park, Vonk the AI guardian (our own), six floors (none, system prompt, output filter, input guard, judge model, all), every failed approach names its layer, the title Prompt Warden on floor 6; test route Go to: Prompt tower and Practice run: Prompt tower, floor 1 to 6", status: done, evidence: "PRURL"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"
