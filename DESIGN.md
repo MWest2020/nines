@@ -1458,9 +1458,9 @@ player is on (`on_host`) after four commands there (`commands_here`). It pays â‚
 no karma: a practice range is legal and fictional, and the lantern room ends on the defence (no
 passwords on command lines or in files, real secret storage, logs that redact, keys instead of
 passwords, nothing readable by those who don't need it), as Wessel ends on "finding them on someone
-else's machine without asking is a crime". The concept (a password per level, found on the level
-below, logged in to with ssh) is OverTheWire Bandit's; the leaks, their order, the accounts, the
-machines and every text are our own, chosen from places real passwords leak.
+else's machine without asking is a crime". Concepts only (see
+docs/explanation/learning-games-analysis.md): the leaks, their order, the accounts, the machines and
+every text are our own, chosen from places real passwords leak.
 
 ### Partner organisations: a building, a village or a city (idea)
 
