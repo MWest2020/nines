@@ -50,6 +50,13 @@ def hold(page: Page, x: float, y: float, ms: int) -> None:
     page.wait_for_timeout(300)
 
 
+def places() -> int:
+    """How many places content/tester.yaml lists before its features (the route's rows come in file order)."""
+    text = (ROOT / "content" / "tester.yaml").read_text(encoding="utf-8")
+    block = text.split("\nplaces:\n", 1)[1].split("\nfeatures:\n", 1)[0]
+    return sum(1 for line in block.splitlines() if line.strip().startswith("- {"))
+
+
 def save(page: Page) -> dict:
     return json.loads(page.evaluate("() => localStorage.getItem('nines.save') || 'null'") or "null")
 
@@ -99,7 +106,7 @@ def main() -> int:
         # 3. a practice run of Disk full from the route
         open_menu(page)
         route_row(page)
-        for _ in range(4):  # junior, medior, senior, arcade, then the first feature
+        for _ in range(places()):  # every place first (content/tester.yaml), then the first feature
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")

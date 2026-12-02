@@ -12,6 +12,8 @@ places:
   - {id: medior, title: tester.place.medior, map: medior-city, point: taxi-stand}
   - {id: senior, title: tester.place.senior, map: senior-metropolis, point: taxi-stand}
   - {id: arcade, title: tester.place.arcade, map: exit-0-arcade, point: entrance}
+  - {id: kraakwijk, title: tester.place.kraakwijk, map: kraakwijk, point: night-bus-stop}
 features:
   - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
   - {id: shell-sprint, title: tester.feature.shell-sprint, arcade: shell-sprint}
+  - {id: lighthouse, title: tester.feature.lighthouse, quest: lighthouse}
