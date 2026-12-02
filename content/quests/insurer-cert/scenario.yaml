@@ -22,6 +22,7 @@ schema: 1
 host: portal-01
 user: ops
 home: /home/ops
+par: 7  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
 motd: motd
 mounts:
   - {path: /, device: /dev/sda1, size: 40G, base_used: 9G}

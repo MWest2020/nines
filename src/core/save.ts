@@ -17,7 +17,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -87,6 +87,9 @@ export interface GameState {
   jobs: string[];
   /** the arcade's best score per game (content/arcade.yaml ids; core/arcade.ts) */
   arcade: Record<string, number>;
+  /** the fewest commands a terminal quest was won in, per quest id (core/par.ts, DESIGN.md, Par;
+   *  since format 11): a cosmetic score, never a cost or a reward */
+  par: Record<string, number>;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
 
@@ -129,6 +132,7 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     shell: 'bash',
     jobs: [],
     arcade: {},
+    par: {},
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
@@ -169,6 +173,9 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // badges"): what format 8 and 9 called certificates are badges now, so `certs` moves to `badges`
   // as it is, and the new certificates (hands-on exams) start empty. Nobody had dotfiles before.
   9: (game) => ({ ...game, badges: Array.isArray(game['certs']) ? game['certs'] : [], certs: [], dotfiles: {}, shell: 'bash' }),
+  // 11 (par on terminal quests, 2 Dec 2026): no run was counted before, so an older save has no
+  // best; its next win of each quest sets one. Nothing else changes: par never pays or costs.
+  10: (game) => ({ ...game, par: {} }),
 };
 
 /** The dotfiles a save may carry, and how big each may be (a shell file the shell writes is at most
@@ -317,6 +324,8 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       jobs: strings(game['jobs']),
       // whole, non-negative scores only: a broken one is dropped, never rounded into a record
       arcade: rec(game['arcade'], (x): x is number => Number.isInteger(x) && (x as number) >= 0),
+      // whole, non-negative counts only: a broken one is dropped, never turned into a record
+      par: rec(game['par'], (x): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 10_000),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

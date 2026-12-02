@@ -55,7 +55,9 @@ export interface KeptTerminal {
 
 /** The scenario's fingerprint: a hash of its JSON as the bundle has it. */
 export function fingerprint(spec: ScenarioSpec): string {
-  return hash32(JSON.stringify(spec)).toString(16).padStart(8, '0');
+  // par is the win card's score, not the machine: changing it keeps a half-done machine
+  const { par: _par, ...machine } = spec;
+  return hash32(JSON.stringify(machine)).toString(16).padStart(8, '0');
 }
 
 export interface KeepParts {
