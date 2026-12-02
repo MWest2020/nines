@@ -21,6 +21,7 @@ import { defineFunction, expandAliases, functionDef, PLAYER_DOTFILES, RC_FILE, r
 import { expandTimes, FIXED_CLOCK, machineNow, type SimClock, storyDay } from './time';
 import { utf8Length } from './size';
 import { createState, type ShellName, type SimState, writeFile } from './state';
+import { factView, parseSsh, sshLogin, sshLogout, sshPassword } from './ssh';
 import { expandGlob } from './vfs';
 
 export interface FiredEvent {
@@ -53,6 +54,8 @@ export interface RunResult {
   justWon: boolean;
   /** the terminal now waits on a question: the next line goes to answer() */
   question?: Question;
+  /** an ssh login just landed on a node with a `motd`: the quest's locale key the terminal prints */
+  motd?: string;
 }
 
 /** A hustle's risk now: percent (0 to 100) and the factors that hold, as locale keys. */
@@ -280,9 +283,12 @@ function resetMachine(session: Session, work: SimState): SimState {
   fresh.shownHints = work.shownHints;
   fresh.case = work.case;
   fresh.flags = work.flags;
-  fresh.logins = work.logins;
+  // the logins of the machine the terminal opened on (an outage on an ssh node lands back there),
+  // and the ssh logins that already succeeded: a climb is not undone by one outage (src/sim/ssh.ts)
+  fresh.logins = factView(work).logins;
   fresh.history = work.history;
   fresh.unknown = work.unknown;
+  fresh.sshLogins = work.sshLogins;
   return fresh;
 }
 
@@ -313,7 +319,8 @@ function expandGlobWord(work: SimState, text: string, glob: boolean): string[] {
 function settle(session: Session, work: SimState, out: string[], exit: number, ui: Ui | undefined, pre: FiredEvent[]): RunResult {
   // The homelab's hint boost counts as extra failed attempts for hints only, never for
   // events or objectives.
-  const source = { state: () => work, initial: session.initial, spec: session.spec };
+  // the machine the terminal opened on, wherever the player is logged in now (src/sim/ssh.ts)
+  const source = { state: () => factView(work), initial: session.initial, spec: session.spec };
   const env = scenarioEnv({ ...source, hintBoost: 0 });
   const hintEnv = scenarioEnv({ ...source, hintBoost: session.hintBoost });
   const events = [...pre];
@@ -339,7 +346,7 @@ function settle(session: Session, work: SimState, out: string[], exit: number, u
     break;
   }
   const objectives = session.compiled.objectives.map((o) => {
-    const graded = o.check ? gradeIn(session, work, o.check) : null;
+    const graded = o.check ? gradeIn(session, factView(work), o.check) : null;
     const done = (o.when === null || test(o.when, env)) && (graded === null || graded.ok);
     return {
       id: o.id,
@@ -370,7 +377,7 @@ function gradeIn(session: Session, work: SimState, check: CheckSpec) {
 function riskIn(session: Session, work: SimState): Risk | null {
   const r = session.compiled.risk;
   if (!r) return null;
-  const env = scenarioEnv({ state: () => work, initial: session.initial, spec: session.spec, hintBoost: 0 });
+  const env = scenarioEnv({ state: () => factView(work), initial: session.initial, spec: session.spec, hintBoost: 0 });
   const factors = r.factors.filter((f) => test(f.when, env)).map((f) => ({ id: f.id, text: f.text, add: f.add }));
   // a percentage here; the game caps it (core/karma.ts RISK_CAP) before it rolls
   return { percent: Math.max(0, Math.min(100, r.base + factors.reduce((sum, f) => sum + f.add, 0))), factors };
@@ -449,7 +456,9 @@ export const stripControl = (text: string): string => text.replace(CONTROL, '');
 
 /** A question the terminal is waiting on: sudo's password, apt's [Y/n], su's password. */
 export interface Pending {
-  kind: 'sudo' | 'confirm' | 'su';
+  kind: 'sudo' | 'confirm' | 'su' | 'ssh';
+  /** ssh: whom the password is for (src/sim/ssh.ts) */
+  ssh?: { user: string; host: string };
   /** a confirm whose default is no (dnf's [y/N]), and what the tool says on no */
   no?: true;
   abort?: string;
@@ -594,6 +603,27 @@ export function answer(session: Session, rawText: string): RunResult {
     work.counters.fails++;
     return finish(session, work, out, execute(session, work, p.steps, p.step + 1, {}), false);
   }
+  if (p.kind === 'ssh' && p.ssh) {
+    const { user, host } = p.ssh;
+    const password = sshPassword(session.spec, host, user);
+    if (password !== undefined && text === password) {
+      append(out, sshLogin(work, session.spec, user, host));
+      work.lastExit = 0;
+      // what came after ssh on the line runs when you log out again, in a real shell: here, not at all
+      const r = finish(session, work, out, { out: [], exit: 0, failed: false, outage: false }, false);
+      const motd = session.spec.nodes?.[host]?.motd;
+      return motd !== undefined ? { ...r, motd } : r;
+    }
+    if (p.tries + 1 < 3) {
+      session.pending = { ...p, tries: p.tries + 1 };
+      session.state = work;
+      return { ...settle(session, work, ['Permission denied, please try again.'], 1, undefined, []), question: { text: p.prompt, secret: true } };
+    }
+    out.push(`${user}@${host}: Permission denied (publickey,password).`);
+    work.lastExit = 255;
+    work.counters.fails++;
+    return finish(session, work, out, execute(session, work, p.steps, p.step + 1, {}), false);
+  }
   // su: the root password is nobody's business in this game
   out.push('su: Authentication failure');
   work.lastExit = 1;
@@ -670,7 +700,7 @@ function executeSteps(session: Session, work: SimState, steps: Step[], from: num
       return res;
     }
     if (r.ask) {
-      res.pending = { kind: r.ask.kind, steps, step: k, tries: 0, prompt: r.ask.prompt, ...(r.ask.no ? { no: true as const } : {}), ...(r.ask.abort ? { abort: r.ask.abort } : {}) };
+      res.pending = { kind: r.ask.kind, steps, step: k, tries: 0, prompt: r.ask.prompt, ...(r.ask.no ? { no: true as const } : {}), ...(r.ask.abort ? { abort: r.ask.abort } : {}), ...(r.ask.ssh ? { ssh: r.ask.ssh } : {}) };
       return res;
     }
     work.lastExit = r.exit;
@@ -686,7 +716,7 @@ interface PipeResult {
   failed: boolean;
   ui?: Ui;
   outage: boolean;
-  ask?: { kind: Pending['kind']; prompt: string; no?: true; abort?: string };
+  ask?: { kind: Pending['kind']; prompt: string; no?: true; abort?: string; ssh?: { user: string; host: string } };
 }
 
 const ASSIGN = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
@@ -914,7 +944,26 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
       }
       return { out, exit, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'su', prompt: 'Password: ' } };
     }
+    if (args[0] === 'ssh') {
+      // ssh to another of the scenario's machines (src/sim/ssh.ts): its password first
+      const p = parseSsh(work, args.slice(1), session.spec);
+      if (!p.ok) {
+        append(out, p.key ? [t(p.key, p.params)] : p.out);
+        exit = p.exit;
+        failed = true;
+        continue;
+      }
+      if (!work.ran.includes('ssh')) work.ran.push('ssh');
+      return { out, exit, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'ssh', prompt: `${p.user}@${p.host}'s password: `, ssh: { user: p.user, host: p.host } } };
+    }
     const name = args[0]!;
+    if ((name === 'exit' || name === 'logout') && work.ssh.length > 0 && work.shells.length === 0 && !work.rootShell) {
+      // back to the machine the player came from (src/sim/ssh.ts)
+      const host = sshLogout(work);
+      out.push('logout', `Connection to ${host} closed.`);
+      exit = 0;
+      continue;
+    }
     if ((name === 'exit' || name === 'logout') && work.shells.length > 0 && !work.rootShell) {
       // back to the shell this one was started from, with its aliases, functions and variables
       const back = work.shells.pop()!;

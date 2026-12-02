@@ -1,0 +1,11 @@
+# Wessel, keeper of the Lighthouse in Kraakwijk (DESIGN.md, Kraakwijk). A tinted placeholder.
+schema: 1
+id: wessel
+author: {name: "Nines team"}
+name: npc.name
+tint: "#c8a848"
+spawn: {map: lighthouse, slot: npc-1, facing: down}
+dialogue:
+  - when: 'quest("lighthouse") == "done"'
+    lines: [npc.after]
+  - lines: [npc.idle]

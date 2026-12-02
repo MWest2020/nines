@@ -50,10 +50,13 @@ describe('the world grid', () => {
       'datacenter-mx',
       'exit-0-arcade',
       'grachtgarant-lobby',
+      'hackerspace',
       'homelab-store',
       'junior-village',
       'kernel-koffie',
+      'kraakwijk',
       'library',
+      'lighthouse',
       'medior-city',
       'prompt-tower',
       'rackwerf-office',
@@ -70,6 +73,7 @@ describe('the world grid', () => {
     expect([world('library').width, world('library').height]).toEqual([15, 10]);
     expect([r.width, r.height]).toEqual([15, 10]);
     expect([world('medior-city').width, world('medior-city').height]).toEqual([44, 34]);
+    expect([world('kraakwijk').width, world('kraakwijk').height]).toEqual([32, 24]);
     expect([world('the-stack').width, world('the-stack').height]).toEqual([20, 12]);
     expect([world('cafe-localhost').width, world('cafe-localhost').height]).toEqual([15, 10]);
     expect([world('senior-metropolis').width, world('senior-metropolis').height]).toEqual([52, 40]);
@@ -332,10 +336,13 @@ describe('the gate to Medior City', () => {
       'datacenter-mx',
       'exit-0-arcade',
       'grachtgarant-lobby',
+      'hackerspace',
       'homelab-store',
       'junior-village',
       'kernel-koffie',
+      'kraakwijk',
       'library',
+      'lighthouse',
       'medior-city',
       'prompt-tower',
       'rackwerf-office',

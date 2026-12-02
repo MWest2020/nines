@@ -1,0 +1,4 @@
+npc.name: "Bo"
+idle.1: "Nothing bites tonight. I come for the light anyway: the lantern on top goes on when someone reaches the last floor."
+idle.2: "Every floor up there is one small trick. Nobody climbs it in one go. Read what's on the floor you're on before you look for the stairs."
+done.1: "The lantern was on last night. That was you? Nice. The fish still didn't bite."
