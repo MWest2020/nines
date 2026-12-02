@@ -450,7 +450,7 @@
   }
 
   .nt-quick,
-  .nt-mstrip {
+  .nt-modal .nt-mstrip {
     padding-top: 7px;
     border-top: 0;
     border-right: var(--clear-right) solid transparent;
@@ -458,7 +458,8 @@
     background: linear-gradient(var(--slate), var(--slate)) top / 100% 1px no-repeat border-box;
   }
 
-  .nt-mstrip {
+  /* .nt-modal: the base .nt-mstrip rule comes later in this file */
+  .nt-modal .nt-mstrip {
     background:
       linear-gradient(var(--slate), var(--slate)) top / 100% 1px no-repeat border-box,
       var(--ink);

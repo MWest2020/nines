@@ -1347,7 +1347,10 @@ the app, Stripe plus a signed code on the website), early players free, and a no
     a keyboard with predictions (Samsung Keyboard, Gboard) composes every word, and the editors read
     a word only once it was committed, so `i`, `dd` or `:wq` did nothing until a space or Enter and
     then arrived all at once. The field goes back to the sentinel between words, never during one
-    (that would break the keyboard's composition). The text is drawn again when its box changes
+    (that would break the keyboard's composition), except when a strip key, a shortcut bar key or
+    the back button acts: that ends the word, so a later rewrite of it (an auto-replace, a tapped
+    suggestion) is never replayed in the mode the key left the editor in. A hardware dead key (`^`
+    then `a`) still waits for its finished character. The text is drawn again when its box changes
     height (the keyboard opening or closing, a turn), and only the text box scrolls sideways to the
     cursor (`scrollIntoView` also scrolled the boxes around it and the page). A key strip under the
     text has Esc, a sticky Ctrl, Tab, `:`, `/` and the arrows, kept out of the screen's corners
@@ -1600,8 +1603,9 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   says otherwise. So on a touch screen no key that matters lies within `--corner-clear` (56 CSS px)
   of a screen corner, the system bars counted in (`--clear-left`, `--clear-right` in index.html):
   the terminal's ✕, the editor's Save, a battle's ✕ and the licences' Close move in from the right
-  edge, and the terminal's quick strip and the editors' key strip start and end that far from both
-  edges (a transparent border, so their keys never scroll into the gap). `tests/e2e/rotate_smoke.py`
+  edge, the terminal's quick strip and the editors' key strip start and end that far from both
+  edges (a transparent border, so their keys never scroll into the gap), and in landscape the
+  world's menu and Career Trail pair sits below the top-right square (`layout.ts`, `PAD.corner`). `tests/e2e/rotate_smoke.py`
   checks every overlay and the plain world in both orientations; `tests/e2e/editor_smoke.py` checks
   the editors with the keyboard up (then only the top corners are the screen's).
 - **The version in the menu** (Mark, 2 Dec 2026, to see he runs the latest build): the menu's title

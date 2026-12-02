@@ -184,12 +184,15 @@ def vim(page: Page, kb: Phone) -> None:
     kb.enter()
     for ch in "second":
         kb.letter(ch)
-    kb.commit()
     check(page.evaluate(EDITOR)["text"] == ["hello world", "second"], "vim: two lines typed on the phone's keyboard")
     look("vim, typed")
+    # Esc while the word is still being composed: it ends the word (the field back to the sentinel),
+    # so a later rewrite of that word can never be replayed in normal mode
     page.locator(".nt-modal .nt-esc").tap()
+    kb.word = ""
     page.wait_for_timeout(100)
     check(page.evaluate(EDITOR)["mode"] == "normal", "vim: Esc from the strip")
+    check(page.evaluate("() => document.querySelector('.nt-catch').value") == " ", "vim: a strip key ends the word being composed")
     for ch in ":w":
         kb.letter(ch)
     kb.enter()

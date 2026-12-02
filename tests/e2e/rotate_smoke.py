@@ -24,7 +24,8 @@ resize sent). After every turn:
     not covered);
   - no key that can be tapped lies within 56 px of a corner of the screen (CORNERS): Android draws
     its own floating buttons there, such as the Game Dashboard's (Mark's S23, 2 Dec 2026: the
-    editor's Esc sat under it). The plain world is checked the same way in both orientations.
+    editor's Esc sat under it). The plain world is checked the same way in both orientations, with
+    no system bar, the gesture bar and the 3-button navigation on either side.
 
 Then each is closed the normal way: the terminal by ✕ and "Leave? Your work is kept", and by the
 Android back button (window.ninesBack, what MainActivity calls); vim with Esc and :q!, nano with
@@ -193,11 +194,22 @@ def looks(page: Page, orient: str, label: str, closer: str, editor: str | None =
 
 
 def world(page: Page) -> None:
-    """The plain world, turned: the touch controls keep out of the screen's corners too."""
-    problems = page.evaluate(CORNERS, CORNER_CLEAR)
-    for orient in TURNS[:2]:
-        turn(page, orient)
-        problems += [f"world ({orient}): {p}" for p in page.evaluate(CORNERS, CORNER_CLEAR)]
+    """The plain world: the touch controls keep out of the screen's corners too, in both
+    orientations with no system bar, the gesture bar and the 3-button navigation on either side."""
+    problems = []
+    sets = [(o, name, bars) for o in ("landscape", "portrait") for name, bars in I.BARS[o].items()]
+    sets.insert(1, ("landscape", "buttons on the left", {"left": 48, "right": 24}))
+    for orient, name, bars in sets:
+        w, h = I.SIZES[orient]
+        page.set_viewport_size({"width": w, "height": h})
+        css = ";".join(f"--safe-area-inset-{k}: {v}px" for k, v in bars.items())
+        page.evaluate(
+            "(css) => { document.documentElement.setAttribute('style', css); window.dispatchEvent(new Event('orientationchange')); window.dispatchEvent(new Event('resize')); }",
+            css,
+        )
+        page.wait_for_timeout(600)
+        problems += [f"world ({orient}, {name}): {p}" for p in page.evaluate(CORNERS, CORNER_CLEAR)]
+    turn(page, "portrait")
     check(problems == [], "world: no control in a corner of the screen" + ("" if not problems else ":\n    " + "\n    ".join(problems)))
 
 

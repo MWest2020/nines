@@ -73,6 +73,8 @@ export class ModalEditor {
   private ctrl = false;
   private hintShown = false;
   private composing = false;
+  /** a hardware keyboard's dead key (^ ~ ` on many layouts) is composing: wait for its character */
+  private dead = false;
   /** the catcher's value as far as it has been fed to the engine */
   private sent = SENTINEL;
   /** the text area's height when last drawn: a soft keyboard or a turn changes it, and so the rows */
@@ -111,6 +113,7 @@ export class ModalEditor {
     this.catcher.addEventListener('compositionstart', () => (this.composing = true));
     this.catcher.addEventListener('compositionend', () => {
       this.composing = false;
+      this.dead = false;
       this.onInput();
     });
     this.catcher.addEventListener('paste', (e) => {
@@ -219,10 +222,17 @@ export class ModalEditor {
     this.feed(this.mode === 'vim' ? 'Escape' : this.nano?.prompt ? 'C-c' : 'C-x');
   }
 
-  /** Whatever the catcher holds that has not reached the engine yet, typed now (before a strip key
-   *  acts on it). Input events normally leave nothing behind; this is a safety net. */
+  /** Before a strip key, a shortcut bar key or the back button acts: whatever the catcher holds
+   *  that has not reached the engine yet is typed now, and the keyboard's word ends there (the field
+   *  is set back to the sentinel, which ends its composition). A word left open would let a later
+   *  rewrite of it (an auto-replace at the space, a tapped suggestion) be replayed as Backspaces in
+   *  whatever mode the key has put the editor in by then: a file name at nano's prompt, vim's
+   *  normal mode. */
   private flush(): void {
     if (this.catcher.value !== this.sent) this.onInput();
+    this.composing = false;
+    this.dead = false;
+    if (this.isOpen && this.catcher.value !== SENTINEL) this.resetCatcher();
   }
 
   /** Close without a command (the overlay closing): nothing is saved. */
@@ -243,6 +253,8 @@ export class ModalEditor {
   }
 
   private onKeyDown(e: KeyboardEvent): void {
+    // a dead key starts a composition whose first state (the accent alone) is not a key to act on
+    if (e.key === 'Dead') this.dead = true;
     if (e.isComposing || e.key === 'Unidentified' || e.key === 'Process' || e.keyCode === 229) return;
     if (e.metaKey || e.altKey) return;
     let key: string | null = null;
@@ -264,6 +276,9 @@ export class ModalEditor {
    *  last event becomes keys now, a word that is still being composed included. Deleting the
    *  sentinel itself (an emptied field) is a Backspace into the text. */
   private onInput(): void {
+    // a hardware dead key composes "^" before "â": only the finished character counts (a soft
+    // keyboard's word, by contrast, is fed letter by letter)
+    if (this.composing && this.dead) return;
     const v = this.catcher.value;
     const { back, text } = textDelta(this.sent, v);
     this.sent = v;
