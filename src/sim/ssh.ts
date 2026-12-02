@@ -86,7 +86,7 @@ export const SSH_USAGE = 'usage: ssh [-p port] [-l login] [user@]hostname';
  * whether it can go there at all. `key` is a locale key for what the game says instead of ssh
  * (a remote command, the machine you are on already).
  */
-export function parseSsh(s: SimState, args: string[]): SshParse {
+export function parseSsh(s: SimState, args: string[], spec?: ScenarioSpec): SshParse {
   let login: string | undefined;
   let port = '22';
   const rest: string[] = [];
@@ -119,6 +119,8 @@ export function parseSsh(s: SimState, args: string[]): SshParse {
   if (chain(s).includes(host)) return { ok: false, out: [], exit: 1, key: 'sh.ssh_back', params: { host } };
   if (own(home(s).nodes, host) === undefined) return { ok: false, out: [`ssh: Could not resolve hostname ${host}: Name or service not known`], exit: 255 };
   if (port !== '22') return { ok: false, out: [`ssh: connect to host ${host} port ${port}: Connection refused`], exit: 255 };
+  // a node that takes no password logins (an Ansible node: keys only) says so at once
+  if (spec !== undefined && Object.keys(spec.nodes?.[host]?.users ?? {}).length === 0) return { ok: false, out: [`${user}@${host}: Permission denied (publickey).`], exit: 255 };
   return { ok: true, user, host };
 }
 
@@ -146,6 +148,7 @@ export function sshLogin(work: SimState, spec: ScenarioSpec, user: string, host:
   next.ssh = stack;
   next.logins = next.logins.map((l) => (l.self ? { ...l, user, from: work.host, tty: 'pts/1' } : l));
   next.sshLogins = [...keep.sshLogins, `${user}@${host}`];
+  next.loginAt = keep.counters.commands;
   replace(work, next);
   return out;
 }

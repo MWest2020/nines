@@ -279,9 +279,12 @@ function resetMachine(session: Session, work: SimState): SimState {
   fresh.firedEvents = work.firedEvents;
   fresh.shownHints = work.shownHints;
   fresh.flags = work.flags;
-  fresh.logins = work.logins;
+  // the logins of the machine the terminal opened on (an outage on an ssh node lands back there),
+  // and the ssh logins that already succeeded: a climb is not undone by one outage (src/sim/ssh.ts)
+  fresh.logins = factView(work).logins;
   fresh.history = work.history;
   fresh.unknown = work.unknown;
+  fresh.sshLogins = work.sshLogins;
   return fresh;
 }
 
@@ -339,7 +342,7 @@ function settle(session: Session, work: SimState, out: string[], exit: number, u
     break;
   }
   const objectives = session.compiled.objectives.map((o) => {
-    const graded = o.check ? gradeIn(session, work, o.check) : null;
+    const graded = o.check ? gradeIn(session, factView(work), o.check) : null;
     const done = (o.when === null || test(o.when, env)) && (graded === null || graded.ok);
     return {
       id: o.id,
@@ -935,7 +938,7 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
     }
     if (args[0] === 'ssh') {
       // ssh to another of the scenario's machines (src/sim/ssh.ts): its password first
-      const p = parseSsh(work, args.slice(1));
+      const p = parseSsh(work, args.slice(1), session.spec);
       if (!p.ok) {
         append(out, p.key ? [t(p.key, p.params)] : p.out);
         exit = p.exit;

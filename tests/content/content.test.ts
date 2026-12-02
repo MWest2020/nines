@@ -156,8 +156,9 @@ describe('the validator rejects broken content', () => {
   });
   it('ssh logins: ssh_login() names an account a node has, and a node\'s motd is a quest locale key', () => {
     const f = 'quests/lighthouse/scenario.yaml';
-    expect(errorsAfter(f, (s) => s.replace('done_when: ssh_login("keeper1@floor1")', 'done_when: ssh_login("keeper1@floor9")'))).toMatch(/name an ssh login as user@host/);
-    expect(errorsAfter(f, (s) => s.replace('done_when: ssh_login("keeper1@floor1")', 'done_when: ssh_login("root@floor1")'))).toMatch(/no such account on floor1/);
+    expect(errorsAfter(f, (s) => s.replace('done_when: ssh_login("stoker@floor1")', 'done_when: ssh_login("stoker@floor9")'))).toMatch(/name an ssh login as user@host/);
+    expect(errorsAfter(f, (s) => s.replace('done_when: ssh_login("stoker@floor1")', 'done_when: ssh_login("root@floor1")'))).toMatch(/no such account on floor1/);
+    expect(errorsAfter(f, (s) => s.replace('on_host == "floor2"', 'on_host == "flor2"'))).toMatch(/on_host == "flor2": no such machine/);
     expect(errorsAfter(f, (s) => s.replace('motd: floor3.motd', 'motd: floor3.banner'))).toMatch(/floor3\.banner/);
     expect(errorsAfter(f, (s) => s.replace('  floor6:\n', '  floor0:\n'))).toMatch(/node "floor0" has the name of the machine itself/);
   });

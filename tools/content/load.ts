@@ -141,6 +141,21 @@ const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
 const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login']);
 
+/** The literals a variable is compared with (on_host == "floor2"): each a machine of the scenario. */
+function comparedWith(node: Node, name: string, out: string[] = []): string[] {
+  if (node.kind === 'cmp') {
+    if (node.left.kind === 'var' && node.left.name === name && node.right.kind === 'lit') out.push(String(node.right.value));
+    if (node.right.kind === 'var' && node.right.name === name && node.left.kind === 'lit') out.push(String(node.left.value));
+  }
+  if (node.kind === 'not') comparedWith(node.expr, name, out);
+  if (node.kind === 'logic' || node.kind === 'cmp') {
+    comparedWith(node.left, name, out);
+    comparedWith(node.right, name, out);
+  }
+  if (node.kind === 'call') node.args.forEach((a) => comparedWith(a, name, out));
+  return out;
+}
+
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
     case 'call':
@@ -1299,6 +1314,14 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const flags = [...eventFlags, ...carried];
       const logins = sessionIds.length > 0 && (scenario.sessions ?? []).some((x) => x.self) ? sessionIds : [...sessionIds, 'you'];
       for (const src of allExprs) {
+        // on_host is compared with a machine of this scenario: its host or one of its nodes
+        try {
+          for (const h of comparedWith(compile(src, SCENARIO_FACTS).ast, 'on_host')) {
+            if (h !== scenario.host && !nodes.includes(h)) err(sFile, `on_host == "${h}": no such machine in this scenario (host or nodes), in: ${src}`);
+          }
+        } catch {
+          // reported by checkExpr
+        }
         checkNames(sFile, src, SCENARIO_FACTS, (name, arg) => {
           if (name === 'service' && !services.includes(arg)) return `no such service in this scenario`;
           if (name === 'pods_running' && !deployments.includes(arg)) return `no such deployment in this scenario`;

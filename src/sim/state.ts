@@ -187,6 +187,8 @@ export interface SimState {
   ssh: SshHop[];
   /** "user@host" logins over ssh that succeeded in this terminal (ssh_login()), in order */
   sshLogins: string[];
+  /** the terminal's command count when the player logged in to this machine (commands_here) */
+  loginAt: number;
 }
 
 /** One step of an ssh chain: the machine left behind and the node (scenario `nodes`) it went to. */
@@ -418,6 +420,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     clock,
     ssh: [],
     sshLogins: [],
+    loginAt: 0,
   };
 }
 

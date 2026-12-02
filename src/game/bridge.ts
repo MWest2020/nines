@@ -114,7 +114,8 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
     const to = open[pick];
     if (!to) return;
     const r = store.rideTaxi(e.map, to.map, line);
-    if (!r.ok) return;
+    // refused after all (a town reached on the test route whose own road is still shut): say so
+    if (!r.ok) return api.showDialogue([{ speaker: driver, text: `${say}.closed`, params: { town: town(store.taxiStands(line).find((s) => s.map === e.map)?.town ?? to.town) } }]);
     await api.showDialogue([{ speaker: driver, text: r.fare > 0 ? `${say}.ride` : `${say}.ride_free`, params: { town: town(to.town), fare: r.fare } }]);
     e.travel({ map: to.map, point: spec.arrival });
   }

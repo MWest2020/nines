@@ -76,95 +76,107 @@ describe('the Lighthouse', () => {
     return run(s, password);
   };
 
-  it('is Wessel\'s quest in the Lighthouse, in both languages, with a floor sheet on every floor', () => {
+  it('is Wessel\'s quest in the Lighthouse, in both languages, with a note on every floor', () => {
     const q = quest();
     expect(q.quest).toMatchObject({ stage: 'medior', branch: 'security', giver: 'wessel', start: { map: 'lighthouse', object: 'lighthouse-console' }, reward: { money: 400, xp: 50 } });
     expect(q.quest.reward.karma).toBeUndefined();
     expect(q.npc?.spawn).toMatchObject({ map: 'lighthouse', slot: 'npc-1' });
     const { en, nl } = content().locales;
-    for (const k of ['title', 'motd', 'floor6.motd', 'hint.floor6']) {
+    for (const k of ['title', 'motd', 'floor6.motd', 'hint.floor6', 'obj.floor6']) {
       expect(en[questKey('lighthouse', k)], k).toBeTruthy();
       expect(nl[questKey('lighthouse', k)], k).toBeTruthy();
     }
     expect(Object.keys(q.scenario!.nodes!)).toEqual(['floor1', 'floor2', 'floor3', 'floor4', 'floor5', 'floor6']);
   });
 
-  it('plays through: seven floors, one idea each, every password found on the floor below', () => {
+  it('plays through: seven floors, a different leak on each, every password found on the floor below', () => {
     const s = open();
-    expect(prompt(s.state)).toBe('keeper0@floor0:~$ ');
-    expect(sh(s, 'cat floor.txt')).toContain('Commands you may need: ls, cat, base64 -d, ssh');
+    expect(prompt(s.state)).toBe('porter@floor0:~$ ');
+    expect(sh(s, 'cat floor.txt')).toContain('What helped me up here: ls -a, cat, ssh');
 
-    // floor 0: the postcard is base64
-    expect(sh(s, 'base64 -d postcard.b64')).toContain("The key for keeper1's shift is: kelp-anchor-31");
-    let r = climb(s, 'keeper1@floor1', 'kelp-anchor-31');
+    // floor 0: a password typed on a command line stays in the shell's history
+    expect(sh(s, 'ls')).not.toContain('.bash_history');
+    expect(sh(s, 'ls -a')).toContain('.bash_history');
+    expect(sh(s, 'cat .bash_history')).toContain("echo 'stoker:kelp-anchor-31' | sudo chpasswd");
+    let r = climb(s, 'stoker@floor1', 'kelp-anchor-31');
     expect(r.motd).toBe('floor1.motd');
     expect(r.objectives.find((o) => o.id === 'floor1')?.done).toBe(true);
-    expect(prompt(s.state)).toBe('keeper1@floor1:~$ ');
+    expect(prompt(s.state)).toBe('stoker@floor1:~$ ');
 
-    // floor 1: a hidden file in the drawer
-    expect(sh(s, 'ls drawer')).toBe('matches.txt\nsocks.txt');
-    expect(sh(s, 'ls -a drawer')).toContain('.spare-key');
-    expect(sh(s, 'cat drawer/.spare-key')).toBe('gull-ledger-58');
-    climb(s, 'keeper2@floor2', 'gull-ledger-58');
+    // floor 1: a Kubernetes-style Secret is only base64
+    const secret = sh(s, 'cat lamp-deploy/secret.yaml');
+    const encoded = /password: (\S+)/.exec(secret)![1]!;
+    expect(sh(s, `echo ${encoded} | base64 -d`)).toBe('gull-ledger-58');
+    climb(s, 'watcher@floor2', 'gull-ledger-58');
 
-    // floor 2: a cron job copies the key somewhere
-    expect(sh(s, 'ls /etc/cron.d')).toBe('lamp-handover');
-    expect(sh(s, 'cat /etc/cron.d/lamp-handover')).toContain('/usr/local/bin/lamp-handover.sh');
-    expect(sh(s, 'cat /usr/local/bin/lamp-handover.sh')).toContain('/var/spool/lamp/handover-0300.txt');
-    expect(sh(s, 'cat /etc/lighthouse/floor3.key')).toContain('No such file');
-    expect(sh(s, 'cat /var/spool/lamp/handover-0300.txt')).toBe('tide-signal-04');
-    climb(s, 'keeper3@floor3', 'tide-signal-04');
+    // floor 2: a debug log prints the next password
+    expect(sh(s, 'systemctl status foghorn')).toContain('failed');
+    expect(sh(s, 'journalctl -u foghorn')).toContain('as clerk with password tide-signal-04');
+    climb(s, 'clerk@floor3', 'tide-signal-04');
 
-    // floor 3: the only line that appears once
-    expect(sh(s, 'sort foghorn.log | uniq -u')).toBe('mist-compass-92');
-    climb(s, 'keeper4@floor4', 'mist-compass-92');
+    // floor 3: the config was cleaned, the editor's backup was not
+    expect(sh(s, 'cat /etc/lighthouse/keepers.conf')).toContain('signaller_password = ********');
+    expect(sh(s, 'ls -l /etc/lighthouse')).toContain('keepers.conf.bak');
+    expect(sh(s, 'cat /etc/lighthouse/keepers.conf.bak')).toContain('signaller_password = mist-compass-92');
+    climb(s, 'signaller@floor4', 'mist-compass-92');
 
-    // floor 4: an archive inside an archive
-    expect(sh(s, 'tar -tf crate.tar.gz')).toContain('crate/box.tar');
-    sh(s, 'tar -xzf crate.tar.gz');
-    sh(s, 'cd crate');
-    expect(sh(s, 'cat packing-list.txt')).toContain('Inside the tin');
-    sh(s, 'tar -xf box.tar');
-    expect(sh(s, 'gunzip box/tin.gz')).toBe('');
-    expect(sh(s, 'cat box/tin')).toBe('salt-beacon-66');
-    climb(s, 'keeper5@floor5', 'salt-beacon-66');
+    // floor 4: a password in a git remote URL
+    expect(sh(s, 'ls beacon')).not.toContain('.git');
+    expect(sh(s, 'ls -a beacon')).toContain('.git');
+    expect(sh(s, 'cat beacon/.git/config')).toContain('url = https://lampist:salt-beacon-66@git.lighthouse.example.test/beacon.git');
+    climb(s, 'lampist@floor5', 'salt-beacon-66');
 
-    // floor 5: owned by keeper6 and exactly 16 bytes; the owner alone or the size alone is not enough
-    expect(sh(s, 'find / -user keeper6 -type f').split('\n').length).toBeGreaterThan(3);
-    expect(sh(s, 'find / -size 16c -type f').split('\n').length).toBeGreaterThan(1);
-    expect(sh(s, 'find / -user keeper6 -size 16c')).toBe('/srv/quay/.berth-4');
-    expect(sh(s, 'cat /srv/quay/.berth-4')).toBe('storm-keeper-19');
-    r = climb(s, 'keeper6@floor6', 'storm-keeper-19');
+    // floor 5: the share's credentials file is readable by everyone
+    expect(sh(s, 'cat /etc/fstab')).toContain('credentials=/etc/lighthouse/nas.cred');
+    expect(sh(s, 'ls -l /etc/lighthouse/nas.cred')).toMatch(/^-rw-r--r--/);
+    expect(sh(s, 'cat /etc/lighthouse/nas.cred')).toContain('password=storm-keeper-19');
+    r = climb(s, 'keeper@floor6', 'storm-keeper-19');
     expect(r.motd).toBe('floor6.motd');
     expect(r.won).toBe(true);
     expect(r.justWon).toBe(true);
-    expect(prompt(s.state)).toBe('keeper6@floor6:~$ ');
+    expect(prompt(s.state)).toBe('keeper@floor6:~$ ');
 
     // and all the way down again
     for (let n = 6; n >= 1; n--) expect(sh(s, 'exit')).toBe(`logout\nConnection to floor${n} closed.`);
-    expect(prompt(s.state)).toBe('keeper0@floor0:~$ ');
+    expect(prompt(s.state)).toBe('porter@floor0:~$ ');
     expect(run(s, 'ls').won).toBe(true);
   });
 
-  it('a password from the wrong floor opens nothing, and a floor up the chain is reached with exit', () => {
+  it('a password from the wrong floor opens nothing, and a floor down the chain is reached with exit', () => {
     const s = open();
-    run(s, 'ssh keeper2@floor2');
+    run(s, 'ssh watcher@floor2');
     expect(run(s, 'kelp-anchor-31').out).toEqual(['Permission denied, please try again.']);
     run(s, 'x');
     run(s, 'y');
-    climb(s, 'keeper1@floor1', 'kelp-anchor-31');
-    expect(sh(s, 'ssh keeper0@floor0')).toBe('You came here through floor0: type exit to go back to it.');
+    climb(s, 'stoker@floor1', 'kelp-anchor-31');
+    expect(sh(s, 'ssh porter@floor0')).toBe('You came here through floor0: type exit to go back to it.');
   });
 
-  it('offers a hint for the floor the player is on, never for another', () => {
+  it('offers a hint for the floor the player is on, only after a few tries there', () => {
     const s = open();
     const hints: string[] = [];
     for (const l of ['ls', 'pwd', 'whoami']) hints.push(...run(s, l).hints);
+    expect(hints).toEqual([]);
+    hints.push(...run(s, 'cat floor.txt').hints);
     expect(hints).toEqual(['hint.floor1']);
-    climb(s, 'keeper1@floor1', 'kelp-anchor-31');
+    for (const l of ['ls', 'ls', 'ls', 'ls', 'ls', 'ls']) run(s, l);
+    // many commands on floor 0 do not unlock floor 1's hint the moment you arrive there
+    const arrive = climb(s, 'stoker@floor1', 'kelp-anchor-31');
+    expect(arrive.hints).toEqual([]);
     const more: string[] = [];
-    for (const l of ['ls', 'ls drawer', 'pwd']) more.push(...run(s, l).hints);
+    for (const l of ['ls', 'ls lamp-deploy', 'pwd']) more.push(...run(s, l).hints);
+    expect(more).toEqual([]);
+    more.push(...run(s, 'whoami').hints);
     expect(more).toEqual(['hint.floor2']);
+  });
+
+  it('an outage on a floor sends the player down, but keeps the floors already reached', () => {
+    const s = open();
+    climb(s, 'stoker@floor1', 'kelp-anchor-31');
+    const r = run(s, 'rm -rf /');
+    expect(prompt(s.state)).toBe('porter@floor0:~$ ');
+    expect(r.objectives.find((o) => o.id === 'floor1')?.done).toBe(true);
+    expect(sh(s, 'who')).not.toContain('stoker');
   });
 
   it('pays its reward once done, with no karma either way', () => {

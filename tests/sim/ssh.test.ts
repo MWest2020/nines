@@ -133,12 +133,31 @@ describe('ssh', () => {
     expect(fact(s, 'host_exists("alpha", "/home/ann/note.txt")')).toBe(true);
   });
 
-  it('a node without accounts (an Ansible node) takes no ssh login', () => {
+  it('a node without accounts (an Ansible node) takes no password login: refused at once', () => {
     const s = session(NET);
-    run(s, 'ssh root@ansible1');
-    run(s, 'a');
-    run(s, 'b');
-    expect(run(s, 'c').out).toEqual(['root@ansible1: Permission denied (publickey,password).']);
+    expect(run(s, 'ssh root@ansible1')).toMatchObject({ out: ['root@ansible1: Permission denied (publickey).'], exit: 255 });
+    expect(s.pending).toBeNull();
+  });
+
+  it('an outage on a node lands on the first machine, with its own logins, and keeps the ssh logins', () => {
+    const s = session({ ...NET, events: [] });
+    steps(s, 'ssh ann@alpha', 'tulip-12');
+    const r = run(s, 'rm -rf /');
+    expect(r.events.map((e) => e.id)).toEqual(['outage']);
+    expect(prompt(s.state)).toBe('dev@box:~$ ');
+    expect(s.state.ssh).toEqual([]);
+    expect(fact(s, 'ssh_login("ann@alpha")')).toBe(true);
+    expect(sh(s, 'who')).not.toContain('ann');
+  });
+
+  it('commands_here counts from the login to the machine the player is on, on_host names it', () => {
+    const s = session(NET);
+    steps(s, 'ls', 'pwd');
+    expect(fact(s, 'commands_here == 2 && on_host == "box"')).toBe(true);
+    steps(s, 'ssh ann@alpha', 'tulip-12');
+    expect(fact(s, 'commands_here == 0 && on_host == "alpha"')).toBe(true);
+    run(s, 'ls');
+    expect(fact(s, 'commands_here == 1 && commands == 4')).toBe(true);
   });
 });
 

@@ -1364,28 +1364,30 @@ placeholders on the same Kenney sheets; the night bus is Kenney's green van.
 
 **The Lighthouse** (`content/quests/lighthouse`, Wessel, the keeper, on its ground floor). Kabelgoot's
 practice wargame: seven old machines, `floor0` to `floor6`, one per floor, set up by their owners to be
-broken into. The player starts on `floor0` as `keeper0`; each floor hides the password of the next
-floor's keeper, and `ssh keeperN@floorN` climbs (ARCHITECTURE.md, State model, ssh). Every floor's
-`~/floor.txt` gives the goal and the commands you may need, never the answer; every floor is one idea,
-in our own order and words:
+broken into. Each floor has an account named for its job (porter, stoker, watcher, clerk, signaller,
+lampist, keeper). The player starts on `floor0` as the porter; on each floor the next account's
+password has leaked the way passwords leak in real life, and `ssh stoker@floor1` (and so on) climbs
+(ARCHITECTURE.md, State model, ssh). Every floor's `~/floor.txt` is a note from the last one on duty,
+with the tools that helped them, never the answer:
 
-| Floor | The idea | Commands you may need |
-| ----- | -------- | --------------------- |
-| 0 | a postcard in base64 | `base64 -d` |
-| 1 | a dot file in a drawer | `ls -a` |
-| 2 | a cron job that copies the key somewhere | `/etc/cron.d`, the script it runs |
-| 3 | the only line of a log that appears once | `sort`, `uniq -u` |
-| 4 | an archive inside an archive inside a gzip | `tar -xzf`, `tar -xf`, `gunzip` |
-| 5 | the only file of keeper6 that is exactly 16 bytes | `find -user -size` |
+| Floor | The leak | Tools that help |
+| ----- | -------- | --------------- |
+| 0 | a password typed on a command line, kept in `~/.bash_history` | `ls -a`, `cat` |
+| 1 | a Kubernetes-style Secret, which is only base64 | `cat`, `base64 -d` |
+| 2 | a failed service whose debug log prints the password it used | `systemctl status`, `journalctl -u` |
+| 3 | a config cleaned of its password, and the editor's backup next to it | `ls -l`, `cat` |
+| 4 | a password in a git remote URL, in the project's `.git/config` | `ls -a`, `cat` |
+| 5 | a network share's credentials file, readable by everyone, named in `/etc/fstab` | `cat`, `ls -l` |
 | 6 | the lantern room: the defence | |
 
-The objectives are the six logins (`ssh_login("keeperN@floorN")`), the hints are for the floor the
-player is on (`on_host`). It pays €400 and 50 XP and moves no karma: a practice range is legal and
-fictional, and the lantern room ends on the defence (no passwords in files, base64 is not a lock, a
-dot file is not a safe, a job that copies a secret leaves it lying around; keys, a vault, least
-privilege), as Wessel ends on "finding it on someone else's machine without asking is a crime".
-Mechanic from OverTheWire's Bandit (a password per level found on the level below); nothing of its
-levels, order, names, hosts or texts is used.
+The objectives are the six logins (`ssh_login("stoker@floor1")`...), the hints are for the floor the
+player is on (`on_host`) after four commands there (`commands_here`). It pays €400 and 50 XP and moves
+no karma: a practice range is legal and fictional, and the lantern room ends on the defence (no
+passwords on command lines or in files, real secret storage, logs that redact, keys instead of
+passwords, nothing readable by those who don't need it), as Wessel ends on "finding them on someone
+else's machine without asking is a crime". The concept (a password per level, found on the level
+below, logged in to with ssh) is OverTheWire Bandit's; the leaks, their order, the accounts, the
+machines and every text are our own, chosen from places real passwords leak.
 
 ### Partner organisations: a building, a village or a city (idea)
 

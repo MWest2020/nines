@@ -83,6 +83,7 @@ export function scenarioEnv(src: FactSource): Env {
       selinux: () => s().selinux?.mode ?? 'disabled',
       // the machine the player is logged in to now: the scenario's host, or a node after ssh
       on_host: () => currentMachine(s()).host,
+      commands_here: () => s().counters.commands - currentMachine(s()).loginAt,
       // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
       hostname: () => {
         const n = s().fs['/etc/hostname'];

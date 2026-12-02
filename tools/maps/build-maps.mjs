@@ -1287,7 +1287,7 @@ function kraakwijk() {
   }
   for (let x = 1; x < W - 1; x++) tree(m, x, H - 1, x % 4 === 2 ? 'orange' : 'green');
 
-  // the Lighthouse on the quay: a tower of six floors, its door to the street
+  // the Lighthouse on the quay: a tower of seven floors (0 to 6), its door to the street
   tower(m, 21, 1, 6, 2, 7, ROOF_SLATE);
   m.put('above', 23, 1, U(166 - 4)); // the lamp on top
   m.put('detail', 23, 9, U(283)); // the Lighthouse's door

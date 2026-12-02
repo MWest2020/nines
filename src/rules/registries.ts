@@ -33,6 +33,8 @@ export const SCENARIO_FACTS: Registry = {
     selinux: { args: [], returns: 'string', values: ['enforcing', 'permissive', 'disabled'] },
     /** the machine the player is logged in to now: the scenario's host, or a node after ssh (src/sim/ssh.ts) */
     on_host: { args: [], returns: 'string' },
+    /** commands run since the player logged in to the machine they are on now (all of them on the first) */
+    commands_here: { args: [], returns: 'number' },
     /** the machine's host name now (hostnamectl set-hostname, nmcli general hostname) */
     hostname: { args: [], returns: 'string' },
   },
