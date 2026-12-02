@@ -88,7 +88,7 @@ def main() -> int:
         print("  Go to: Grachtgarant (Hester) landed in the lobby")
 
         # 2. Practice run: The tape case: six rows a page (five places and Disk full), then More...;
-        # on the second page Shell Sprint and the tape case
+        # on the second page Shell Sprint, One-liner, Reverse and the tape case
         open_menu(page)
         route_row(page)
         for _ in range(6):
@@ -96,8 +96,9 @@ def main() -> int:
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")
         page.wait_for_timeout(400)
-        page.keyboard.press("ArrowDown")
-        page.wait_for_timeout(120)
+        for _ in range(3):
+            page.keyboard.press("ArrowDown")
+            page.wait_for_timeout(120)
         page.screenshot(path=str(SHOTS / "tapes-route.png"))
         page.keyboard.press("Enter")
         page.wait_for_selector(".nt-overlay", timeout=8000)
