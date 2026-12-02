@@ -537,8 +537,8 @@ answering a question (sudo's password, apt's Y) does not.
 ### The tape case
 
 The terminal whodunit (docs/explanation/learning-games-analysis.md, item 16 and the top 10's first
-place): a crime solved with text tools only. The concept comes from the SQL and command-line murder
-mysteries; the story, the building, the names and every line of data are our own.
+place): a crime solved with text tools only. Concept only; the story, the building, the names and
+every line of data are our own.
 
 **The story.** Grachtgarant (Medior City's insurer) exports a week of backups to its tape library's
 mail slot every night, for a courier to take to the vault in the morning. Last night set W47 left the

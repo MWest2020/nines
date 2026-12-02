@@ -65,8 +65,10 @@ from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exception
    names are not ours. The games we learned from are named only in
    docs/explanation/learning-games-analysis.md, never in game text, credits, the store listing, the
    site, release notes, code comments or design notes (`tests/sources.test.ts` is the floor of that
-   check). A concrete piece only from an open-source work whose licence allows it, with the
-   attribution that licence asks; better none. A reviewer checks this on every pull request.
+   check). Two exceptions, both rare: a concrete piece from an open-source work whose licence allows
+   reuse, with the attribution that licence asks (that attribution may name the work, in ASSETS.md
+   and the credits), or a source whose owner gave written permission; better none. A reviewer checks
+   this on every pull request.
 
 ## Machine load (shared host)
 

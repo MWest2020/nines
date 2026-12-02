@@ -2,7 +2,8 @@
 // opensource was en de licentie het toestaat, dan wel." The learning games Nines took concepts from
 // are named in one internal document only (docs/explanation/learning-games-analysis.md); nothing
 // else in the repository names them: no game text, credits, store listing, site, code comment or
-// design note (AGENTS.md, rule 7). This list is the floor of that check, like the IP denylist.
+// design note (AGENTS.md, rule 7). This list is the floor of that check, like the IP denylist: names
+// are matched across line breaks and with any of space, dash, dot or underscore between the words.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -10,34 +11,42 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from './helpers';
 
-const SOURCES = [
-  'over\\s?the\\s?wire', 'bandit[0-9]', 'cmdchallenge', 'vim\\s?adventures', 'oh\\s?my\\s?git', 'learn\\s?git\\s?branching', 'git\\s?golf',
-  'k8s\\s?games', 'sad\\s?servers', 'devops\\s?dream', 'devops\\.games', 'cloud\\s?quest', 'skills\\s?boost', 'skills\\s?arcade', 'pico\\s?ctf',
-  'cylab', 'try\\s?hack\\s?me', 'gandalf', 'lakera', 'agent\\s?breaker', 'codingame', 'clash\\s?of\\s?code', 'code\\s?combat', 'ozaria',
-  'murder\\s?mystery', 'sql\\s?island', 'knight\\s?lab', 'clmystery', 'command\\s?line\\s?murders', 'while\\s?true:\\s?learn', 'luden',
-  'tensorflow', 'meownings',
+/** words of a name; `S` joins them with any separator */
+const S = '[\\s._-]*';
+const NAMES = [
+  ['over', 'the', 'wire'], ['bandit\\d'], ['cmd', 'challenge'], ['vim', 'adventures?'], ['oh', 'my', 'git'], ['learn', 'git', 'branching'], ['git', 'golf'],
+  ['k8s', 'games'], ['learn', 'docker', '(and', ')?k8s'], ['no', 'cappuccino'], ['sad', 'servers'], ['devops', 'dream'], ['devops\\.games'],
+  ['cloud', 'quest'], ['skills', 'boost'], ['skills', 'arcade'], ['google', 'skills'], ['skills\\.google'], ['pico', 'ctf'], ['cylab'],
+  ['try', 'hack', 'me'], ['gandalf'], ['lakera'], ['agent', 'breaker'], ['codin', 'game'], ['clash', 'of', 'code'], ['code', 'combat'], ['ozaria'],
+  ['murder', 'myster(y|ies)'], ['sql', 'island'], ['sql', 'city'], ['knight', 'lab'], ['cl', 'mystery'], ['command', 'line', 'murders?'],
+  ['while', 'true:?', 'learn'], ['luden\\.io'], ['tensor', 'flow', 'playground'], ['playground\\.tensorflow'], ['meownings'],
+  ['veltman'], ['schildgen'], ['smilkov'], ['pcottle'], ['ericboy'],
 ];
+const RE = new RegExp(NAMES.map((w) => w.join(S)).join('|'), 'i');
 const ALLOWED = new Set(['docs/explanation/learning-games-analysis.md', 'tests/sources.test.ts']);
-const TEXT = /\.(md|ya?ml|json|ts|mjs|js|html|css|txt|py|xml|gradle|java)$/;
 
 describe('the learning games are named nowhere but the analysis (Mark, 2 Dec 2026)', () => {
   it('no tracked text file names one', () => {
     const files = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
       .split('\n')
-      .filter((f) => f && TEXT.test(f) && !ALLOWED.has(f) && !f.startsWith('android/licenses/') && f !== 'package-lock.json');
-    const re = new RegExp(SOURCES.join('|'), 'i');
+      .filter((f) => f && !ALLOWED.has(f) && f !== 'package-lock.json');
     const hits: string[] = [];
     for (const f of files) {
-      let text: string;
+      let buf: Buffer;
       try {
-        text = readFileSync(join(ROOT, f), 'utf8');
+        buf = readFileSync(join(ROOT, f));
       } catch {
         continue;
       }
-      text.split('\n').forEach((line, i) => {
-        if (re.test(line)) hits.push(`${f}:${i + 1}: ${line.trim().slice(0, 120)}`);
-      });
+      // text only: a NUL byte in the first 8 KiB means binary (images, the gradle wrapper jar)
+      if (buf.subarray(0, 8192).includes(0)) continue;
+      const m = RE.exec(buf.toString('utf8'));
+      if (m) hits.push(`${f}: "${m[0].replace(/\s+/g, ' ')}"`);
     }
     expect(hits, hits.join('\n')).toEqual([]);
+  });
+  it('catches a name split over lines or written with dashes, and leaves ordinary words alone', () => {
+    for (const s of ['the SQL and command-line murder\nmysteries', 'over-the-wire', 'Try Hack Me', 'while_True_learn()', 'TensorFlow Playground', 'skills.google']) expect(s).toMatch(RE);
+    for (const s of ['a crime solved with text tools', 'tensorflow is a library', 'a sad server room', 'the wire under the floor', 'git log']) expect(s).not.toMatch(RE);
   });
 });
