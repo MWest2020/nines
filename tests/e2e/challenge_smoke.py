@@ -135,7 +135,7 @@ def main() -> int:
         page.wait_for_timeout(600)
         page.mouse.click(*xy(page, 162, 12 + 61))  # the Certificates tab button (tests/e2e/exams_smoke.py)
         page.wait_for_timeout(600)
-        page.mouse.click(*xy(page, 150, 12 + 6 + 7))  # the Stars button in the title band, left of Close
+        page.mouse.click(*xy(page, 175, 24))  # the Stars button in the title band, left of Close
         page.wait_for_timeout(600)
         page.screenshot(path=str(SHOTS / "challenge-stars-tab.png"))
         page.keyboard.press("Escape")
