@@ -108,6 +108,7 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
       const shownId = phase.kind === 'puzzle' ? run.puzzles[run.at] : phase.puzzle;
       const puzzle = game.puzzles.find((p) => p.id === shownId);
       if (!puzzle) return;
+      root.dataset.puzzle = puzzle.id;
       const n = phase.kind === 'puzzle' ? run.at + 1 : run.at;
       body.append(el('p', 'np-status', t('ui.puzzle.status', { n, of: run.puzzles.length, score: run.score })));
       // the puzzle: a task in words and the files (One-liner), or an input and the output wanted (Reverse)
@@ -133,7 +134,6 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
       if (phase.kind === 'puzzle') {
         if (phase.last) body.append(el('p', 'np-bad', t(phase.last.check.verdict === 'twin' ? 'ui.puzzle.twin' : 'ui.puzzle.differs')));
         actions.append(button(t('ui.puzzle.skip'), skip));
-        actions.append(button(t('ui.close'), done));
         return;
       }
       if (phase.kind === 'passed') {
