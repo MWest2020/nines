@@ -74,6 +74,10 @@ export interface NodeSpec {
   services?: Record<string, ServiceSpec>;
   /** firewalld's services allowed at the start */
   firewall?: { services?: string[]; ports?: string[] };
+  /** accounts that can log in over ssh (src/sim/ssh.ts): name -> password, and a home other than /home/<name> */
+  users?: Record<string, { password: string; home?: string }>;
+  /** what the machine says after an ssh login: a locale key of the quest */
+  motd?: string;
 }
 
 export interface RestartRule {

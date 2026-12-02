@@ -413,7 +413,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 8,
-                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, €1.25)",
+                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, \u20ac1.25)",
                 "items": {
                   "oneOf": [
                     {
@@ -888,7 +888,7 @@
     },
     "nodes": {
       "type": "object",
-      "maxProperties": 6,
+      "maxProperties": 8,
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9-]{0,30}$"
       },
@@ -1053,10 +1053,39 @@
                 "type": "boolean"
               }
             }
+          },
+          "users": {
+            "type": "object",
+            "maxProperties": 8,
+            "propertyNames": {
+              "pattern": "^[a-z_][a-z0-9_-]{0,31}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "password"
+              ],
+              "properties": {
+                "password": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "home": {
+                  "$ref": "common.schema.json#/$defs/absPath"
+                }
+              }
+            },
+            "description": "accounts that take ssh logins (src/sim/ssh.ts): name -> its password and, if not /home/<name>, its home"
+          },
+          "motd": {
+            "$ref": "common.schema.json#/$defs/localeKey",
+            "description": "what the machine says after an ssh login: a locale key of the quest"
           }
         }
       },
-      "description": "machines this one manages with Ansible (the RHCE-style exam): host -> its machine"
+      "description": "other machines next to this one: the ones Ansible manages, and the ones ssh logs in to (users): host -> its machine"
     },
     "exam": {
       "type": "object",

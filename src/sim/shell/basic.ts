@@ -9,6 +9,7 @@ import { uptimeLine } from './procs';
 import { basename, isUnder, join, relativeTo } from '../path';
 import { formatHuman, parseSize } from '../size';
 import { subtree } from '../vfs';
+import { groupOfNode, ownerOf } from '../admin';
 import { formatTime } from '../time';
 import { abs, type Command, fail, fileLines, flags, isResult, nowOf, ok, USAGE } from './util';
 
@@ -211,7 +212,7 @@ function globRe(pattern: string, ci: boolean): RegExp {
   return new RegExp(`^${re}$`, ci ? 'i' : '');
 }
 
-/** find [path...] [-name pattern] [-iname pattern] [-type f|d] [-maxdepth N] [-size +N[kMG]]. */
+/** find [path...] [-name pattern] [-iname pattern] [-type f|d] [-maxdepth N] [-size +N[ckMG]] [-user name] [-group name]. */
 const find: Command = (ctx, args) => {
   const roots: string[] = [];
   let i = 0;
@@ -244,6 +245,12 @@ const find: Command = (ctx, args) => {
         const node = ctx.s.fs[p];
         if (node?.type !== 'file') return false;
         return m[1] === '+' ? node.size > n : m[1] === '-' ? node.size < n : Math.ceil(node.size / unit) === Number(m[2]);
+      });
+    } else if (opt === '-user' || opt === '-group') {
+      // who owns it (ls -l's third and fourth column; src/sim/admin.ts)
+      tests.push((p) => {
+        const node = ctx.s.fs[p];
+        return node !== undefined && (opt === '-user' ? ownerOf(node, ctx.s, p) : groupOfNode(node, ctx.s, p)) === val;
       });
     } else return fail([`find: unknown predicate '${opt}'`, ctx.t('sh.usage', { usage: USAGE['find']! })]);
     i += 2;

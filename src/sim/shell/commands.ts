@@ -23,6 +23,7 @@ import { kubectl } from './kubectl';
 import { nginx, nginxConfigText, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
 import { terra } from './terra';
+import { CODEC_COMMANDS } from './codec';
 import { EXTRA_COMMANDS } from './extras';
 import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
@@ -775,7 +776,7 @@ export const HELP_MORE = [
   'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
   'head', 'wc', 'sort', 'uniq', 'cut', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
   'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
-  'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test',
+  'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test', 'ssh', 'base64',
 ];
 
 /** nginx is a command only where nginx is installed. */
@@ -854,6 +855,7 @@ export const COMMANDS: Record<string, Command> = {
   ...STORAGE_COMMANDS,
   ...ANSIBLE_COMMANDS,
   ...EXTRA_COMMANDS,
+  ...CODEC_COMMANDS,
 };
 useCommands(COMMANDS);
 

@@ -1137,6 +1137,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (!scenario.mounts.some((m) => m.path === '/')) err(sFile, 'a mount for "/" is required');
       if (new Set(scenario.mounts.map((m) => m.path)).size !== scenario.mounts.length) err(sFile, 'mount paths must be unique');
       need(sFile, scenario.motd);
+      // a node that takes ssh logins (src/sim/ssh.ts): its motd is the quest's, in both languages
+      for (const [host, n] of Object.entries(scenario.nodes ?? {})) {
+        if (n.motd !== undefined) need(sFile, n.motd);
+        if (host === scenario.host) err(sFile, `node "${host}" has the name of the machine itself`);
+        for (const p of [...Object.keys(n.files ?? {}), ...(n.dirs ?? [])]) if (normalize(p) !== p) err(sFile, `nodes.${host}: path "${p}" is not normalised`);
+      }
       // the motd is shown in the terminal with the machine's times: the same rules as the scenario
       for (const l of LOCALES) {
         const text = own(loc[l], scenario.motd);
@@ -1271,6 +1277,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (name === 'service' && !services.includes(arg)) return `no such service in this scenario`;
           if (name === 'pods_running' && !deployments.includes(arg)) return `no such deployment in this scenario`;
           if (name.startsWith('host_') && !nodes.includes(arg)) return `no such node in this scenario (nodes)`;
+          if (name === 'ssh_login') {
+            // user@host: an account the node takes ssh logins for (nodes.<host>.users)
+            const at = arg.lastIndexOf('@');
+            const node = at > 0 ? scenario.nodes?.[arg.slice(at + 1)] : undefined;
+            if (!node) return `name an ssh login as user@host, with a host of this scenario's nodes`;
+            if (!own(node.users ?? {}, arg.slice(0, at))) return `no such account on ${arg.slice(at + 1)} (nodes.${arg.slice(at + 1)}.users)`;
+          }
           if (name === 'ansible_group' && !scenario.ansible) return `this scenario has no ansible project (ansible.dir)`;
           if ((name === 'lv_size' || name === 'lv_fs') && !/^[A-Za-z0-9_.+-]+\/[A-Za-z0-9_.+-]+$/.test(arg)) return `name a logical volume as vg/lv, e.g. vgdata/data`;
           if (name === 'restarted' && !services.includes(arg) && !deployments.includes(arg)) return `no such service or deployment`;

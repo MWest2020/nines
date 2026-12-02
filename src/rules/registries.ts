@@ -140,6 +140,8 @@ export const SCENARIO_FACTS: Registry = {
     host_firewall: { args: ['string', 'string'], returns: 'boolean' },
     host_mode: { args: ['string', 'string'], returns: 'string' },
     host_owner: { args: ['string', 'string'], returns: 'string' },
+    /** an ssh login as this account succeeded in this terminal ("keeper2@floor2"; src/sim/ssh.ts) */
+    ssh_login: { args: ['string'], returns: 'boolean' },
     /** the project's inventory (scenario `ansible.dir`: its ansible.cfg, else ./inventory) puts the host in the group */
     ansible_group: { args: ['string', 'string'], returns: 'boolean' },
   },
