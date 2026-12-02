@@ -52,6 +52,7 @@ import { doorGids, exitGids, HOST_NAME, hostList, RACK_ID, rackGids, signGids, t
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
+import { NODES } from '../../src/sim/shell/kubectl';
 import { parseRule, SIZES } from '../../src/sim/cloud';
 import { BATTLE_FACTS, PROGRESS_FACTS, SCENARIO_FACTS } from '../../src/rules/registries';
 import { normalize } from '../../src/sim/path';
@@ -1403,6 +1404,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         ...Object.values(scenario.services ?? {}).flatMap((s) => (s.restart?.succeeds_if ? [s.restart.succeeds_if] : [])),
         ...Object.values(scenario.deployments ?? {}).flatMap((d) => (d.restart?.succeeds_if ? [d.restart.succeeds_if] : [])),
         ...(scenario.case?.proven_when !== undefined ? [scenario.case.proven_when] : []),
+        ...(scenario.shift?.incidents ?? []).flatMap((i) => (i.until !== undefined ? [i.until] : [])),
       ];
       // a service a package of this machine's distro brings (httpd) may be named before it is installed
       const services = [...Object.keys(scenario.services ?? {}), ...Object.values(packages?.packages ?? {}).flatMap((p) => (p.service && p[scenario.distro ?? 'debian'] ? [p.service.name] : []))];
@@ -1464,6 +1466,41 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
       for (const src of allExprs) {
         if (!scenario.case && /\b(case_solved|accusations)\b/.test(src)) err(sFile, `${src}: this scenario has no case`);
+        if (!scenario.shift && /\b(shift_minute|shift_up|shift_full)\b/.test(src)) err(sFile, `${src}: this scenario has no shift`);
+      }
+      // a chaos shift (DESIGN.md, The chaos shift): a Service the cluster runs, incidents in the
+      // shift's minutes, each one kind, each broken Deployment with a way back
+      if (scenario.shift) {
+        const sh = scenario.shift;
+        const [, svcNs, svcName] = sh.service.split('/');
+        const runs = (scenario.cluster ?? []).some((raw) => {
+          const f = scenario.files?.[normalize(raw)];
+          const text = typeof f === 'string' ? f : (f?.content ?? '');
+          const id = manifestId(text);
+          return id?.kind === 'Service' && id.name === svcName && (id.namespace ?? 'default') === svcNs;
+        });
+        if (!runs) err(sFile, `shift.service "${sh.service}": the cluster runs no such Service (scenario cluster)`);
+        // the Service must select a Deployment of this scenario, or "all replicas" means nothing
+        const svcText = (scenario.cluster ?? []).map((raw) => scenario.files?.[normalize(raw)]).map((f) => (typeof f === 'string' ? f : (f?.content ?? ''))).find((t) => manifestId(t)?.kind === 'Service' && manifestId(t)?.name === svcName);
+        const app = svcText ? /selector:\s*\n\s+app:\s*([a-z0-9-]+)/.exec(svcText)?.[1] : undefined;
+        if (runs && (!app || !deployments.includes(app) || (scenario.deployments?.[app]?.namespace ?? 'default') !== svcNs)) err(sFile, `shift.service "${sh.service}" selects no deployment of this scenario in its namespace`);
+        const ids = sh.incidents.map((i) => i.id);
+        if (new Set(ids).size !== ids.length) err(sFile, 'shift.incidents: ids must be unique');
+        sh.incidents.forEach((inc, i) => {
+          const at = `shift.incidents[${i}]`;
+          need(sFile, inc.say);
+          if (inc.at >= sh.minutes) err(sFile, `${at}: at ${inc.at} leaves no minute of the shift (${sh.minutes}) to score it`);
+          if ((inc.node_down !== undefined) === (inc.deployment !== undefined)) err(sFile, `${at}: exactly one of node_down or deployment`);
+          const workers = NODES.filter((n) => n.role !== 'control-plane').map((n) => n.name as string);
+          if (inc.node_down !== undefined && !workers.includes(inc.node_down)) err(sFile, `${at}: node_down "${inc.node_down}" is no worker of the cluster (${workers.join(', ')})`);
+          if (inc.node_down !== undefined && (inc.status || inc.last_state || inc.rollout || inc.logs || inc.until)) err(sFile, `${at}: a node incident takes only node_down`);
+          if (inc.deployment !== undefined) {
+            if (!deployments.includes(inc.deployment)) err(sFile, `${at}: no deployment "${inc.deployment}" in this scenario`);
+            if (!inc.rollout && inc.until === undefined) err(sFile, `${at}: a broken deployment needs until (or a rollout, which an undo reverts): nothing would ever heal it`);
+            if (inc.rollout && inc.until !== undefined) err(sFile, `${at}: a bad rollout heals by an undo or an apply; until would be ignored`);
+            if (inc.until !== undefined) checkExpr(sFile, `${at}.until`, inc.until, SCENARIO_FACTS);
+          }
+        });
       }
       // the ops bot (DESIGN.md, The ops bot): its config is a file and its inbox a folder of this
       // machine; its facts need it

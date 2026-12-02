@@ -70,6 +70,9 @@ export function scenarioEnv(src: FactSource): Env {
       commits: () => s().git?.commits ?? 0,
       fails: () => s().counters.fails + src.hintBoost,
       commands: () => s().counters.commands,
+      shift_minute: () => s().shift?.minute ?? 0,
+      shift_up: () => s().shift?.up ?? 0,
+      shift_full: () => s().shift?.full ?? 0,
       nginx_config_ok: () => nginxTest(s())?.ok ?? false,
       cloud_bill: () => {
         const c = s().cloud;

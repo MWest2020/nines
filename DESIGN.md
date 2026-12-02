@@ -567,6 +567,41 @@ locales: one sentence that says what "fixed" means, in NL and EN.
 - **Which quests.** Eight to start: Disk full, Service down, It's always DNS, CrashLoopBackOff,
   Nobody home, Not ready, Killed at month end and Broken pipeline; since then The stroopwafel case. Never a certificate's exam (its clock is the test) or a hustle; the validator
   refuses both. The test route has `Challenge: Disk full` / `Uitdaging: Disk full`.
+### The chaos shift
+
+Rackwerf's third assignment (a concept only; see docs/explanation/learning-games-analysis.md,
+top 10 #8; the scenario, the tenant, the incidents and every line are ours). Kees asks
+you to hold the NOC desk for the evening shift (a terminal by the window in Rackwerf's office,
+`noc-01`), with one tenant that matters: Pakketpost's parcel tracking, the Service `track` in the
+namespace `parcels`, three replicas.
+
+- **The clock is the command count.** Every command is a minute of the shift (an empty line or a
+  saved file is not). The shift is twelve minutes. That keeps it deterministic and testable, and fair
+  on a phone: thinking costs nothing, typing does. The side panel shows the minute, the Service's
+  endpoints now and the minutes it was up so far.
+- **Incidents arrive after their minute** and the pager says so in the terminal (`shift.incidents` in
+  the scenario, `src/sim/chaos.ts`): after minute 2 worker-1 stops reporting (NotReady; all three
+  pods happen to run there, so their status goes Unknown and the Service loses its endpoints);
+  after minute 5 the evening rush OOM-kills the pods (CrashLoopBackOff, Last State OOMKilled, 137;
+  the release notes say the cache needs 512Mi); after minute 8 a release train rolls out
+  `track:4.2.0-rc1`, which cannot be pulled (ImagePullBackOff; `rollout history` names it).
+- **The fixes are the real ones.** Drain the lost node (or delete its pods): the scheduler only
+  uses nodes that report. Raise the memory limit in `~/track-k8s/deployment.yaml` and apply it (a
+  restart alone keeps crashing; a limit raised before the rush makes that incident harmless). Roll
+  the release back with `kubectl rollout undo`, or apply the manifest again (the file is the truth).
+  An undo while the limit is still too small brings the OOM kill back, not the service.
+- **The score** is how long the Service kept its endpoints: each minute is sampled after the
+  player's command, as up (at least one endpoint) and full (all three). The win card says "Shift
+  score: track had endpoints 11 of 12 minutes (92%), all 3 for 11." It is not kept in the save.
+- **The win**: the twelve minutes are over and track has all three pods ready behind it. Kees's done
+  line names the lesson: three pods on one worker is one node away from an outage.
+- **Content as data.** A scenario's `shift` names the Service, the minutes and the incidents. An
+  incident is a `node_down` (worker-1 or worker-2), or a broken `deployment` with a `status`, an
+  optional `last_state` and `logs`, and a way back: `until` (a condition that heals it at the next
+  rollout) or `rollout` (a bad revision, which an undo or an apply reverts). The validator checks
+  the Service is in the cluster, every incident falls inside the shift, is one kind and can heal.
+  The facts `shift_minute`, `shift_up` and `shift_full` are for objectives and hints.
+- **Test route:** `Practice run: Chaos shift` / `Oefenrun: Chaosdienst`.
 
 ### The tape case
 
@@ -1398,7 +1433,7 @@ the company goes into the save's `jobs` (format 9), a toast says so, and the Bad
 | Company | What it does | Interview (Anouk / Kees) | Job title | Assignments |
 | ------- | ------------ | ------------------------ | --------- | ----------- |
 | Stuiverstroom | payments: card payments, payouts, one ledger | a payments API: idempotency keys, a double-entry ledger, record then call then reconcile, signed at-least-once webhooks | Senior Payments Engineer | 1. limit the logins at the edge (nginx: the real client behind the load balancer, `limit_req_zone`, `limit_req`, 429, reload not restart); 2. an audit trail nobody can erase (cloud IAM: narrow policies, an explicit deny, the auditors read) |
-| Rackwerf | hosting, colocation, managed clusters, Data centre MX | placing tenants: failure domains, anti-affinity, a power budget that survives a feed (15 servers, not 30), requests and limits on shared clusters, rack-by-rack maintenance | Senior Infrastructure Engineer | 1. a tenant's open database (terra: a rule whose source is a security group, the console's SSH rule reverted by apply, commit); 2. read the door log (data-centre security: the badge that opened cage B after it had left) |
+| Rackwerf | hosting, colocation, managed clusters, Data centre MX | placing tenants: failure domains, anti-affinity, a power budget that survives a feed (15 servers, not 30), requests and limits on shared clusters, rack-by-rack maintenance | Senior Infrastructure Engineer | 1. a tenant's open database (terra: a rule whose source is a security group, the console's SSH rule reverted by apply, commit); 2. read the door log (data-centre security: the badge that opened cage B after it had left); 3. the chaos shift (the NOC desk's evening shift: a lost node, an OOM kill, a bad release; The chaos shift) |
 
 **Training others.** Pim, a junior in Kernel Koffie, is stuck on a flaky test: the battle is the
 mentoring (ask what they tried, an open question about what differs, let Pim write the fix, make
