@@ -218,8 +218,8 @@ describe('saves', () => {
   });
 
   it('migrate a version-1 save to the current version', () => {
-    expect(SAVE_VERSION).toBe(10);
-    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect(SAVE_VERSION).toBe(11);
+    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
     const v1 = {
       format: 'nines-save',
       version: 1,

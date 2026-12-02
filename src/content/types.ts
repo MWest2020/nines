@@ -250,7 +250,7 @@ export interface ScenarioSpec {
   /** a whodunit (DESIGN.md, The tape case): the `accuse <name>` command works on this machine */
   case?: CaseSpec;
   /** the commands a good play types (DESIGN.md, Par): the win card shows the count against it and
-   *  the save keeps the best. Never below the shortest known solution (tests/quests/par.test.ts
+   *  the save keeps the best. Never below a reference solution (tests/quests/par.test.ts
    *  plays it) */
   par?: number;
 }

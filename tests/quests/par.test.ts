@@ -1,7 +1,8 @@
-// Par on terminal quests (DESIGN.md, Par): every quest with a par is played here by the shortest
-// solution we know, as a player types it (opening the editor counts, saving does not). The par
-// may not be below that solution, nor more than PAR_SLACK above it: par is a good play, which
-// reads a little before it fixes, not a wild guess.
+// Par on terminal quests (DESIGN.md, Par): every quest with a par is played here by a short
+// reference solution, as a player types it, one command per line (opening the editor counts,
+// saving does not). The par may not be below that solution, nor more than PAR_SLACK above it: par
+// is a good play, which reads a little before it fixes. Chaining lines with && can still beat it,
+// and may: that is what "Under par!" is for.
 
 import { describe, expect, it } from 'vitest';
 import { createSession, run, saveFile, type Session } from '../../src/sim/session';
@@ -25,7 +26,7 @@ const swap = (path: string, ...pairs: [string, string][]): Step =>
   }, text));
 const append = (path: string, line: string): Step => edit(path, (text) => `${text}${line}`);
 
-/** The shortest solution we know per quest, as typed: commands and editor saves. */
+/** A short reference solution per quest, as typed: commands and editor saves. */
 const SOLUTIONS: Record<string, Step[]> = {
   'disk-full': ['rm /var/log/shop/debug.log'],
   'service-down': [swap('/etc/nginx/conf.d/shop.conf', ['listn', 'listen']), 'systemctl restart nginx'],
@@ -126,10 +127,10 @@ function play(id: string, steps: Step[]): { won: boolean; commands: number } {
 describe('par on terminal quests', () => {
   const withPar = content().quests.filter((q) => q.scenario?.par !== undefined);
 
-  it('a good set of terminal quests has a par, and each has a known shortest solution here', () => {
+  it('a good set of terminal quests has a par, and each has a reference solution here', () => {
     expect(withPar.length).toBeGreaterThanOrEqual(20);
     expect(withPar.map((q) => q.id).filter((id) => !(id in SOLUTIONS))).toEqual([]);
-    // hustles and timed exams have none: golf is no reason to rush a hustle or an exam
+    // hustles and timed exams have none: a low count is no reason to rush a hustle or an exam
     for (const q of withPar) {
       expect(q.quest.kind, q.id).not.toBe('hustle');
       expect(q.scenario!.exam, q.id).toBeUndefined();
@@ -137,13 +138,13 @@ describe('par on terminal quests', () => {
   });
 
   for (const [id, steps] of Object.entries(SOLUTIONS)) {
-    it(`${id}: the shortest known solution wins, and par is not below it`, () => {
+    it(`${id}: the reference solution wins, and par is not below it`, () => {
       const par = content().quests.find((q) => q.id === id)?.scenario?.par;
       expect(par, `${id} has a par`).toBeDefined();
       const r = play(id, steps);
       expect(r.won, `${id} wins`).toBe(true);
-      expect(par!, `${id}: par ${par} is below the shortest known solution (${r.commands})`).toBeGreaterThanOrEqual(r.commands);
-      expect(par! - r.commands, `${id}: par ${par} is far above the shortest solution (${r.commands})`).toBeLessThanOrEqual(PAR_SLACK);
+      expect(par!, `${id}: par ${par} is below the reference solution (${r.commands})`).toBeGreaterThanOrEqual(r.commands);
+      expect(par! - r.commands, `${id}: par ${par} is far above the reference solution (${r.commands})`).toBeLessThanOrEqual(PAR_SLACK);
     });
   }
 });

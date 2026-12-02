@@ -532,7 +532,7 @@ answering a question (sudo's password, apt's Y) does not.
   anything. Hints do not change the count.
 - **Which quests.** The repair, fix and investigation quests (24 of them); not the hustles (rushing a
   hustle is the wrong lesson) and not the timed certificate exams. `tests/quests/par.test.ts` plays
-  the shortest solution we know for each: par may not be below it, nor more than four above it.
+  a short reference solution for each: par may not be below it, nor more than four above it. Chaining lines with `&&` can still beat par; that is what "Under par!" is for.
 
 ### The tape case
 

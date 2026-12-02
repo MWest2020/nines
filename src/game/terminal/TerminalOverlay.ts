@@ -108,6 +108,8 @@ interface Dialog {
   speaker?: string;
   text: string;
   extra?: string;
+  /** the par line on a win (core/par.ts), a paragraph of its own under the reward */
+  par?: string;
   button: string;
   then?: () => void;
   /** the done banner: Close and Practice again instead of the one button */
@@ -866,7 +868,8 @@ export class TerminalOverlay {
       const par = this.parText();
       this.queue({
         text: this.t(hustle ? 'ui.hustle.clean' : 'ui.terminal.won'),
-        extra: [end ? this.rewardText(end) : this.t('ui.terminal.won_again'), ...(par ? [par] : [])].join(' '),
+        extra: end ? this.rewardText(end) : this.t('ui.terminal.won_again'),
+        ...(par ? { par } : {}),
         button: this.t('ui.terminal.continue'),
         ...(after.length === 0 ? { then: close, done: true as const } : {}),
       });
@@ -992,6 +995,7 @@ export class TerminalOverlay {
     if (d.speaker) parts.push(el('div', 'nt-speaker', d.speaker));
     parts.push(el('p', 'nt-say', d.text));
     if (d.extra) parts.push(el('p', 'nt-extra', d.extra));
+    if (d.par) parts.push(el('p', 'nt-par', d.par));
     if (d.done) parts.push(el('p', 'nt-practicenote', this.t('ui.terminal.practice_offer')));
     const b = el('button', 'nt-btn nt-primary', d.done ? this.t('ui.close') : d.button);
     b.type = 'button';
