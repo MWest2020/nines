@@ -4,7 +4,25 @@ Mark, 2 Dec 2026, after the learning-games analysis: "laat maar weten per featur
 testen. (ik denk ook handig dan de weg ernaartoe vrij te hebben)". The test route takes you straight
 to a new town or feature, without playing up to it. It is hidden and changes no progress.
 
+**Test builds only** (issue #68; the supporter gate is on since 2 Dec 2026). The route jumps past
+every gate, the supporter gate too, so a production build has none of it: no hold on the version
+number, no menu row, no jump, whatever `nines.tester` says. Builds that have it:
+
+- the dev server (`npm run dev`) and the unit tests, unless `NINES_TEST_ROUTE=off`;
+- a build made with `NINES_TEST_ROUTE=on`: a test copy (`--outDir test-results/...`, as
+  `tests/e2e/tester_smoke.py` does) or an **internal-testing app build**. For the app:
+  `NINES_TEST_ROUTE=on NINES_VERSION_CODE=<N> npm run build && npx cap sync android`, then Gradle with
+  `-PninesTestRoute` next to `-PninesVersionCode=<N>` (a signed build stops without it when the web
+  files carry the route, and with it when they do not). The menu then shows `Nines 0.1.0 (<N> test)`.
+  Such a bundle goes to internal testing only and is **never promoted to production**; production
+  gets a bundle built without the flag (PLAY_STORE.md, Release).
+
+The website's `dist/` never has it: `vite build` refuses `NINES_TEST_ROUTE=on` into `dist/` without
+a version code, and CI builds without it.
+
 ## Turn it on
+
+In a test build (above):
 
 1. Open the menu (the three bars at the top right, or the menu button on a phone).
 2. Hold your finger (or the mouse button) on the version number at the top right of the menu, for
@@ -37,11 +55,11 @@ Hold the version number again, or pick `Turn the test route off` in the route, t
 - If you turn it off while standing in a town whose gate is still shut, the next start puts you
   back in Junior Village, as for any save that stands behind a shut gate.
 
-## Before a paywall
+## The supporter gate
 
-The route jumps past every gate, also the supporter gate (`src/core/paywall.ts`, switched off). Before
-that gate is ever switched on, the route must be limited to test builds (a build flag like
-`NINES_PAYGATE`) or respect the supporter gate; the paywall's own tests will need it then.
+The route jumps past every gate, also the supporter gate (`src/core/paywall.ts`, on since 2 Dec
+2026). That is why it exists in test builds only (above); `tests/core/tester.test.ts` and
+`tests/e2e/tester_smoke.py` check that the built `dist/` has none of it.
 
 ## For builders
 

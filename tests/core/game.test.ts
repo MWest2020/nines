@@ -40,7 +40,8 @@ function frozen<T>(x: T): T {
   return x;
 }
 
-const fresh = (money = 0): GameState => frozen({ ...newGame('en', 7), money });
+// an early player (started before the supporter gate): this is about the road, not the gate (tests/core/paygate.test.ts)
+const fresh = (money = 0): GameState => frozen({ ...newGame('en', 7, false), money });
 
 /** Complete quests in order, failing loudly if one is refused. */
 function done(game: GameState, ...ids: string[]): GameState {

@@ -893,7 +893,7 @@ ui.paygate.early: "Vroege spelers mogen gratis door: iedereen die begon voordat 
 ui.paygate.have_code: "Heb je een code?"
 ui.paygate.code_label: "Unlockcode"
 ui.paygate.redeem: "Ontgrendel"
-ui.paygate.web_buy: "Codes koop je op worldofnines.com. In de mail met je code staat een link die het spel ontgrendeld opent; of plak de code hier. Hij wordt op dit apparaat gecontroleerd en nergens heen gestuurd."
+ui.paygate.web_buy: "Plak hier een supportercode, of open de link uit de mail ervan: hij wordt op dit apparaat gecontroleerd en nergens heen gestuurd. De website verkoopt de unlock nog niet; de Android-app wel (Google Play), en Voortgang overzetten in het menu haalt je spel uit de app hierheen, unlock en al."
 ui.paygate.checking: "Even controleren..."
 ui.paygate.code_ok: "Ontgrendeld. Bedankt dat je Nines steunt!"
 ui.paygate.code_unsupported: "Deze browser kan de code niet controleren. Probeer een recente Chrome, Firefox, Edge of Safari."

@@ -20,6 +20,9 @@ export const ANDROID_LICENSES = join('android', 'licenses', 'THIRD-PARTY-LICENSE
 export const LICENSE_FILES: Record<string, string> = {
   // MIT, Kazuhiko Arase: the header of dist/qrcode.mjs with the MIT text it links to
   'qrcode-generator': join('tools', 'licenses', 'qrcode-generator.txt'),
+  // MIT, Jean-Christophe Hoelt: the header of plugin.xml (the Android app's Google Play Billing; its
+  // JavaScript is put in by the native shell, not bundled)
+  'cordova-plugin-purchase': join('tools', 'licenses', 'cordova-plugin-purchase.txt'),
 };
 
 export function npmLicenses(root: string): string {

@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from smoke import BASE, ROOT, run, serve  # noqa: E402
-from tester_smoke import hold, open_menu, route_row, save, xy  # noqa: E402
+from tester_smoke import VERSION_AT, build_test_copy, hold, open_menu, route_row, save, serve_test_copy, xy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 PAGE_SIZE = 6
@@ -63,7 +63,9 @@ def main() -> int:
         print("dist/ is missing: run npm run build first", file=sys.stderr)
         return 2
     SHOTS.mkdir(parents=True, exist_ok=True)
-    httpd, origin = serve()
+    # the route is in test builds only (#68): a test copy built with NINES_TEST_ROUTE=on
+    build_test_copy()
+    httpd, origin = serve_test_copy()
     errors: list[str] = []
     with sync_playwright() as pw:
         exe = os.environ.get("CHROME")
@@ -74,7 +76,7 @@ def main() -> int:
         page.goto(origin + BASE)
         page.wait_for_timeout(2500)
         open_menu(page)
-        hold(page, 176, 6, 1300)
+        hold(page, *VERSION_AT, 1300)
         assert page.evaluate("() => localStorage.getItem('nines.tester')") == "1", "the route is on"
         page.keyboard.press("Escape")
         page.wait_for_timeout(300)

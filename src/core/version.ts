@@ -12,14 +12,18 @@ export interface BuildInfo {
   code: string;
   /** the commit the build was made from, or '' when git was not there */
   sha: string;
+  /** a build with the hidden test route (NINES_TEST_ROUTE=on, src/core/tester.ts): never production */
+  testRoute?: boolean;
 }
 
 declare const __NINES_BUILD__: BuildInfo | undefined;
 
-/** "Nines 0.1.0 (7)" for an app build, "Nines 0.1.0 (f03b605)" for the website, "Nines 0.1.0" without either. */
+/** "Nines 0.1.0 (7)" for an app build, "Nines 0.1.0 (f03b605)" for the website, "Nines 0.1.0" without
+ *  either; a build with the test route adds "test": "Nines 0.1.0 (9 test)". */
 export function versionLabel(b: BuildInfo): string {
   const tag = /^[1-9]\d{0,9}$/.test(b.code) ? b.code : /^[0-9a-f]{7,40}$/.test(b.sha) ? b.sha.slice(0, 7) : '';
-  return tag ? `Nines ${b.version} (${tag})` : `Nines ${b.version}`;
+  const full = [tag, b.testRoute === true ? 'test' : ''].filter((x) => x !== '').join(' ');
+  return full ? `Nines ${b.version} (${full})` : `Nines ${b.version}`;
 }
 
 export const BUILD: BuildInfo = typeof __NINES_BUILD__ === 'object' && __NINES_BUILD__ !== null ? __NINES_BUILD__ : { version: 'dev', code: '', sha: '' };

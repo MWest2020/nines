@@ -19,7 +19,8 @@ const scenario = (id: string): ScenarioSpec => quest(id).scenario!;
 const open = (id: string): Session => createSession(scenario(id), { t });
 const editorText = (s: Session, path: string) => run(s, `edit ${path}`).ui!.editor!.content;
 const rules = (): Rules => content();
-const medior = (extra: Partial<ReturnType<typeof newGame>> = {}) => ({ ...newGame('en', 7), quests: { 'rate-limiter-interview': 'done' as const }, ...extra });
+// an early player (started before the supporter gate): this is about the road, not the gate (tests/core/paygate.test.ts)
+const medior = (extra: Partial<ReturnType<typeof newGame>> = {}) => ({ ...newGame('en', 7, false), quests: { 'rate-limiter-interview': 'done' as const }, ...extra });
 const specs = () => content().quests.map((q) => q.quest);
 
 describe('Medior City: who stands where, and what opens when', () => {

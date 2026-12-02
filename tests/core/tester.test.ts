@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { memoryStorage } from '../../src/core/persist';
 import { newGame, SAVE_KEY } from '../../src/core/save';
-import { PAGE_SIZE, setTester, TESTER_KEY, testerEntries, testerOn, testerPage } from '../../src/core/tester';
+import { PAGE_SIZE, setTester, TEST_ROUTE_BUILD, TESTER_KEY, testerEntries, testerOn, testerPage } from '../../src/core/tester';
 import { loadContent } from '../../tools/content/load';
 import { CONTENT_DIR, content, ROOT, SCHEMA_DIR } from '../helpers';
 
@@ -21,6 +21,23 @@ describe('the switch', () => {
     expect(s.data.get(SAVE_KEY)).toBe('{"keep":"me"}');
     setTester(s, false);
     expect(testerOn(s)).toBe(false);
+  });
+  it('is in test builds only (issue #68): a build without it ignores the stored switch and refuses to set it', () => {
+    // vitest runs as a dev server, which has the route (vite.config.ts, NINES_TEST_ROUTE)
+    expect(TEST_ROUTE_BUILD).toBe(true);
+    const s = memoryStorage({ [TESTER_KEY]: '1' });
+    expect(testerOn(s)).toBe(true);
+    expect(testerOn(s, false)).toBe(false);
+    expect(setTester(s, false, false)).toBe(false);
+    expect(s.data.get(TESTER_KEY)).toBe('1');
+    expect(testerOn(s, false)).toBe(false);
+  });
+  it('the build config: vite.config.ts turns it on for a build only with NINES_TEST_ROUTE=on (tests/e2e/tester_smoke.py checks the built dist/)', () => {
+    const cfg = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8');
+    expect(cfg).toContain("const on = testRoute === 'on' || (testRoute === '' && env.command === 'serve');");
+    // and never into the website's dist/ (an app build says so in the menu and Gradle checks it)
+    expect(cfg).toContain("if (intoDist && testRoute === 'on' && versionCode === '')");
+    expect(readFileSync(join(ROOT, 'android', 'app', 'build.gradle'), 'utf8')).toContain("project.hasProperty('ninesTestRoute')");
   });
   it('stays off when storage throws, and says so', () => {
     const broken = {

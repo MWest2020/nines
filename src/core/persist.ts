@@ -5,7 +5,8 @@
 // version writes one while this one is open.
 
 import type { LocaleId } from '../content/types';
-import { type GameState, IMPORT_BACKUP_PREFIX, IMPORT_MARK_KEY, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo } from './save';
+import { PAYWALL_ENABLED } from './paywall';
+import { BACKUP_PREFIX, type GameState, IMPORT_BACKUP_PREFIX, IMPORT_MARK_KEY, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo } from './save';
 
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -58,7 +59,49 @@ function storedVersion(storage: KeyValueStorage): number | null {
   }
 }
 
-export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, seed: number): { game: GameState; slot: SaveSlot } {
+/** How many numbered backups of each kind earlyProof reads at most. */
+const MAX_BACKUPS = 64;
+
+/** Does this stored text show an early player's save? A readable save from before format 5 (made
+ *  before any paywall existed, MIGRATIONS[4]) or one that says `earlyPlayer: true`; a text that is
+ *  no longer JSON still counts when it says `"earlyPlayer":true`. */
+export function showsEarlyPlayer(raw: string | null): boolean {
+  if (raw === null || raw === '') return false;
+  try {
+    const data = JSON.parse(raw) as { format?: unknown; version?: unknown; game?: { earlyPlayer?: unknown } };
+    if (typeof data !== 'object' || data === null || data.format !== 'nines-save') return false;
+    if (typeof data.version === 'number' && Number.isInteger(data.version) && data.version >= 1 && data.version < 5) return true;
+    return data.game?.earlyPlayer === true;
+  } catch {
+    return /"earlyPlayer"\s*:\s*true\b/.test(raw);
+  }
+}
+
+/**
+ * Did an early player play on this device? The paywall's promise for a new game started here
+ * (ARCHITECTURE.md, Saves, Early players): the save itself (when it is unreadable or from a newer
+ * version, so a new game starts beside it), the copies of unreadable saves
+ * (nines.save.unreadable.<n>) and the saves an import replaced (nines.save.before-import.<n>).
+ * Storage that fails says no.
+ */
+export function earlyProof(storage: Pick<KeyValueStorage, 'getItem'>): boolean {
+  try {
+    if (showsEarlyPlayer(storage.getItem(SAVE_KEY))) return true;
+    for (const prefix of [BACKUP_PREFIX, IMPORT_BACKUP_PREFIX]) {
+      for (let n = 1; n <= MAX_BACKUPS; n++) {
+        const raw = storage.getItem(prefix + n);
+        if (raw === null) break;
+        if (showsEarlyPlayer(raw)) return true;
+      }
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+/** `paywall` is PAYWALL_ENABLED; tests pass both. */
+export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, seed: number, paywall: boolean = PAYWALL_ENABLED): { game: GameState; slot: SaveSlot } {
   let outcome: ReturnType<typeof loadFrom>;
   let writable = true;
   try {
@@ -93,7 +136,9 @@ export function openSave(storage: KeyValueStorage, fallbackLocale: LocaleId, see
   };
   const status: SaveStatus =
     outcome.kind === 'ok' ? 'loaded' : outcome.kind === 'unreadable' ? 'recovered' : outcome.kind === 'newer' ? 'newer' : 'new';
-  const game = outcome.kind === 'ok' ? outcome.game : newGame(fallbackLocale, seed);
+  // a new game is an early player's while the gate is off, and with it on when this device shows
+  // that an early player played here: an unreadable save, a newer one, or a backup (earlyProof)
+  const game = outcome.kind === 'ok' ? outcome.game : newGame(fallbackLocale, seed, paywall && !earlyProof(storage));
   const slot: SaveSlot = {
     status,
     get writable() {

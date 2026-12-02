@@ -33,6 +33,14 @@ def KNOWN = [
                'opensource.org/licenses/apache-2.0'],
         file: 'Apache-2.0.txt',
     ],
+    // Google's proprietary licence for the Play Billing Library and the Play services modules it
+    // uses (the supporter unlock, 2 Dec 2026; PLAY_STORE.md, In-app product). It allows shipping the
+    // libraries inside an app and asks for no copy of its text; the file names it and links it.
+    'LicenseRef-Android-SDK-License': [
+        names: ['android software development kit license'],
+        urls: ['developer.android.com/studio/terms.html', 'developer.android.com/studio/terms'],
+        file: 'Android-SDK-License.txt',
+    ],
 ]
 
 def licensesDir = rootProject.file('licenses')
@@ -152,7 +160,8 @@ tasks.register('ninesLicenses') {
         }
         if (!projects.isEmpty()) {
             sb << 'Built from source in this project (Capacitor\'s Android code and its Cordova plugin shell,\n'
-            sb << 'from @capacitor/android, MIT, listed in THIRD-PARTY-LICENSES.txt):\n'
+            sb << 'from @capacitor/android, and cordova-plugin-purchase\'s Java code; both MIT, listed in\n'
+            sb << 'THIRD-PARTY-LICENSES.txt):\n'
             projects.each { sb << "  ${it}\n" }
             sb << '\n'
         }

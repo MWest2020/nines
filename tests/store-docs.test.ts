@@ -23,12 +23,14 @@ describe('the privacy page', () => {
     expect(html.match(/mailto:mark@westerweel\.work/g)).toHaveLength(2);
   });
 
-  it('matches the Android app: CAMERA only (INTERNET removed, the camera optional) and no backup', () => {
+  it('matches the Android app: CAMERA, BILLING and network state only (INTERNET removed, the camera optional) and no backup', () => {
     const manifest = read('android', 'app', 'src', 'main', 'AndroidManifest.xml');
     const perms = [...manifest.matchAll(/<uses-permission[^>]*>/g)].map((m) => m[0]);
     expect(perms).toEqual([
       '<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />',
       '<uses-permission android:name="android.permission.CAMERA" />',
+      '<uses-permission android:name="com.android.vending.BILLING" />',
+      '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
     ]);
     const features = [...manifest.matchAll(/<uses-feature[^>]*>/g)].map((m) => m[0]);
     expect(features).toEqual([
@@ -37,8 +39,11 @@ describe('the privacy page', () => {
     ]);
     expect(manifest).toContain('android:allowBackup="false"');
     expect(read('android', 'app', 'src', 'main', 'res', 'xml', 'data_extraction_rules.xml')).toMatch(/<exclude/);
-    expect(html).toContain('asks for one Android permission: the camera');
-    expect(html).toContain('vraagt één Android-machtiging: de camera');
+    expect(html).toContain('asks for two Android permissions: the camera');
+    expect(html).toContain("and Google Play's billing permission");
+    expect(html).toContain('view network connections');
+    expect(html).toContain('vraagt twee Android-machtigingen: de camera');
+    expect(html).toContain('we never see your payment details');
     expect(html).not.toContain('asks for no Android permissions');
     expect(html).toContain('turns backup off');
   });

@@ -1,0 +1,9 @@
+Android Software Development Kit License
+
+The Google Play Billing Library (com.android.billingclient) and the Google Play services modules
+it uses (com.google.android.gms) are made by Google LLC and distributed by Google under the
+Android Software Development Kit License Agreement:
+
+  https://developer.android.com/studio/terms
+
+Nines uses them only to sell the supporter unlock through Google Play.

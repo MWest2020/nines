@@ -33,7 +33,7 @@ const holds = (src: string, g: GameState) => test(compile(src, PROGRESS_FACTS), 
 
 /** A save that has reached Senior Metropolis: both gates won, a path chosen. */
 const metropolis = (extra: Partial<GameState> = {}): GameState => ({
-  ...newGame('en', 11),
+  ...newGame('en', 11, false), // an early player: the road, not the supporter gate
   path: 'sre',
   quests: { 'rate-limiter-interview': 'done', 'url-shortener': 'done', 'ticket-booking-interview': 'done' },
   ...extra,

@@ -1,6 +1,9 @@
-"""Browser smoke test for the hidden test route (src/core/tester.ts, docs/how-to/test-route.md), on
-a new game in the built dist/:
+"""Browser smoke test for the hidden test route (src/core/tester.ts, docs/how-to/test-route.md). The
+route is in test builds only (issue #68, the supporter gate is on): first the built dist/ (what
+deploys and what the app carries) is checked to have none of it, then a test copy is built with
+NINES_TEST_ROUTE=on into test-results/dist-tester (never dist/) and played on a new game:
 
+  0. dist/: holding the version number does nothing, also with nines.tester already set to 1;
   1. a tap on the menu's version number does nothing; holding it for a second turns the route on
      (localStorage nines.tester = 1) and the menu gains a Test route row;
   2. Test route, Go to: Medior City jumps there although the gate into Medior City is still shut;
@@ -8,7 +11,7 @@ a new game in the built dist/:
      nothing and starts no quest;
   4. the save's progress is as it was: no quest, no money.
 
-By hand, under the memory cap from AGENTS.md (after npm run build):
+By hand, under the memory cap from AGENTS.md (after npm run build; it builds the test copy itself):
 
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
     uv run -q --with-requirements tests/e2e/requirements.txt python -u tests/e2e/tester_smoke.py [screenshot-dir]
@@ -16,19 +19,39 @@ By hand, under the memory cap from AGENTS.md (after npm run build):
 
 from __future__ import annotations
 
+import functools
+import http.server
 import json
 import os
 import re
+import subprocess
 import sys
+import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, run, serve  # noqa: E402
+from smoke import BASE, ROOT, Handler, run, serve  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
+OUT = ROOT / "test-results" / "dist-tester"
+# the version number on the menu's title row, in canvas pixels (240 wide): the menu has two columns
+# since the supporter gate's row came in (2 Dec 2026)
+VERSION_AT = (200, 30)
+
+
+def build_test_copy() -> None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NINES_")}
+    env["NINES_TEST_ROUTE"] = "on"
+    subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=env, check=True)
+
+
+def serve_test_copy() -> tuple[http.server.ThreadingHTTPServer, str]:
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(OUT)))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
 
 
 def xy(page: Page, x: float, y: float) -> tuple[float, float]:
@@ -49,6 +72,13 @@ def hold(page: Page, x: float, y: float, ms: int) -> None:
     page.wait_for_timeout(ms)
     page.mouse.up()
     page.wait_for_timeout(300)
+
+
+def menu_panel(page: Page) -> bytes:
+    """The open menu's panel (opaque, so the world behind it never shows), as PNG bytes."""
+    x0, y0 = xy(page, 6, 25)
+    x1, y1 = xy(page, 234, 146)
+    return page.screenshot(clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
 
 
 def entries() -> list[str]:
@@ -79,8 +109,9 @@ def save(page: Page) -> dict:
 
 
 def route_row(page: Page) -> None:
-    """The menu with the route on has 13 rows in two columns; Test route is the fifth of the right one."""
-    page.mouse.click(*xy(page, 4 + 8 + 112 + 30, 24 + 18 + 4 * 15 + 6))
+    """The menu with the route on has 14 rows in two columns (the supporter gate's row is on since
+    2 Dec 2026); Test route is the sixth of the right one."""
+    page.mouse.click(*xy(page, 4 + 8 + 112 + 30, 24 + 18 + 5 * 15 + 6))
     page.wait_for_timeout(400)
 
 
@@ -89,11 +120,42 @@ def main() -> int:
         print("dist/ is missing: run npm run build first", file=sys.stderr)
         return 2
     SHOTS.mkdir(parents=True, exist_ok=True)
-    httpd, origin = serve()
+    assert "testRoute" not in json.loads((ROOT / "dist" / "version.json").read_text()), "dist/ was built with the test route"
+    build_test_copy()
+    assert json.loads((OUT / "version.json").read_text()).get("testRoute") is True, "the test copy has the route"
     errors: list[str] = []
     with sync_playwright() as pw:
         exe = os.environ.get("CHROME")
         browser = pw.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--disable-gpu"])
+
+        # 0. the built dist/ has no route: the hold does nothing, and a stored switch is ignored
+        httpd, origin = serve()
+        ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin + BASE)
+        page.wait_for_timeout(2500)
+        open_menu(page)
+        plain = menu_panel(page)
+        hold(page, *VERSION_AT, 1300)
+        assert page.evaluate("() => localStorage.getItem('nines.tester')") is None, "dist/ has no test route: the hold must do nothing"
+        page.screenshot(path=str(SHOTS / "tester-dist-menu.png"))
+        page.keyboard.press("Escape")
+        page.evaluate("() => localStorage.setItem('nines.tester', '1')")
+        page.reload()
+        page.wait_for_timeout(2500)
+        open_menu(page)
+        # the stored switch is ignored: the menu is the same, pixel for pixel (no Test route row, the
+        # version number not lilac)
+        assert menu_panel(page) == plain, "dist/ with nines.tester = 1 must show the same menu, without a Test route row"
+        hold(page, *VERSION_AT, 1300)
+        assert page.evaluate("() => localStorage.getItem('nines.tester')") == "1", "the hold must not touch a stored switch in dist/"
+        page.screenshot(path=str(SHOTS / "tester-dist-menu-stored.png"))
+        ctx.close()
+        httpd.shutdown()
+        print("  dist/: no test route, also with nines.tester = 1")
+
+        httpd, origin = serve_test_copy()
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -102,9 +164,9 @@ def main() -> int:
 
         # 1. the version number: a tap does nothing, a hold turns the route on
         open_menu(page)
-        hold(page, 176, 6, 150)
+        hold(page, *VERSION_AT, 150)
         assert page.evaluate("() => localStorage.getItem('nines.tester')") is None, "a tap must not turn the route on"
-        hold(page, 176, 6, 1300)
+        hold(page, *VERSION_AT, 1300)
         assert page.evaluate("() => localStorage.getItem('nines.tester')") == "1", "holding the version turns the route on"
         page.screenshot(path=str(SHOTS / "tester-menu.png"))
         print("  version held: test route on, the menu has its row")

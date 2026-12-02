@@ -195,7 +195,7 @@ describe('save format 6: the outfit', () => {
     expect(store.wear('top', 'enterprise-blazer')).toBe(false);
   });
   it('a taxi ride saves the fare and the arrival together', () => {
-    const g = { ...newGame('en'), money: 50, quests: { 'rate-limiter-interview': 'done' as const } };
+    const g = { ...newGame('en', 0, false), money: 50, quests: { 'rate-limiter-interview': 'done' as const } }; // an early player: the ride, not the gate
     const slot = { load: () => ({ kind: 'ok' as const, game: g }), save: () => true, writable: true, status: 'ok' as const };
     const store = new GameStore(content(), g, slot as never);
     expect(store.rideTaxi('junior-village', 'medior-city').ok).toBe(true);
