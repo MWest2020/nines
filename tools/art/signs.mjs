@@ -23,7 +23,7 @@ export const SIGN_COLUMNS = 8;
 /** Building name plates, in the order they are drawn. The label is the locale key sign.<id>.label. */
 export const FACADES = ['server-room', 'office', 'homelab-store', 'career-office', 'the-stack', 'grachtgarant', 'bakery', 'cafe-localhost', 'library',
   // Senior Metropolis (DESIGN.md, Senior Metropolis)
-  'stuiverstroom', 'rackwerf', 'datacenter-mx', 'soc', 'kernel-koffie', 'conflictmarker', 'arcade',
+  'stuiverstroom', 'rackwerf', 'datacenter-mx', 'soc', 'kernel-koffie', 'conflictmarker', 'arcade', 'prompt-tower',
   // Kraakwijk (DESIGN.md, Kraakwijk)
   'lighthouse', 'hackerspace'];
 

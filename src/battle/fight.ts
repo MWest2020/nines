@@ -42,7 +42,8 @@ export function derivedMove(kind: BattleKind, round: BattleRound): MoveType | nu
     case 'order':
       return 'plan';
     case 'tradeoff':
-      return kind === 'design' ? 'design' : kind === 'stakeholder' ? 'negotiate' : null;
+      // a guardian of the prompt tower is talked to: every approach is something you ask it
+      return kind === 'design' ? 'design' : kind === 'stakeholder' ? 'negotiate' : kind === 'guardian' ? 'ask' : null;
   }
 }
 

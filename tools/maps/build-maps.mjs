@@ -1079,10 +1079,16 @@ function seniorMetropolis() {
   m.fill('ground', 1, 31, W - 2, 1, SIDEWALK[1]);
   m.fill('ground', 1, 28, W - 2, 1, SIDEWALK[7]);
   m.fill('ground', 25, 28, 2, H - 29, ROAD);
-  for (const [x, y] of [[4, 34], [15, 36], [20, 33], [31, 35], [37, 33], [44, 36], [48, 33]]) tree(m, x, y, (x + y) % 3 ? 'green' : 'orange');
+  for (const [x, y] of [[4, 34], [15, 36], [20, 33], [31, 35], [37, 33], [48, 36], [48, 33]]) tree(m, x, y, (x + y) % 3 ? 'green' : 'orange');
   signAt(m, 'metropolis-whiteboard', 'detail', 10, 34, N(10), 'sign.metropolis.whiteboard');
   m.put('detail', 12, 36, U(270), true);
-  m.put('detail', 40, 35, TT(5), true);
+  m.put('detail', 38, 36, TT(5), true);
+
+  // the prompt tower in the park, the tallest thing on the skyline (DESIGN.md, The prompt tower)
+  tower(m, 40, 32, 6, 1, 5, ROOF_SLATE);
+  m.put('detail', 42, 37, U(285)); // the tower's door
+  m.solid(42, 37, false);
+  facadeSign(m, 'prompt-tower', 41, 36, 2);
   m.put('detail', 34, 33, U(381), true);
 
   // spawn points and objects
@@ -1105,6 +1111,8 @@ function seniorMetropolis() {
   m.object('koffie-door', 'door', 18, 27, { to_map: 'kernel-koffie', to_point: 'entrance' });
   m.object('arcade-exit', 'spawn', 32, 28, { facing: 'down' });
   m.object('arcade-door', 'door', 32, 27, { to_map: 'exit-0-arcade', to_point: 'entrance' });
+  m.object('tower-exit', 'spawn', 42, 38, { facing: 'down' });
+  m.object('tower-door', 'door', 42, 37, { to_map: 'prompt-tower', to_point: 'entrance' });
   m.object('npc-2', 'spawn', 11, 34, { facing: 'left' }); // Joris, at his whiteboard in the park
   m.object('npc-3', 'spawn', 9, 12); // Margriet, the CFO, in front of Stuiverstroom
   return m;
@@ -1377,6 +1385,22 @@ function hackerspace() {
   return m;
 }
 
+// ---- the prompt tower: six floor consoles, Vonk, the floors on a board, the house rules
+function promptTower() {
+  const m = interior((x, y) => ((x + y) % 2 === 0 ? N(6) : N(7)), { to_map: 'senior-metropolis', to_point: 'tower-exit' });
+  signAt(m, 'tower-floors', 'detail', 4, 1, S(SIGNS.board), 'sign.prompt-tower.floors');
+  signAt(m, 'tower-rules', 'detail', 10, 1, S(SIGNS.poster), 'sign.prompt-tower.rules');
+  for (const x of [2, 4, 6, 8, 10, 12]) {
+    m.put('detail', x, 4, IN(7), true);
+    m.put('props', x, 4, N(14));
+  }
+  m.put('detail', 1, 2, IN(16), true);
+  m.put('detail', 13, 8, IN(17), true);
+  m.object('npc-1', 'spawn', 7, 6); // Vonk, the tower's guardian
+  for (const [i, x] of [2, 4, 6, 8, 10, 12].entries()) m.object(`floor-${i + 1}`, 'battle', x, 4);
+  return m;
+}
+
 export const MAPS = {
   'junior-village': juniorVillage,
   'server-room': serverRoom,
@@ -1400,6 +1424,7 @@ export const MAPS = {
   kraakwijk,
   lighthouse,
   hackerspace,
+  'prompt-tower': promptTower,
 };
 
 function toTiled(m) {

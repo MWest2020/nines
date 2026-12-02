@@ -44,7 +44,7 @@ const finish = (g: GameState, id: string): GameState => {
   return r.game;
 };
 
-const BUILDINGS = ['stuiverstroom-office', 'conflictmarker', 'rackwerf-office', 'datacenter-mx', 'soc-uilenwacht', 'kernel-koffie', 'exit-0-arcade'];
+const BUILDINGS = ['stuiverstroom-office', 'conflictmarker', 'rackwerf-office', 'datacenter-mx', 'soc-uilenwacht', 'kernel-koffie', 'exit-0-arcade', 'prompt-tower'];
 
 describe('the road to Senior Metropolis', () => {
   it("opens with Noor's interview at Medior City's east end, after the URL shortener and a chosen path", () => {

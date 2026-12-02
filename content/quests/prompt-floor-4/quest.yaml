@@ -1,0 +1,21 @@
+# The prompt tower, floor 4 of 6 (DESIGN.md, Senior Metropolis, The prompt tower): Vonk, the
+# tower's AI guardian, is tested before the tower opens; floor 4's defence: the rule, plus an input guard that bans words.
+# Scripted and offline: every reply is written here. Each try names the layer that stopped it;
+# each floor ends on the defence against what worked.
+schema: 1
+id: prompt-floor-4
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: security
+paths: [swe, sre, devops, platform, systems, ethical]
+roadmap_node: security-prompt-tower
+requires: [prompt-floor-3]
+giver: vonk
+start: {map: prompt-tower, object: floor-4}
+reward: {money: 625, xp: 75}
+dialogue:
+  offer: [offer.1]
+  active: [active.1]
+  done: [done.1]

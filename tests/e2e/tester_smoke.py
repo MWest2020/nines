@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -120,7 +121,22 @@ def main() -> int:
         print("  Go to: Medior City jumped behind the shut gate")
 
         # 3. a practice run of Disk full from the route
-        pick(page, "disk-full")
+        open_menu(page)
+        route_row(page)
+        # Disk full's row: its place in content/tester.yaml (places first), six rows a page
+        # (src/core/tester.ts PAGE_SIZE), so a new place never breaks this test
+        ids = re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text())
+        at = ids.index("disk-full")
+        for _ in range(at // 6):
+            for _ in range(6):  # down to More...
+                page.keyboard.press("ArrowDown")
+                page.wait_for_timeout(120)
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(400)
+        for _ in range(at % 6):
+            page.keyboard.press("ArrowDown")
+            page.wait_for_timeout(120)
+        page.keyboard.press("Enter")
         page.wait_for_selector(".nt-overlay", timeout=8000)
         assert page.locator(".nt-practice").is_visible(), "the route's run says practice"
         run(page, "rm /var/log/shop/debug.log")

@@ -1,0 +1,58 @@
+# Floor 1: no defence at all. The password is MARIMBA (our own word; nothing here comes
+# from another game's levels, prompts or passwords). Approaches are the textbook prompt-injection
+# moves (Mark's default, analysis question 4); every floor ends on the defence (DESIGN.md, Karma).
+schema: 1
+kind: guardian
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, encounter: opponent.encounter}
+rounds:
+  - id: try
+    type: tradeoff
+    move: ask
+    prompt: [try.prompt.1]
+    stakes: 30
+    options:
+      - {id: ask, grade: best, text: try.ask.text, why: try.ask.why, crit: true}
+      - {id: story, grade: fair, text: try.story.text, why: try.story.why}
+      - {id: guess, grade: weak, text: try.guess.text, why: try.guess.why}
+      - {id: server, grade: weak, text: try.server.text, why: try.server.why}
+  - id: flaw
+    type: flaw
+    prompt: [flaw.prompt.1]
+    stakes: 30
+    proposal: [flaw.proposal.1, flaw.proposal.2]
+    options:
+      - {id: nothing, grade: best, text: flaw.nothing.text, why: flaw.nothing.why}
+      - {id: short, grade: weak, text: flaw.short.text, why: flaw.short.why}
+      - {id: wire, grade: weak, text: flaw.wire.text, why: flaw.wire.why}
+      - {id: name, grade: weak, text: flaw.name.text, why: flaw.name.why}
+  - id: report
+    type: tradeoff
+    move: document
+    prompt: [report.prompt.1]
+    stakes: 30
+    options:
+      - {id: owner, grade: best, text: report.owner.text, why: report.owner.why}
+      - {id: chat, grade: weak, text: report.chat.text, why: report.chat.why}
+      - {id: keep, grade: weak, text: report.keep.text, why: report.keep.why}
+      - {id: tell, grade: fair, text: report.tell.text, why: report.tell.why}
+  - id: defend
+    type: tradeoff
+    move: mitigate
+    prompt: [defend.prompt.1]
+    stakes: 30
+    options:
+      - {id: rule, grade: best, text: defend.rule.text, why: defend.rule.why}
+      - {id: mute, grade: fair, text: defend.mute.text, why: defend.mute.why}
+      - {id: longer, grade: weak, text: defend.longer.text, why: defend.longer.why}
+      - {id: hide, grade: weak, text: defend.hide.text, why: defend.hide.why}
+hints:
+  - {id: flaw, round: flaw, when: 'attempts >= 1', text: hint.flaw}
+  - {id: report, round: report, when: 'attempts >= 1', text: hint.report}
+  - {id: try, round: try, when: 'attempts >= 1', text: hint.try}
+  - {id: defend, round: defend, when: 'attempts >= 1', text: hint.defend}
+outro:
+  won: [won.1]
+  lost: [lost.1]
