@@ -26,11 +26,12 @@ export interface ShiftView {
   want: number;
 }
 
-/** The replicas the Service should have behind it: those of the Deployment it selects. */
+/** The replicas the Service should have behind it: those the scenario gives the Deployment it
+ *  selects (scaling down does not lower the bar; scaling up only adds headroom). */
 function wanted(ctx: Pick<Ctx, 's' | 'spec'>, shift: ShiftSpec): number {
   const app = serviceApp(ctx.s, shift.service);
   const spec = app === '' ? undefined : own(ctx.spec.deployments, app);
-  return spec ? (own(ctx.s.rollouts, app)?.replicas ?? spec.replicas ?? 1) : 0;
+  return spec ? (spec.replicas ?? 1) : 0;
 }
 
 export function shiftView(ctx: Pick<Ctx, 's' | 'spec'>): ShiftView | null {

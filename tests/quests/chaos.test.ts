@@ -140,4 +140,17 @@ describe('the chaos shift hints', () => {
     for (let i = 0; i < 12; i++) got.push(...run(idle, 'kubectl get pods -n parcels').hints);
     expect(got).toEqual(['hint.node', 'hint.oom', 'hint.release']);
   });
+  it('a player who looked early still gets a hint once stuck: they read the cluster, not the history', () => {
+    const s = session(spec());
+    const got: string[] = [];
+    for (const l of ['kubectl describe pods -n parcels', 'kubectl rollout history deployment/track -n parcels', 'kubectl drain worker-1 --ignore-daemonsets']) got.push(...run(s, l).hints);
+    for (let i = 0; i < 9; i++) got.push(...run(s, 'kubectl get pods -n parcels').hints);
+    expect(got).toEqual(['hint.oom', 'hint.release']);
+  });
+  it('a player who scales up for headroom can still hand over', () => {
+    const lines = [...SOLUTION.slice(0, 9), 'kubectl scale deployment/track --replicas=4 -n parcels', 'true', 'true'];
+    const { r } = play(lines);
+    expect(r.won).toBe(true);
+    expect(r.shift?.want).toBe(3);
+  });
 });

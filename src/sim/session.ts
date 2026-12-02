@@ -297,8 +297,17 @@ function resetMachine(session: Session, work: SimState): SimState {
   fresh.history = work.history;
   fresh.unknown = work.unknown;
   fresh.sshLogins = work.sshLogins;
-  // a chaos shift's clock and score run on through a reset (its incidents stay what they did)
+  // a chaos shift's clock and score run on through a reset, and so does the cluster: the machine
+  // that broke is the NOC desk, not the cluster it talks to
   fresh.shift = work.shift;
+  if (work.shift) {
+    fresh.pods = work.pods;
+    fresh.rollouts = work.rollouts;
+    fresh.cluster = work.cluster;
+    fresh.generation = work.generation;
+    fresh.cordoned = work.cordoned;
+    fresh.drained = work.drained;
+  }
   return fresh;
 }
 

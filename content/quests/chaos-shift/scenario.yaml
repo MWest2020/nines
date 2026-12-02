@@ -123,9 +123,10 @@ quick:
   - kubectl rollout history deploy/track -n parcels
 objectives:
   - {id: shift, text: obj.shift, done_when: 'shift_minute >= 12'}
-  - {id: track, text: obj.track, done_when: 'endpoints("service/parcels/track") == 3'}
+  - {id: track, text: obj.track, done_when: 'endpoints("service/parcels/track") >= 3'}
+# hints read the cluster as it is (two minutes after each incident, still no endpoints), never what was typed
+# before: a player who already looked is still stuck when nothing answers
 hints:
-  - {id: node, when: 'shift_minute >= 4 && shift_minute < 8 && !ran("kubectl drain") && endpoints("service/parcels/track") < 3', text: hint.node}
-  - {id: oom, when: 'shift_minute >= 7 && endpoints("service/parcels/track") == 0 && !ran("kubectl apply") && !ran("kubectl describe")', text: hint.oom}
-  # ran() records "kubectl rollout" for every rollout subcommand
-  - {id: release, when: 'shift_minute >= 10 && endpoints("service/parcels/track") == 0 && !ran("kubectl rollout")', text: hint.release}
+  - {id: node, when: 'shift_minute == 4 && endpoints("service/parcels/track") == 0', text: hint.node}
+  - {id: oom, when: 'shift_minute == 7 && endpoints("service/parcels/track") == 0', text: hint.oom}
+  - {id: release, when: 'shift_minute >= 10 && endpoints("service/parcels/track") == 0', text: hint.release}

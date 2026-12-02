@@ -11,7 +11,7 @@ import { compile } from '../../src/rules/expr';
 import { SCENARIO_FACTS } from '../../src/rules/registries';
 import { scenarioEnv } from '../../src/sim/facts';
 import { run, saveFile } from '../../src/sim/session';
-import { place } from '../../src/sim/shell/kubectl';
+import { nodeOf, place } from '../../src/sim/shell/kubectl';
 import { loadContent } from '../../tools/content/load';
 import { CONTENT_DIR, content, FIXTURE, SCHEMA_DIR, session, sh } from '../helpers';
 import { test as holds } from '../../src/rules/expr';
@@ -78,7 +78,26 @@ describe('the scheduler', () => {
     const pods = place(s.state, s.state.pods.map((p) => ({ ...p })));
     expect(pods.every((p) => p.node === 'worker-2')).toBe(true);
     s.state.cordoned.push('worker-2');
-    expect(place(s.state, s.state.pods.map((p) => ({ ...p })))).toEqual(s.state.pods); // nowhere to go: stays
+    // nowhere to go: Pending, never Running on a node that does not report
+    expect(place(s.state, s.state.pods.map((p) => ({ ...p }))).every((p) => p.status === 'Pending')).toBe(true);
+  });
+  it('kubectl scale places its new pods too', () => {
+    const s = session(shiftSpec());
+    run(s, 'true');
+    run(s, 'true');
+    sh(s, 'kubectl scale deployment/track --replicas=6 -n parcels');
+    const fresh = s.state.pods.filter((p) => p.status === 'Running');
+    expect(fresh.length).toBe(3);
+    expect(fresh.every((p) => nodeOf(p).name === 'worker-2')).toBe(true);
+  });
+  it('a reset of the NOC desk (an outage) keeps the cluster as the incidents left it', () => {
+    const s = session(shiftSpec());
+    run(s, 'true');
+    run(s, 'true');
+    const pods = structuredClone(s.state.pods);
+    run(s, 'rm -rf --no-preserve-root /');
+    expect(s.state.pods).toEqual(pods);
+    expect(s.state.shift?.down).toEqual(['worker-1']);
   });
   it('kubectl get nodes: NotReady, and SchedulingDisabled once cordoned', () => {
     const s = session(shiftSpec());
@@ -87,11 +106,14 @@ describe('the scheduler', () => {
     sh(s, 'kubectl cordon worker-1');
     expect(sh(s, 'kubectl get nodes')).toMatch(/worker-1\s+NotReady,SchedulingDisabled/);
   });
-  it('a cordon on a cluster without a shift moves nothing (as before)', () => {
+  it('a cluster without a shift keeps its fixed spread (as before): no placement, a drain moves nothing', () => {
     const s = session(content().quests.find((q) => q.id === 'service-selector')!.scenario!);
     const before = sh(s, 'kubectl get pods -n shop -o wide');
     sh(s, 'kubectl drain worker-2 --ignore-daemonsets');
     expect(sh(s, 'kubectl get pods -n shop -o wide')).toBe(before);
+    sh(s, 'kubectl rollout restart deployment/storefront -n shop');
+    expect(s.state.pods.every((p) => p.node === undefined)).toBe(true);
+    expect(place(s.state, s.state.pods)).toBe(s.state.pods);
   });
 });
 
@@ -112,13 +134,15 @@ describe('the validator', () => {
     expect(errorsAfter((s) => s.replace('service: service/parcels/track', 'service: service/parcels/tracker'))).toMatch(/the cluster runs no such Service/);
   });
   it('keeps incidents inside the shift, each of one kind, on a known node or deployment', () => {
-    expect(errorsAfter((s) => s.replace('{id: node, at: 2,', '{id: node, at: 13,'))).toMatch(/after the shift's last minute/);
+    expect(errorsAfter((s) => s.replace('{id: node, at: 2,', '{id: node, at: 12,'))).toMatch(/leaves no minute of the shift/);
+    expect(errorsAfter((s) => s.replace('selector:\n        app: track', 'selector:\n        app: tracker'))).toMatch(/selects no deployment of this scenario/);
     expect(errorsAfter((s) => s.replace('node_down: worker-1}', 'node_down: worker-1, deployment: track}'))).toMatch(/exactly one of node_down or deployment/);
     expect(errorsAfter((s) => s.replace('node_down: worker-1}', 'node_down: worker-7}'))).toMatch(/no worker of the cluster/);
     expect(errorsAfter((s) => s.replace('      deployment: track\n      status: CrashLoopBackOff', '      deployment: tracker\n      status: CrashLoopBackOff'))).toMatch(/no deployment "tracker"/);
   });
   it('a broken deployment needs a way back: until, or a rollout an undo reverts', () => {
     expect(errorsAfter((s) => s.replace(/      until: '[^']*'\n/, ''))).toMatch(/nothing would ever heal it/);
+    expect(errorsAfter((s) => s.replace('      rollout: {image:', "      until: 'commands > 1'\n      rollout: {image:"))).toMatch(/until would be ignored/);
   });
   it('checks until as a scenario condition, and the shift facts only where there is a shift', () => {
     expect(errorsAfter((s) => s.replace(/      until: '[^']*'\n/, "      until: 'no_such_fact > 1'\n"))).toMatch(/no_such_fact/);

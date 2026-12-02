@@ -94,17 +94,19 @@ const podIp = (p: Pod): string => (p.status === 'Pending' ? '<none>' : `10.244.$
 const nodeDown = (s: SimState, node: string): boolean => s.shift?.down.includes(node) === true;
 
 /**
- * The scheduler: a pod whose spread lands on a node that is down or cordoned goes to the first
- * worker that takes pods, counted from its own spread, so pods still divide over what is left.
- * Without such a node it stays where it was (as before chaos shifts, a cordon moved nothing).
+ * The scheduler, in a chaos shift only (a cluster without one keeps its fixed spread, as before):
+ * a new pod whose spread lands on a node that is down or cordoned goes to a worker that takes
+ * pods, counted from its own place, so pods still divide over what is left. With none left it is
+ * Pending: no node, no endpoint.
  */
 export function place(s: SimState, pods: Pod[]): Pod[] {
+  if (!s.shift) return pods;
   const workers = NODES.filter((n) => n.role !== 'control-plane');
   const open = workers.filter((n) => !nodeDown(s, n.name) && !s.cordoned.includes(n.name));
   return pods.map((p, i) => {
     const at = nodeOf({ name: p.name });
     if (!nodeDown(s, at.name) && !s.cordoned.includes(at.name)) return p;
-    if (open.length === 0) return p;
+    if (open.length === 0) return { ...p, status: 'Pending', logs: [] };
     return { ...p, node: open[i % open.length]!.name };
   });
 }
@@ -831,7 +833,7 @@ function scale(ctx: Ctx, rest: string[], ns: string, replicasRaw: string | true 
     const { status, logs } = health(ctx, name, spec);
     const rs = pods[0] ? rsOf(pods[0]) : `${name}-${r?.revisions.at(-1)?.rs ?? podSuffix(`${name}#0`, 9)}`;
     for (let i = pods.length; i < n; i++) {
-      ctx.s.pods.push({ name: `${rs}-${podSuffix(`${rs}#scale#${i}#${ctx.s.counters.commands}`, 5)}`, namespace: nsOf(spec), deployment: name, status, restarts: 0, age: '1s', logs: [...logs] });
+      ctx.s.pods.push(...place(ctx.s, [{ name: `${rs}-${podSuffix(`${rs}#scale#${i}#${ctx.s.counters.commands}`, 5)}`, namespace: nsOf(spec), deployment: name, status, restarts: 0, age: '1s', logs: [...logs] }]));
     }
   }
   return ok([`deployment.apps/${name} scaled`]);
