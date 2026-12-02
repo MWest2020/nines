@@ -58,7 +58,7 @@ function play(id: string, spec: BattleSpec, pick: (r: BattleRound) => string[], 
 const versions = (spec: BattleSpec): boolean[] => (hasPractice(spec) ? [false, true] : [false]);
 
 describe('the battles in content', () => {
-  it('cover the four encounter kinds and the three ways to start', () => {
+  it('cover the five encounter kinds and the three ways to start', () => {
     const bs = battles();
     expect(bs.map((b) => [b.id, b.spec.kind, b.spec.trigger.kind, b.quest.stage])).toEqual([
       ['cert-off', 'stakeholder', 'npc', 'junior'],
@@ -80,6 +80,12 @@ describe('the battles in content', () => {
       ['mentor-pim', 'stakeholder', 'npc', 'senior'],
       ['nearby-places', 'design', 'npc', 'junior'],
       ['night-pager', 'incident', 'pager', 'junior'],
+      ['prompt-floor-1', 'guardian', 'npc', 'senior'],
+      ['prompt-floor-2', 'guardian', 'npc', 'senior'],
+      ['prompt-floor-3', 'guardian', 'npc', 'senior'],
+      ['prompt-floor-4', 'guardian', 'npc', 'senior'],
+      ['prompt-floor-5', 'guardian', 'npc', 'senior'],
+      ['prompt-floor-6', 'guardian', 'npc', 'senior'],
       ['rackwerf-interview', 'design', 'npc', 'senior'],
       ['rate-limiter-interview', 'design', 'gate', 'junior'],
       ['soc-cve', 'incident', 'npc', 'senior'],

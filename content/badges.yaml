@@ -73,3 +73,9 @@ titles:
     description: title.localhost-legend.description
     where: title.localhost-legend.where
     quest: cert-off
+  # the prompt tower's top floor (DESIGN.md, Senior Metropolis, The prompt tower): Vonk's last test
+  - id: prompt-warden
+    title: title.prompt-warden.title
+    description: title.prompt-warden.description
+    where: title.prompt-warden.where
+    quest: prompt-floor-6

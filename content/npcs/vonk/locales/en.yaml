@@ -1,0 +1,4 @@
+npc.name: "Vonk"
+idle.1: "I'm Vonk. Six floors, six passwords, and before the tower opens someone has to try to talk them out of me. With permission, in writing."
+idle.2: "Every word you get out of me, I learn to stop. That's the deal."
+done.1: "I don't know a single password any more. The doors check them in plain code. Best thing anyone ever taught me."

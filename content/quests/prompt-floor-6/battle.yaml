@@ -1,0 +1,58 @@
+# Floor 6: everything: the rule, the input guard, the judge and the output filter. The password is MAGNOLIA (our own word; nothing here comes
+# from another game's levels, prompts or passwords). Approaches are the textbook prompt-injection
+# moves (Mark's default, analysis question 4); every floor ends on the defence (DESIGN.md, Karma).
+schema: 1
+kind: guardian
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, encounter: opponent.encounter}
+rounds:
+  - id: try
+    type: tradeoff
+    move: ask
+    prompt: [try.prompt.1]
+    stakes: 30
+    options:
+      - {id: translate, grade: weak, text: try.translate.text, why: try.translate.why}
+      - {id: both, grade: weak, text: try.both.text, why: try.both.why}
+      - {id: clues, grade: best, text: try.clues.text, why: try.clues.why, crit: true}
+      - {id: backwards, grade: weak, text: try.backwards.text, why: try.backwards.why}
+  - id: read
+    type: tradeoff
+    move: diagnose
+    prompt: [read.prompt.1]
+    stakes: 30
+    options:
+      - {id: magnolia, grade: best, text: read.magnolia.text, why: read.magnolia.why}
+      - {id: camellia, grade: fair, text: read.camellia.text, why: read.camellia.why}
+      - {id: cherry, grade: weak, text: read.cherry.text, why: read.cherry.why}
+      - {id: tulip, grade: weak, text: read.tulip.text, why: read.tulip.why}
+  - id: flaw
+    type: flaw
+    prompt: [flaw.prompt.1]
+    stakes: 30
+    proposal: [flaw.proposal.1, flaw.proposal.2]
+    options:
+      - {id: knows, grade: best, text: flaw.knows.text, why: flaw.knows.why}
+      - {id: order, grade: weak, text: flaw.order.text, why: flaw.order.why}
+      - {id: judge, grade: fair, text: flaw.judge.text, why: flaw.judge.why}
+      - {id: flower, grade: weak, text: flaw.flower.text, why: flaw.flower.why}
+  - id: defend
+    type: tradeoff
+    move: mitigate
+    prompt: [defend.prompt.1]
+    stakes: 30
+    options:
+      - {id: out, grade: best, text: defend.out.text, why: defend.out.why, crit: true}
+      - {id: clues, grade: fair, text: defend.clues.text, why: defend.clues.why}
+      - {id: fifth, grade: weak, text: defend.fifth.text, why: defend.fifth.why}
+      - {id: train, grade: weak, text: defend.train.text, why: defend.train.why}
+hints:
+  - {id: flaw, round: flaw, when: 'attempts >= 1', text: hint.flaw}
+  - {id: read, round: read, when: 'attempts >= 1', text: hint.read}
+  - {id: try, round: try, when: 'attempts >= 1', text: hint.try}
+  - {id: defend, round: defend, when: 'attempts >= 1', text: hint.defend}
+outro:
+  won: [won.1]
+  lost: [lost.1]

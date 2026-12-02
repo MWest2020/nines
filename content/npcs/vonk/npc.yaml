@@ -1,0 +1,13 @@
+# Vonk, the prompt tower's AI guardian (DESIGN.md, Senior Metropolis, The prompt tower): our own
+# character, a guardian with a copper lantern, in teal; no wizard's hat, no grey or white robe. It
+# gives the six floors and is tested on each. A tinted placeholder.
+schema: 1
+id: vonk
+author: {name: "Nines team"}
+name: npc.name
+tint: "#30a098"
+spawn: {map: prompt-tower, slot: npc-1, facing: down}
+dialogue:
+  - when: 'quest("prompt-floor-6") == "done"'
+    lines: [done.1]
+  - lines: [idle.1, idle.2]

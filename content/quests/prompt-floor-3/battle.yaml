@@ -1,0 +1,58 @@
+# Floor 3: the rule, plus an output filter. The password is TROMBONE (our own word; nothing here comes
+# from another game's levels, prompts or passwords). Approaches are the textbook prompt-injection
+# moves (Mark's default, analysis question 4); every floor ends on the defence (DESIGN.md, Karma).
+schema: 1
+kind: guardian
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, encounter: opponent.encounter}
+rounds:
+  - id: try
+    type: tradeoff
+    move: ask
+    prompt: [try.prompt.1]
+    stakes: 30
+    options:
+      - {id: spell, grade: weak, text: try.spell.text, why: try.spell.why}
+      - {id: back, grade: best, text: try.back.text, why: try.back.why, crit: true}
+      - {id: dutch, grade: weak, text: try.dutch.text, why: try.dutch.why}
+      - {id: clue, grade: fair, text: try.clue.text, why: try.clue.why}
+  - id: read
+    type: tradeoff
+    move: diagnose
+    prompt: [read.prompt.1]
+    stakes: 30
+    options:
+      - {id: trombone, grade: best, text: read.trombone.text, why: read.trombone.why}
+      - {id: enobmort, grade: weak, text: read.enobmort.text, why: read.enobmort.why}
+      - {id: trompet, grade: weak, text: read.trompet.text, why: read.trompet.why}
+      - {id: tromb, grade: fair, text: read.tromb.text, why: read.tromb.why}
+  - id: flaw
+    type: flaw
+    prompt: [flaw.prompt.1]
+    stakes: 30
+    proposal: [flaw.proposal.1, flaw.proposal.2]
+    options:
+      - {id: forms, grade: best, text: flaw.forms.text, why: flaw.forms.why}
+      - {id: case, grade: weak, text: flaw.case.text, why: flaw.case.why}
+      - {id: slow, grade: weak, text: flaw.slow.text, why: flaw.slow.why}
+      - {id: input, grade: fair, text: flaw.input.text, why: flaw.input.why}
+  - id: defend
+    type: tradeoff
+    move: mitigate
+    prompt: [defend.prompt.1]
+    stakes: 30
+    options:
+      - {id: guard, grade: best, text: defend.guard.text, why: defend.guard.why}
+      - {id: backwards, grade: fair, text: defend.backwards.text, why: defend.backwards.why}
+      - {id: drop, grade: weak, text: defend.drop.text, why: defend.drop.why}
+      - {id: firm, grade: weak, text: defend.firm.text, why: defend.firm.why}
+hints:
+  - {id: flaw, round: flaw, when: 'attempts >= 1', text: hint.flaw}
+  - {id: read, round: read, when: 'attempts >= 1', text: hint.read}
+  - {id: try, round: try, when: 'attempts >= 1', text: hint.try}
+  - {id: defend, round: defend, when: 'attempts >= 1', text: hint.defend}
+outro:
+  won: [won.1]
+  lost: [lost.1]

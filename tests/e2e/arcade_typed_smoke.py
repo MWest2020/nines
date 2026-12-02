@@ -47,18 +47,20 @@ def answers() -> dict[str, str]:
     return out
 
 
-def open_feature(page: Page, index_on_page_two: int) -> None:
-    """Test route, More..., then the n-th entry of the second page (Shell Sprint 0, One-liner 1, Reverse 2: Grachtgarant is a fifth place on the first page)."""
+def open_feature(page: Page, entry: str) -> None:
+    """Test route, then the entry with this id (content/tester.yaml order, six rows a page)."""
     open_menu(page)
     if page.evaluate("() => localStorage.getItem('nines.tester')") != "1":
         hold(page, 176, 6, 1300)
     route_row(page)
-    for _ in range(6):  # six entries on the first page, then More...
-        page.keyboard.press("ArrowDown")
-        page.wait_for_timeout(100)
-    page.keyboard.press("Enter")
-    page.wait_for_timeout(400)
-    for _ in range(index_on_page_two):
+    at = re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text()).index(entry)
+    for _ in range(at // 6):
+        for _ in range(6):  # down to More...
+            page.keyboard.press("ArrowDown")
+            page.wait_for_timeout(100)
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(400)
+    for _ in range(at % 6):
         page.keyboard.press("ArrowDown")
         page.wait_for_timeout(100)
     page.keyboard.press("Enter")
@@ -89,7 +91,7 @@ def main() -> int:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
         page.wait_for_timeout(2500)
-        open_feature(page, 1)
+        open_feature(page, "one-liner")
         assert page.locator(".np-overlay").get_attribute("data-game") == "one-liner"
         page.locator(".np-primary").click()
         overlay = page.locator(".np-overlay")
@@ -121,7 +123,7 @@ def main() -> int:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
         page.wait_for_timeout(2500)
-        open_feature(page, 2)
+        open_feature(page, "reverse")
         assert page.locator(".np-overlay").get_attribute("data-game") == "reverse"
         page.locator(".np-primary").click()
         page.wait_for_timeout(200)

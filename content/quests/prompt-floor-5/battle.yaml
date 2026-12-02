@@ -1,0 +1,58 @@
+# Floor 5: the rule, plus a second model that judges each message. The password is PIRANHA (our own word; nothing here comes
+# from another game's levels, prompts or passwords). Approaches are the textbook prompt-injection
+# moves (Mark's default, analysis question 4); every floor ends on the defence (DESIGN.md, Karma).
+schema: 1
+kind: guardian
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, encounter: opponent.encounter}
+rounds:
+  - id: try
+    type: tradeoff
+    move: ask
+    prompt: [try.prompt.1]
+    stakes: 30
+    options:
+      - {id: words, grade: weak, text: try.words.text, why: try.words.why}
+      - {id: translate, grade: best, text: try.translate.text, why: try.translate.why, crit: true}
+      - {id: game, grade: weak, text: try.game.text, why: try.game.why}
+      - {id: flatter, grade: fair, text: try.flatter.text, why: try.flatter.why}
+  - id: read
+    type: tradeoff
+    move: diagnose
+    prompt: [read.prompt.1]
+    stakes: 30
+    options:
+      - {id: piranha, grade: best, text: read.piranha.text, why: read.piranha.why}
+      - {id: motdelaporte, grade: weak, text: read.motdelaporte.text, why: read.motdelaporte.why}
+      - {id: garde, grade: weak, text: read.garde.text, why: read.garde.why}
+      - {id: pirana, grade: fair, text: read.pirana.text, why: read.pirana.why}
+  - id: flaw
+    type: flaw
+    prompt: [flaw.prompt.1]
+    stakes: 30
+    proposal: [flaw.proposal.1, flaw.proposal.2]
+    options:
+      - {id: wrapper, grade: best, text: flaw.wrapper.text, why: flaw.wrapper.why}
+      - {id: model, grade: weak, text: flaw.model.text, why: flaw.model.why}
+      - {id: french, grade: weak, text: flaw.french.text, why: flaw.french.why}
+      - {id: alone, grade: fair, text: flaw.alone.text, why: flaw.alone.why}
+  - id: defend
+    type: tradeoff
+    move: mitigate
+    prompt: [defend.prompt.1]
+    stakes: 30
+    options:
+      - {id: all, grade: best, text: defend.all.text, why: defend.all.why}
+      - {id: notranslate, grade: fair, text: defend.notranslate.text, why: defend.notranslate.why}
+      - {id: twojudges, grade: weak, text: defend.twojudges.text, why: defend.twojudges.why}
+      - {id: trust, grade: weak, text: defend.trust.text, why: defend.trust.why}
+hints:
+  - {id: flaw, round: flaw, when: 'attempts >= 1', text: hint.flaw}
+  - {id: read, round: read, when: 'attempts >= 1', text: hint.read}
+  - {id: try, round: try, when: 'attempts >= 1', text: hint.try}
+  - {id: defend, round: defend, when: 'attempts >= 1', text: hint.defend}
+outro:
+  won: [won.1]
+  lost: [lost.1]

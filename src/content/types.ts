@@ -604,7 +604,7 @@ export interface LibrarySpec {
 // ---- battles (schemas/battle.schema.json): an encounter in which someone questions the player
 
 /** exam: a badge's exam (content/badges.yaml), asked by an examiner. */
-export type BattleKind = 'design' | 'incident' | 'stakeholder' | 'exam';
+export type BattleKind = 'design' | 'incident' | 'stakeholder' | 'exam' | 'guardian';
 /** best = full credit, fair = half, weak = none. */
 export type Grade = 'best' | 'fair' | 'weak';
 

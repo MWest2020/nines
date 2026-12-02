@@ -402,10 +402,12 @@ locales) is the same, so XP goes to the quest's branch, money comes from its `re
 `roadmap_node` lights up, and `requires` and `quest("id")` work as for any quest.
 
 **Kinds.** `design` (a system-design interview), `incident` (triage under pressure),
-`stakeholder` (a demanding colleague: scope, trade-offs, saying no well) and `exam` (a badge's
-exam, content/badges.yaml: winning it grants the badge, `core/badges.ts`). The kind picks the
-screen's framing and the name of the attacker's meter (DESIGN.md, Battles); the engine treats
-them alike.
+`stakeholder` (a demanding colleague: scope, trade-offs, saying no well), `exam` (a badge's
+exam, content/badges.yaml: winning it grants the badge, `core/badges.ts`) and `guardian` (a floor
+of the prompt tower: get a password out of a scripted AI guardian, then defend; DESIGN.md, The
+prompt tower; its header is "Prompt tower", its meter Guard, a trade-off's cards are Ask moves).
+The kind picks the screen's framing and the name of the attacker's meter (DESIGN.md, Battles); the
+engine treats them alike.
 
 **Rounds.** Each round is one question with a prompt, `stakes` (pressure a perfect answer
 removes) and `cost` (confidence a fully wrong answer costs; default = stakes). The answer is a

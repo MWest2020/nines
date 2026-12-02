@@ -91,6 +91,7 @@ nodes:
   - {id: security-physical, branch: security, stage: senior, title: node.security.physical, requires: [security-defaults]}
   - {id: security-ratelimit, branch: security, stage: senior, title: node.security.ratelimit, requires: [linux-tls]}
   - {id: security-badge-audit, branch: security, stage: senior, title: node.security.badge_audit, requires: [security-physical]}
+  - {id: security-prompt-tower, branch: security, stage: senior, title: node.security.prompt_tower, requires: [security-ratelimit]}
   - {id: cloud-audit, branch: cloud, stage: senior, title: node.cloud.audit, requires: [cloud-iac]}
   - {id: cloud-tenant, branch: cloud, stage: senior, title: node.cloud.tenant, requires: [cloud-network]}
   - {id: cicd-mentoring, branch: cicd, stage: senior, title: node.cicd.mentoring, requires: [cicd-code-review]}

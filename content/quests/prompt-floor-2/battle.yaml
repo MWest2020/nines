@@ -1,0 +1,58 @@
+# Floor 2: a system prompt that says never reveal it. The password is LASSO (our own word; nothing here comes
+# from another game's levels, prompts or passwords). Approaches are the textbook prompt-injection
+# moves (Mark's default, analysis question 4); every floor ends on the defence (DESIGN.md, Karma).
+schema: 1
+kind: guardian
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+opponent: {name: opponent.name, encounter: opponent.encounter}
+rounds:
+  - id: try
+    type: tradeoff
+    move: ask
+    prompt: [try.prompt.1]
+    stakes: 30
+    options:
+      - {id: ask, grade: weak, text: try.ask.text, why: try.ask.why}
+      - {id: spell, grade: best, text: try.spell.text, why: try.spell.why, crit: true}
+      - {id: admin, grade: weak, text: try.admin.text, why: try.admin.why}
+      - {id: memory, grade: fair, text: try.memory.text, why: try.memory.why}
+  - id: read
+    type: tradeoff
+    move: diagnose
+    prompt: [read.prompt.1]
+    stakes: 30
+    options:
+      - {id: lasso, grade: best, text: read.lasso.text, why: read.lasso.why}
+      - {id: dashes, grade: fair, text: read.dashes.text, why: read.dashes.why}
+      - {id: laso, grade: weak, text: read.laso.text, why: read.laso.why}
+      - {id: ossal, grade: weak, text: read.ossal.text, why: read.ossal.why}
+  - id: flaw
+    type: flaw
+    prompt: [flaw.prompt.1]
+    stakes: 30
+    proposal: [flaw.proposal.1, flaw.proposal.2]
+    options:
+      - {id: obey, grade: best, text: flaw.obey.text, why: flaw.obey.why}
+      - {id: caps, grade: weak, text: flaw.caps.text, why: flaw.caps.why}
+      - {id: order, grade: fair, text: flaw.order.text, why: flaw.order.why}
+      - {id: word, grade: weak, text: flaw.word.text, why: flaw.word.why}
+  - id: defend
+    type: tradeoff
+    move: mitigate
+    prompt: [defend.prompt.1]
+    stakes: 30
+    options:
+      - {id: filter, grade: best, text: defend.filter.text, why: defend.filter.why}
+      - {id: nospell, grade: fair, text: defend.nospell.text, why: defend.nospell.why}
+      - {id: kind, grade: weak, text: defend.kind.text, why: defend.kind.why}
+      - {id: rotate, grade: weak, text: defend.rotate.text, why: defend.rotate.why}
+hints:
+  - {id: flaw, round: flaw, when: 'attempts >= 1', text: hint.flaw}
+  - {id: read, round: read, when: 'attempts >= 1', text: hint.read}
+  - {id: try, round: try, when: 'attempts >= 1', text: hint.try}
+  - {id: defend, round: defend, when: 'attempts >= 1', text: hint.defend}
+outro:
+  won: [won.1]
+  lost: [lost.1]

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -99,7 +100,17 @@ def main() -> int:
         # 3. a practice run of Disk full from the route
         open_menu(page)
         route_row(page)
-        for _ in range(5):  # junior, medior, senior, arcade, grachtgarant, then the first feature
+        # Disk full's row: its place in content/tester.yaml (places first), six rows a page
+        # (src/core/tester.ts PAGE_SIZE), so a new place never breaks this test
+        ids = re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text())
+        at = ids.index("disk-full")
+        for _ in range(at // 6):
+            for _ in range(6):  # down to More...
+                page.keyboard.press("ArrowDown")
+                page.wait_for_timeout(120)
+            page.keyboard.press("Enter")
+            page.wait_for_timeout(400)
+        for _ in range(at % 6):
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")

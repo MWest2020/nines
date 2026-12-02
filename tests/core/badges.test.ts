@@ -161,7 +161,10 @@ describe('the Badges screen', () => {
       expect(content().locales.en[c.where]).toMatch(/Willemijn|Gerrit/);
       expect(content().locales.nl[c.where]).toMatch(/Willemijn|Gerrit/);
     }
-    expect(view.titles).toEqual([{ id: 'localhost-legend', title: 'title.localhost-legend.title', description: 'title.localhost-legend.description', where: 'title.localhost-legend.where', earned: false }]);
+    expect(view.titles).toEqual([
+      { id: 'localhost-legend', title: 'title.localhost-legend.title', description: 'title.localhost-legend.description', where: 'title.localhost-legend.where', earned: false },
+      { id: 'prompt-warden', title: 'title.prompt-warden.title', description: 'title.prompt-warden.description', where: 'title.prompt-warden.where', earned: false },
+    ]);
     // a title is words, never a seal (AGENTS.md rule 1: no badge for beating a town's boss)
     expect(content().badges.titles.every((x) => !('seal' in x))).toBe(true);
     expect(badgeCase(g({ titles: ['localhost-legend'] }), content()).titles[0]!.earned).toBe(true);
