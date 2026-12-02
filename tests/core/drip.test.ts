@@ -145,7 +145,8 @@ describe('the swag shops', () => {
     const stand = drip.filter((i) => shopsOf(i).includes('stand'));
     expect(Math.min(...stand.map((i) => i.price))).toBeLessThan(credits);
     const juniorPay = content().quests.filter((q) => q.quest.stage === 'junior' && q.quest.reward.money > 0).map((q) => q.quest.reward.money);
-    const mediorPay = content().quests.filter((q) => q.quest.stage === 'medior').map((q) => q.quest.reward.money);
+    // a CTF square (core/ctf.ts) is a side game, outside the reward bands
+    const mediorPay = content().quests.filter((q) => q.quest.stage === 'medior' && q.quest.ctf === undefined).map((q) => q.quest.reward.money);
     expect(Math.max(...drip.map((i) => i.price))).toBeLessThan(Math.min(...mediorPay.filter((m) => m > 0)));
     // the whole stand costs less than the best-paid Junior quest
     expect(stand.reduce((a, i) => a + i.price, 0)).toBeLessThanOrEqual(Math.max(...juniorPay));
