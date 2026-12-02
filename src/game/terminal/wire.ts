@@ -22,14 +22,15 @@ let current: TerminalOverlay | null = null;
  * `tester` (the test route, src/core/tester.ts): a practice run whatever the quest's state, also a
  * locked one; the quest is not started, its events move no money, karma or flags, a win pays
  * nothing, hints are free and the machine is not kept, so the save's progress stays as it was.
+ * With `challenge` the run starts in challenge mode (core/challenge.ts); no star is kept.
  */
-export function openQuestTerminal(api: GameApi, quest: QuestEntry, rack?: string, opts: { tester?: boolean } = {}): Promise<void> {
+export function openQuestTerminal(api: GameApi, quest: QuestEntry, rack?: string, opts: { tester?: boolean; challenge?: boolean } = {}): Promise<void> {
   if (!quest.scenario || current) return Promise.resolve();
   const state = api.store.questState(quest.id);
   if (state === 'locked' && !opts.tester) return api.showDialogue([{ text: 'ui.terminal.locked' }]);
   return new Promise((done, fail) => {
     try {
-      if (opts.tester) openTester(api, quest, done);
+      if (opts.tester) openTester(api, quest, done, opts.challenge === true);
       else open(api, quest, done, rack);
     } catch (err) {
       fail(err);
@@ -38,7 +39,7 @@ export function openQuestTerminal(api: GameApi, quest: QuestEntry, rack?: string
 }
 
 /** The test route's run: the quest's machine on its own, nothing read from or written to progress. */
-function openTester(api: GameApi, quest: QuestEntry, done: () => void): void {
+function openTester(api: GameApi, quest: QuestEntry, done: () => void, challenge: boolean): void {
   const release = api.hold();
   try {
     current = openTerminal(quest, {
@@ -47,6 +48,7 @@ function openTester(api: GameApi, quest: QuestEntry, done: () => void): void {
       skipProcedures: false,
       flags: {},
       practice: true,
+      ...(challenge ? { challenge: true } : {}),
       storage: null,
       saveId: api.store.game.seed,
       hints: { offer: () => ({ kind: 'free' }), ask: () => true, flavour: () => duckLine(api) },
@@ -111,6 +113,8 @@ function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string):
       applyEvents: (events) => api.applyTerminalEvents(quest.id, events),
       // par (core/par.ts): every won run counts, practice runs too
       recordPar: (commands) => api.store.recordPar(quest.id, commands),
+      // challenge mode (core/challenge.ts): a won challenge keeps its star
+      recordStar: () => api.store.recordStar(quest.id),
       complete: (risk) => {
         let lesson = false;
         if (quest.quest.kind === 'hustle') {

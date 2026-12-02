@@ -16,3 +16,4 @@ hint.cpu: "More CPU won't save it: a container over its CPU limit is only slowed
 hint.apply: "Saved the file? That changes your disk, not the cluster. kubectl apply -f sends it, and a changed pod template rolls the Deployment out by itself."
 event.no_limit: "Without a memory limit the worker runs, until a bigger month makes the node run out of memory, and the OOM killer or the kubelet's eviction can take other teams' pods with it. Jesse would like a limit back, a bigger one."
 event.manifest_gone: "You deleted the manifest. The cluster keeps the broken copy, and nobody knows what it should be. The file is back: fix it instead."
+challenge.goal: "Keep report-worker in billing running through month end, with a memory request and limit that fit its peak."

@@ -17,6 +17,7 @@ import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
 import * as arcade from '../core/arcade';
 import * as par from '../core/par';
+import * as challenge from '../core/challenge';
 import * as badges from '../core/badges';
 import * as certs from '../core/certs';
 import * as jobs from '../core/jobs';
@@ -267,6 +268,18 @@ export class GameStore {
     const r = par.recordRun(this.state, questId, commands);
     if (r.game !== this.state) this.commit(r.game, { kind: 'other' }, true);
     return r.prev;
+  }
+
+  /** A won challenge (core/challenge.ts): the star is kept (and saved) once. True the first time. */
+  recordStar(questId: string): boolean {
+    const r = challenge.recordStar(this.state, questId);
+    if (r.first) this.commit(r.game, { kind: 'other' }, true);
+    return r.first;
+  }
+
+  /** The Stars tab: every quest with a challenge and how this save stands on it. */
+  starRows(): ReturnType<typeof challenge.starRows> {
+    return challenge.starRows(this.state, this.content);
   }
 
   /** A finished arcade run: its score is kept (and saved) when it beats the best. */

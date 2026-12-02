@@ -5,7 +5,8 @@
 # and an arcade game is the arcade as it is (src/core/tester.ts).
 #
 # Every new feature adds a line here in the pull request that builds it, so Mark can reach it at
-# once. Exactly one of map (with point), quest or arcade per line.
+# once. Exactly one of map (with point), quest or arcade per line; `challenge: true` with a quest
+# opens it in challenge mode (src/core/challenge.ts).
 schema: 1
 places:
   - {id: junior, title: tester.place.junior, map: junior-village, point: taxi-stand}
@@ -31,3 +32,4 @@ features:
   - {id: prompt-floor-5, title: tester.feature.prompt-floor-5, quest: prompt-floor-5}
   - {id: prompt-floor-6, title: tester.feature.prompt-floor-6, quest: prompt-floor-6}
   - {id: ops-bot, title: tester.feature.ops-bot, quest: ops-bot}
+  - {id: challenge-disk-full, title: tester.feature.challenge-disk-full, quest: disk-full, challenge: true}

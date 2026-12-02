@@ -32,7 +32,7 @@ describe('save format 9: jobs and the arcade', () => {
     const { jobs: _j, arcade: _a, badges: _b, dotfiles: _d, shell: _sh, ...v8game } = { ...newGame('nl', 4), money: 900, certs: ['shell-scout'], quests: { 'rate-limiter-interview': 'done' as const } };
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 8, game: v8game }), 'en');
     // format 10 then calls the certificate a badge (tests/core/badges.test.ts)
-    expect(out).toEqual({ kind: 'ok', game: { ...v8game, jobs: [], arcade: {}, badges: ['shell-scout'], certs: [], dotfiles: {}, shell: 'bash', par: {} } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v8game, jobs: [], arcade: {}, badges: ['shell-scout'], certs: [], dotfiles: {}, shell: 'bash', par: {}, stars: [] } });
   });
   it('round-trips jobs and scores, and repairs broken ones', () => {
     const g = { ...newGame('en', 2), jobs: ['stuiverstroom'], arcade: { 'shell-sprint': 1_340 } };

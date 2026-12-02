@@ -17,3 +17,4 @@ hint.resolved: "The log says db.internal resolved to 10.0.4.12, the old server. 
 hint.hosts: "hosts: files dns means /etc/hosts is read first. Look: grep db.internal /etc/hosts. Then edit /etc/hosts, remove the stale line and restart invoice-api."
 event.hosts_gone: "/etc/hosts is gone, and localhost and api-02's own name went with it. With hosts: files dns those names now depend on the DNS server and the network; sudo starts saying 'unable to resolve host api-02'. The machine is restored: take out only the stale line."
 event.pinned_again: "That works, but you've pinned db.internal again. The next time the database moves, this line breaks the API all over again. DNS already knows the way: the line can just go."
+challenge.goal: "Bring invoice-api on api-02 back up, without breaking the names the machine already knows."
