@@ -5,9 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import { answer, BASE_POINTS, bestScore, current, finished, MAX_BONUS, newRun, points, READ_MS, recordScore } from '../../src/core/arcade';
 import { newGame } from '../../src/core/save';
+import { type ArcadeGameSpec } from '../../src/content/types';
 import { content } from '../helpers';
 
-const game = () => content().arcade.games.find((g) => g.id === 'shell-sprint')!;
+const game = () => content().arcade.games.find((g) => g.id === 'shell-sprint') as ArcadeGameSpec;
 
 describe('Shell Sprint', () => {
   it('deals the same cards for the same key, and another hand for another key', () => {

@@ -16,4 +16,6 @@ places:
 features:
   - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
   - {id: shell-sprint, title: tester.feature.shell-sprint, arcade: shell-sprint}
+  - {id: one-liner, title: tester.feature.one-liner, arcade: one-liner}
+  - {id: reverse, title: tester.feature.reverse, arcade: reverse}
   - {id: lighthouse, title: tester.feature.lighthouse, quest: lighthouse}

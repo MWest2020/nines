@@ -1,0 +1,215 @@
+/* The arcade's typed cabinets (src/game/ui/PuzzleOverlay.ts): One-liner and Reverse. The palette is
+   DESIGN.md's (as the terminal's); the font is the device's monospace, nothing is downloaded. Every
+   control is at least 48 CSS px high (DESIGN.md, Touch targets). */
+
+.np-overlay {
+  --ink: #101820;
+  --shadow: #283840;
+  --slate: #485860;
+  --grey: #788890;
+  --mist: #b0b8b8;
+  --paper: #f8f0d8;
+  --screen: #081008;
+  --phosphor: #88e090;
+  --orange: #e89858;
+  --ice: #88b8e8;
+  --gold: #f8d070;
+  --plum: #a868a8;
+  --mono: ui-monospace, monospace;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--inset-top, 0px) var(--inset-right, 0px) var(--inset-bottom, 0px) var(--inset-left, 0px);
+  background: rgba(16, 24, 32, 0.78);
+  font: 15px/1.4 var(--mono);
+  color: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+
+.np-overlay *,
+.np-overlay *::before,
+.np-overlay *::after {
+  box-sizing: border-box;
+}
+
+.np-overlay [hidden] {
+  display: none !important;
+}
+
+.np-window {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  min-width: 0;
+  max-width: 100%;
+  height: min(760px, 100%);
+  background: var(--ink);
+  border: 2px solid var(--plum);
+}
+
+.np-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid var(--gold);
+}
+
+.np-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gold);
+}
+
+.np-best {
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.np-overlay button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  font: inherit;
+  color: var(--paper);
+  background: var(--shadow);
+  border: 1px solid var(--slate);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.np-overlay button.np-primary {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.np-overlay button:focus-visible,
+.np-input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.np-body {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.np-status {
+  margin: 0 0 8px;
+  color: var(--grey);
+}
+
+.np-text {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
+.np-dim {
+  color: var(--mist);
+}
+
+.np-final {
+  margin: 4px 0 8px;
+  font-size: 18px;
+  color: var(--gold);
+}
+
+.np-good {
+  margin: 8px 0;
+  color: var(--phosphor);
+}
+
+.np-bad {
+  margin: 8px 0;
+  color: var(--orange);
+}
+
+.np-section {
+  margin: 0 0 10px;
+}
+
+.np-label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--ice);
+}
+
+.np-pre {
+  margin: 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  font: inherit;
+  font-size: 14px;
+  white-space: pre;
+  color: var(--paper);
+  background: var(--screen);
+  border: 1px solid var(--shadow);
+}
+
+.np-expected .np-pre {
+  color: var(--phosphor);
+}
+
+.np-echo {
+  color: var(--ice);
+}
+
+.np-others .np-pre {
+  color: var(--gold);
+}
+
+.np-inputline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px;
+  border-top: 1px solid var(--slate);
+  background: var(--screen);
+}
+
+.np-prompt {
+  white-space: pre;
+  color: var(--ice);
+}
+
+.np-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 6px;
+  font: inherit;
+  /* 16px keeps iOS from zooming the page when the field takes the focus */
+  font-size: 16px;
+  color: var(--phosphor);
+  caret-color: var(--phosphor);
+  background: var(--ink);
+  border: 1px solid var(--shadow);
+}
+
+.np-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 6px;
+  border-top: 1px solid var(--shadow);
+}
+
+.np-actions:empty {
+  display: none;
+}

@@ -473,9 +473,42 @@ export interface ArcadeGameSpec {
   cards: ArcadeCardSpec[];
 }
 
+/** A puzzle of One-liner or Reverse (core/oneliner.ts). Commands are literal, the same in every
+ *  language. `expect` is what `answer` prints on the game's tree (the validator runs it); `also`
+ *  are other lines that print the same there and on the twin, shown after a pass. */
+export interface TypedPuzzleSpec {
+  id: string;
+  /** locale key: the task in words (One-liner; optional for Reverse, where it is a nudge) */
+  task?: string;
+  /** Reverse: the files shown as the input, paths relative to the home folder */
+  show?: string[];
+  answer: string;
+  expect: string;
+  also?: string[];
+}
+
+/** A typed cabinet: One-liner (a task in words) or Reverse (an input and the output of a hidden
+ *  pipeline). The player types a command line; the simulator runs it on `tree`, and again on the
+ *  tree with `twin` laid over it, so a line that only echoes the answer does not pass. */
+export interface TypedGameSpec {
+  id: string;
+  title: string;
+  intro: string;
+  rounds: number;
+  mode: 'oneliner' | 'reverse';
+  /** the files, paths relative to the home folder (/home/player), contents as text */
+  tree: Record<string, string>;
+  /** files laid over the tree for the second, unseen run: other contents, same shape */
+  twin: Record<string, string>;
+  puzzles: TypedPuzzleSpec[];
+}
+
+export type AnyArcadeGame = ArcadeGameSpec | TypedGameSpec;
+export const isTypedGame = (g: AnyArcadeGame): g is TypedGameSpec => 'puzzles' in g;
+
 export interface ArcadeSpec {
   schema: 1;
-  games: ArcadeGameSpec[];
+  games: AnyArcadeGame[];
 }
 
 // ---- the test route (schemas/tester.schema.json; docs/how-to/test-route.md, src/core/tester.ts)

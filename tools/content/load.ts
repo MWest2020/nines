@@ -36,6 +36,8 @@ import {
   type CompaniesSpec,
   type ArcadeSpec,
   type TesterSpec,
+  isTypedGame,
+  type TypedGameSpec,
   type ShopSpec,
   type Distro,
   type PackageCatalog,
@@ -55,6 +57,8 @@ import { normalize } from '../../src/sim/path';
 import { manifestId } from '../../src/sim/manifest';
 import { grade } from '../../src/sim/check';
 import { createSession, expandScenario, scenarioStrings } from '../../src/sim/session';
+import { expectedLines, normalize as normalizeOutput, runOn, sameOutput, twinFiles } from '../../src/core/oneliner';
+import { createTranslator } from '../../src/core/i18n';
 import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, hasPractice, MAX_ROUNDS, mainRounds, mayRunLong, startBattle } from '../../src/battle/engine';
@@ -528,10 +532,65 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
   if (arcade) {
     const f = join(contentDir, 'arcade.yaml');
+    // One-liner and Reverse (core/oneliner.ts): every puzzle's answer is run through the simulator,
+    // on the tree and on the twin, and must print what the puzzle expects; every other line it
+    // lists must print the same in both places; and the twin must change what the answer prints,
+    // so echoing the expected text can never pass.
+    const machine = { t: global ? createTranslator({ en: global.en, nl: global.nl }, 'en') : (k: string) => k, ...(packages ? { packages } : {}) };
+    const checkTypedGame = (g: TypedGameSpec) => {
+      const where = `game "${g.id}"`;
+      if (g.puzzles.length < g.rounds) err(f, `${where} deals ${g.rounds} puzzles a run but has ${g.puzzles.length}`);
+      const ids = g.puzzles.map((p) => p.id);
+      for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `${where}: duplicate puzzle "${id}"`);
+      for (const [path, text] of Object.entries({ ...g.tree, ...g.twin })) {
+        if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(text)) err(f, `${where}: file "${path}" holds a control character`);
+        const shipped = DIST_REFUSES.find((re) => re.test(text));
+        if (shipped) err(f, `${where}: file "${path}" contains ${shipped}, which the scan of dist/ refuses (tools/check-dist.mjs); reword it`);
+      }
+      // a path that is a file and a folder at once cannot be built
+      const paths = Object.keys({ ...g.tree, ...g.twin });
+      for (const p of paths) if (paths.some((q) => q.startsWith(`${p}/`))) err(f, `${where}: "${p}" is a file and a folder`);
+      for (const p of g.puzzles) {
+        const at = `${where}, puzzle "${p.id}"`;
+        if (p.task !== undefined) needGlobal(f, p.task);
+        else if (g.mode === 'oneliner') err(f, `${at}: a One-liner puzzle needs a task`);
+        if (g.mode === 'reverse' && !p.show) err(f, `${at}: a Reverse puzzle needs show: the input file(s)`);
+        for (const s of p.show ?? []) if (!has(g.tree, s)) err(f, `${at}: shows "${s}", which is not in the tree`);
+        const lines = [p.answer, ...(p.also ?? [])];
+        if (new Set(lines.map((l) => l.trim().replace(/\s+/g, ' '))).size !== lines.length) err(f, `${at}: the answer and the other lines must all differ`);
+        let bad = false;
+        for (const v of [...lines, p.expect]) {
+          if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(v) || (v !== p.expect && v.includes('\n'))) {
+            err(f, `${at}: "${v}" holds a control character`);
+            bad = true;
+          }
+          const shipped = DIST_REFUSES.find((re) => re.test(v));
+          if (shipped) {
+            err(f, `${at}: "${v}" contains ${shipped}, which the scan of dist/ refuses (tools/check-dist.mjs); reword it`);
+            bad = true;
+          }
+        }
+        if (bad) continue;
+        const here = runOn(g.tree, p.answer, machine).out;
+        if (!sameOutput(here, expectedLines(p.expect))) err(f, `${at}: the answer prints\n${normalizeOutput(here).join('\n')}\nbut expect says\n${expectedLines(p.expect).join('\n')}`);
+        if (normalizeOutput(here).length === 0) err(f, `${at}: the answer prints nothing`);
+        const twin = twinFiles(g);
+        const there = runOn(twin, p.answer, machine).out;
+        if (sameOutput(here, there)) err(f, `${at}: the answer prints the same on the twin as on the tree, so echoing the expected text would pass; change the twin's files`);
+        for (const a of p.also ?? []) {
+          if (!sameOutput(runOn(g.tree, a, machine).out, here)) err(f, `${at}: "${a}" does not print what the answer prints on the tree`);
+          else if (!sameOutput(runOn(twin, a, machine).out, there)) err(f, `${at}: "${a}" prints what the answer prints on the tree, but not on the twin`);
+        }
+      }
+    };
     const gameIds = arcade.games.map((g) => g.id);
     for (const id of new Set(gameIds)) if (gameIds.filter((x) => x === id).length > 1) err(f, `duplicate game "${id}"`);
     for (const g of arcade.games) {
       [g.title, g.intro].forEach((k) => needGlobal(f, k));
+      if (isTypedGame(g)) {
+        checkTypedGame(g);
+        continue;
+      }
       if (g.cards.length < g.rounds) err(f, `game "${g.id}" deals ${g.rounds} cards a run but has ${g.cards.length}`);
       const cardIds = g.cards.map((c) => c.id);
       for (const id of new Set(cardIds)) if (cardIds.filter((x) => x === id).length > 1) err(f, `game "${g.id}": duplicate card "${id}"`);

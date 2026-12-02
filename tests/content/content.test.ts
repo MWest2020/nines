@@ -740,6 +740,22 @@ describe('the validator: Senior Metropolis, its companies and the arcade (DESIGN
     expect(errorsAfter('arcade.yaml', (s) => s.replace('rounds: 8', 'rounds: 20'))).toMatch(/deals 20 cards a run but has 16/);
     expect(errorsAfter('arcade.yaml', (s) => s.replace('task: arcade.card.dns', 'task: arcade.card.dnss'))).toMatch(/unknown locale key "arcade\.card\.dnss"/);
   });
+  it('One-liner and Reverse: every answer runs and prints what the puzzle expects, the other lines agree on the tree and the twin, and the twin changes the output', () => {
+    // the answer's output must be the expected one
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('expect: "17"', 'expect: "18"'))).toMatch(/puzzle "words": the answer prints\n17\nbut expect says\n18/);
+    // another line that prints something else on the tree
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('also: ["cat notes.txt | wc -w"]', 'also: ["wc -w notes.txt"]'))).toMatch(/puzzle "words": "wc -w notes.txt" does not print what the answer prints on the tree/);
+    // a line that matches only on the tree (a hard-coded port) is caught by the twin
+    expect(errorsAfter('arcade.yaml', (s) => s.replace(`also: ["sed 's/port=[0-9]*/port=9090/' config/app.conf"]`, `also: ["sed 's/port=8080/port=9090/' config/app.conf"]`))).toMatch(/puzzle "new-port": "sed 's\/port=8080\/port=9090\/' config\/app.conf" prints what the answer prints on the tree, but not on the twin/);
+    // a twin that leaves the answer's output as it was would let an echo pass
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('        buy coffee.\n        check the backups twice.\n', '        deploy friday? no.\n        rotate the logs before the disk fills.\n        ask roos for the high score sheet.\n'))).toMatch(/puzzle "(words|shout)": the answer prints the same on the twin as on the tree/);
+    // a Reverse puzzle shows files of the tree; a One-liner puzzle has a task
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('show: [names.txt]', 'show: [nemas.txt]'))).toMatch(/shows "nemas.txt", which is not in the tree/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('        task: arcade.puzzle.words\n', ''))).toMatch(/puzzle "words": a One-liner puzzle needs a task/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('task: arcade.puzzle.words', 'task: arcade.puzzle.wordz'))).toMatch(/unknown locale key "arcade\.puzzle\.wordz"/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('answer: "wc -w < notes.txt"', 'answer: "cat notes.txt | wc -w"'))).toMatch(/puzzle "words": the answer and the other lines must all differ/);
+    expect(errorsAfterMap('exit-0-arcade', (m) => ((obj(m, 'cabinet-one-liner').properties as Json[])[0]!.value = 'two-liner'))).toMatch(/arcade cabinet "cabinet-one-liner" needs the property game/);
+  });
   it('the road back from the Metropolis keeps the Medior gate: no door into Medior City without town: medior', () => {
     expect(errorsAfterMap('senior-metropolis', (m) => {
       for (const n of ['back-to-city-1', 'back-to-city-2', 'back-to-city-3']) obj(m, n).properties = (obj(m, n).properties as Json[]).filter((p) => p.name !== 'town');

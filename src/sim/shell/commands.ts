@@ -25,6 +25,7 @@ import { PROC_COMMANDS } from './procs';
 import { terra } from './terra';
 import { CODEC_COMMANDS } from './codec';
 import { EXTRA_COMMANDS } from './extras';
+import { TEXT_COMMANDS } from './text';
 import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
 import { DNF_COMMANDS } from './dnf';
@@ -139,9 +140,11 @@ const tail: Command = (ctx, args, stdin) => {
   if (isResult(r)) return r;
   const { f, rest } = r;
   const nRaw = f['n'] ?? f['lines'] ?? '10';
-  const n = Number(nRaw);
+  // -n +N: from line N on (tail -n +2 skips a header)
+  const from = typeof nRaw === 'string' && nRaw.startsWith('+');
+  const n = Number(from ? nRaw.slice(1) : nRaw);
   if (!Number.isInteger(n) || n < 0) return fail([ctx.t('sh.bad_number', { cmd: 'tail', value: String(nRaw) })]);
-  const pick = (ls: string[]) => (n === 0 ? [] : ls.slice(-n));
+  const pick = (ls: string[]) => (from ? ls.slice(Math.max(0, n - 1)) : n === 0 ? [] : ls.slice(-n));
   const out: string[] = [];
   let bad = false;
   if (rest.length === 0) {
@@ -774,7 +777,7 @@ export const HELP_ORDER = [
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
   'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
-  'head', 'wc', 'sort', 'uniq', 'cut', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
+  'head', 'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
   'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
   'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test', 'ssh', 'base64',
 ];
@@ -855,6 +858,7 @@ export const COMMANDS: Record<string, Command> = {
   ...STORAGE_COMMANDS,
   ...ANSIBLE_COMMANDS,
   ...EXTRA_COMMANDS,
+  ...TEXT_COMMANDS,
   ...CODEC_COMMANDS,
 };
 useCommands(COMMANDS);

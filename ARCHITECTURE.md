@@ -65,6 +65,7 @@ src/
     shell/rc.ts     the player's own shell: alias expansion, functions, ~/.bashrc and ~/.zshrc lines,
                     the prompt's escapes (PS1, PROMPT), alias, unalias, type, chsh, test, source, zsh
     shell/files.ts  writing files (redirection, tee, touch, mkdir, rmdir, cp), cut, export, unset, true, false
+    shell/text.ts   tr and a small sed (s, p, d, q, = with line, $, /regex/ and range addresses)
     shell/extras.ts what packages bring: tree, jq, curl and wget (this machine only), htop, ncdu, rg,
                     netstat, ifconfig, route, neofetch, cowsay, sl; ip and ss on every machine
     session.ts      run a command list, answer a question (sudo's password, apt's [Y/n]), save a
@@ -110,6 +111,10 @@ src/
     flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
+    arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
+    oneliner.ts     One-liner and Reverse: a typed line run by the simulator on a cabinet's file
+                    tree and its unseen twin, graded on output (spacing evened out), the points, a
+                    seeded deal of puzzles
   world/          the map as a grid (pure)
     grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
                     (closedGates, openMaps), what using a tile does (usableAt), a terminal's rack;
@@ -138,7 +143,9 @@ src/
                     board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, BadgesScene (the
                     Badges screen: badges and silhouettes, titles and the job), LibraryScene (a
                     bookcase, the magazine table, a study), ArcadeScene (Shell Sprint, the arcade's
-                    cabinet), the pixel font (glyphs.json, shared with the art scripts)
+                    cabinet), PuzzleOverlay.ts + puzzle.css (One-liner and Reverse: a DOM overlay
+                    with a real input for typing), the pixel font (glyphs.json, shared with the art
+                    scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), ime.ts (a phone keyboard's changes as keys),
                     terminal.css, wire.ts (to the GameApi)
@@ -328,6 +335,7 @@ may change the working copy of the state.
 | `alias`, `unalias`, `type`, `source`/`.`, `chsh`, `zsh`, `bash`, `test`/`[` | the player's own shell (DESIGN.md, Your own shell): aliases expanded on the first word of each command (bash's rules, including an alias ending in a space), functions `name() { ...; }` with `$1 $@ $#`, rc files read by `source` and by a shell when it starts, `chsh -s /bin/zsh` for the next terminal, file and string tests; `set`, `shopt`, `setopt`, `unsetopt`, `autoload`, `bindkey`, `zstyle`, `compinit` accepted and change nothing |
 | `apt`, `apt-get`, `apt-cache`, `dpkg`, `apk` | see The package manager: `update`, `install [-y]`, `remove`, `purge`, `autoremove`, `search`, `show`, `list [--installed]`, `policy`; `dpkg -l [pattern] \| -L \| -s`; `apk update \| add \| del \| search [-v] \| info [-L] \| list` |
 | files and text | `touch`, `mkdir [-p]`, `rmdir`, `cp [-r]`, `tee [-a]`, `cut -d -f \| -c`, `export`, `unset`, `true`, `false`; `grep -q` |
+| `tr`, `sed` | `tr [-d] [-s] [-c] SET1 [SET2]` with ranges, `\n \t` and `[:upper:]`-style classes; `sed [-n] [-E] [-i] [-e script]...` with `s/re/rep/[g][i][p][N]` (any delimiter, `&` and `\1`), `p`, `d`, `q`, `=`, addresses `N`, `$`, `/re/`, ranges and `!`, `;` between commands; basic regular expressions read as GNU sed reads them. `tail -n +N` prints from line N |
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
 | the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size -user -group]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
 | `ssh`, `base64` | `ssh [-p 22] [-l user] [user@]host` to a scenario node with `users` (see State model, ssh); `base64 [-d] [-w N] [file]` on a file or the pipe |
@@ -639,7 +647,9 @@ content/
   certificates.yaml               certificates: name, full name, what they are modelled on, the exam quest
   library.yaml                    the library: shelves of real books (and quoted nuggets), the magazines
   companies.yaml                  Senior Metropolis's companies: interview, job title, assignment chain
-  arcade.yaml                     the arcade's games: Shell Sprint's cards (a task, the command, look-alikes)
+  arcade.yaml                     the arcade's games: Shell Sprint's cards (a task, the command, look-alikes);
+                                  One-liner's and Reverse's file tree, twin and puzzles (a task or the
+                                  input shown, the answer, its output, other ways)
   wild-encounters.yaml            release flag wildEncounters only: five battles' "A wild ..." lines (Battles)
   maps/<id>.json                  Tiled maps (JSON, tilesets embedded; schemas/map.schema.json)
   npcs/<id>/                      world NPCs that give no quest (optional)
@@ -859,7 +869,12 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   requires the interview); a quest belongs to one company at most; `hired` names a company that
   exists. An arcade game deals no more cards than it has; a card's answer and decoys all differ and
   pass the same scan as locale strings (no control character, nothing `check-dist` refuses); a map
-  object `arcade` names a game that exists.
+  object `arcade` names a game that exists. A typed game (One-liner, Reverse) deals no more puzzles
+  than it has; a One-liner puzzle has a task, a Reverse one shows files of its tree; the validator
+  **runs every puzzle's answer** in the simulator on the tree and requires the output to be the
+  puzzle's `expect` (spacing evened out), runs every `also` line on the tree and on the twin and
+  requires the answer's output in both places, and requires the twin to change the answer's output
+  (else echoing the expected text would pass). Files and lines pass the same scan as locale strings.
 
 **Content ahead of its map.** A town in `roadmap.yaml` names its map (`map: senior-metropolis`).
 While `content/maps` has no file of that name the map is *planned*: quests and NPCs may already
