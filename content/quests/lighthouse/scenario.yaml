@@ -214,4 +214,3 @@ hints:
 quick:
   - cat floor.txt
   - ls -a
-  - exit

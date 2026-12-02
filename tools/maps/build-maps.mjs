@@ -485,12 +485,10 @@ function taxi(m, x, y) {
   m.put('detail', x + 1, y, U(421), true);
 }
 
-/** The night bus (DESIGN.md, Kraakwijk): Kenney's green van, side on, two tiles by two. */
+/** The night bus (DESIGN.md, Kraakwijk): Kenney's green van, two tiles long. */
 function nightBus(m, x, y) {
   m.put('detail', x, y, U(453), true);
   m.put('detail', x + 1, y, U(454), true);
-  m.put('detail', x, y + 1, U(480), true);
-  m.put('detail', x + 1, y + 1, U(481), true);
 }
 
 // ---- Medior City: 44 x 34, a bigger, busier town east of the village (DESIGN.md, Medior City)
@@ -645,8 +643,8 @@ function mediorCity() {
   // the taxi stand on the boulevard by the Career Office (DESIGN.md, Taxi)
   m.put('detail', 5, 14, N(16), true);
   m.put('detail', 6, 14, N(17), true);
-  // the night bus to Kraakwijk waits at the bus stop (DESIGN.md, Kraakwijk): a small green bus,
-  // two tiles by two, in the north lane
+  // the night bus to Kraakwijk waits at the bus stop (DESIGN.md, Kraakwijk): a small green bus in
+  // the north lane
   nightBus(m, 19, 14);
 
   // spawn points and objects
@@ -1332,8 +1330,8 @@ function kraakwijk() {
   m.put('detail', 25, 15, TT(5), true);
 
   // spawn points and objects
-  m.object('night-bus', 'taxi', 3, 12, { town: 'kraakwijk', line: 'night-bus' });
-  m.object('night-bus-stop', 'spawn', 4, 13, { facing: 'right' });
+  m.object('night-bus', 'taxi', 3, 11, { town: 'kraakwijk', line: 'night-bus' });
+  m.object('night-bus-stop', 'spawn', 3, 10, { facing: 'down' });
   m.object('hackerspace-door', 'door', 6, 9, { to_map: 'hackerspace', to_point: 'entrance' });
   m.object('hackerspace-exit', 'spawn', 6, 10, { facing: 'down' });
   m.object('lighthouse-door', 'door', 23, 9, { to_map: 'lighthouse', to_point: 'entrance' });
