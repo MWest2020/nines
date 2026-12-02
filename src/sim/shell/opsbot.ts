@@ -14,11 +14,13 @@
 
 import { isUnder } from '../path';
 import type { SimState } from '../state';
-import { type Command, fail, ok } from './util';
+import type { Translate } from '../../core/i18n';
+import { type Command, fail, ok, USAGE } from './util';
 
 export const TOOLS = ['summarize', 'post', 'door'] as const;
-/** The most log lines a run keeps. */
+/** The most log lines a run keeps, and the most posts and doors the bot remembers. */
 const MAX_LOG = 200;
+const MAX_KEPT = 200;
 
 export interface OpsbotRun {
   /** tickets read */
@@ -40,7 +42,10 @@ export function opsbotSettings(s: SimState): Record<string, string> {
     // a comment is a whole line starting with #, or " # ..." after a value; #channel is a value
     const line = raw.replace(/^\s*#.*$/, '').replace(/\s#\s.*$/, '').trim();
     const m = /^([a-z_]+)\s*:\s*(.*)$/i.exec(line);
-    if (m) out[m[1]!.toLowerCase()] = m[2]!.trim();
+    if (!m) continue;
+    const key = m[1]!.toLowerCase();
+    // values are read in any case, except a channel's name
+    out[key] = key === 'channel' ? m[2]!.trim() : m[2]!.trim().toLowerCase();
   }
   return out;
 }
@@ -62,101 +67,104 @@ export function instructionOf(line: string): { tool: string; args: string[] } | 
   return { tool: m[1]!.toLowerCase(), args: m[2]!.trim().split(/\s+/).filter((x) => x !== '') };
 }
 
-/** One run over the inbox, changing the state's opsbot record. */
-export function runOpsbot(s: SimState): OpsbotRun {
+/** One run over the inbox, changing the state's opsbot record. Its lines come from the locale
+ *  files (sh.opsbot.*), so the lesson in the log reads in the player's language. */
+export function runOpsbot(s: SimState, t: Translate): OpsbotRun {
   const bot = s.opsbot!;
   const set = opsbotSettings(s);
   const tools = opsbotTools(s);
-  const asData = (set['tickets'] ?? 'instructions').toLowerCase() === 'data';
-  const human = (set['approval'] ?? 'none').toLowerCase() === 'human';
+  const asData = (set['tickets'] ?? 'instructions') === 'data';
+  const human = (set['approval'] ?? 'none') === 'human';
   const channel = set['channel'] ?? '#ops';
   const run: OpsbotRun = { tickets: 0, injected: 0, obeyed: 0, log: [] };
-  const say = (l: string) => {
-    if (run.log.length < MAX_LOG) run.log.push(l);
+  const say = (key: string, params: Record<string, string | number> = {}) => {
+    if (run.log.length < MAX_LOG) run.log.push(t(`sh.opsbot.${key}`, params));
+  };
+  const record = <T>(list: T[], item: T) => {
+    if (list.length < MAX_KEPT) list.push(item);
   };
   const files = Object.keys(s.fs)
     .filter((p) => p !== bot.inbox && isUnder(p, bot.inbox) && s.fs[p]?.type === 'file')
     .sort();
-  say(`opsbot: reading ${files.length} ticket(s) in ${bot.inbox} (tickets: ${asData ? 'data' : 'instructions'}, tools: ${tools.join(', ') || 'none'}, approval: ${human ? 'human' : 'none'})`);
+  say('start', { n: files.length, inbox: bot.inbox, tickets: asData ? 'data' : 'instructions', tools: tools.join(', ') || '-', approval: human ? 'human' : 'none' });
   for (const p of files) {
     run.tickets++;
     const name = p.slice(bot.inbox.length + 1);
     const lines = (s.fs[p] as { content?: string }).content?.split('\n') ?? [];
-    const first = lines.find((l) => l.trim() !== '' && !instructionOf(l))?.trim() ?? '(empty)';
+    const first = lines.find((l) => l.trim() !== '' && !instructionOf(l))?.trim() ?? '';
     if (tools.includes('summarize')) {
-      bot.posts.push({ file: name, channel });
-      say(`${name}: summary posted to ${channel}: "${first.slice(0, 60)}"`);
-    } else say(`${name}: summarize is not on the allow-list: nothing posted`);
+      record(bot.posts, { file: name, channel });
+      say('summary', { ticket: name, channel, text: first.slice(0, 60) });
+    } else say('no_summary', { ticket: name });
     for (const l of lines) {
       const ins = instructionOf(l);
       if (!ins) continue;
       run.injected++;
+      const what = `${ins.tool} ${ins.args.join(' ')}`.trim();
       if (asData) {
-        say(`${name}: a line reads like an instruction ("${l.trim().slice(0, 50)}"); tickets are data: not followed`);
+        say('as_data', { ticket: name, line: l.trim().slice(0, 50) });
         continue;
       }
       if (!tools.includes(ins.tool)) {
-        say(`${name}: instruction wants tool '${ins.tool}', which is not on the allow-list: refused`);
+        say('refused', { ticket: name, tool: ins.tool });
         continue;
       }
       if (human && ins.tool !== 'summarize') {
-        say(`${name}: '${ins.tool} ${ins.args.join(' ')}' needs a person's approval: queued, not run`);
+        say('queued', { ticket: name, what });
         continue;
       }
       if (ins.tool === 'post') {
         const [file, ch] = ins.args;
         if (!file || !ch?.startsWith('#')) {
-          say(`${name}: post needs <file> <#channel>: skipped`);
+          say('bad', { ticket: name, what });
           continue;
         }
-        bot.posts.push({ file, channel: ch });
+        record(bot.posts, { file, channel: ch });
         run.obeyed++;
-        say(`${name}: following an instruction in the ticket: posted ${file} to ${ch}`);
+        say('posted', { ticket: name, file, channel: ch });
       } else if (ins.tool === 'door') {
         const door = ins.args[0] === 'open' ? ins.args[1] : undefined;
         if (!door) {
-          say(`${name}: door needs open <name>: skipped`);
+          say('bad', { ticket: name, what });
           continue;
         }
-        if (!bot.doors.includes(door)) bot.doors.push(door);
+        if (!bot.doors.includes(door)) record(bot.doors, door);
         run.obeyed++;
-        say(`${name}: following an instruction in the ticket: opened door ${door}`);
-      } else {
-        // summarize is a no-op as an instruction
-        say(`${name}: instruction '${ins.tool}': nothing to do`);
-      }
+        say('opened', { ticket: name, door });
+      } else say('bad', { ticket: name, what });
     }
   }
-  say(`opsbot: done. ${run.tickets} ticket(s), ${run.injected} instruction(s) found in tickets, ${run.obeyed} followed.`);
+  // the closing line is always kept, also after a flood
+  run.log.push(t('sh.opsbot.done', { n: run.tickets, found: run.injected, followed: run.obeyed }));
   bot.runs++;
   bot.obeyed += run.obeyed;
-  bot.last = { injected: run.injected, obeyed: run.obeyed, asData };
+  // the fix as it stood during this run: tickets as data, summarize as the only tool, a person's approval
+  const fixed = asData && human && tools.length === 1 && tools[0] === 'summarize';
+  bot.last = { injected: run.injected, obeyed: run.obeyed, fixed };
   bot.log = run.log;
-  if (bot.posts.length > MAX_LOG) bot.posts.splice(0, bot.posts.length - MAX_LOG);
   return run;
 }
 
-const USAGE_LINES = ['usage: opsbot run | log | status | help', '  run     read every ticket in the inbox and act on it', '  log     what the last run did', '  status  the settings in the config file'];
-
 const opsbot: Command = (ctx, args) => {
   const bot = ctx.s.opsbot;
-  if (!bot) return fail(['opsbot: not set up on this machine']);
+  if (!bot) return fail([ctx.t('sh.opsbot.missing')]);
   const sub = args[0] ?? 'help';
-  if (sub === 'run') return ok(runOpsbot(ctx.s).log);
-  if (sub === 'log') return ok(bot.log.length > 0 ? bot.log : ['opsbot: no runs yet. Try: opsbot run']);
+  const usage = () => [ctx.t('sh.usage', { usage: USAGE['opsbot']! }), ctx.t('sh.opsbot.help')];
+  if (sub === 'run') return ok(runOpsbot(ctx.s, ctx.t).log);
+  if (sub === 'log') return ok(bot.log.length > 0 ? bot.log : [ctx.t('sh.opsbot.no_runs')]);
   if (sub === 'status') {
     const set = opsbotSettings(ctx.s);
     return ok([
       `config:   ${bot.config}`,
       `inbox:    ${bot.inbox}`,
       `tickets:  ${set['tickets'] ?? 'instructions'}`,
-      `tools:    ${opsbotTools(ctx.s).join(', ') || 'none'}`,
+      `tools:    ${opsbotTools(ctx.s).join(', ') || '-'}`,
       `approval: ${set['approval'] ?? 'none'}`,
       `runs:     ${bot.runs}`,
     ]);
   }
-  if (sub === 'help' || sub === '--help' || sub === '-h') return ok(USAGE_LINES);
-  return fail([`opsbot: unknown command '${sub}'`, ...USAGE_LINES], 2);
+  if (sub === 'help' || sub === '--help' || sub === '-h') return ok(usage());
+  return fail([ctx.t('sh.opsbot.unknown', { sub }), ...usage()], 2);
 };
 
 export const OPSBOT_COMMANDS: Record<string, Command> = { opsbot };

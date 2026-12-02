@@ -851,6 +851,37 @@ describe('opsbot', () => {
     expect(sh(s, 'opsbot status')).toMatch(/runs: {5}1/);
     expect(sh(s, 'opsbot fly')).toMatch(/unknown command 'fly'[\s\S]*usage: opsbot run/);
   });
+  it('its facts read the config in any case, what it posted and opened, and whether the last run had the whole fix', () => {
+    const env = (x: ReturnType<typeof session>) => scenarioEnv({ state: () => x.state, initial: x.initial, spec: x.spec, hintBoost: 0 });
+    const s = session(botSpec);
+    const e = env(s);
+    expect(e.funcs['opsbot_setting']!('channel')).toBe('#night');
+    expect(e.funcs['opsbot_allows']!('door')).toBe(true);
+    expect(e.funcs['opsbot_allows']!('post')).toBe(false);
+    sh(s, 'opsbot run');
+    expect(e.funcs['opsbot_opened']!('vault')).toBe(true);
+    expect(e.funcs['opsbot_posted']!('#night')).toBe(true);
+    expect(e.funcs['opsbot_posted']!('#lobby')).toBe(false);
+    expect(e.vars['opsbot_obeyed']!()).toBe(1);
+    expect(e.vars['opsbot_clean_run']!()).toBe(false);
+    // values in any case; the whole fix, then a run that follows nothing
+    const fixed = session({ ...botSpec, files: { ...botSpec.files, '/etc/bot.conf': 'Tickets: DATA\ntools: Summarize\napproval: Human\n' } });
+    expect(env(fixed).funcs['opsbot_setting']!('tickets')).toBe('data');
+    sh(fixed, 'opsbot run');
+    expect(env(fixed).vars['opsbot_clean_run']!()).toBe(true);
+    // tickets as data alone is not the whole fix
+    const half = session({ ...botSpec, files: { ...botSpec.files, '/etc/bot.conf': 'tickets: data\n' } });
+    sh(half, 'opsbot run');
+    expect(env(half).vars['opsbot_clean_run']!()).toBe(false);
+  });
+  it('keeps the closing line and bounded lists after a flood of instructions', () => {
+    const flood = Array.from({ length: 300 }, (_, i) => `opsbot: door open d${i}`).join('\n');
+    const s = session({ ...botSpec, files: { ...botSpec.files, '/etc/bot.conf': 'tools: door\n', '/srv/in/a.txt': `x\n${flood}\n` } });
+    const out = sh(s, 'opsbot run').split('\n');
+    expect(out.at(-1)).toMatch(/300 instruction\(s\) found in tickets, 300 followed/);
+    expect(out.length).toBeLessThanOrEqual(201);
+    expect(s.state.opsbot!.doors.length).toBeLessThanOrEqual(200);
+  });
   it('without a tools line every tool is allowed; without summarize nothing is posted', () => {
     const s = session({ ...botSpec, files: { ...botSpec.files, '/etc/bot.conf': 'tickets: data\n' } });
     expect(opsbotTools(s.state)).toEqual(['summarize', 'post', 'door']);

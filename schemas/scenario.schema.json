@@ -413,7 +413,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 8,
-                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, \u20ac1.25)",
+                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, €1.25)",
                 "items": {
                   "oneOf": [
                     {

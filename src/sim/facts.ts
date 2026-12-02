@@ -86,7 +86,7 @@ export function scenarioEnv(src: FactSource): Env {
       opsbot_obeyed: () => s().opsbot?.obeyed ?? 0,
       opsbot_clean_run: () => {
         const l = s().opsbot?.last;
-        return l !== null && l !== undefined && l.injected > 0 && l.obeyed === 0 && l.asData;
+        return l !== null && l !== undefined && l.injected > 0 && l.obeyed === 0 && l.fixed;
       },
       // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
       hostname: () => {

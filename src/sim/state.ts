@@ -123,7 +123,7 @@ export interface SimState {
   /** the scenario's whodunit (`case`): who may be accused, who was, and whether an accusation held */
   case: { suspects: string[]; accused: string[]; count: number; solved: boolean } | null;
   /** the ops bot (`opsbot`): its files, what it posted and opened, and its runs (src/sim/shell/opsbot.ts) */
-  opsbot: { config: string; inbox: string; runs: number; obeyed: number; last: { injected: number; obeyed: number; asData: boolean } | null; posts: { file: string; channel: string }[]; doors: string[]; log: string[] } | null;
+  opsbot: { config: string; inbox: string; runs: number; obeyed: number; last: { injected: number; obeyed: number; fixed: boolean } | null; posts: { file: string; channel: string }[]; doors: string[]; log: string[] } | null;
   /** bumps on every kubectl rollout, so new pod names are deterministic */
   generation: number;
   /** what the cluster runs: object key ("configmap/shop/shop-api-config") -> the manifest text

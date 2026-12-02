@@ -39,7 +39,7 @@ export const SCENARIO_FACTS: Registry = {
     accusations: { args: [], returns: 'number' },
     /** instructions found inside tickets that the ops bot carried out, over all runs */
     opsbot_obeyed: { args: [], returns: 'number' },
-    /** the ops bot's last run treated tickets as data, found an instruction inside one and carried out none */
+    /** the ops bot's last run had the whole fix (tickets: data, tools: summarize, approval: human), found an instruction inside a ticket and carried out none */
     opsbot_clean_run: { args: [], returns: 'boolean' },
   },
   funcs: {

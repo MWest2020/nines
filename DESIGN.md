@@ -1427,7 +1427,7 @@ badge). The concept, a guardian with one more defence per level, comes from Lake
 name, prompt, password, level text or look of theirs is used.
 
 **The ops bot** (Mark, 2 Dec 2026; the idea is in docs/explanation/learning-games-analysis.md).
-The tower's annex has a desk with a staging terminal, `opsbot-staging`, and a terminal quest from
+The tower room has an annex desk with a staging terminal, `opsbot-staging`, and a terminal quest from
 Vonk after floor 5 (`content/quests/ops-bot`). `opsbot` is a scripted ops agent of our own: it
 reads every ticket in `/srv/tickets`, posts a one-line summary to its channel, and takes work from
 operators as one line, `opsbot: post <file> <#channel>` or `opsbot: door open <name>` (its README
