@@ -33,6 +33,8 @@ import { ADMIN_COMMANDS, applyContexts, keepContexts, lsLabel } from './admin';
 import { groupOfNode, modeString, ownerOf } from '../admin';
 import { STORAGE_COMMANDS } from './storage';
 import { ANSIBLE_COMMANDS, useCommands } from './ansible';
+import { AWK_COMMANDS } from './awk';
+import { CASE_COMMANDS } from './case';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -771,12 +773,12 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'accuse', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
   'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
-  'head', 'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
+  'head', 'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'awk', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
   'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
   'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test',
 ];
@@ -785,11 +787,12 @@ export const HELP_MORE = [
 export const hasNginx = (s: SimState): boolean => s.fs['/etc/nginx/nginx.conf'] !== undefined || has(s.services, 'nginx');
 
 /** Commands only some machines have: nginx where it is installed, cloud and terra where the
- *  scenario has a cloud account (and terra a configuration). */
+ *  scenario has a cloud account (and terra a configuration), accuse where it has a case. */
 export function installed(s: SimState, name: string): boolean {
   if (name === 'nginx') return hasNginx(s);
   if (name === 'cloud') return s.cloud !== null;
   if (name === 'terra') return s.terra !== null && s.cloud !== null;
+  if (name === 'accuse') return s.case !== null;
   return true;
 }
 
@@ -858,6 +861,8 @@ export const COMMANDS: Record<string, Command> = {
   ...ANSIBLE_COMMANDS,
   ...EXTRA_COMMANDS,
   ...TEXT_COMMANDS,
+  ...AWK_COMMANDS,
+  ...CASE_COMMANDS,
 };
 useCommands(COMMANDS);
 
