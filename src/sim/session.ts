@@ -2,6 +2,7 @@
 // after each step evaluate the scenario's events, hints and objectives. Pure: no DOM, no
 // Phaser, no clock, no randomness. The UI layer renders RunResult and applies money changes.
 
+import { shiftView, tick, type ShiftView } from './chaos';
 import type { Translate } from '../core/i18n';
 import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
 import { type Compiled, compile, test } from '../rules/expr';
@@ -49,6 +50,8 @@ export interface RunResult {
   objectives: { id: string; text: string; done: boolean; procedure?: true; skipped?: true; note?: CheckNote }[];
   /** a hustle's chance of getting caught right now (scenario `risk`); absent without one */
   risk?: Risk;
+  /** a chaos shift's clock and score (scenario `shift`, src/sim/chaos.ts); absent without one */
+  shift?: ShiftView;
   won: boolean;
   /** true only on the step that completed the last objective */
   justWon: boolean;
@@ -71,6 +74,8 @@ interface CompiledScenario {
   events: { id: string; when: Compiled; say: string; money: number; karma: number; reset: boolean; setFlag?: string }[];
   serviceRules: Record<string, Compiled | undefined>;
   deploymentRules: Record<string, Compiled | undefined>;
+  /** a chaos shift's incidents: id -> the condition that heals what it broke */
+  shiftRules: Record<string, Compiled | undefined>;
   /** the whodunit's proven_when (null: naming the culprit is enough, or no case) */
   caseRule: Compiled | null;
 }
@@ -114,7 +119,10 @@ export function compileScenario(spec: ScenarioSpec): CompiledScenario {
   for (const [name, d] of Object.entries(spec.deployments ?? {})) {
     deploymentRules[name] = d.restart?.succeeds_if !== undefined ? c(d.restart.succeeds_if) : undefined;
   }
+  const shiftRules: Record<string, Compiled | undefined> = {};
+  for (const i of spec.shift?.incidents ?? []) shiftRules[i.id] = i.until !== undefined ? c(i.until) : undefined;
   return {
+    shiftRules,
     objectives: spec.objectives.map((o) => ({
       id: o.id,
       text: o.text,
@@ -289,6 +297,8 @@ function resetMachine(session: Session, work: SimState): SimState {
   fresh.history = work.history;
   fresh.unknown = work.unknown;
   fresh.sshLogins = work.sshLogins;
+  // a chaos shift's clock and score run on through a reset (its incidents stay what they did)
+  fresh.shift = work.shift;
   return fresh;
 }
 
@@ -324,6 +334,9 @@ function settle(session: Session, work: SimState, out: string[], exit: number, u
   const env = scenarioEnv({ ...source, hintBoost: 0 });
   const hintEnv = scenarioEnv({ ...source, hintBoost: session.hintBoost });
   const events = [...pre];
+  // a chaos shift's clock (src/sim/chaos.ts): the minutes catch up with the commands, and the
+  // incidents of those minutes fire, said in the terminal like an event (they cost nothing)
+  if (work.shift) for (const inc of tick(makeCtx(session, work))) events.push({ id: `shift.${inc.id}`, say: inc.say, scope: 'quest', money: 0, karma: 0, reset: false });
   for (const e of session.compiled.events) {
     if (work.firedEvents.includes(e.id) || !test(e.when, env)) continue;
     // An event that resets the machine stays armed: the reset makes its condition false
@@ -362,7 +375,8 @@ function settle(session: Session, work: SimState, out: string[], exit: number, u
   session.won ||= won;
   session.state = work;
   const risk = riskIn(session, work);
-  return { out, exit, ...(ui ? { ui } : {}), events, hints, objectives, won, justWon, ...(risk ? { risk } : {}) };
+  const shift = shiftView({ s: work, spec: session.spec });
+  return { out, exit, ...(ui ? { ui } : {}), events, hints, objectives, won, justWon, ...(risk ? { risk } : {}), ...(shift ? { shift } : {}) };
 }
 
 /** Grade a check's file; `changed`: the player has written it (a note before that would nag). */
@@ -499,6 +513,7 @@ function makeCtx(session: Session, work: SimState): Ctx {
     t: session.t,
     serviceRules: session.compiled.serviceRules,
     deploymentRules: session.compiled.deploymentRules,
+    shiftRules: session.compiled.shiftRules,
     caseRule: session.compiled.caseRule,
     catalog: session.catalog,
     root: work.user === 'root',

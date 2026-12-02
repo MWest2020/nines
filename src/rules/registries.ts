@@ -47,6 +47,11 @@ export const SCENARIO_FACTS: Registry = {
     opsbot_obeyed: { args: [], returns: 'number' },
     /** the ops bot's last run had the whole fix (tickets: data, tools: summarize, approval: human), found an instruction inside a ticket and carried out none */
     opsbot_clean_run: { args: [], returns: 'boolean' },
+    /** a chaos shift (src/sim/chaos.ts): minutes gone (one per command, up to the shift's length) */
+    shift_minute: { args: [], returns: 'number' },
+    /** ... minutes the shift's Service had at least one endpoint, and minutes it had all of them */
+    shift_up: { args: [], returns: 'number' },
+    shift_full: { args: [], returns: 'number' },
   },
   funcs: {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },

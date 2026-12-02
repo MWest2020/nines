@@ -1,0 +1,22 @@
+# Rackwerf's third assignment (DESIGN.md, Senior Metropolis; The chaos shift): the evening shift at
+# the NOC desk. Incidents arrive on the shift's clock (one minute per command): a worker stops
+# reporting, the pods run out of memory in the evening rush, a release train rolls out a bad
+# revision. The score is how long the Service kept its endpoints. Needs the job.
+schema: 1
+id: chaos-shift
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-chaos
+requires: [badge-audit]
+available_when: 'hired("rackwerf")'
+giver: kees
+start: {map: rackwerf-office, object: rackwerf-desk-noc}
+reward: {money: 750, xp: 100}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

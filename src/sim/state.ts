@@ -72,6 +72,23 @@ export interface Pod {
   restarts: number;
   age: string;
   logs: string[];
+  /** the node it was scheduled on when that is not the default spread (src/sim/chaos.ts placement) */
+  node?: string;
+}
+
+/** A chaos shift on the clock (src/sim/chaos.ts): one minute per command. */
+export interface ShiftState {
+  /** minutes gone: the commands counted so far, up to the shift's length */
+  minute: number;
+  /** minutes the Service had at least one endpoint, and minutes it had all its replicas */
+  up: number;
+  full: number;
+  /** incidents fired, in order */
+  fired: string[];
+  /** nodes that stopped reporting (NotReady) */
+  down: string[];
+  /** Deployments incidents broke: the incidents, oldest first, until a rollout heals each */
+  broken: Record<string, string[]>;
 }
 
 export interface GitState {
@@ -195,6 +212,8 @@ export interface SimState {
   loginAt: number;
   /** the CTF square's flag was handed in (flag submit; flag_found()) */
   flagFound: boolean;
+  /** a chaos shift's clock, score and incidents (scenario `shift`); null without one */
+  shift: ShiftState | null;
 }
 
 /** One step of an ssh chain: the machine left behind and the node (scenario `nodes`) it went to. */
@@ -416,6 +435,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     lastExit: 0,
     rootShell: null,
     sudoOk: false,
+    shift: spec.shift ? { minute: 0, up: 0, full: 0, fired: [], down: [], broken: {} } : null,
     shell: 'bash',
     loginShell: 'bash',
     aliases: {},

@@ -92,6 +92,8 @@ nodes:
   - {id: incident-cve, branch: incident, stage: senior, title: node.incident.cve, requires: [incident-pager]}
   - {id: incident-ddos, branch: incident, stage: senior, title: node.incident.ddos, requires: [incident-cve]}
   - {id: incident-stuffing, branch: incident, stage: senior, title: node.incident.stuffing, requires: [incident-ddos]}
+  # Rackwerf's third assignment (DESIGN.md, The chaos shift): incidents on a clock, uptime as the score
+  - {id: incident-chaos, branch: incident, stage: senior, title: node.incident.chaos, requires: [incident-pager]}
   - {id: security-physical, branch: security, stage: senior, title: node.security.physical, requires: [security-defaults]}
   - {id: security-ratelimit, branch: security, stage: senior, title: node.security.ratelimit, requires: [linux-tls]}
   - {id: security-badge-audit, branch: security, stage: senior, title: node.security.badge_audit, requires: [security-physical]}

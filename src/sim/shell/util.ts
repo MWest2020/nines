@@ -51,6 +51,8 @@ export interface Ctx {
   t: Translate;
   serviceRules: Record<string, Compiled | undefined>;
   deploymentRules: Record<string, Compiled | undefined>;
+  /** a chaos shift's incidents: the `until` that heals each broken Deployment (src/sim/chaos.ts) */
+  shiftRules: Record<string, Compiled | undefined>;
   /** the whodunit's proven_when (src/sim/shell/case.ts); null without one */
   caseRule: Compiled | null;
   /** the package catalogue (content/packages.yaml); empty: no package manager */

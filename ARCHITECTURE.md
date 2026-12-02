@@ -47,7 +47,11 @@ src/
                     wc, sort, uniq, find, history, which
     shell/procs.ts  logins and processes: who, w, last, ps, kill, pkill, killall, logout
     shell/nginx.ts  nginx -t|-T|-v|-s and the config test systemctl runs before starting nginx
-    shell/kubectl.ts  kubectl against the stored cluster model
+    shell/kubectl.ts  kubectl against the stored cluster model; a pod's node, the scheduler skipping
+                    a node that is down or cordoned (place), a chaos shift's breaks in health()
+    chaos.ts        a chaos shift (scenario `shift`): the clock is the command count, incidents
+                    fire after their minute (a node down, a Deployment broken until a rollout
+                    heals it), each minute samples the Service's endpoints for the score
     shell/cloud.ts  `cloud`, our own provider-agnostic cloud CLI, on SimState.cloud
     shell/terra.ts  `terra`, our own IaC tool: reads *.yaml in the working directory, plan, apply,
                     drift, state, import (only what the code describes)

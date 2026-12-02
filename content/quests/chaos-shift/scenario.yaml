@@ -1,0 +1,131 @@
+# noc-01, Rackwerf's NOC desk: the evening shift on a managed cluster. What it teaches, at CKA level:
+# a node that stops reporting goes NotReady and its pods stop being endpoints (kubectl get nodes,
+# get pods -o wide); draining it (cordon, evict, --ignore-daemonsets) starts them on the other
+# worker; describe pod shows an OOMKilled container (Last State, exit code 137) and the fix is the
+# memory limit in the manifest, applied; a bad release is rolled back first (rollout history,
+# rollout undo) and debugged later. The clock is the command count (src/sim/chaos.ts): a minute
+# per command, incidents after the commands at minutes 2, 5 and 8, the score over twelve minutes.
+schema: 1
+host: noc-01
+user: dev
+home: /home/dev
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+dirs: [/tmp]
+files:
+  /home/dev/handover.txt: |
+    From: Kees (head of infrastructure)
+    - You have the NOC desk for the evening shift. Twelve minutes, then Ilse takes over.
+    - Tenant: Pakketpost. Their parcel tracking, track in the namespace parcels, three replicas.
+      The evening rush starts at seven; every parcel app in the country asks track where it is.
+    - Your job: keep the Service track answering, whatever happens. The pager talks to you here.
+    - Manifests: ~/track-k8s. Release notes: ~/track-k8s/RELEASE-NOTES.md. Runbook: ~/runbook.md.
+    - Hand over a healthy track: all three pods ready behind the Service.
+  /home/dev/runbook.md: |
+    # NOC runbook (Rackwerf managed clusters)
+
+    1. First get the service back, then find out why. A rollback is a fix; a debug session is not.
+    2. A node that stops reporting (NotReady) does not get its pods back by waiting. Move them:
+       the scheduler only uses nodes that report.
+    3. A pod that keeps restarting: describe it. The last state says why the container died.
+    4. Changes go through the manifests in git, then kubectl apply. No hand edits in the cluster.
+    5. A release nobody announced is a release to roll back. kubectl rollout history shows who.
+  /home/dev/track-k8s/RELEASE-NOTES.md: |
+    # track
+
+    ## 4.1.0
+    - A route cache for the evening rush: answers come from memory instead of the database.
+    - Memory: a pod peaks at about 420Mi in the rush (was 200Mi). Give it a limit with room
+      above that: 512Mi or more.
+
+    ## 4.0.3
+    - Parcel ids are checked before the lookup.
+  /home/dev/track-k8s/deployment.yaml: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: track
+      namespace: parcels
+    spec:
+      replicas: 3
+      selector:
+        matchLabels:
+          app: track
+      template:
+        metadata:
+          labels:
+            app: track
+        spec:
+          containers:
+            - name: track
+              image: registry.rackwerf.test/track:4.1.0
+              ports:
+                - containerPort: 8080
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+  /home/dev/track-k8s/service.yaml: |
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: track
+      namespace: parcels
+    spec:
+      type: ClusterIP
+      selector:
+        app: track
+      ports:
+        - port: 80
+          targetPort: 8080
+cluster: [/home/dev/track-k8s/deployment.yaml, /home/dev/track-k8s/service.yaml]
+deployments:
+  track:
+    namespace: parcels
+    replicas: 3
+    status: Running
+    image: registry.rackwerf.test/track:4.1.0
+    usage: {cpu: 180m, memory: 214Mi}
+    logs:
+      - "@{-9m58s|!%Y-%m-%dT%H:%M:%SZ} INFO  track 4.1.0 listening on :8080"
+      - "@{-9m50s|!%Y-%m-%dT%H:%M:%SZ} INFO  route cache warm: 18,204 parcels"
+shift:
+  service: service/parcels/track
+  minutes: 12
+  incidents:
+    - {id: node, at: 2, say: incident.node, node_down: worker-1}
+    - id: oom
+      at: 5
+      say: incident.oom
+      deployment: track
+      status: CrashLoopBackOff
+      last_state: {reason: OOMKilled, exit_code: 137}
+      logs:
+        - "@{-6s|!%Y-%m-%dT%H:%M:%SZ} INFO  track 4.1.0 listening on :8080"
+        - "@{-2s|!%Y-%m-%dT%H:%M:%SZ} INFO  evening rush: route cache at 251Mi and growing"
+      until: 'applied_quantity("deployment/parcels/track", "limits.memory") >= 512M'
+    - id: release
+      at: 8
+      say: incident.release
+      deployment: track
+      status: ImagePullBackOff
+      rollout: {image: "registry.rackwerf.test/track:4.2.0-rc1", cause: "kubectl set image deployment/track track=registry.rackwerf.test/track:4.2.0-rc1 (release train)"}
+quick:
+  - "cat ~/handover.txt"
+  - kubectl get pods -n parcels -o wide
+  - kubectl get nodes
+  - kubectl get endpoints -n parcels
+  - kubectl describe pods -n parcels
+  - kubectl rollout history deploy/track -n parcels
+objectives:
+  - {id: shift, text: obj.shift, done_when: 'shift_minute >= 12'}
+  - {id: track, text: obj.track, done_when: 'endpoints("service/parcels/track") == 3'}
+hints:
+  - {id: node, when: 'shift_minute >= 4 && shift_minute < 8 && !ran("kubectl drain") && endpoints("service/parcels/track") < 3', text: hint.node}
+  - {id: oom, when: 'shift_minute >= 7 && endpoints("service/parcels/track") == 0 && !ran("kubectl apply") && !ran("kubectl describe")', text: hint.oom}
+  # ran() records "kubectl rollout" for every rollout subcommand
+  - {id: release, when: 'shift_minute >= 10 && endpoints("service/parcels/track") == 0 && !ran("kubectl rollout")', text: hint.release}
