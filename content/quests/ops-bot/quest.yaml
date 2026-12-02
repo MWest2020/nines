@@ -1,0 +1,22 @@
+# The ops bot (DESIGN.md, Senior Metropolis, The ops bot): the prompt tower. Vonk's
+# colleague opsbot reads tickets and acts on them; on its staging copy, under a signed scope, the
+# player plants an instruction in a ticket and watches the bot follow it (the red half), then fixes
+# the bot's settings so ticket text is data, its tools are an allow-list and anything risky waits
+# for a person (the blue half), and proves it with a run that follows nothing. Our own story.
+schema: 1
+id: ops-bot
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: senior
+branch: security
+paths: [swe, sre, devops, platform, systems, ethical]
+roadmap_node: security-prompt-tower
+requires: [prompt-floor-6]
+giver: vonk
+start: {map: prompt-tower, object: opsbot-terminal}
+reward: {money: 650, xp: 80}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1, done.2]

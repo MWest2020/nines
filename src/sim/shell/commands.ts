@@ -36,6 +36,7 @@ import { STORAGE_COMMANDS } from './storage';
 import { ANSIBLE_COMMANDS, useCommands } from './ansible';
 import { AWK_COMMANDS } from './awk';
 import { CASE_COMMANDS } from './case';
+import { OPSBOT_COMMANDS } from './opsbot';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -774,7 +775,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'accuse', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'accuse', 'opsbot', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -794,6 +795,7 @@ export function installed(s: SimState, name: string): boolean {
   if (name === 'cloud') return s.cloud !== null;
   if (name === 'terra') return s.terra !== null && s.cloud !== null;
   if (name === 'accuse') return s.case !== null;
+  if (name === 'opsbot') return s.opsbot !== null;
   return true;
 }
 
@@ -865,6 +867,7 @@ export const COMMANDS: Record<string, Command> = {
   ...CODEC_COMMANDS,
   ...AWK_COMMANDS,
   ...CASE_COMMANDS,
+  ...OPSBOT_COMMANDS,
 };
 useCommands(COMMANDS);
 
