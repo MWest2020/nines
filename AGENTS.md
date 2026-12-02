@@ -58,6 +58,17 @@ from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exception
    `npm install --save-exact --before=<today minus 14 days> <pkg>@<version>`. Justify a new
    dependency in the pull request and in ARCHITECTURE.md's table. Actions pinned to commit SHAs.
    The README stays short.
+7. **Concepts from other games, never their pieces or names** (Mark, 2 Dec 2026: "nooit iets direct
+   overnemen, het concept mag, nooit concrete stukken zonder attributie", then "geen bron zonder
+   toestemming, dus ook niet noemen. Mogelijk als het opensource was en de licentie het toestaat, dan
+   wel"). Learning from another game's mechanic is fine; its levels, level order, texts, data, art and
+   names are not ours. The games we learned from are named only in
+   docs/explanation/learning-games-analysis.md, never in game text, credits, the store listing, the
+   site, release notes, code comments or design notes (`tests/sources.test.ts` is the floor of that
+   check). Two exceptions, both rare: a concrete piece from an open-source work whose licence allows
+   reuse, with the attribution that licence asks (that attribution may name the work, in ASSETS.md
+   and the credits), or a source whose owner gave written permission; better none. A reviewer checks
+   this on every pull request.
 
 ## Machine load (shared host)
 

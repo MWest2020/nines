@@ -1433,6 +1433,17 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const src of allExprs) {
         if (!scenario.case && /\b(case_solved|accusations)\b/.test(src)) err(sFile, `${src}: this scenario has no case`);
       }
+      // the ops bot (DESIGN.md, The ops bot): its config is a file and its inbox a folder of this
+      // machine; its facts need it
+      if (scenario.opsbot) {
+        const o = scenario.opsbot;
+        if (scenario.files?.[o.config] === undefined) err(sFile, `opsbot.config "${o.config}" is not a file of this machine`);
+        const inboxed = Object.keys(scenario.files ?? {}).some((f) => f.startsWith(`${o.inbox}/`)) || (scenario.dirs ?? []).includes(o.inbox);
+        if (!inboxed) err(sFile, `opsbot.inbox "${o.inbox}" is not a folder of this machine`);
+      }
+      for (const src of allExprs) {
+        if (!scenario.opsbot && /\bopsbot_[a-z_]+\b/.test(src)) err(sFile, `${src}: this scenario has no opsbot`);
+      }
       // the cloud's variables (no argument to check above) need a cloud too
       for (const src of allExprs) {
         if (!scenario.cloud && /\b(cloud_bill|cloud_budget|terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no cloud`);

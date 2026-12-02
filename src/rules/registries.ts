@@ -43,6 +43,10 @@ export const SCENARIO_FACTS: Registry = {
     case_solved: { args: [], returns: 'boolean' },
     /** accusations made of the case's suspects, proven or not */
     accusations: { args: [], returns: 'number' },
+    /** instructions found inside tickets that the ops bot carried out, over all runs */
+    opsbot_obeyed: { args: [], returns: 'number' },
+    /** the ops bot's last run had the whole fix (tickets: data, tools: summarize, approval: human), found an instruction inside a ticket and carried out none */
+    opsbot_clean_run: { args: [], returns: 'boolean' },
   },
   funcs: {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },
@@ -52,6 +56,14 @@ export const SCENARIO_FACTS: Registry = {
      *  "rotated within the last hour" is age("/var/log/app.log") < 3600 */
     age: { args: ['string'], returns: 'number', pathArgs: [0] },
     removed: { args: ['string'], returns: 'boolean', pathArgs: [0] },
+    /** a setting in the ops bot's config file ("" when it is not there) */
+    opsbot_setting: { args: ['string'], returns: 'string' },
+    /** the tool is on the ops bot's allow-list */
+    opsbot_allows: { args: ['string'], returns: 'boolean' },
+    /** the ops bot posted something to this channel (#lobby) */
+    opsbot_posted: { args: ['string'], returns: 'boolean' },
+    /** the ops bot opened this door */
+    opsbot_opened: { args: ['string'], returns: 'boolean' },
     file_contains: { args: ['string', 'string'], returns: 'boolean', pathArgs: [0] },
     /** the config the running nginx loaded (at start, or its last successful start, restart or
      *  reload) contains the text: a fix on disk that was never loaded does not count */

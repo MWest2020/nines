@@ -1160,6 +1160,25 @@
         "flag": { "type": "string", "pattern": "^NINES\\{[A-Za-z0-9_!?.-]{1,60}\\}$", "description": "the flag flag submit takes: our own format NINES{...}" }
       },
       "description": "a CTF board square's machine (DESIGN.md, Kraakwijk): the flag that solves it"
+    },
+    "opsbot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "config",
+        "inbox"
+      ],
+      "description": "the ops bot (DESIGN.md, The ops bot): the opsbot command works on this machine. config: a file of key: value lines (tickets, tools, approval, channel); inbox: the folder of tickets it reads",
+      "properties": {
+        "config": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "inbox": {
+          "type": "string",
+          "pattern": "^/"
+        }
+      }
     }
   },
   "$defs": {

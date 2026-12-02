@@ -1402,6 +1402,10 @@ function promptTower() {
   m.put('detail', 13, 8, IN(17), true);
   m.object('npc-1', 'spawn', 7, 6); // Vonk, the tower's guardian
   for (const [i, x] of [2, 4, 6, 8, 10, 12].entries()) m.object(`floor-${i + 1}`, 'battle', x, 4);
+  // the annex desk: the ops bot's staging terminal (DESIGN.md, The ops bot)
+  m.put('detail', 11, 7, IN(7), true);
+  m.put('props', 11, 7, N(14));
+  m.object('opsbot-terminal', 'terminal', 11, 7, { host: 'opsbot-staging' });
   return m;
 }
 

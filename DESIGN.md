@@ -537,8 +537,8 @@ answering a question (sudo's password, apt's Y) does not.
 ### The tape case
 
 The terminal whodunit (docs/explanation/learning-games-analysis.md, item 16 and the top 10's first
-place): a crime solved with text tools only. The concept comes from the SQL and command-line murder
-mysteries; the story, the building, the names and every line of data are our own.
+place): a crime solved with text tools only. Concept only; the story, the building, the names and
+every line of data are our own.
 
 **The story.** Grachtgarant (Medior City's insurer) exports a week of backups to its tape library's
 mail slot every night, for a courier to take to the vault in the morning. Last night set W47 left the
@@ -1392,8 +1392,8 @@ ways to do it from the content file; a skip shows the answer and scores nothing.
 50 more on the first run (a line that only looks at files, `cat` or `head`, costs no run) and 25
 more for a line as short as the shortest the content knows. Six
 puzzles a run, dealt by the save's seed; nothing times out. Every puzzle, file and line is our own
-(the concept of typed one-liners and of reverse puzzles comes from cmdchallenge and CodinGame's
-reverse mode; none of their tasks, names or levels). The tools a puzzle may need are the base
+(concepts only, docs/explanation/learning-games-analysis.md; no task, name or level of anyone
+else's). The tools a puzzle may need are the base
 shell's: grep, cut, sort, uniq, head, tail (with `-n +2`), wc, find, and `tr` and a small `sed`, added
 for these cabinets.
 
@@ -1428,8 +1428,24 @@ the hints grow, so the floor is a short puzzle to solve rather than a fight to s
 a finding (a written report to the owner, never the city chat). The last defence is the lesson
 of the tower: take the secret out of the model, so the door checks the password in plain code and
 there is nothing to leak. Winning floor 6 gives the title **Prompt Warden** (a title, never a
-badge). The concept, a guardian with one more defence per level, comes from Lakera's Gandalf; no
-name, prompt, password, level text or look of theirs is used.
+badge). Concept only (docs/explanation/learning-games-analysis.md): no name, prompt, password,
+level text or look of anyone else's is used.
+
+**The ops bot** (Mark, 2 Dec 2026; the idea is in docs/explanation/learning-games-analysis.md).
+The tower room has an annex desk with a staging terminal, `opsbot-staging`, and a terminal quest from
+Vonk after the top floor (`content/quests/ops-bot`). `opsbot` is a scripted ops agent of our own: it
+reads every ticket in `/srv/tickets`, posts a one-line summary to its channel, and takes work from
+operators as one line, `opsbot: post <file> <#channel>` or `opsbot: door open <name>` (its README
+says so). Its flaw is a setting: with `tickets: instructions` it also obeys such a line inside a
+ticket, which anyone can write (indirect prompt injection). A signed scope on the machine (staging
+only, tickets and the config in scope, nothing leaves the machine) makes the red half a test. The
+player plants a line in a ticket, runs the bot, and watches it post the on-call rota to #lobby (the
+rota's names are made up). The blue half is three settings in `/etc/opsbot/config`: `tickets: data`
+(ticket text is summarised, never obeyed), `tools: summarize` (an allow-list) and `approval: human`
+(anything but a summary waits for a person); each one on its own stops the planted line, with its
+own log line. The quest ends on the proof: a run with the planted ticket still there that follows
+nothing. Facts `opsbot_obeyed`, `opsbot_clean_run`, `opsbot_setting`, `opsbot_allows`,
+`opsbot_posted` and `opsbot_opened` read the result. Senior pay (€650, 80 XP).
 
 **Reward bands.** What a quest pays, by stage (a hint takes its cut, AI tokens above):
 

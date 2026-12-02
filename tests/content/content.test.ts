@@ -177,6 +177,12 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/repair-cafe/scenario.yaml', (s) => s.replace('{id: logbook, text: obj.logbook, done_when', '{id: logbook, text: obj.logbook, procedure: true, done_when'))).toMatch(/procedure objectives are a job's \(a contractor skips them\); this quest is a service/);
     expect(errorsAfter('quests/disk-full/quest.yaml', (s) => s.replace('paths: [sre, systems, devops]', 'paths: [sre, hacker]'))).toMatch(/must be equal to one of the allowed values/);
   });
+  it('the ops bot: its config is a file and its inbox a folder of the machine, and its facts need it', () => {
+    const f = 'quests/ops-bot/scenario.yaml';
+    expect(errorsAfter(f, (s) => s.replace('opsbot: {config: /etc/opsbot/config', 'opsbot: {config: /etc/opsbot/conf'))).toMatch(/opsbot.config "\/etc\/opsbot\/conf" is not a file of this machine/);
+    expect(errorsAfter(f, (s) => s.replace('inbox: /srv/tickets}', 'inbox: /srv/tix}'))).toMatch(/opsbot.inbox "\/srv\/tix" is not a folder of this machine/);
+    expect(errorsAfter(f, (s) => s.replace('opsbot: {config: /etc/opsbot/config, inbox: /srv/tickets}\n', ''))).toMatch(/this scenario has no opsbot/);
+  });
   it('playtest fields: checks, sessions, carried flags and dialogue choices are validated', () => {
     const v = 'quests/vending-prices/scenario.yaml';
     const b = 'quests/bank-pentest/scenario.yaml';
