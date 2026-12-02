@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -23,6 +25,31 @@ if (testKey !== '' && (paygate === '' || !/^[A-Za-z0-9_-]{43}$/.test(testKey))) 
   throw new Error('NINES_UNLOCK_TEST_KEY is for a test build only: set NINES_PAYGATE too, and give a raw Ed25519 public key in base64url');
 }
 
+// The version the menu shows (src/core/version.ts): package.json's version (the Android
+// versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
+// -PninesVersionCode) and the commit. dist/version.json carries the same, so a signed Android build
+// can refuse web files built for another version code (android/app/build.gradle).
+const versionCode = process.env['NINES_VERSION_CODE'] ?? '';
+if (!/^([1-9]\d{0,9})?$/.test(versionCode)) throw new Error(`NINES_VERSION_CODE must be a positive whole number or unset, not ${JSON.stringify(versionCode)}`);
+const gitSha = (): string => {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return process.env['GITHUB_SHA'] ?? '';
+  }
+};
+const build = {
+  version: (JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }).version,
+  code: versionCode,
+  sha: /^[0-9a-f]{40}$/.test(gitSha()) ? gitSha().slice(0, 12) : '',
+};
+const versionFile = (): Plugin => ({
+  name: 'nines-version',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: `${JSON.stringify(build)}\n` });
+  },
+});
+
 // dist/ is what deploys (Pages, Cloudflare) and what `npx cap sync` copies into the signed app: a
 // test build must never land there, whatever the shell still has set (tests/e2e/paygate_smoke.py
 // builds into test-results/dist-paygate).
@@ -45,8 +72,9 @@ export default defineConfig({
     __NINES_PAYGATE__: JSON.stringify(paygate),
     __NINES_PAYGATE_ANNOUNCE__: JSON.stringify(announce),
     __NINES_UNLOCK_KEY__: JSON.stringify(testKey),
+    __NINES_BUILD__: JSON.stringify(build),
   },
-  plugins: [testBuildGuard(), ninesContent(), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), versionFile(), ninesContent(), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

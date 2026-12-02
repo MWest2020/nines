@@ -5,13 +5,17 @@
 // Input works without a hardware keyboard. Focus sits in a hidden "catcher" textarea, which
 // keeps the soft keyboard up. A hardware key arrives as a keydown with a key name and is handled
 // there. An Android soft keyboard sends keydown with key "Unidentified" (keyCode 229) and then an
-// input event; the catcher always holds one sentinel character, so typed text is what follows it
-// and a Backspace deletes it (an empty field). The strip below the text has Esc, a sticky Ctrl,
-// Tab, ":" and the arrows; nano's shortcut bar entries are buttons too.
+// input event; the catcher starts with one sentinel character, so typed text is what follows it
+// and a Backspace deletes it (an empty field). Every input event is turned into keys at once, also
+// while the keyboard is still composing a word (ime.ts): waiting for the word to be committed left
+// vim deaf to `i`, `dd` and `:wq` on a phone. The field is emptied back to the sentinel between
+// words, never during one (that would break the keyboard's composition). The strip below the text
+// has Esc, a sticky Ctrl, Tab, ":" and the arrows; nano's shortcut bar entries are buttons too.
 
 import type { Translate } from '../../core/i18n';
 import { nanoKey, nanoPromptLine, nanoShortcuts, nanoTypeText, NANO_VERSION, newNano, type NanoEffect, type NanoState } from '../../terminal/nano';
 import { newVim, typeText, vimKey, vimRuler, vimStatus, type VimEffect, type VimState } from '../../terminal/vim';
+import { textDelta } from './ime';
 
 export type ModalMode = 'vim' | 'nano';
 
@@ -69,6 +73,10 @@ export class ModalEditor {
   private ctrl = false;
   private hintShown = false;
   private composing = false;
+  /** the catcher's value as far as it has been fed to the engine */
+  private sent = SENTINEL;
+  /** the text area's height when last drawn: a soft keyboard or a turn changes it, and so the rows */
+  private drawnHeight = -1;
   /** the first buffer line on screen: only the visible window is drawn */
   private top = 0;
   private readonly guard = (e: BeforeUnloadEvent): void => {
@@ -113,6 +121,15 @@ export class ModalEditor {
     });
     // a tap anywhere on the text brings the keyboard back
     this.screen.addEventListener('pointerup', () => this.focus());
+    // the soft keyboard opening or closing, or the phone turning, changes how many rows fit: draw
+    // them again (a frame later, so a drawing that changes the status line's height cannot loop)
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() =>
+        requestAnimationFrame(() => {
+          if (this.isOpen && this.screen.clientHeight !== this.drawnHeight) this.render();
+        }),
+      ).observe(this.screen);
+    }
 
     const key = (label: string, aria: string, action: () => void, cls = 'nt-key'): HTMLButtonElement => {
       const b = el('button', cls, label);
@@ -202,11 +219,10 @@ export class ModalEditor {
     this.feed(this.mode === 'vim' ? 'Escape' : this.nano?.prompt ? 'C-c' : 'C-x');
   }
 
-  /** Text a soft keyboard is still composing, typed now (before a strip key acts on it). */
+  /** Whatever the catcher holds that has not reached the engine yet, typed now (before a strip key
+   *  acts on it). Input events normally leave nothing behind; this is a safety net. */
   private flush(): void {
-    if (this.catcher.value === SENTINEL) return;
-    this.composing = false;
-    this.onInput();
+    if (this.catcher.value !== this.sent) this.onInput();
   }
 
   /** Close without a command (the overlay closing): nothing is saved. */
@@ -223,6 +239,7 @@ export class ModalEditor {
   private resetCatcher(): void {
     this.catcher.value = SENTINEL;
     this.catcher.setSelectionRange(SENTINEL.length, SENTINEL.length);
+    this.sent = SENTINEL;
   }
 
   private onKeyDown(e: KeyboardEvent): void {
@@ -243,27 +260,22 @@ export class ModalEditor {
     this.feed(key);
   }
 
-  /** A soft keyboard's text (or Backspace) arrives here, around the sentinel. */
+  /** A soft keyboard's text (or Backspace) arrives here, around the sentinel: what changed since the
+   *  last event becomes keys now, a word that is still being composed included. Deleting the
+   *  sentinel itself (an emptied field) is a Backspace into the text. */
   private onInput(): void {
-    if (this.composing) return;
     const v = this.catcher.value;
-    this.resetCatcher();
-    if (v === '') {
-      this.feed('Backspace');
-      return;
-    }
-    const typed = v.startsWith(SENTINEL) ? v.slice(SENTINEL.length) : v;
-    if (typed.length > 1) {
-      this.paste(typed);
-      return;
-    }
-    for (const ch of typed) {
-      if (ch === '\n') this.feed('Enter');
-      else if (this.ctrl) {
-        this.setCtrl(false);
-        this.feed(`C-${ch.toLowerCase()}`);
-      } else this.feed(ch);
-    }
+    const { back, text } = textDelta(this.sent, v);
+    this.sent = v;
+    for (let i = 0; i < back && this.isOpen; i++) this.feed('Backspace');
+    if (text.length > 1) this.paste(text);
+    else if (text === '\n') this.feed('Enter');
+    else if (text !== '' && this.ctrl) {
+      this.setCtrl(false);
+      this.feed(`C-${text.toLowerCase()}`);
+    } else if (text !== '') this.feed(text);
+    // between words the field starts again from the sentinel; a word being composed is left alone
+    if (!this.composing && this.isOpen && this.catcher.value !== SENTINEL) this.resetCatcher();
   }
 
   /** Pasted text: typed as text in insert mode or nano, key by key in vim's other modes. */
@@ -342,7 +354,8 @@ export class ModalEditor {
     // vim marks the lines past the end of the file with ~
     if (this.vim) for (let i = end - this.top; i < rows; i++) frag.append(el('div', 'nt-mline nt-tilde', '~'));
     this.screen.replaceChildren(frag);
-    (cursor as HTMLSpanElement | null)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    this.drawnHeight = this.screen.clientHeight;
+    this.keepInView(cursor as HTMLSpanElement | null);
 
     if (this.vim) {
       const v = this.vim;
@@ -381,6 +394,20 @@ export class ModalEditor {
         }),
       );
     }
+  }
+
+  /** Scroll the text sideways so the cursor shows. Only the text box scrolls: scrollIntoView would
+   *  also scroll every box around it and the page itself (with the page shrunk by a soft keyboard,
+   *  or zoomed, that moved the whole game). Rows never scroll: only the visible ones are drawn. */
+  private keepInView(cursor: HTMLSpanElement | null): void {
+    const s = this.screen;
+    s.scrollTop = 0;
+    if (!cursor) return;
+    const box = s.getBoundingClientRect();
+    const c = cursor.getBoundingClientRect();
+    const pad = 12;
+    if (c.right > box.right - pad) s.scrollLeft += c.right - box.right + pad;
+    else if (c.left < box.left + pad) s.scrollLeft = Math.max(0, s.scrollLeft - (box.left + pad - c.left));
   }
 
   /** "^O" -> "C-o"; " Y" -> "y". */

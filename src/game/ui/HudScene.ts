@@ -7,6 +7,7 @@ import Phaser from 'phaser';
 import { questKey } from '../../content/types';
 import { karmaTier } from '../../core/karma';
 import { PAYWALL_ENABLED } from '../../core/paywall';
+import { VERSION_LABEL } from '../../core/version';
 import type { Change } from '../store';
 import { DialogueBox, type Page } from './DialogueBox';
 import { ellipsize, measure } from './font';
@@ -265,6 +266,9 @@ export class HudScene extends Phaser.Scene {
     const h = top + 2 + perCol * row + (note ? 12 : 0);
     const y = Math.round((CANVAS.height - h) / 2);
     const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, width, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
+    // the build, small and grey on the title row, right-aligned (src/core/version.ts): which build is installed
+    const version = ellipsize(VERSION_LABEL, width - 18 - measure(t('ui.menu.title')));
+    objects.push(pixelText(this, x + width - 6 - measure(version), y + 2, version, C.grey));
     const buttons = items.map(([label, fn], i) => {
       const col = Math.floor(i / perCol);
       const b = button(this, x + 8 + col * (colW + 8), y + top + (i % perCol) * row, ellipsize(label, colW - 10), fn, { w: colW });

@@ -68,6 +68,10 @@ jobs:
       # time, then closed the normal way; terminal and battle closes save (tests/e2e/rotate_smoke.py).
       - name: Check that every overlay survives turning the phone and still closes
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/rotate_smoke.py "$RUNNER_TEMP/rotate-shots"'
+      # vim, nano and the built-in editor with a phone keyboard that composes words, opening and
+      # closing, turned (Mark's S23, 2 Dec 2026: "vim openen brak ook alles"; tests/e2e/editor_smoke.py).
+      - name: Check the editors with a phone keyboard
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/editor_smoke.py "$RUNNER_TEMP/editor-shots"'
       # Medior City: the gate shut, the gate interview won, the walk through it, the career coach's
       # path choice and one path quest played in the terminal (tests/e2e/medior_smoke.py).
       - name: Walk into Medior City, choose a path, play its first quest
@@ -177,7 +181,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # the menu shows the APK's version code (src/core/version.ts), the run number like Gradle's below
       - name: Build the web game and copy it into the Android project
+        env:
+          NINES_VERSION_CODE: ${{ github.run_number }}
         run: |
           npm run build
           npx cap sync android

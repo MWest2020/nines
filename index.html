@@ -31,6 +31,14 @@
         --inset-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
         --inset-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
         --inset-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+        /* The screen's corners stay free of the keys that matter on a touch screen (Esc, Ctrl, ✕,
+           Save): Android draws its own floating buttons there, such as the Game Dashboard's for an
+           app Play lists as a game (Mark's S23, 2 Dec 2026: Esc sat under it). An overlay's corner
+           keys keep this far from the screen's edge, the system bars counted in
+           (ARCHITECTURE.md, Android; tests/e2e/rotate_smoke.py checks it). */
+        --corner-clear: 56px;
+        --clear-left: max(0px, calc(var(--corner-clear) - var(--inset-left)));
+        --clear-right: max(0px, calc(var(--corner-clear) - var(--inset-right)));
       }
     </style>
   </head>

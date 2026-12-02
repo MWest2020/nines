@@ -26,6 +26,16 @@ def appId = System.getenv('NINES_APP_ID') ?: "work.westerweel.nines"
 if (signed && !project.hasProperty('ninesVersionCode')) {
     throw new GradleException("A signed build needs -PninesVersionCode=N, higher than the last Play upload (PLAY_STORE.md, Release)")
 }
+// The menu shows the version code the web files were built with (src/core/version.ts): a signed
+// build refuses web files built for another one, so the menu never names the wrong build.
+if (signed) {
+    def built = file('src/main/assets/public/version.json')
+    def wanted = project.findProperty('ninesVersionCode') as String
+    def found = built.isFile() ? new JsonSlurper().parse(built).code : null
+    if (found != wanted) {
+        throw new GradleException("The web files in the app were built for version code ${found ?: 'none'}, not ${wanted}: run NINES_VERSION_CODE=${wanted} npm run build && npx cap sync android first (PLAY_STORE.md, Release)")
+    }
+}
 if (signed && appId != "work.westerweel.nines") {
     throw new GradleException("A signed build must use the app id work.westerweel.nines; unset NINES_APP_ID (it is ${appId})")
 }

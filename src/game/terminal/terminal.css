@@ -440,13 +440,37 @@
   .nt-input {
     font-size: 16px;
   }
+
+  /* the screen's corners are Android's (index.html, --corner-clear): ✕ and the editor's Save move
+     in from the right edge, and the key strips start and end that far from both edges. A
+     transparent border insets a strip without letting its keys scroll into the gap (a scroller's
+     content shows in its padding, never in its border); the top rule is drawn over it as a line. */
+  .nt-head {
+    padding-right: max(8px, var(--clear-right));
+  }
+
+  .nt-quick,
+  .nt-mstrip {
+    padding-top: 7px;
+    border-top: 0;
+    border-right: var(--clear-right) solid transparent;
+    border-left: var(--clear-left) solid transparent;
+    background: linear-gradient(var(--slate), var(--slate)) top / 100% 1px no-repeat border-box;
+  }
+
+  .nt-mstrip {
+    background:
+      linear-gradient(var(--slate), var(--slate)) top / 100% 1px no-repeat border-box,
+      var(--ink);
+  }
 }
 
 /* a short window (a phone in landscape, or the soft keyboard up): a slimmer header */
 @media (max-height: 480px) {
   .nt-head {
     min-height: 0;
-    padding: 2px 8px;
+    padding-top: 2px;
+    padding-bottom: 2px;
   }
 }
 

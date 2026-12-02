@@ -90,6 +90,7 @@ src/
     talk.ts         what an NPC says, from the save
     drip.ts         the outfit: what may be worn, wearing it, fitting a loaded save, composing the
                     player's sheet from the drip layers (DESIGN.md, Drip)
+    version.ts      the build's version as the menu shows it ("Nines 0.1.0 (7)")
     palette.ts      the palette by name (the art script has the same table; a test checks)
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
     certs.ts        certificates (CK8A, CK8D, FCSA, FCE): a hands-on exam passed grants one; the
@@ -135,7 +136,8 @@ src/
                     bookcase, the magazine table, a study), ArcadeScene (Shell Sprint, the arcade's
                     cabinet), the pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
-                    strip with Esc and Ctrl for phones), terminal.css, wire.ts (to the GameApi)
+                    strip with Esc and Ctrl for phones), ime.ts (a phone keyboard's changes as keys),
+                    terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
     touch/          layout.ts (pure: where the view and controls go), controls.ts (the D-pad and
                     buttons, DOM), pad.ts (their events), settings.ts, viewport.ts (soft keyboard, the
@@ -1339,8 +1341,17 @@ the app, Stripe plus a signed code on the website), early players free, and a no
     status line and shortcut bar (each entry a button). Focus sits in a hidden catcher textarea that
     keeps the soft keyboard up: a hardware key is handled on keydown; an Android keyboard's text
     arrives as input events around a sentinel character (an emptied field is Backspace), so no key
-    names are needed. A key strip under the text has Esc, a sticky Ctrl, Tab, `:`, `/` and the
-    arrows. Every `:w` or ^O calls `saveFile`; kubectl edit's refusal keeps the editor open on the
+    names are needed. Every input event becomes keys at once, also while the keyboard is still
+    composing a word (`terminal/ime.ts textDelta`: what was taken off the end and what was added
+    after the part that stayed the same). **Opening vim broke everything** (Mark's S23, 2 Dec 2026):
+    a keyboard with predictions (Samsung Keyboard, Gboard) composes every word, and the editors read
+    a word only once it was committed, so `i`, `dd` or `:wq` did nothing until a space or Enter and
+    then arrived all at once. The field goes back to the sentinel between words, never during one
+    (that would break the keyboard's composition). The text is drawn again when its box changes
+    height (the keyboard opening or closing, a turn), and only the text box scrolls sideways to the
+    cursor (`scrollIntoView` also scrolled the boxes around it and the page). A key strip under the
+    text has Esc, a sticky Ctrl, Tab, `:`, `/` and the arrows, kept out of the screen's corners
+    (Android, Corners). Every `:w` or ^O calls `saveFile`; kubectl edit's refusal keeps the editor open on the
     same text. The Android back button is Esc in vim and ^X in nano.
   - **Questions and paced output.** When a result carries `question` (sudo's password, apt's
     [Y/n]) the prompt shows it, the input becomes a password field for a password, and the next
@@ -1579,6 +1590,27 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   strip stay above the keyboard. Target SDK 36 draws edge to edge; Capacitor's built-in
   SystemBars (insets as CSS) and the `env(safe-area-inset-*)` padding in `touch.css` keep the
   controls clear of the status and gesture bars.
+- **Corners** (Mark's S23, 2 Dec 2026: "esc in de hoeken zat onder de google play button voor game
+  statistics"). Android draws floating buttons of its own over a screen corner: the Game Dashboard
+  (Pixel, Android 12+) and Samsung's Game Booster for apps Play lists as games, which Nines is
+  (category Game, PLAY_STORE.md). There is no manifest or meta-data switch that keeps them away: they
+  follow the game classification (no `android:appCategory` is set; the Play category decides), and
+  only the player can turn the shortcut off (Pixel: Settings, Google, Game Dashboard; Samsung: Game
+  Booster's settings, or remove Nines from Game Launcher). The Play category stays Game unless Mark
+  says otherwise. So on a touch screen no key that matters lies within `--corner-clear` (56 CSS px)
+  of a screen corner, the system bars counted in (`--clear-left`, `--clear-right` in index.html):
+  the terminal's ✕, the editor's Save, a battle's ✕ and the licences' Close move in from the right
+  edge, and the terminal's quick strip and the editors' key strip start and end that far from both
+  edges (a transparent border, so their keys never scroll into the gap). `tests/e2e/rotate_smoke.py`
+  checks every overlay and the plain world in both orientations; `tests/e2e/editor_smoke.py` checks
+  the editors with the keyboard up (then only the top corners are the screen's).
+- **The version in the menu** (Mark, 2 Dec 2026, to see he runs the latest build): the menu's title
+  row says "Nines 0.1.0 (7)", small and grey (`src/core/version.ts`). Vite puts package.json's
+  version (the versionName), `NINES_VERSION_CODE` (the same N as Gradle's `-PninesVersionCode`) and
+  the commit into the build, and writes them to `dist/version.json`; without a version code (the
+  website) the label names the commit, "Nines 0.1.0 (f03b605)". A signed Gradle build stops when the
+  web files in the app were built for another version code; CI builds its APK with the run number,
+  like its versionCode.
 - Licence notices: the app bundles AndroidX, Kotlin and Apache Cordova's Android framework
   (Apache 2.0) through Capacitor. AGP's packaging drops the libraries' own LICENSE and NOTICE
   files, so `android/app/licenses.gradle` (task `:app:ninesLicenses`) writes
@@ -1707,8 +1739,19 @@ Pinned exactly, each version published at least two weeks before it was added (c
   the overlay's close control shows inside the screen minus the bars and is not covered, and every
   button passes insets_smoke.py's checks. Then each closes the normal way (✕ and Leave, the back
   button, Esc and `:q!`, ^X, Cancel, B, Close), and a terminal or battle closing has written the
-  save (it is removed first) and kept the machine. Built before the fix it fails on the zoom. CI
-  runs it after the insets smoke test.
+  save (it is removed first) and kept the machine. Built before the fix it fails on the zoom. Since
+  2 Dec 2026 it also fails on any key within 56 px of a screen corner (Android, Corners), the plain
+  world included. CI runs it after the insets smoke test.
+- `tests/e2e/editor_smoke.py` (Python Playwright, the helpers of the two scripts above; Mark's S23,
+  2 Dec 2026: "vim openen brak ook alles"): vim, nano and the built-in editor on the S23-sized phone
+  with an emulated Android keyboard that composes words (CDP `Input.imeSetComposition`, a space
+  commits) and the page shrunk to 400 px (200 in landscape) while the keyboard is up. In vim, `i`
+  must switch modes while still composed, words appear letter by letter, Esc from the strip, `:w`,
+  turns with the keyboard up and down, `ggdd`, `:wq`, then `cat` shows the file; nano saves with ^X,
+  Y, Enter; the built-in editor with Save. After every step: no zoom, the editor's keys on screen and
+  out of the corners, the rows drawn again for the new height, focus in the editor; no page or
+  console error, no request off the origin. Built before the fix it fails at the first `i`. CI runs
+  it after the rotate smoke test.
 - `tests/e2e/medior_smoke.py` (Python Playwright, the helpers of the two scripts above): serves
   `dist/` under `/nines/` and, in one page, walks into the shut gate (the save stays in Junior
   Village), wins the gate interview, walks through the gate into Medior City, talks to Petra,

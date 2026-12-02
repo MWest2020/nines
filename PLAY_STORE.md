@@ -437,8 +437,11 @@ build is unsigned and says so; with only some set, it stops. A signed build also
 
 1. Set the version: `version` in `package.json` is the `versionName`; pick a `versionCode`
    higher than the last upload.
-2. Build the web game and copy it in: `npm ci && npm run build && npm run check:dist && npx cap sync android`
-   (with no `NINES_*` test variable set: the build refuses a test build into `dist/`).
+2. Build the web game for that version code and copy it in:
+   `npm ci && NINES_VERSION_CODE=<N> npm run build && npm run check:dist && npx cap sync android`
+   (with no `NINES_*` test variable set: the build refuses a test build into `dist/`). The menu
+   shows "Nines <versionName> (<N>)" from it, and the signed build stops when the web files were
+   built for another version code (`dist/version.json`).
 3. Build the signed AAB, one Gradle build at a time and memory-capped on the shared host:
 
    ```sh

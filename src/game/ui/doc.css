@@ -63,3 +63,11 @@
   border: 0;
   background: #f8f0d8;
 }
+
+/* the screen's top-right corner is Android's (index.html, --corner-clear): Close moves in from the
+   screen's edge, counting the overlay's own margin and the window's border */
+@media (pointer: coarse) {
+  .nd-head {
+    padding-right: max(8px, calc(var(--corner-clear) - max(8px, var(--inset-right)) - 2px));
+  }
+}

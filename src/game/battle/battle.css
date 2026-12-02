@@ -1368,3 +1368,10 @@
     display: none;
   }
 }
+
+/* the screen's top-right corner is Android's (index.html, --corner-clear): ✕ moves in from the edge */
+@media (pointer: coarse) {
+  .nb-head {
+    padding-right: max(6px, var(--clear-right));
+  }
+}
