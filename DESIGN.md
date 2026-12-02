@@ -1526,9 +1526,8 @@ flag in `/opt`) keep a blind grep from replacing the puzzle; a wrong flag only c
 The two web squares end on the legal way: on a real site robots.txt and a comment are hints, not
 permission; report what you find to its owner. The karma tie is the rules on the wall next to the board: every flag
 here is ours to take; a hole in something real is not a flag, it is reported to its owner (their
-security.txt) and never sold. The AI category waits for the prompt tower. The mechanic (categories by
-points, a flag as proof) is the one picoCTF and every CTF uses; the challenges, names, texts and the
-`NINES{...}` format are our own.
+security.txt) and never sold. The AI category waits for the prompt tower. Concepts only (see docs/explanation/learning-games-analysis.md):
+the challenges, names, texts and the `NINES{...}` format are our own.
 
 ### Partner organisations: a building, a village or a city (idea)
 
