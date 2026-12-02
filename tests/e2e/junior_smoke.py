@@ -4,6 +4,8 @@ test route on a new game in the built dist/. Local only (the CI build job is nea
   1. Test route, Practice run: The stroopwafel case opens case-00 on Otto's laptop; three greps and
      accuse solve it, a wrong name is not proven, the win pays nothing and shows the commands
      against par, and the save keeps no par from a route run.
+  2. Test route, Play: One-liner Junior (Café Localhost), on a phone-sized screen in Dutch: a miss
+     says so, six answers pass, and the best score is kept in the save under one-liner-junior.
 
 By hand, under the memory cap from AGENTS.md (after npm run build):
 
@@ -79,6 +81,27 @@ def open_route_entry(page: Page, entry: str, shot: str) -> None:
     page.keyboard.press("Enter")
 
 
+def answers() -> dict[str, str]:
+    """Puzzle id -> answer, read from content/arcade.yaml (one answer line per puzzle)."""
+    out: dict[str, str] = {}
+    pid = None
+    for line in (ROOT / "content" / "arcade.yaml").read_text().splitlines():
+        m = re.match(r"\s+- id: ([a-z0-9-]+)$", line)
+        if m:
+            pid = m.group(1)
+        m = re.match(r'\s+answer: "(.*)"$', line)
+        if m and pid:
+            out[pid] = json.loads(f'"{m.group(1)}"')
+            pid = None
+    return out
+
+
+def type_line(page: Page, line: str) -> None:
+    page.locator(".np-input").fill(line)
+    page.locator(".np-run").click()
+    page.wait_for_timeout(250)
+
+
 def main() -> int:
     if not (ROOT / "dist" / "index.html").exists():
         print("dist/ is missing: run npm run build first", file=sys.stderr)
@@ -120,6 +143,40 @@ def main() -> int:
         page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
         g = (save(page) or {}).get("game", {})
         assert g.get("par", {}) == {}, f"a route run records no par: {g.get('par')}"
+        ctx.close()
+
+        # 2. Play: One-liner Junior, on a phone in Dutch
+        known = answers()
+        ctx = browser.new_context(viewport={"width": 393, "height": 851}, is_mobile=True, has_touch=True, device_scale_factor=2, locale="nl-NL")
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin + BASE)
+        page.wait_for_timeout(2500)
+        open_menu(page)
+        hold(page, 176, 6, 1300)
+        open_route_entry(page, "one-liner-junior", "junior-route-oneliner.png")
+        page.wait_for_selector(".np-overlay", timeout=8000)
+        overlay = page.locator(".np-overlay")
+        assert overlay.get_attribute("data-game") == "one-liner-junior"
+        page.locator(".np-primary").click()
+        page.wait_for_timeout(200)
+        type_line(page, "wc -l guests.txt" if overlay.get_attribute("data-puzzle") == "jr-guest-lines" else "echo nope")
+        assert page.locator(".np-bad").is_visible(), "a wrong line says so"
+        page.screenshot(path=str(SHOTS / "junior-oneliner-miss.png"))
+        for n in range(6):
+            pid = overlay.get_attribute("data-puzzle")
+            type_line(page, known[pid])
+            assert page.locator(".np-good").is_visible(), f"{pid}: the answer passes"
+            if n == 0:
+                page.screenshot(path=str(SHOTS / "junior-oneliner-pass.png"))
+            page.locator(".np-primary").click()
+            page.wait_for_timeout(200)
+        final = page.locator(".np-final").inner_text()
+        score = int(re.search(r"\d+", final).group(0))
+        page.screenshot(path=str(SHOTS / "junior-oneliner-done.png"))
+        best = page.evaluate("() => JSON.parse(localStorage.getItem('nines.save')).game.arcade['one-liner-junior']")
+        assert best == score and score >= 6 * 100, (best, score)
+        print(f"  One-liner Junior on a phone: a miss, six passes, best score {best} saved")
 
         assert not errors, errors
         browser.close()
