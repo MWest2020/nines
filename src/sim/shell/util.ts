@@ -125,6 +125,8 @@ export const USAGE: Record<string, string> = {
   rmdir: 'rmdir <dir...>',
   tee: 'tee [-a] <file...>',
   cut: 'cut -d <char> -f <list> | -c <list> [file...]',
+  tr: 'tr [-d] [-s] [-c] <set1> [set2]  (reads stdin)',
+  sed: "sed [-n] [-E] [-i] [-e] 's/regex/replacement/[g]' | '/regex/d' | 'N,Mp' [file...]",
   export: 'export [NAME=value...]',
   unset: 'unset <NAME...>',
   true: 'true',

@@ -34,7 +34,7 @@ packages:
   coreutils:
     summary: GNU core utilities
     essential: true
-    commands: [ls, cat, mv, rm, cp, mkdir, touch, rmdir, df, du, head, tail, wc, sort, uniq, cut, tee, echo, date, uname, id, whoami, env, printenv, 'true', 'false', pwd, hostname, uptime]
+    commands: [ls, cat, mv, rm, cp, mkdir, touch, rmdir, df, du, head, tail, wc, sort, uniq, cut, tr, tee, echo, date, uname, id, whoami, env, printenv, 'true', 'false', pwd, hostname, uptime]
     debian: {version: "9.1-1", size: 18062}
     rhel: {version: "8.32-35.el9", size: 5964}
   bash:

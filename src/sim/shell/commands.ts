@@ -24,6 +24,7 @@ import { nginx, nginxConfigText, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
 import { terra } from './terra';
 import { EXTRA_COMMANDS } from './extras';
+import { TEXT_COMMANDS } from './text';
 import { FILE_COMMANDS } from './files';
 import { PKG_COMMANDS } from './pkgcmds';
 import { DNF_COMMANDS } from './dnf';
@@ -773,7 +774,7 @@ export const HELP_ORDER = [
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
   'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
-  'head', 'wc', 'sort', 'uniq', 'cut', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
+  'head', 'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
   'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
   'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test',
 ];
@@ -854,6 +855,7 @@ export const COMMANDS: Record<string, Command> = {
   ...STORAGE_COMMANDS,
   ...ANSIBLE_COMMANDS,
   ...EXTRA_COMMANDS,
+  ...TEXT_COMMANDS,
 };
 useCommands(COMMANDS);
 
