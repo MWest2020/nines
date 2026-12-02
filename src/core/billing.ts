@@ -1,11 +1,10 @@
 // How the supporter unlock is bought (core/paywall.ts, PLAY_STORE.md, In-app product). Pure: an
 // adapter answers, the game writes the answer into the save (core/unlock.ts) and saves.
 //
-//   the app (Android)  Google Play Billing, one non-consumable product SUPPORTER_PRODUCT_ID. The
-//                      plugin is not in this build: it comes with the pull request that switches
-//                      the gate on (PLAY_STORE.md: adding it puts com.android.vending.BILLING in the
-//                      manifest and "Contains in-app purchases" on the listing). Until then the app
-//                      uses noBilling, and tests use mockStore.
+//   the app (Android)  Google Play Billing, one non-consumable product SUPPORTER_PRODUCT_ID,
+//                      through cordova-plugin-purchase (game/billing-native.ts; it puts
+//                      com.android.vending.BILLING in the manifest). No receipt server: Play's own
+//                      purchase record, read on the device, is the answer. Tests use mockStore.
 //   the website        a web unlock code (codeBilling): bought through Stripe, mailed, entered or
 //                      opened from the mail's link, checked offline. Never offered in the app
 //                      (Google Play's payments policy: no other way to pay for digital goods in an
@@ -33,9 +32,12 @@ export interface Billing {
   restore(): Promise<StoreAnswer>;
   /** The price as the store shows it ('' until it is known). */
   price(): string;
+  /** Called when the store learns later that the product is owned (a slow payment that went
+   *  through after buy() said pending). Only ever reports owned; returns the unsubscribe. */
+  onOwned?(fn: () => void): () => void;
 }
 
-/** No store and no code (the app before the billing plugin; a build with the gate off). */
+/** No store and no code (a build with the gate off; the app when the plugin is missing). */
 export const noBilling: Billing = {
   kind: 'none',
   start: async () => ({ ok: false, reason: 'not-available' }),
@@ -45,8 +47,8 @@ export const noBilling: Billing = {
 };
 
 /**
- * A pretend Google Play for tests and for the interface's design (the real adapter comes with the
- * billing plugin): it owns the product when told so, and a buy makes it owned (or pending, or
+ * A pretend Google Play for tests and for the interface's design (the real adapter is
+ * game/billing-native.ts): it owns the product when told so, and a buy makes it owned (or pending, or
  * cancelled, as asked). Never used by the game itself.
  */
 export function mockStore({ owned = false, price = '€4.99', onBuy = 'owned' as 'owned' | 'pending' | 'cancelled' | 'error', online = true } = {}): Billing & { owned: boolean } {

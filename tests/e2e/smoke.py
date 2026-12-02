@@ -804,7 +804,11 @@ def menu_documents(page: Page, shots: Path | None) -> None:
     for steps, doc, expect in [(8, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (9, "privacy", ["mark@westerweel.work", "Nothing."])]:
         page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
         page.wait_for_timeout(400)
-        for _ in range(steps):  # Career Trail, Badges, Wardrobe, Language, Controls, Keys, Work as, Credits, Licences, Privacy
+        # two columns since the supporter gate's row (2 Dec 2026): Credits heads the right one,
+        # then Open source licences and Privacy
+        page.keyboard.press("ArrowRight")
+        page.wait_for_timeout(120)
+        for _ in range(steps - 7):
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")

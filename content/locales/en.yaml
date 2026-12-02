@@ -895,7 +895,7 @@ ui.paygate.early: "Early players pass for free: anyone who started before this g
 ui.paygate.have_code: "Have a code?"
 ui.paygate.code_label: "Unlock code"
 ui.paygate.redeem: "Unlock"
-ui.paygate.web_buy: "Codes are sold on worldofnines.com. The mail with your code has a link that opens the game unlocked; or paste the code here. It is checked on this device and sent nowhere."
+ui.paygate.web_buy: "Paste a supporter code here, or open the link from its mail: it is checked on this device and sent nowhere. The website does not sell the unlock yet; the Android app does (Google Play), and Transfer progress in the menu brings your game from the app, unlock included."
 ui.paygate.checking: "Checking..."
 ui.paygate.code_ok: "Unlocked. Thank you for supporting Nines!"
 ui.paygate.code_unsupported: "This browser cannot check the code. Try a recent Chrome, Firefox, Edge or Safari."

@@ -8,7 +8,7 @@ import { questKey } from '../../content/types';
 import { karmaTier } from '../../core/karma';
 import { PAYWALL_ENABLED } from '../../core/paywall';
 import { VERSION_LABEL } from '../../core/version';
-import { LONG_PRESS_MS, setTester, testerEntries, testerOn, testerPage } from '../../core/tester';
+import { LONG_PRESS_MS, setTester, TEST_ROUTE_BUILD, testerEntries, testerOn, testerPage } from '../../core/tester';
 import { openBattle } from '../battle/open';
 import { openQuestTerminal } from '../terminal/wire';
 import { persistentStorage } from '../storage';
@@ -277,8 +277,9 @@ export class HudScene extends Phaser.Scene {
     const version = ellipsize(VERSION_LABEL, width - 18 - measure(t('ui.menu.title')));
     const versionText = pixelText(this, x + width - 6 - measure(version), y + 2, version, this.testerIsOn() ? C.lilac : C.grey);
     objects.push(versionText);
-    // hold the version for a second: the test route on or off (src/core/tester.ts). A tap does nothing.
-    this.longPress(versionText, () => this.toggleTester());
+    // hold the version for a second: the test route on or off (src/core/tester.ts). A tap does
+    // nothing; a build without the route (every production build, issue #68) has no hold at all.
+    if (TEST_ROUTE_BUILD) this.longPress(versionText, () => this.toggleTester());
     const buttons = items.map(([label, fn], i) => {
       const col = Math.floor(i / perCol);
       const b = button(this, x + 8 + col * (colW + 8), y + top + (i % perCol) * row, ellipsize(label, colW - 10), fn, { w: colW });

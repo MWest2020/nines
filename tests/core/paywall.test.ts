@@ -1,6 +1,6 @@
 // Save format 5: the early-player marker (Mark, 28 Nov 2026: free on Google Play first, no
-// paywall yet). Everyone who plays before a paywall exists is an early player and must pass a
-// future paywall at the Medior gate without paying (src/core/paywall.ts).
+// paywall yet). Everyone who played before the paywall existed is an early player and passes the
+// paywall at the Medior gate without paying (src/core/paywall.ts), now that it is on (2 Dec 2026).
 
 import { describe, expect, it } from 'vitest';
 import { mayPassMediorGate, PAYWALL_ENABLED } from '../../src/core/paywall';
@@ -19,8 +19,8 @@ const v4 = {
 };
 
 describe('save format 5: the early player', () => {
-  it('there is no paywall yet', () => {
-    expect(PAYWALL_ENABLED).toBe(false);
+  it('the paywall is on (2 Dec 2026)', () => {
+    expect(PAYWALL_ENABLED).toBe(true);
     expect(SAVE_VERSION).toBeGreaterThanOrEqual(5);
   });
 
@@ -43,22 +43,31 @@ describe('save format 5: the early player', () => {
     }
   });
 
-  it('a new game is an early player while there is no paywall, and not once there is one', () => {
-    expect(newGame('en', 1).earlyPlayer).toBe(true);
+  it('a new game was an early player while there was no paywall, and is not now that there is one', () => {
     expect(newGame('en', 1, false).earlyPlayer).toBe(true);
+    expect(newGame('en', 1).earlyPlayer).toBe(false);
     expect(newGame('en', 1, true).earlyPlayer).toBe(false);
   });
 
-  it('a new game opened in an empty or unreadable slot is an early player and saves as one', () => {
+  it('with the paywall off, a new game in an empty or unreadable slot was an early player and saved as one', () => {
     const empty = memoryStorage();
-    const first = openSave(empty, 'nl', 5);
+    const first = openSave(empty, 'nl', 5, false);
     expect(first.slot.status).toBe('new');
     expect(first.game.earlyPlayer).toBe(true);
     expect(first.slot.save(first.game)).toBe(true);
     expect(JSON.parse(empty.data.get(SAVE_KEY)!)).toMatchObject({ version: SAVE_VERSION, game: { earlyPlayer: true } });
-    const broken = openSave(memoryStorage({ [SAVE_KEY]: '{not json' }), 'nl', 6);
+    const broken = openSave(memoryStorage({ [SAVE_KEY]: '{not json' }), 'nl', 6, false);
     expect(broken.slot.status).toBe('recovered');
     expect(broken.game.earlyPlayer).toBe(true);
+  });
+
+  it('with the paywall on, a new game in an empty slot is not an early player', () => {
+    const empty = memoryStorage();
+    const first = openSave(empty, 'nl', 5);
+    expect(first.slot.status).toBe('new');
+    expect(first.game.earlyPlayer).toBe(false);
+    // a slot whose text says nothing about an early player is no proof either
+    expect(openSave(memoryStorage({ [SAVE_KEY]: '{not json' }), 'nl', 6).game.earlyPlayer).toBe(false);
   });
 
   it('opening a version-4 save writes it back in the current format with the marker', () => {
@@ -82,7 +91,8 @@ describe('save format 5: the early player', () => {
   });
 
   it('the Medior gate: free without a paywall; with one, early players and payers pass, nobody else', () => {
-    expect(mayPassMediorGate({ earlyPlayer: false }, false)).toBe(true);
+    expect(mayPassMediorGate({ earlyPlayer: false }, false)).toBe(false);
+    expect(mayPassMediorGate({ earlyPlayer: true }, false)).toBe(true);
     expect(mayPassMediorGate({ earlyPlayer: false }, false, false)).toBe(true);
     expect(mayPassMediorGate({ earlyPlayer: true }, false, true)).toBe(true);
     expect(mayPassMediorGate({ earlyPlayer: false }, true, true)).toBe(true);

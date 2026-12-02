@@ -1,4 +1,5 @@
-// The supporter unlock at the Medior gate: built, and switched off.
+// The supporter unlock at the Medior gate: switched on (Mark, 2 Dec 2026: "junior town zo leuk
+// mogelijk maken en de full unlock er gewoon opzetten"), with no countdown notice first.
 //
 // Mark, 28 Nov 2026: Nines goes to Google Play free first ("oftewel kosteloos eerst"). Mark, 29 Nov
 // 2026 ("klinkt goed" on the proposal, DESIGN.md, Free first): everything stays free until Senior
@@ -9,7 +10,9 @@
 // for free, and so does a save that holds an unlock (`unlock`, save format 7, core/unlock.ts).
 //
 // The flags live in paywall.json (also read by the website's build, web/build.mjs):
-//   enabled       the gate. The one flag to switch it on.
+//   enabled       the gate: on since 2 Dec 2026. Every save made before then holds
+//                 `earlyPlayer: true` (a new game had it while this flag was off), so nobody who
+//                 played before the switch-on meets the gate (tests/core/paygate.test.ts).
 //   announce      the short in-game and site notice a week before the gate goes on (with
 //                 announceDate, the day it goes on, in each language).
 // A build may override both for a test build only: NINES_PAYGATE=on|off and NINES_PAYGATE_ANNOUNCE=
@@ -29,7 +32,7 @@ declare const __NINES_PAYGATE_ANNOUNCE__: string | undefined;
 
 const override = (v: string | undefined, fallback: boolean): boolean => (v === 'on' ? true : v === 'off' ? false : fallback);
 
-/** The flag as committed in paywall.json: false until Mark switches the gate on. */
+/** The flag as committed in paywall.json: true since 2 Dec 2026. */
 export const PAYWALL_DEFAULT: boolean = flags.enabled === true;
 /** Is the gate on in this build? paywall.json, unless a test build overrides it. While false every
  *  new game is an early player and nothing of the gate is shown. */

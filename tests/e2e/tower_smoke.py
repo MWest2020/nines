@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from smoke import BASE, ROOT, serve  # noqa: E402
-from tester_smoke import hold, open_menu, route_row  # noqa: E402
+from tester_smoke import VERSION_AT, build_test_copy, hold, open_menu, route_row, serve_test_copy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 PAGE = 6  # src/core/tester.ts PAGE_SIZE
@@ -44,7 +44,7 @@ def best_picks(quest: str) -> list[str]:
 def open_entry(page: Page, entry: str) -> None:
     open_menu(page)
     if page.evaluate("() => localStorage.getItem('nines.tester')") != "1":
-        hold(page, 176, 6, 1300)
+        hold(page, *VERSION_AT, 1300)
     route_row(page)
     i = route_ids().index(entry)
     for _ in range(i // PAGE):
@@ -87,7 +87,9 @@ def main() -> int:
         print("dist/ is missing: run npm run build first", file=sys.stderr)
         return 2
     SHOTS.mkdir(parents=True, exist_ok=True)
-    httpd, origin = serve()
+    # the route is in test builds only (#68): a test copy built with NINES_TEST_ROUTE=on
+    build_test_copy()
+    httpd, origin = serve_test_copy()
     errors: list[str] = []
     with sync_playwright() as pw:
         exe = os.environ.get("CHROME")

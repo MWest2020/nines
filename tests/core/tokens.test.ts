@@ -21,7 +21,8 @@ function frozen<T>(x: T): T {
   return x;
 }
 
-const fresh = (patch: Partial<GameState> = {}): GameState => frozen({ ...newGame('en', 7), ...patch });
+// an early player (started before the supporter gate): this is about the road, not the gate (tests/core/paygate.test.ts)
+const fresh = (patch: Partial<GameState> = {}): GameState => frozen({ ...newGame('en', 7, false), ...patch });
 
 /** The three MVP quests done: the Junior gate interview is available. */
 const mvp = (patch: Partial<GameState> = {}): GameState =>

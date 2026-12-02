@@ -73,17 +73,13 @@ def shot(page: Page, name: str) -> None:
 
 
 def open_transfer(page: Page) -> None:
-    """The HUD's menu icon, then the entry before Close (Transfer progress)."""
+    """The HUD's menu icon, then Transfer progress: since the supporter gate's row came in (2 Dec
+    2026) the menu has two columns, and Transfer progress is the fourth row of the right one."""
     box = page.locator("canvas").bounding_box()
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    for _ in range(14):  # down to Close, whatever comes before it
-        page.keyboard.press("ArrowDown")
-        page.wait_for_timeout(60)
-    page.keyboard.press("ArrowUp")
-    page.wait_for_timeout(100)
-    page.keyboard.press("Enter")
+    page.mouse.click(box["x"] + (4 + 8 + 112 + 30) * scale, box["y"] + (24 + 18 + 3 * 15 + 6) * scale)
     page.wait_for_selector(".nx-transfer .nx-view-home:not([hidden])", timeout=5000)
 
 

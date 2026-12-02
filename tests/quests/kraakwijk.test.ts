@@ -15,7 +15,8 @@ const rules = (): Rules => content();
 const worlds = () => content().maps.map((m) => readMap(m.id, m.map));
 const busStops = () => taxiStands(worlds(), 'night-bus');
 /** A save in Medior City: the rate-limiter interview is won. */
-const medior = (extra: Partial<ReturnType<typeof newGame>> = {}) => ({ ...newGame('en', 3), money: 50, quests: { 'rate-limiter-interview': 'done' as const }, ...extra });
+// an early player (started before the supporter gate): this is about the road, not the gate (tests/core/paygate.test.ts)
+const medior = (extra: Partial<ReturnType<typeof newGame>> = {}) => ({ ...newGame('en', 3, false), money: 50, quests: { 'rate-limiter-interview': 'done' as const }, ...extra });
 
 describe('Kraakwijk: the night bus and its gate', () => {
   it('is a specialty town off Medior City, not a stop on the career road or the Career Trail', () => {

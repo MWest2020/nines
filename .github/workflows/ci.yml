@@ -100,8 +100,10 @@ jobs:
       # out, a rack label, and a sign and the A and B buttons on a phone (tests/e2e/doors_smoke.py).
       - name: Read the signs and walk through every door
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/doors_smoke.py "$RUNNER_TEMP/doors-shots"'
-      # The hidden test route (docs/how-to/test-route.md): the version held turns it on, a jump
-      # behind the shut gate, a practice run that pays nothing (tests/e2e/tester_smoke.py).
+      # The hidden test route (docs/how-to/test-route.md), test builds only (#68): the default dist/
+      # has no route whatever localStorage says; a test copy built with NINES_TEST_ROUTE=on into
+      # test-results/dist-tester: the version held turns it on, a jump behind the shut gate, a
+      # practice run that pays nothing (tests/e2e/tester_smoke.py).
       - name: Take the hidden test route
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/tester_smoke.py "$RUNNER_TEMP/tester-shots"'
       - name: Keep the badges and library screenshots
@@ -142,11 +144,11 @@ jobs:
       # (tests/e2e/transfer_smoke.py).
       - name: Move progress between two devices by file, QR codes and text
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/transfer_smoke.py "$RUNNER_TEMP/transfer-shots"'
-      # The supporter gate ships switched off (src/core/paywall.ts), so the smoke tests above, on the
-      # default build, are the proof that it changes nothing. This one builds a test copy with the
-      # gate forced on and a throwaway key into test-results/dist-paygate (never dist/, which
-      # deploys) and plays the taxi, the gate screen, refused and valid codes, an early player and
-      # the #unlock= link (tests/e2e/paygate_smoke.py).
+      # The supporter gate is on (src/core/paywall.ts, 2 Dec 2026); the smoke tests above play
+      # early-player saves, as everyone who played before had. This one builds a test copy with a
+      # throwaway key into test-results/dist-paygate (never dist/, which deploys) and plays the taxi,
+      # the gate screen, refused and valid codes, an early player and the #unlock= link
+      # (tests/e2e/paygate_smoke.py).
       - name: The supporter gate, forced on in a test build
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/paygate_smoke.py "$RUNNER_TEMP/paygate-shots"'
       # worldofnines.com (web/, docs/how-to/site.md): the website around the game, the game under
@@ -199,9 +201,12 @@ jobs:
         env:
           RUN_NUMBER: ${{ github.run_number }}
         run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon --console=plain -PninesVersionCode="$RUN_NUMBER" -PninesLicensesCheck :app:ninesLicenses assembleDebug bundleRelease
-      # The manifest promise, checked on what was built: exactly one Android permission, CAMERA
+      # The manifest promise, checked on what was built: exactly two Android permissions, CAMERA
       # (Mark, 30 Nov 2026, #43: live QR scanning, asked at runtime), with the camera feature not
-      # required; no INTERNET or any other permission, no backup, the target SDK Play requires. The
+      # required, and com.android.vending.BILLING (the supporter unlock through Google Play Billing,
+      # switched on 2 Dec 2026; PLAY_STORE.md, In-app product) with the billing library's
+      # ACCESS_NETWORK_STATE; no INTERNET or any other permission,
+      # no backup, the target SDK Play requires. The
       # APK's badging, and the release build's merged manifest (the AAB's manifest is a protobuf
       # that aapt2 cannot read).
       - name: Check the permissions, backup and target SDK
@@ -209,11 +214,13 @@ jobs:
           aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           "$aapt2" dump badging "$apk" | tee badging.txt | grep -E "^package|targetSdkVersion|uses-permission|uses-feature"
-          # CAMERA, and AndroidX's app-internal, signature-level permission: nothing else
-          if grep "^uses-permission" badging.txt | grep -v -e "^uses-permission: name='work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'$" -e "^uses-permission: name='android\.permission\.CAMERA'$"; then
-            echo "::error::the app asks for a permission other than CAMERA (above)"; exit 1
+          # CAMERA, BILLING, the billing library's ACCESS_NETWORK_STATE (a normal permission; the app
+          # has no INTERNET) and AndroidX's app-internal, signature-level permission: nothing else
+          if grep "^uses-permission" badging.txt | grep -v -e "^uses-permission: name='work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'$" -e "^uses-permission: name='android\.permission\.CAMERA'$" -e "^uses-permission: name='com\.android\.vending\.BILLING'$" -e "^uses-permission: name='android\.permission\.ACCESS_NETWORK_STATE'$"; then
+            echo "::error::the app asks for a permission other than CAMERA, BILLING and ACCESS_NETWORK_STATE (above)"; exit 1
           fi
           grep -qx "uses-permission: name='android.permission.CAMERA'" badging.txt || { echo "::error::CAMERA is missing: live QR scanning needs it"; exit 1; }
+          grep -qx "uses-permission: name='com.android.vending.BILLING'" badging.txt || { echo "::error::BILLING is missing: the supporter unlock needs Google Play Billing"; exit 1; }
           # the camera is optional: a device without one can still install
           # (aapt2 prints features indented under "feature-group:": a required one as "uses-feature:",
           # an optional one as "uses-feature-not-required:")
@@ -227,9 +234,10 @@ jobs:
           grep -q "dataExtractionRules(0x0101063e)" manifest.txt || { echo "::error::no data extraction rules"; exit 1; }
           release=$(find android/app/build/intermediates/merged_manifest/release -name AndroidManifest.xml | head -1)
           test -n "$release" || { echo "::error::no merged release manifest"; exit 1; }
-          if tr '\n' ' ' < "$release" | grep -o '<uses-permission[^>]*>' | grep -v -e 'work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' -e 'android:name="android\.permission\.CAMERA"'; then
-            echo "::error::the release manifest asks for a permission other than CAMERA (above)"; exit 1
+          if tr '\n' ' ' < "$release" | grep -o '<uses-permission[^>]*>' | grep -v -e 'work\.westerweel\.nines\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' -e 'android:name="android\.permission\.CAMERA"' -e 'android:name="com\.android\.vending\.BILLING"' -e 'android:name="android\.permission\.ACCESS_NETWORK_STATE"'; then
+            echo "::error::the release manifest asks for a permission other than CAMERA, BILLING and ACCESS_NETWORK_STATE (above)"; exit 1
           fi
+          tr '\n' ' ' < "$release" | grep -o '<uses-permission[^>]*>' | grep -q 'android:name="com\.android\.vending\.BILLING"' || { echo "::error::the release manifest has no BILLING"; exit 1; }
           tr '\n' ' ' < "$release" | grep -o '<uses-permission[^>]*>' | grep -q 'android:name="android\.permission\.CAMERA"' || { echo "::error::the release manifest has no CAMERA"; exit 1; }
           grep -q 'android:allowBackup="false"' "$release" || { echo "::error::release allowBackup is not false"; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
