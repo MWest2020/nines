@@ -3,7 +3,7 @@
 // called once from main.ts, before the scenes boot.
 
 import Phaser from 'phaser';
-import { questKey } from '../../content/types';
+import { isTypedGame, questKey } from '../../content/types';
 import type { LocaleId } from '../../content/types';
 import type { HustleCover, HustleResult, QuestRefusal, Reward } from '../../core/game';
 import type { Params } from '../../core/i18n';
@@ -17,6 +17,7 @@ import { CareerScene } from './CareerScene';
 import { CreditsScene } from './CreditsScene';
 import { pagesOf } from './DialogueBox';
 import { openDoc } from './DocOverlay';
+import { openPuzzle } from './PuzzleOverlay';
 import { HudScene } from './HudScene';
 import { ShopScene } from './ShopScene';
 import { TrailScene } from './TrailScene';
@@ -175,8 +176,16 @@ export class GameUi implements GameApi {
     return this.openScreen('library', { library: view });
   }
 
-  openArcade(game: string): Promise<void> {
-    return this.openScreen('arcade', { game });
+  async openArcade(game: string): Promise<void> {
+    // One-liner and Reverse are typed: a DOM overlay with a real input (PuzzleOverlay.ts)
+    const typed = this.store.content.arcade.games.find((g) => g.id === game);
+    if (!typed || !isTypedGame(typed)) return this.openScreen('arcade', { game });
+    const release = this.hold();
+    try {
+      await openPuzzle(this.store, typed, this.t);
+    } finally {
+      release();
+    }
   }
 
   openCredits(): Promise<void> {
