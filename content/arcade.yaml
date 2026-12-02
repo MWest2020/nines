@@ -368,3 +368,17 @@ games:
           2 2026-12-01
           3 2026-12-02
         also: ["cut -d' ' -f1 events.log | sort | uniq -c"]
+
+  # Boundary (core/boundary.ts, DESIGN.md, The arcade): train a tiny network to separate two
+  # colours. Each level names its dataset, the hidden neurons it allows and the test loss to get
+  # under; `reference` is a setting that clears it (the validator trains it). Our own datasets.
+  - id: boundary
+    title: arcade.boundary.title
+    intro: arcade.boundary.intro
+    mode: boundary
+    levels:
+      - {id: camps, data: camps, task: arcade.boundary.camps, budget: 0, target: 0.15, reference: {features: [x, y], neurons: 0, activation: tanh, rate: 1, presses: 1}}
+      - {id: ring, data: ring, task: arcade.boundary.ring, budget: 2, target: 0.2, reference: {features: [r], neurons: 0, activation: tanh, rate: 1, presses: 1}}
+      - {id: corners, data: corners, task: arcade.boundary.corners, budget: 2, target: 0.22, reference: {features: [xy], neurons: 0, activation: tanh, rate: 1, presses: 1}}
+      - {id: bands, data: bands, task: arcade.boundary.bands, budget: 1, target: 0.15, reference: {features: [y2], neurons: 0, activation: tanh, rate: 1, presses: 1}}
+      - {id: spiral, data: spiral, task: arcade.boundary.spiral, budget: 8, target: 0.25, reference: {features: [x, y, r], neurons: 8, activation: tanh, rate: 1, presses: 3}}

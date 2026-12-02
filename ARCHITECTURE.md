@@ -113,6 +113,8 @@ src/
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
+    boundary.ts     Boundary: a tiny seeded network (features, one hidden layer, gradient steps),
+                    five datasets of our own, the loss, the decision field, a level's points
     oneliner.ts     One-liner and Reverse: a typed line run by the simulator on a cabinet's file
                     tree and its unseen twin, graded on output (spacing evened out), the points, a
                     seeded deal of puzzles
@@ -146,7 +148,9 @@ src/
                     board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, BadgesScene (the
                     Badges screen: badges and silhouettes, titles and the job), LibraryScene (a
                     bookcase, the magazine table, a study), ArcadeScene (Shell Sprint, the arcade's
-                    cabinet), CtfScene (Kabelgoot's CTF board: pick a square, its machine opens), PuzzleOverlay.ts + puzzle.css (One-liner and Reverse: a DOM overlay
+                    cabinet), CtfScene (Kabelgoot's CTF board: pick a square, its machine opens),
+                    BoundaryOverlay.ts + boundary.css (Boundary: the board on a pixel canvas and the
+                    settings), PuzzleOverlay.ts + puzzle.css (One-liner and Reverse: a DOM overlay
                     with a real input for typing), the pixel font (glyphs.json, shared with the art
                     scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
@@ -887,7 +891,10 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   **runs every puzzle's answer** in the simulator on the tree and requires the output to be the
   puzzle's `expect` (spacing evened out), runs every `also` line on the tree and on the twin and
   requires the answer's output in both places, and requires the twin to change the answer's output
-  (else echoing the expected text would pass). Files and lines pass the same scan as locale strings.
+  (else echoing the expected text would pass). Files and lines pass the same scan as locale strings. Boundary's
+  levels: ids unique, the task a key in both languages, the reference within the budget, and the
+  validator **trains each level's reference** (`core/boundary.ts`) and requires the test loss under the
+  level's target.
 
 **Content ahead of its map.** A town in `roadmap.yaml` names its map (`map: senior-metropolis`).
 While `content/maps` has no file of that name the map is *planned*: quests and NPCs may already

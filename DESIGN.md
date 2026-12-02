@@ -1422,7 +1422,7 @@ the RFC first; Pim) and Conflict Marker, the bar (Sjoerd behind the bar; Evi, th
 off duty; Gijs, who has seen it all before; Lieke). The regulars are dressed by the art script from
 the drip layers. Their lines are tropes, never real people or companies.
 
-**The arcade.** The Exit 0 Arcade has three cabinets. The first is **Shell Sprint** (`content/arcade.yaml`,
+**The arcade.** The Exit 0 Arcade has four cabinets. The first is **Shell Sprint** (`content/arcade.yaml`,
 `src/core/arcade.ts`, `src/game/ui/ArcadeScene.ts`). A task in words ("show how full every file
 system is") and four real commands; pick the one that does it. Eight cards a run, dealt from sixteen
 by the save's seed. A right pick scores 100 plus up to 100 for speed (the first four seconds are
@@ -1452,6 +1452,22 @@ puzzles a run, dealt by the save's seed; nothing times out. Every puzzle, file a
 else's). The tools a puzzle may need are the base
 shell's: grep, cut, sort, uniq, head, tail (with `-n +2`), wc, find, and `tr` and a small `sed`, added
 for these cabinets.
+
+**Boundary** (Mark, 2 Dec 2026; the idea is in docs/explanation/learning-games-analysis.md) is the
+fourth cabinet, by the high-score wall (`src/core/boundary.ts`, `src/game/ui/BoundaryOverlay.ts`,
+the levels in `content/arcade.yaml`). Green and purple dots in a night-blue square; the player picks which input
+features a tiny network of our own sees (x, y, x², y², x·y and r, the distance from the centre),
+how many hidden neurons it gets (within the level's budget), the activation (tanh, relu, sigmoid)
+and the learning rate, and presses Train (300 gradient steps a press). The board shows, as pixels,
+the colour the network gives every spot, with the training dots and the test dots (dark centres)
+on top, and the train and test loss under it. A level is cleared when the test loss is under its
+target: 100 points plus 20 for every neuron left in the budget; the run's score is kept as the
+best. Five datasets of our own: two camps (no neurons at all), a disc in a ring (two at most), opposite
+corners (two), a band between two bands (one) and two arms winding out (eight). The lesson is the
+budgets': on the middle three, x and y with every neuron allowed never reach the target (a test
+checks every activation and rate), while one right feature (r, x·y, y²) does it with none. All of
+it is pure and seeded, so a level and a setting give the same points and the same loss on the same browser engine;
+the validator trains each level's `reference` and refuses a level it cannot clear.
 
 **The prompt tower** (Mark, 2 Dec 2026, from the learning-games analysis; his defaults: scripted
 and offline, prompt-injection moves allowed, always ending on the defence). A tower in the park

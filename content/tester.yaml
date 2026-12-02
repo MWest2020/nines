@@ -22,6 +22,7 @@ features:
   - {id: shell-sprint, title: tester.feature.shell-sprint, arcade: shell-sprint}
   - {id: one-liner, title: tester.feature.one-liner, arcade: one-liner}
   - {id: reverse, title: tester.feature.reverse, arcade: reverse}
+  - {id: boundary, title: tester.feature.boundary, arcade: boundary}
   - {id: lighthouse, title: tester.feature.lighthouse, quest: lighthouse}
   - {id: backup-tapes, title: tester.feature.backup-tapes, quest: backup-tapes}
   - {id: prompt-floor-1, title: tester.feature.prompt-floor-1, quest: prompt-floor-1}
