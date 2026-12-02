@@ -967,7 +967,7 @@ uses (no dependencies of its own); it never sees content files.
 ```json
 {
   "format": "nines-save",
-  "version": 9,
+  "version": 11,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -997,6 +997,7 @@ uses (no dependencies of its own); it never sees content files.
     "shell": "bash",
     "jobs": ["stuiverstroom"],
     "arcade": {"shell-sprint": 1340},
+    "par": {"disk-full": 3, "service-down": 5},
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
                "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
                "accessory": "headphones-gold"},
@@ -1017,7 +1018,8 @@ City); `karma` (-100..100), `strikes` (times caught since the last community ser
 badges earned, `certs` the certificates earned (hands-on exams), `studied` the studies read to their
 end and `titles` the titles earned (DESIGN.md, Badges, certificates and the library); `dotfiles` the
 player's shell configuration and `shell` their login shell (DESIGN.md, Your own shell); `jobs` the companies that hired the player, in order, and
-`arcade` the best score per arcade game (DESIGN.md, Senior Metropolis).
+`arcade` the best score per arcade game (DESIGN.md, Senior Metropolis); `par` the fewest commands a
+terminal quest was won in, per quest (DESIGN.md, Par).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -1052,7 +1054,9 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
   `dotfiles` (empty) and `shell` (`bash`). Loading keeps only the known dotfile names
   (`core/save.ts DOTFILES`, the same list as `src/sim/shell/rc.ts PLAYER_DOTFILES`), strings of at
   most 16 KiB each, and `shell` only as `zsh` or `bash`. A passed hands-on exam fills `certs`
-  (`core/certs.ts grantCert`; the store's `fitCerts` grants what a done exam grants). Bad values are repaired (a missing, negative or fractional token count
+  (`core/certs.ts grantCert`; the store's `fitCerts` grants what a done exam grants). Version 11
+  (2 Dec 2026, par on terminal quests) adds `par`; `MIGRATIONS[10]` starts it empty (no run was
+  counted before). Loading keeps whole counts from 0 to 10000 only; a broken one is dropped. Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`

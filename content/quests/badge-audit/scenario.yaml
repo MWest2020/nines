@@ -7,6 +7,7 @@ schema: 1
 host: acs-01
 user: ops
 home: /home/ops
+par: 4  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
 motd: motd
 mounts:
   - {path: /, device: /dev/sda1, size: 20G, base_used: 4G}

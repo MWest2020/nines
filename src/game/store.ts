@@ -16,6 +16,7 @@ import * as tokens from '../core/tokens';
 import { applyChoice, type ChoiceResult } from '../core/choice';
 import { type Conversation, conversation, type TalkChoice } from '../core/talk';
 import * as arcade from '../core/arcade';
+import * as par from '../core/par';
 import * as badges from '../core/badges';
 import * as certs from '../core/certs';
 import * as jobs from '../core/jobs';
@@ -258,6 +259,14 @@ export class GameStore {
   /** The jobs the player holds: the company's name and the job title, as locale keys. */
   jobsHeld(): ReturnType<typeof jobs.jobsHeld> {
     return jobs.jobsHeld(this.state, this.content);
+  }
+
+  /** A won terminal run's command count (core/par.ts): kept (and saved) when it beats the best.
+   *  Returns the best before this run, null when there was none. */
+  recordPar(questId: string, commands: number): number | null {
+    const r = par.recordRun(this.state, questId, commands);
+    if (r.game !== this.state) this.commit(r.game, { kind: 'other' }, true);
+    return r.prev;
   }
 
   /** A finished arcade run: its score is kept (and saved) when it beats the best. */

@@ -237,7 +237,7 @@ describe('save format 3', () => {
     expect(MIGRATIONS[2]!({ a: 1 })).toEqual({ a: 1, tokens: START_TOKENS, hints: {}, path: null });
     const out = deserialize(JSON.stringify(v2), 'en');
     // and on through version 4 (karma, tests/core/karma.test.ts) and 5 (early player, tests/core/paywall.test.ts)
-    expect(out).toEqual({ kind: 'ok', game: { ...v2.game, tokens: 3, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {} } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v2.game, tokens: 3, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {}, par: {} } });
   });
   it('round-trips tokens, paid hints and the path', () => {
     const g = { ...hinted(fresh(), 'disk-full', 'hint.df'), path: 'platform' };

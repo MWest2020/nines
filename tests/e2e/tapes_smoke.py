@@ -3,7 +3,8 @@ game in the built dist/. Local only (the CI build job is near its time limit):
 
   1. Test route, Go to: Grachtgarant (Hester) lands in Grachtgarant's lobby, with Hester and her laptop;
   2. Test route, Practice run: The tape case opens case-01; grep, awk and accuse solve it, a wrong
-     name is not proven, and the win pays nothing.
+     name is not proven, the win pays nothing and shows the commands against par, and the save
+     keeps no par from a route run.
 
 By hand, under the memory cap from AGENTS.md (after npm run build):
 
@@ -114,10 +115,15 @@ def main() -> int:
         dialog.wait_for(state="visible", timeout=5000)
         text = dialog.inner_text()
         assert "Reward" not in text, f"a practice run pays nothing: {text}"
+        # par (DESIGN.md, Par): five commands typed, par 5; the route's run keeps no best
+        assert "5 commands, par 5. On par." in text, f"the par line: {text}"
+        assert "best" not in text.lower(), f"the test route keeps no best: {text}"
         page.screenshot(path=str(SHOTS / "tapes-won.png"))
         print("  Practice run: The tape case solved:", text.replace("\n", " | "))
         page.keyboard.press("Enter")
         page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
+        g = (save(page) or {}).get("game", {})
+        assert g.get("par", {}) == {}, f"a route run records no par: {g.get('par')}"
         assert not errors, errors
         browser.close()
     httpd.shutdown()
