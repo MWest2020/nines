@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -99,7 +100,10 @@ def main() -> int:
         # 3. a practice run of Disk full from the route
         open_menu(page)
         route_row(page)
-        for _ in range(4):  # junior, medior, senior, arcade, then the first feature
+        # Disk full's row: its place in content/tester.yaml (places first), on the first page
+        ids = re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text())
+        assert ids.index("disk-full") < 6, "Disk full must stay on the route's first page"
+        for _ in range(ids.index("disk-full")):
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")
