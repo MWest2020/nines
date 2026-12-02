@@ -25,13 +25,13 @@ export const TAXI_ARRIVAL = 'taxi-stand';
 /** The line a stand without `line` is on: Ctrl+Cab. */
 export const TAXI_LINE = 'taxi';
 
-/** Every line: its fare, the spawn point a ride arrives at, and the prefix of its driver's lines
- *  (`<say>.driver`, `<say>.hello.1` to 4, `.to`, `.to_free`, `.stay`, `.closed`, `.ride`,
+/** Every line: its fare, the spawn point a ride arrives at, and the name its driver's lines go by
+ *  (`ui.<say>.driver`, `ui.<say>.hello.1` to 4, `.to`, `.to_free`, `.stay`, `.closed`, `.ride`,
  *  `.ride_free`, `.paywall` in content/locales). */
 export const LINES: Readonly<Record<string, { fare: number; arrival: string; say: string }>> = {
-  taxi: { fare: TAXI_FARE, arrival: TAXI_ARRIVAL, say: 'ui.taxi' },
+  taxi: { fare: TAXI_FARE, arrival: TAXI_ARRIVAL, say: 'taxi' },
   // the night bus from Medior City to Kraakwijk (DESIGN.md, Kraakwijk)
-  'night-bus': { fare: 2, arrival: 'night-bus-stop', say: 'ui.bus' },
+  'night-bus': { fare: 2, arrival: 'night-bus-stop', say: 'bus' },
 };
 
 /** The line a stand object is on. */

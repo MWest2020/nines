@@ -92,7 +92,7 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
     // the stand's line (core/taxi.ts): Ctrl+Cab, or the night bus to Kraakwijk
     const line = lineOf(e.props);
     const spec = LINES[line] ?? LINES[TAXI_LINE]!;
-    const say = spec.say;
+    const say = `ui.${spec.say}`;
     const driver = `${say}.driver`;
     const town = (id: string) => t(store.content.roadmap.towns.find((x) => x.id === id)?.title ?? id);
     await api.showDialogue([{ speaker: driver, text: `${say}.hello.${1 + (store.game.ticks % 4)}` }]);
