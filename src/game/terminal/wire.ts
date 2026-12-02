@@ -18,18 +18,57 @@ let current: TerminalOverlay | null = null;
  * Open the terminal of a terminal quest. Resolves once the overlay and any closing dialogue are
  * gone, so the world can take control back. A locked quest only says so; an available one is
  * accepted first, so the machine can be fixed before talking to its giver.
+ *
+ * `tester` (the test route, src/core/tester.ts): a practice run whatever the quest's state, also a
+ * locked one; the quest is not started, its events move no money, karma or flags, a win pays
+ * nothing, hints are free and the machine is not kept, so the save's progress stays as it was.
  */
-export function openQuestTerminal(api: GameApi, quest: QuestEntry, rack?: string): Promise<void> {
+export function openQuestTerminal(api: GameApi, quest: QuestEntry, rack?: string, opts: { tester?: boolean } = {}): Promise<void> {
   if (!quest.scenario || current) return Promise.resolve();
   const state = api.store.questState(quest.id);
-  if (state === 'locked') return api.showDialogue([{ text: 'ui.terminal.locked' }]);
+  if (state === 'locked' && !opts.tester) return api.showDialogue([{ text: 'ui.terminal.locked' }]);
   return new Promise((done, fail) => {
     try {
-      open(api, quest, done, rack);
+      if (opts.tester) openTester(api, quest, done);
+      else open(api, quest, done, rack);
     } catch (err) {
       fail(err);
     }
   });
+}
+
+/** The test route's run: the quest's machine on its own, nothing read from or written to progress. */
+function openTester(api: GameApi, quest: QuestEntry, done: () => void): void {
+  const release = api.hold();
+  try {
+    current = openTerminal(quest, {
+      t: api.t,
+      hintBoost: 0,
+      skipProcedures: false,
+      flags: {},
+      practice: true,
+      storage: null,
+      saveId: api.store.game.seed,
+      hints: { offer: () => ({ kind: 'free' }), ask: () => true, flavour: () => duckLine(api) },
+      packages: api.store.content.packages,
+      dotfiles: api.store.game.dotfiles,
+      shell: api.store.game.shell,
+      achieved: () => true,
+      achieve: () => false,
+      applyEvents: () => ({ money: 0, karma: 0, agency: null }),
+      complete: () => null,
+      closed: () => {
+        current = null;
+        release();
+        done();
+      },
+    });
+  } catch (err) {
+    document.querySelector('.nt-overlay')?.remove();
+    current = null;
+    release();
+    throw err;
+  }
 }
 
 function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string): void {

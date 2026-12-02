@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/tester.schema.json",
+  "title": "content/tester.yaml",
+  "description": "The hidden test route (docs/how-to/test-route.md, src/core/tester.ts): places to jump to and features to open directly, without changing the save's progress. Titles are locale keys.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "places", "features"],
+  "properties": {
+    "schema": {
+      "$ref": "common.schema.json#/$defs/schemaVersion"
+    },
+    "places": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "map", "point"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "title": { "$ref": "common.schema.json#/$defs/localeKey" },
+          "map": { "$ref": "common.schema.json#/$defs/id", "description": "a map in content/maps" },
+          "point": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 40, "description": "a spawn object on that map" }
+        }
+      }
+    },
+    "features": {
+      "type": "array",
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "minProperties": 3,
+        "maxProperties": 3,
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "title": { "$ref": "common.schema.json#/$defs/localeKey" },
+          "quest": { "$ref": "common.schema.json#/$defs/id", "description": "a quest with a terminal or a battle: opened as a practice run" },
+          "arcade": { "$ref": "common.schema.json#/$defs/id", "description": "a game of arcade.yaml" }
+        }
+      }
+    }
+  }
+}

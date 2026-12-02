@@ -1,0 +1,17 @@
+# The test route (Mark, 2 Dec 2026: "laat maar weten per feature wat ik kan testen. (ik denk ook
+# handig dan de weg ernaartoe vrij te hebben)"). Hidden: hold the version number in the menu for a
+# second to turn it on (docs/how-to/test-route.md). It never changes the save's progress: a place
+# is a jump to a spawn point, a quest opens as a practice run that pays nothing and costs nothing,
+# and an arcade game is the arcade as it is (src/core/tester.ts).
+#
+# Every new feature adds a line here in the pull request that builds it, so Mark can reach it at
+# once. Exactly one of map (with point), quest or arcade per line.
+schema: 1
+places:
+  - {id: junior, title: tester.place.junior, map: junior-village, point: taxi-stand}
+  - {id: medior, title: tester.place.medior, map: medior-city, point: taxi-stand}
+  - {id: senior, title: tester.place.senior, map: senior-metropolis, point: taxi-stand}
+  - {id: arcade, title: tester.place.arcade, map: exit-0-arcade, point: entrance}
+features:
+  - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
+  - {id: shell-sprint, title: tester.feature.shell-sprint, arcade: shell-sprint}

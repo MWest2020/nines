@@ -1079,6 +1079,15 @@ real people or companies.
   battle, stakeholder): settle the debate the way the trade does, with the language's formatter, no
   tabs in YAML and a reformat in one commit that git blame skips (€60, 20 XP and the formatter cap).
 
+### The test route (hidden)
+
+Mark, 2 Dec 2026: "laat maar weten per feature wat ik kan testen. (ik denk ook handig dan de weg
+ernaartoe vrij te hebben)". Holding the version number in the menu for a second turns on a hidden
+test route: the version turns lilac and the menu gains a row `Test route` with places to jump to
+and features to open at once, as a practice run that changes no progress (what the player then does
+in a town reached that way is real play). A tap on the version does
+nothing, so a player never finds it by accident. How to use it: docs/how-to/test-route.md.
+
 ### Taxi
 
 Mark, 28 Nov 2026: "en een taxi naar en van junior town". Ctrl+Cab, a gold car drawn in our tiles,

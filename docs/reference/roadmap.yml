@@ -177,6 +177,17 @@ phases:
       - {item: "Terminal work kept per quest (files, history, packages, cwd, variables, editor buffer) until completed or Start over; Leave? Your work is kept.; Welcome back with Carry on and Start over; kept outside the save format", status: done, evidence: "https://github.com/MWest2020/nines/pull/61"}
       - {item: "Manual review said explicitly (Lars's 900-line PR, written mostly by an AI assistant, with an AI-reviewer option graded weak; the other places where a human read is meant)", status: done, evidence: "https://github.com/MWest2020/nines/pull/61"}
       - {item: "NPCs behind counters, desks and bars talked to from the customer side; validator rule: every NPC slot talkable from a reachable tile, counting across a counter", status: done, evidence: "https://github.com/MWest2020/nines/pull/61"}
+  - id: learning-games
+    name: "Learning games: what the analysis proposed"
+    summary: "Mark, 2 Dec 2026, after docs/explanation/learning-games-analysis.md: \"werk uit wat kan. nooit iets direct overnemen, het concept mag, nooit concrete stukken zonder attributie. laat maar weten per feature wat ik kan testen\". Concepts only, every level, text and name our own; a hidden test route to each feature; the analysis's defaults (Kraakwijk first, a scripted prompt tower, Python only with Indentwijk)"
+    done_means:
+      - {item: "The hidden test route: hold the version number in the menu for a second; a Test route row jumps to places (also behind a shut gate) and opens features as practice runs that change no progress; content/tester.yaml validated; docs/how-to/test-route.md", status: done, evidence: "https://github.com/MWest2020/nines/pull/67"}
+      - {item: "Terminal whodunit in Medior City, solved with grep, awk and sort", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
+      - {item: "Par on terminal quests: commands typed against a par, a cosmetic best kept in the save", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
+      - {item: "Kraakwijk, the security quarter by night bus, and the Lighthouse wargame (ssh between a scenario's hosts)", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
+      - {item: "A CTF board in Kraakwijk: categories by points, flag submit", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
+      - {item: "One-liner and Reverse cabinets in the Exit 0 Arcade: type the command, the simulator checks the output", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
+      - {item: "The prompt tower: one defence per floor as scripted, offline battles, each ending on the defence", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"

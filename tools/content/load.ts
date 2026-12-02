@@ -35,6 +35,7 @@ import {
   type LibrarySpec,
   type CompaniesSpec,
   type ArcadeSpec,
+  type TesterSpec,
   type ShopSpec,
   type Distro,
   type PackageCatalog,
@@ -184,7 +185,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'certificates', 'library', 'companies', 'arcade', 'wild'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'certificates', 'library', 'companies', 'arcade', 'wild', 'tester'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -320,7 +321,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
-    /^(roadmap|shop|packages|wardrobe|cafe|badges|certificates|library|companies|arcade)\.yaml$/,
+    /^(roadmap|shop|packages|wardrobe|cafe|badges|certificates|library|companies|arcade|tester)\.yaml$/,
     /^wild-encounters\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
@@ -408,6 +409,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const library = read<LibrarySpec>(join(contentDir, 'library.yaml'), 'library');
   const companies = read<CompaniesSpec>(join(contentDir, 'companies.yaml'), 'companies');
   const arcade = read<ArcadeSpec>(join(contentDir, 'arcade.yaml'), 'arcade');
+  const tester = read<TesterSpec>(join(contentDir, 'tester.yaml'), 'tester');
 
   const needGlobal = (file: string, key: string) => {
     if (global && !has(global.en, key)) err(file, `unknown locale key "${key}" (content/locales)`);
@@ -1603,7 +1605,28 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     if (![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'magazines'))) errors.push('content/library.yaml: the magazines lie on no table (a map object magazines)');
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !badges || !certificates || !library || !companies || !arcade) return { bundle: null, errors, sprites, tilesets };
+  // ---- the test route (docs/how-to/test-route.md): every place is a spawn point on a map, every
+  // feature a quest with a terminal or a battle, or a game of arcade.yaml
+  if (tester) {
+    const f = join(contentDir, 'tester.yaml');
+    const ids = [...tester.places, ...tester.features].map((x) => x.id);
+    for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `duplicate entry "${id}"`);
+    for (const x of [...tester.places, ...tester.features]) needGlobal(f, x.title);
+    for (const p of tester.places) {
+      const w = worlds.get(p.map);
+      if (!w) err(f, `place "${p.id}": no map "${p.map}"`);
+      else if (!w.objects.some((o) => o.type === 'spawn' && o.name === p.point)) err(f, `place "${p.id}": map "${p.map}" has no spawn point "${p.point}"`);
+    }
+    for (const x of tester.features) {
+      if (x.quest !== undefined) {
+        const q = quests.find((e) => e.id === x.quest);
+        if (!q) err(f, `feature "${x.id}": no quest "${x.quest}"`);
+        else if (!q.scenario && !q.battle) err(f, `feature "${x.id}": quest "${x.quest}" has neither a terminal nor a battle`);
+      } else if (x.arcade !== undefined && arcade && !arcade.games.some((g) => g.id === x.arcade)) err(f, `feature "${x.id}": no arcade game "${x.arcade}"`);
+    }
+  }
+
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !badges || !certificates || !library || !companies || !arcade || !tester) return { bundle: null, errors, sprites, tilesets };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -1619,7 +1642,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const l of LOCALES) merged[l] = { ...global[l], ...npcLocales[l], ...questLocales[l], ...wildLocales[l] };
 
   return {
-    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, badges, certificates, library, companies, arcade, wild: wildQuests, credits: [...credits.values()], maps },
+    bundle: { locales: merged, quests, npcs: worldNpcs, roadmap, shop, packages, wardrobe, cafe, badges, certificates, library, companies, arcade, tester, wild: wildQuests, credits: [...credits.values()], maps },
     errors,
     sprites,
     tilesets,

@@ -472,6 +472,30 @@ export interface ArcadeSpec {
   games: ArcadeGameSpec[];
 }
 
+// ---- the test route (schemas/tester.schema.json; docs/how-to/test-route.md, src/core/tester.ts)
+
+/** A place the test route jumps to: a spawn object on a map. */
+export interface TesterPlaceSpec {
+  id: string;
+  title: string;
+  map: string;
+  point: string;
+}
+
+/** A feature the test route opens directly: exactly one of quest (practice run) or arcade. */
+export interface TesterFeatureSpec {
+  id: string;
+  title: string;
+  quest?: string;
+  arcade?: string;
+}
+
+export interface TesterSpec {
+  schema: 1;
+  places: TesterPlaceSpec[];
+  features: TesterFeatureSpec[];
+}
+
 // ---- the library (schemas/library.schema.json): further reading per topic, and the magazine table
 
 /** open: an openly licensed free edition; free: free to read, all rights reserved; paid: a book to buy or borrow */
@@ -733,6 +757,8 @@ export interface ContentBundle {
   companies: CompaniesSpec;
   /** content/arcade.yaml: the arcade's cabinets and their cards */
   arcade: ArcadeSpec;
+  /** content/tester.yaml: the hidden test route's places and features (src/core/tester.ts) */
+  tester: TesterSpec;
   /** content/wild-encounters.yaml: the battles with a flagged "A wild ... appeared!" opening line,
    *  as locale keys wild.<quest> (release flag wildEncounters, src/core/flags.ts); empty without it */
   wild: string[];
