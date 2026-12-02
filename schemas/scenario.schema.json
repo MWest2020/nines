@@ -1085,6 +1085,37 @@
         }
       },
       "description": "the Ansible project folder: ansible_group() reads its inventory"
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suspects",
+        "culprit"
+      ],
+      "properties": {
+        "suspects": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 40,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60
+          }
+        },
+        "culprit": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "proven_when": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "description": "a whodunit: who may be accused (accuse <name>), who did it, and the condition (the files read) that makes the accusation hold"
     }
   },
   "$defs": {

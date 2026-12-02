@@ -57,6 +57,8 @@ nodes:
   # job and the city's side job. The screen holds six branch rows per town, so Medior keeps to
   # observability, design, cicd, kubernetes, linux (with security on its row) and cloud.
   - {id: observability-slo, branch: observability, stage: medior, title: node.observability.slo, requires: [incident-first]}
+  # the tape case in Grachtgarant's lobby (DESIGN.md, The tape case): logs as evidence
+  - {id: observability-evidence, branch: observability, stage: medior, title: node.observability.evidence, requires: [incident-first]}
   - {id: cicd-code-review, branch: cicd, stage: medior, title: node.cicd.code_review, requires: [cicd-pipeline]}
   - {id: cicd-cache-secrets, branch: cicd, stage: medior, title: node.cicd.cache_secrets, requires: [cicd-pipeline]}
   - {id: ckad-config-security, branch: kubernetes, stage: medior, title: node.ckad.config_security, requires: [k8s-fundamentals]}

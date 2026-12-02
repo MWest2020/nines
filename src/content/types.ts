@@ -247,6 +247,20 @@ export interface ScenarioSpec {
   exam?: { minutes: number };
   /** the Ansible project folder on a control node: ansible_group() reads its inventory */
   ansible?: { dir: string };
+  /** a whodunit (DESIGN.md, The tape case): the `accuse <name>` command works on this machine */
+  case?: CaseSpec;
+}
+
+/** Who may be accused, who did it, and what the player must have read before an accusation holds.
+ *  A wrong name, or the right one before the evidence is read, is "not proven": it costs nothing
+ *  and never says which. */
+export interface CaseSpec {
+  /** full names as the case files write them ("Lennart Bos") */
+  suspects: string[];
+  /** one of `suspects` */
+  culprit: string;
+  /** a scenario condition (opened(...) of the files that prove it); without one, the name is enough */
+  proven_when?: string;
 }
 
 /** A choice after an NPC's lines (src/core/talk.ts): what it costs or sets, and the reply. */

@@ -80,6 +80,8 @@ export function scenarioEnv(src: FactSource): Env {
         return st.cloud && st.terra ? drift(st.cloud, st.terra).length : 0;
       },
       selinux: () => s().selinux?.mode ?? 'disabled',
+      case_solved: () => s().case?.solved === true,
+      accusations: () => s().case?.count ?? 0,
       // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
       hostname: () => {
         const n = s().fs['/etc/hostname'];
