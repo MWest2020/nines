@@ -44,6 +44,15 @@ describe('tr', () => {
   });
 });
 
+describe('tail -n +N', () => {
+  it('prints from line N on, so a header can be skipped', () => {
+    const s = box();
+    expect(sh(s, 'tail -n +4 hosts.txt')).toBe('# spare\nweb-03 down');
+    expect(sh(s, 'cat hosts.txt | tail -n +5')).toBe('web-03 down');
+    expect(sh(s, 'tail -n 1 hosts.txt')).toBe('web-03 down');
+  });
+});
+
 describe('sed', () => {
   it('substitutes the first match, or all with g, with & and groups', () => {
     const s = box();

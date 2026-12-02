@@ -565,7 +565,7 @@ two (ARCHITECTURE.md, Validation), so a map that breaks one does not build.
 | Senior Metropolis | data centre | Data centre MX / Datacenter MX | the lobby, the visitor log, the man-trap, rack row A and cage B, Joost (Data centre MX, below) |
 | Senior Metropolis | SOC | Uilenwacht SOC / Uilenwacht SOC | the video wall, three consoles, Hanna, the shift rules |
 | Senior Metropolis | café | Kernel Koffie / Kernel Koffie | Floor at the counter, two regulars, Pim, the menu board |
-| Senior Metropolis | arcade | Exit 0 Arcade / Exit 0 Arcade | the Shell Sprint cabinet, the notice of cabinets on order, the high-score wall, Roos |
+| Senior Metropolis | arcade | Exit 0 Arcade / Exit 0 Arcade | the Reverse, Shell Sprint and One-liner cabinets, the notice of cabinets on order, the high-score wall, Roos |
 
 A new building follows the same three rules: draw its door, add its interior map with a way
 out to the tile in front of that door, add `sign.<id>.label` and `sign.<id>.text` to both locale
@@ -1309,7 +1309,7 @@ the RFC first; Pim) and Conflict Marker, the bar (Sjoerd behind the bar; Evi, th
 off duty; Gijs, who has seen it all before; Lieke). The regulars are dressed by the art script from
 the drip layers. Their lines are tropes, never real people or companies.
 
-**The arcade.** The Exit 0 Arcade has one cabinet: **Shell Sprint** (`content/arcade.yaml`,
+**The arcade.** The Exit 0 Arcade has three cabinets. The first is **Shell Sprint** (`content/arcade.yaml`,
 `src/core/arcade.ts`, `src/game/ui/ArcadeScene.ts`). A task in words ("show how full every file
 system is") and four real commands; pick the one that does it. Eight cards a run, dealt from sixteen
 by the save's seed. A right pick scores 100 plus up to 100 for speed (the first four seconds are
@@ -1317,6 +1317,27 @@ reading time, then one point less per tenth of a second); a wrong one scores not
 command is marked in words. Nothing times out and nothing moves: the clock only runs while a card
 waits and the page is in view, and the player presses Next when ready.
 The best score is kept in the save (`arcade`). A notice board says which cabinets are on order.
+
+**One-liner and Reverse** (Mark, 2 Dec 2026, from the learning-games analysis: typing beats
+picking) stand left and right of Shell Sprint (`src/core/oneliner.ts`,
+`src/game/ui/PuzzleOverlay.ts`). Both are typed: a DOM overlay with a real input line, so a phone's
+keyboard, paste and autocorrect-off work as in the terminal. **One-liner** gives a task in words
+("count the requests per address, busiest first") over a small folder of files (a server list, two
+logs, a config, notes, a to-do list); **Reverse** shows an input file and what a hidden command line
+made of it. Either way the player types one command line; the simulator runs it on the cabinet's
+files and the output is compared with the expected one, with spacing evened out (so `uniq -c`'s
+padding never matters). Each run shows what the line printed. A pass needs the right output twice:
+on the files the player sees and on a **twin** they do not see (the same files with other contents),
+where the right output is whatever the puzzle's own answer prints. So `echo 3` never passes, and a
+line that works on any input does; a line that is right here but not there gets its own message
+("make it work on any input, not just this one"). After a pass the screen shows up to three other
+ways to do it from the content file; a skip shows the answer and scores nothing. A pass scores 100,
+50 more on the first run and 25 more for a line as short as the shortest the content knows. Six
+puzzles a run, dealt by the save's seed; nothing times out. Every puzzle, file and line is our own
+(the concept of typed one-liners and of reverse puzzles comes from cmdchallenge and CodinGame's
+reverse mode; none of their tasks, names or levels). The tools a puzzle may need are the base
+shell's: grep, cut, sort, uniq, head, tail (with `-n +2`), wc, find, and `tr` and a small `sed`, added
+for these cabinets.
 
 **Reward bands.** What a quest pays, by stage (a hint takes its cut, AI tokens above):
 
@@ -1353,7 +1374,7 @@ free). Roadmap, later.
 
 Not designed yet, kept in the roadmap so they are not lost: a meme café in Medior City too (the
 roadmap's "a place in each town"), tech-debt events in the cafés, and more miniature games (the
-Exit 0 Arcade in Senior Metropolis has the first cabinet, Shell Sprint; still to come: a log-grep
+Exit 0 Arcade in Senior Metropolis has Shell Sprint, One-liner and Reverse; still to come: a log-grep
 race, packet stacking, a YAML-indent rhythm game). Real merchandise only if Mark
 wants it. Tech, memes and fun lead (Mark, 27 Nov 2026).
 

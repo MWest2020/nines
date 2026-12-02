@@ -139,9 +139,11 @@ const tail: Command = (ctx, args, stdin) => {
   if (isResult(r)) return r;
   const { f, rest } = r;
   const nRaw = f['n'] ?? f['lines'] ?? '10';
-  const n = Number(nRaw);
+  // -n +N: from line N on (tail -n +2 skips a header)
+  const from = typeof nRaw === 'string' && nRaw.startsWith('+');
+  const n = Number(from ? nRaw.slice(1) : nRaw);
   if (!Number.isInteger(n) || n < 0) return fail([ctx.t('sh.bad_number', { cmd: 'tail', value: String(nRaw) })]);
-  const pick = (ls: string[]) => (n === 0 ? [] : ls.slice(-n));
+  const pick = (ls: string[]) => (from ? ls.slice(Math.max(0, n - 1)) : n === 0 ? [] : ls.slice(-n));
   const out: string[] = [];
   let bad = false;
   if (rest.length === 0) {

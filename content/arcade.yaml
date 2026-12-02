@@ -24,3 +24,347 @@ games:
       - {id: preview, task: arcade.card.preview, answer: "terra plan", decoys: ["terra apply --yes", "terra state list", "terra import"]}
       - {id: dns, task: arcade.card.dns, answer: "dig example.test", decoys: ["ip route", "ss -tn", "hostname"]}
       - {id: perms, task: arcade.card.perms, answer: "ls -l notes.txt", decoys: ["chmod 644 notes.txt", "cat notes.txt", "wc -c notes.txt"]}
+
+  # One-liner (core/oneliner.ts): a task in words; type one command line. It runs on the tree below
+  # and must print what `answer` prints there, and on the tree with `twin` laid over it. `also` are
+  # other lines that do the same, shown after a pass. The puzzles and the files are our own.
+  - id: one-liner
+    title: arcade.one-liner.title
+    intro: arcade.one-liner.intro
+    mode: oneliner
+    rounds: 6
+    tree:
+      servers.csv: |
+        name,role,city,status
+        web-01,web,Utrecht,up
+        web-02,web,Zwolle,down
+        db-01,db,Utrecht,up
+        cache-01,cache,Delft,up
+        web-03,web,Delft,down
+        db-02,db,Zwolle,up
+      logs/app.log: |
+        09:00:01 INFO start
+        09:00:04 WARN slow disk
+        09:01:10 ERROR db timeout
+        09:02:00 INFO retry
+        09:02:30 ERROR db timeout
+        09:03:12 ERROR cache full
+        09:04:00 INFO done
+      logs/access.log: |
+        10.0.0.7 GET /index.html 200
+        10.0.0.9 GET /login 200
+        10.0.0.7 POST /login 401
+        10.0.0.3 GET /admin 403
+        10.0.0.7 POST /login 401
+        10.0.0.9 GET /index.html 200
+        10.0.0.7 POST /login 200
+        10.0.0.5 GET /missing 404
+      logs/old/app.log.1: |
+        08:59:59 INFO rotated
+      config/app.conf: |
+        # app settings
+        port=8080
+        # debug=true
+        workers=4
+        log_level=info
+      notes.txt: |
+        deploy friday? no.
+        rotate the logs before the disk fills.
+        ask roos for the high score sheet.
+      todo.txt: |
+        [x] renew the certificate
+        [ ] clean up /tmp
+        [ ] write the runbook
+        [x] patch web-02
+        [ ] test the restore
+    twin:
+      servers.csv: |
+        name,role,city,status
+        web-01,web,Arnhem,down
+        web-02,web,Utrecht,up
+        db-01,db,Arnhem,up
+        mail-01,mail,Leiden,down
+        web-03,web,Utrecht,up
+      logs/app.log: |
+        14:10:00 INFO start
+        14:10:30 ERROR queue stuck
+        14:11:00 INFO retry
+        14:12:45 ERROR disk full
+        14:13:00 WARN slow queue
+      logs/access.log: |
+        10.0.0.2 GET /index.html 200
+        10.0.0.4 POST /login 401
+        10.0.0.4 POST /login 401
+        10.0.0.4 POST /login 401
+        10.0.0.2 GET /shop 200
+        10.0.0.8 GET /index.html 304
+      logs/cron.log: |
+        02:00:00 INFO backup done
+      config/app.conf: |
+        # app settings, staging
+        port=3000
+        workers=2
+        # log_level=debug
+        log_level=warn
+      notes.txt: |
+        buy coffee.
+        check the backups twice.
+      todo.txt: |
+        [ ] rotate the keys
+        [x] update nginx
+    puzzles:
+      - id: count-errors
+        task: arcade.puzzle.count-errors
+        answer: "grep -c ERROR logs/app.log"
+        expect: "3"
+        also: ["grep ERROR logs/app.log | wc -l", "cat logs/app.log | grep -c ERROR"]
+      - id: last-error
+        task: arcade.puzzle.last-error
+        answer: "grep ERROR logs/app.log | tail -n 1"
+        expect: "09:03:12 ERROR cache full"
+        also: ["grep ERROR logs/app.log | tail -1", "sed -n '/ERROR/p' logs/app.log | tail -n 1"]
+      - id: down-names
+        task: arcade.puzzle.down-names
+        answer: "grep ',down$' servers.csv | cut -d, -f1"
+        expect: |
+          web-02
+          web-03
+        also: ["grep down servers.csv | cut -d, -f1", "sed -n 's/,.*,down$//p' servers.csv"]
+      - id: cities
+        task: arcade.puzzle.cities
+        answer: "tail -n +2 servers.csv | cut -d, -f3 | sort -u"
+        expect: |
+          Delft
+          Utrecht
+          Zwolle
+        also: ["sed 1d servers.csv | cut -d, -f3 | sort -u", "cut -d, -f3 servers.csv | grep -v city | sort | uniq"]
+      - id: settings-on
+        task: arcade.puzzle.settings-on
+        answer: "grep -v '^#' config/app.conf"
+        expect: |
+          port=8080
+          workers=4
+          log_level=info
+        also: ["sed '/^#/d' config/app.conf", "grep '^[a-z]' config/app.conf"]
+      - id: per-address
+        task: arcade.puzzle.per-address
+        answer: "cut -d' ' -f1 logs/access.log | sort | uniq -c | sort -rn"
+        expect: |
+          4 10.0.0.7
+          2 10.0.0.9
+          1 10.0.0.5
+          1 10.0.0.3
+        also: ["cut -d' ' -f1 logs/access.log | sort | uniq -c | sort -nr"]
+      - id: failed-logins
+        task: arcade.puzzle.failed-logins
+        answer: "grep -c ' 401$' logs/access.log"
+        expect: "2"
+        also: ["grep ' 401' logs/access.log | wc -l", "cut -d' ' -f4 logs/access.log | grep -c 401"]
+      - id: shout
+        task: arcade.puzzle.shout
+        answer: "tr a-z A-Z < notes.txt"
+        expect: |
+          DEPLOY FRIDAY? NO.
+          ROTATE THE LOGS BEFORE THE DISK FILLS.
+          ASK ROOS FOR THE HIGH SCORE SHEET.
+        also: ["cat notes.txt | tr a-z A-Z", "tr '[:lower:]' '[:upper:]' < notes.txt"]
+      - id: words
+        task: arcade.puzzle.words
+        answer: "wc -w < notes.txt"
+        expect: "17"
+        also: ["cat notes.txt | wc -w"]
+      - id: open-todos
+        task: arcade.puzzle.open-todos
+        answer: "grep -c -F '[ ]' todo.txt"
+        expect: "3"
+        also: ["grep -c '^\\[ \\]' todo.txt", "grep -F '[ ]' todo.txt | wc -l"]
+      - id: log-files
+        task: arcade.puzzle.log-files
+        answer: "find logs -name '*.log'"
+        expect: |
+          logs/access.log
+          logs/app.log
+        also: ["find logs -type f -name '*.log'"]
+      - id: new-port
+        task: arcade.puzzle.new-port
+        answer: "sed 's/^port=.*/port=9090/' config/app.conf"
+        expect: |
+          # app settings
+          port=9090
+          # debug=true
+          workers=4
+          log_level=info
+        also: ["sed 's/port=[0-9]*/port=9090/' config/app.conf"]
+
+  # Reverse (core/oneliner.ts): the input file and the output of a hidden pipeline; type a line that
+  # prints the same. The same engine as One-liner: the twin is the unseen second input.
+  - id: reverse
+    title: arcade.reverse.title
+    intro: arcade.reverse.intro
+    mode: reverse
+    rounds: 6
+    tree:
+      orders.txt: |
+        ann bread 2
+        bob cake 1
+        ann cake 3
+        cas bread 1
+        bob bread 4
+        dee pie 2
+      names.txt: |
+        noor
+        bram
+        noor
+        lisa
+        bram
+        noor
+        sem
+      paths.txt: |
+        /var/log/nginx/access.log
+        /etc/nginx/nginx.conf
+        /home/player/notes.txt
+        /usr/bin/sed
+      versions.txt: |
+        nginx 1.24.0
+        openssl 3.0.13
+        git 2.43.0
+        bash 5.2.21
+      events.log: |
+        2026-12-01 login ok anna
+        2026-12-01 login fail bert
+        2026-12-02 login ok bert
+        2026-12-02 logout anna
+        2026-12-02 login fail carl
+    twin:
+      orders.txt: |
+        eva soup 1
+        fay cake 2
+        eva bread 1
+        gus soup 3
+      names.txt: |
+        tess
+        ivo
+        tess
+      paths.txt: |
+        /srv/www/index.html
+        /etc/hosts
+      versions.txt: |
+        vim 9.1.0
+        tar 1.35
+      events.log: |
+        2026-11-30 login fail dina
+        2026-11-30 login ok dina
+        2026-12-01 logout dina
+    puzzles:
+      - id: items
+        show: [orders.txt]
+        answer: "cut -d' ' -f2 orders.txt | sort -u"
+        expect: |
+          bread
+          cake
+          pie
+        also: ["cut -d' ' -f2 orders.txt | sort | uniq"]
+      - id: per-customer
+        show: [orders.txt]
+        answer: "cut -d' ' -f1 orders.txt | sort | uniq -c"
+        expect: |
+          2 ann
+          2 bob
+          1 cas
+          1 dee
+      - id: csv
+        show: [orders.txt]
+        answer: "tr ' ' ',' < orders.txt"
+        expect: |
+          ann,bread,2
+          bob,cake,1
+          ann,cake,3
+          cas,bread,1
+          bob,bread,4
+          dee,pie,2
+        also: ["sed 's/ /,/g' orders.txt"]
+      - id: cake-lines
+        show: [orders.txt]
+        answer: "grep -n cake orders.txt"
+        expect: |
+          2:bob cake 1
+          3:ann cake 3
+      - id: loud-customers
+        show: [orders.txt]
+        answer: "cut -d' ' -f1 orders.txt | sort -u | tr a-z A-Z"
+        expect: |
+          ANN
+          BOB
+          CAS
+          DEE
+        also: ["tr a-z A-Z < orders.txt | cut -d' ' -f1 | sort -u"]
+      - id: dupes
+        show: [names.txt]
+        answer: "sort names.txt | uniq -d"
+        expect: |
+          bram
+          noor
+      - id: how-many
+        show: [names.txt]
+        answer: "sort -u names.txt | wc -l"
+        expect: "4"
+        also: ["sort names.txt | uniq | wc -l"]
+      - id: backwards
+        show: [names.txt]
+        answer: "sort -ru names.txt"
+        expect: |
+          sem
+          noor
+          lisa
+          bram
+        also: ["sort -u names.txt | sort -r"]
+      - id: file-names
+        show: [paths.txt]
+        answer: "sed 's|.*/||' paths.txt"
+        expect: |
+          access.log
+          nginx.conf
+          notes.txt
+          sed
+        also: ["sed 's/.*\\///' paths.txt"]
+      - id: top-folders
+        show: [paths.txt]
+        answer: "cut -d/ -f2 paths.txt | sort -u"
+        expect: |
+          etc
+          home
+          usr
+          var
+        also: ["cut -d/ -f2 paths.txt | sort | uniq"]
+      - id: majors
+        show: [versions.txt]
+        answer: "cut -d. -f1 versions.txt"
+        expect: |
+          nginx 1
+          openssl 3
+          git 2
+          bash 5
+        also: ["sed 's/\\..*//' versions.txt"]
+      - id: tools-only
+        show: [versions.txt]
+        answer: "cut -d' ' -f1 versions.txt"
+        expect: |
+          nginx
+          openssl
+          git
+          bash
+        also: ["sed 's/ .*//' versions.txt"]
+      - id: failed-users
+        show: [events.log]
+        answer: "grep fail events.log | cut -d' ' -f4"
+        expect: |
+          bert
+          carl
+        also: ["grep 'login fail' events.log | cut -d' ' -f4", "sed -n 's/.* fail //p' events.log"]
+      - id: per-day
+        show: [events.log]
+        answer: "cut -d' ' -f1 events.log | uniq -c"
+        expect: |
+          2 2026-12-01
+          3 2026-12-02
+        also: ["cut -d' ' -f1 events.log | sort | uniq -c"]
