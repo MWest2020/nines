@@ -317,6 +317,12 @@
   color: var(--gold);
 }
 
+/* the par line on a win (DESIGN.md, Par): under the reward, quieter than it */
+.nt-par {
+  margin: 0 0 8px;
+  color: var(--ice);
+}
+
 .nt-btn {
   min-height: 36px;
   padding: 0 14px;

@@ -109,6 +109,8 @@ function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string):
       },
       ...(giver ? { speaker: giver.key(giver.spec.name) } : {}),
       applyEvents: (events) => api.applyTerminalEvents(quest.id, events),
+      // par (core/par.ts): every won run counts, practice runs too
+      recordPar: (commands) => api.store.recordPar(quest.id, commands),
       complete: (risk) => {
         let lesson = false;
         if (quest.quest.kind === 'hustle') {

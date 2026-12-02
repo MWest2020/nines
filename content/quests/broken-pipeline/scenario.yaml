@@ -4,6 +4,7 @@ host: build-01
 user: dev
 home: /home/dev
 cwd: /home/dev/shop
+par: 4  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
 motd: motd
 mounts:
   - {path: /, device: /dev/vda1, size: 40G, base_used: 8G}

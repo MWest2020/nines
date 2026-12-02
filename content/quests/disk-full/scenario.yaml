@@ -3,6 +3,7 @@ schema: 1
 host: web-01
 user: dev
 home: /home/dev
+par: 3  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
 motd: motd
 mounts:
   - {path: /, device: /dev/sda1, size: 20G, base_used: 6G}

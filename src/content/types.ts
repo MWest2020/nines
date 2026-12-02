@@ -249,6 +249,10 @@ export interface ScenarioSpec {
   ansible?: { dir: string };
   /** a whodunit (DESIGN.md, The tape case): the `accuse <name>` command works on this machine */
   case?: CaseSpec;
+  /** the commands a good play types (DESIGN.md, Par): the win card shows the count against it and
+   *  the save keeps the best. Never below a reference solution (tests/quests/par.test.ts
+   *  plays it) */
+  par?: number;
 }
 
 /** Who may be accused, who did it, and what the player must have read before an accusation holds.
