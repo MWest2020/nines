@@ -20,7 +20,7 @@ const SPEC: ScenarioSpec = {
       '2026-11-25 23:31:55 LOBBY out 1102 denied',
       '',
     ].join('\n'),
-    '/home/dev/staff.csv': 'badge,name,dept,car\n1102,Ton Verbeek,security,-\n3307,Lennart Bos,storage,HN-482-B\n3308,Fenna Bos,claims,HN-482-B\n',
+    '/home/dev/staff.csv': 'badge,name,dept,car\n1102,Ton Verbeek,security,-\n3307,Lennart Bos,storage,KV-617-R\n3308,Fenna Bos,claims,KV-617-R\n',
     '/home/dev/prices.txt': 'tea 1.5\ncoffee 2\nsoup 3.25\n',
   },
 };
@@ -36,8 +36,8 @@ describe('awk: fields, patterns and print', () => {
   });
   it('-F splits on a separator; equality on a field; numbers compare as numbers', () => {
     const s = fresh();
-    expect(sh(s, 'awk -F, \'$4 == "HN-482-B" {print $2}\' staff.csv')).toBe('Lennart Bos\nFenna Bos');
-    expect(sh(s, "awk -F, '$1 == 3307' staff.csv")).toBe('3307,Lennart Bos,storage,HN-482-B');
+    expect(sh(s, 'awk -F, \'$4 == "KV-617-R" {print $2}\' staff.csv')).toBe('Lennart Bos\nFenna Bos');
+    expect(sh(s, "awk -F, '$1 == 3307' staff.csv")).toBe('3307,Lennart Bos,storage,KV-617-R');
     expect(sh(s, "awk -F , 'NR > 1 {print $2}' staff.csv")).toBe('Ton Verbeek\nLennart Bos\nFenna Bos');
     // a numeric field against a number is numeric: 10 > 9, not "10" < "9"
     expect(sh(s, "echo 10 | awk '$1 > 9 {print \"big\"}'")).toBe('big');
@@ -125,6 +125,32 @@ describe('awk: errors in the real tool style, and what it refuses', () => {
     expect(sh(s, "awk 'BEGIN {for (;;) {}}'")).toMatch(/ran too long/);
     expect(sh(s, "awk 'BEGIN {s = \"x\"; while (1) s = s s}'")).toMatch(/grew past 65536 characters/);
     expect(run(s, "awk '/(a+)+$/' prices.txt").exit).toBe(2);
+  });
+  it('long strings cost steps by length: printf without a newline, length, split and huge output all stop soon', () => {
+    const s = fresh();
+    const timed = (line: string) => {
+      const t0 = performance.now();
+      const out = sh(s, line);
+      return { out, ms: performance.now() - t0 };
+    };
+    for (const prog of [
+      'BEGIN { while (1) printf "x" }',
+      'BEGIN { s = sprintf("%1000s", ""); while (length(s) < 60000) s = s s; while (1) n += length(s) }',
+      'BEGIN { s = sprintf("%1000s", ""); while (length(s) < 9000) s = s s; while (1) n += split(s, a, "") }',
+      'BEGIN { s = sprintf("%1000s", ""); while (length(s) < 60000) s = s s; while (1) print s }',
+    ]) {
+      const r = timed(`awk '${prog}' | wc -c`);
+      expect(r.ms, prog).toBeLessThan(5000);
+    }
+    expect(sh(s, "awk 'BEGIN {printf \"%*d\", -200000000, 1}'")).toMatch(/format width too large/);
+  });
+  it('a separator with a group in it splits like awk; a new FS applies from the next line', () => {
+    const s = fresh();
+    expect(sh(s, "echo 'a,b;c' | awk -F '(,|;)' '{print $2, NF}'")).toBe('b 3');
+    expect(sh(s, "awk 'BEGIN {print split(\"a,b\", p, /(,)/), p[2]}'")).toBe('2 b');
+    expect(sh(s, "awk '{FS = \",\"} {print $1}' staff.csv | head -n 2")).toBe('badge,name,dept,car\n1102');
+    expect(sh(s, "echo 65 | awk '{printf \"%c%.*s|\", $1, -1, \"xyz\"}'")).toBe('Axyz|');
+    expect(run(s, "awk '/[[:constructor:]]/' prices.txt").exit).not.toBe(1);
   });
   it('never touches Object.prototype through names or keys', () => {
     const s = fresh();

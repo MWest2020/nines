@@ -6,7 +6,7 @@
 # the key off tape, the export close to the pickup, and a held-open alarm that sends someone.
 # The answer and why: Lennart Bos (3307) drove into the car park at 22:55, came in through the
 # garage door at 22:56 while the server room door was wedged open, emptied the mail slot at 23:05
-# and drove out at 23:10. The plate HN-482-B is shared with Fenna Bos, whose badge did nothing.
+# and drove out at 23:10. The plate KV-617-R is shared with Fenna Bos, whose badge did nothing.
 schema: 1
 host: case-01
 user: hester
@@ -75,13 +75,13 @@ files:
     2216,Freek Brouwer,IT,backup administrator,RT-660-F,blocked (contract ended)
     2240,Sara Dijkman,IT,storage engineer (on call this week),ZB-318-N,active
     3301,Wouter Pel,Claims,claims handler,-,active
-    3307,Lennart Bos,IT,storage engineer,HN-482-B,active
-    3308,Fenna Bos,Claims,team lead,HN-482-B,active
+    3307,Lennart Bos,IT,storage engineer,KV-617-R,active
+    3308,Fenna Bos,Claims,team lead,KV-617-R,active
     3312,Yvette Kramer,Finance,controller,PD-771-X,active
     3320,Bilal Amrani,IT,service desk,-,active
     3325,Jelle Haverkamp,Legal,privacy officer,GT-093-L,active
     4410,Mei Tan,Underwriting,underwriter,-,active
-    4415,Rogier Faber,Underwriting,senior underwriter,HN-428-B,active
+    4415,Rogier Faber,Underwriting,senior underwriter,KV-671-R,active
     5510,Desi Martens,Glans & Co (cleaning),cleaner,-,active
   /home/hester/case/visitors.csv: |
     date,in,out,name,company,host,badge
@@ -99,11 +99,11 @@ files:
     @{-1d 21:31|%H:%M} C1  a visitor in a Koelwerk Noord jacket signs in at the desk, with a
            toolbox. Gets badge V-12.
     @{-1d 22:52|%H:%M} C1  the Koelwerk visitor hands in V-12 and leaves by the main door.
-    @{-1d 22:56|%H:%M} C3  one person comes in through the car park door. Hood up, a sports
-           bag over the shoulder. The bag looks empty.
+    @{-1d 22:56|%H:%M} C3  one person comes in through the car park door. Hood up, a big
+           rucksack on the back. It looks empty.
     @{-1d 23:03|%H:%M} C1  the guard at the desk, with a coffee.
-    @{-1d 23:06|%H:%M} C3  the same person walks back to the car park door. The bag is full
-           and hangs heavy.
+    @{-1d 23:06|%H:%M} C3  the same person walks back to the car park door. The rucksack is
+           full and hangs heavy.
     @{-1d 23:10|%H:%M} C4  a grey estate car leaves. The plate cannot be read from this angle.
     @{-1d 23:12|%H:%M} C3  the guard on his round. He closes the server room door at @{-1d 23:14|%H:%M}.
     @{-1d 23:40|%H:%M} C1  the cleaner leaves by the main door.
@@ -137,15 +137,16 @@ files:
 
     Sara Dijkman, storage engineer, on call:
       "I'm on call this week, from home. The W47 export ran at ten, no alerts.
-      The courier rang me at 07:15: the mail slot was empty. I came in at once."
+      The courier rang me at 07:13: the mail slot was empty. I live round the
+      corner and was here five minutes later."
 
     Lennart Bos, storage engineer:
       "After work I was at home all evening. I didn't go out again. I'm not on
       call this week, Sara is."
 
     Fenna Bos, team lead claims:
-      "Lennart went out with the car at about half past ten. To the gym, he
-      said. I was asleep when he came back."
+      "Lennart went out with the car at about half past ten. To drop off a
+      drill at a friend's, he said. I was asleep when he came back."
   /home/hester/case/doors.log: |
     @{-1d 07:41:12|%Y-%m-%d %H:%M:%S} LOBBY in 3301 granted
     @{-1d 07:48:30|%Y-%m-%d %H:%M:%S} GARAGE in 1145 granted
@@ -214,24 +215,24 @@ files:
   /home/hester/case/garage.log: |
     @{-1d 07:47:55|%Y-%m-%d %H:%M:%S} IN KL-205-D
     @{-1d 08:02:09|%Y-%m-%d %H:%M:%S} IN ZB-318-N
-    @{-1d 08:12:20|%Y-%m-%d %H:%M:%S} IN HN-482-B
+    @{-1d 08:12:20|%Y-%m-%d %H:%M:%S} IN KV-617-R
     @{-1d 08:19:58|%Y-%m-%d %H:%M:%S} IN PD-771-X
     @{-1d 08:31:30|%Y-%m-%d %H:%M:%S} IN GT-093-L
-    @{-1d 08:44:13|%Y-%m-%d %H:%M:%S} IN HN-428-B
+    @{-1d 08:44:13|%Y-%m-%d %H:%M:%S} IN KV-671-R
     @{-1d 09:55:41|%Y-%m-%d %H:%M:%S} IN RS-504-V
     @{-1d 10:02:37|%Y-%m-%d %H:%M:%S} IN BX-077-T
     @{-1d 10:20:15|%Y-%m-%d %H:%M:%S} OUT BX-077-T
     @{-1d 11:34:02|%Y-%m-%d %H:%M:%S} OUT RS-504-V
     @{-1d 13:38:49|%Y-%m-%d %H:%M:%S} IN TF-316-W
     @{-1d 14:07:30|%Y-%m-%d %H:%M:%S} OUT TF-316-W
-    @{-1d 17:32:06|%Y-%m-%d %H:%M:%S} OUT HN-428-B
-    @{-1d 17:40:44|%Y-%m-%d %H:%M:%S} OUT HN-482-B
+    @{-1d 17:32:06|%Y-%m-%d %H:%M:%S} OUT KV-671-R
+    @{-1d 17:40:44|%Y-%m-%d %H:%M:%S} OUT KV-617-R
     @{-1d 17:53:51|%Y-%m-%d %H:%M:%S} OUT ZB-318-N
     @{-1d 18:07:12|%Y-%m-%d %H:%M:%S} OUT GT-093-L
     @{-1d 18:22:33|%Y-%m-%d %H:%M:%S} OUT KL-205-D
     @{-1d 21:14:55|%Y-%m-%d %H:%M:%S} OUT PD-771-X
-    @{-1d 22:55:48|%Y-%m-%d %H:%M:%S} IN HN-482-B
-    @{-1d 23:10:22|%Y-%m-%d %H:%M:%S} OUT HN-482-B
+    @{-1d 22:55:48|%Y-%m-%d %H:%M:%S} IN KV-617-R
+    @{-1d 23:10:22|%Y-%m-%d %H:%M:%S} OUT KV-617-R
     @{07:18:40|%Y-%m-%d %H:%M:%S} IN ZB-318-N
     @{07:35:21|%Y-%m-%d %H:%M:%S} IN KL-205-D
   /home/hester/case/tapes.log: |

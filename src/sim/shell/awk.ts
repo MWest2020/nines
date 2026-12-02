@@ -27,6 +27,10 @@ const MAX_STRING = 65_536;
 const MAX_ENTRIES = 20_000;
 const MAX_FIELDS = 10_000;
 const MAX_OUT = 5000;
+/** All output together, in characters: 5000 lines of 64 KiB would be far too much for a terminal. */
+const MAX_OUT_CHARS = 1_000_000;
+/** Work on long strings costs steps by length: one step per this many characters. */
+const CHARS_PER_STEP = 64;
 
 // ------------------------------------------------------------------ values
 
@@ -275,7 +279,7 @@ const CLASSES: Record<string, string> = {
   blank: ' \\t', punct: '!-\\/:-@\\[-`{-~', xdigit: '0-9A-Fa-f', print: ' -~', graph: '!-~', cntrl: '\\x00-\\x1f\\x7f',
 };
 function compileRe(source: string, at = -1): RegExp {
-  const js = source.replace(/\[:([a-z]+):\]/g, (m, name: string) => CLASSES[name] ?? m);
+  const js = source.replace(/\[:([a-z]+):\]/g, (m, name: string) => (Object.hasOwn(CLASSES, name) ? CLASSES[name]! : m));
   const re = safeRegExp(js);
   if (!re) throw at >= 0 ? syntax(at, `invalid regexp: /${source}/`) : fatal(`invalid regexp: /${source}/`);
   return re;
@@ -739,13 +743,30 @@ class Machine {
   record = '';
   fields: string[] | null = null;
   out: string[] = [];
+  outChars = 0;
   partial = '';
+  /** the FS the current record was read with: a new FS applies from the next record, as in awk */
+  recordFS = ' ';
   private reCache = new Map<string, RegExp>();
+
+  /** Work on a string costs steps by its length, so a long string cannot buy time cheaply. */
+  spend(chars: number): void {
+    this.steps += Math.floor(chars / CHARS_PER_STEP);
+    if (this.steps > STEP_LIMIT) throw new AwkError('budget', '');
+  }
 
   // ---- output
   write(text: string): void {
+    this.spend(text.length);
+    this.outChars += text.length;
+    if (this.outChars > MAX_OUT_CHARS) throw new Full();
+    if (!text.includes('\n')) {
+      // a line still being written (printf without a newline) is a string like any other
+      this.partial = this.guard(this.partial + text);
+      return;
+    }
     const parts = (this.partial + text).split('\n');
-    this.partial = parts.pop()!;
+    this.partial = this.guard(parts.pop()!);
     for (const p of parts) {
       if (this.out.length >= MAX_OUT) throw new Full();
       this.out.push(p);
@@ -761,9 +782,11 @@ class Machine {
   // ---- records and fields
   setRecord(text: string): void {
     this.record = text;
+    this.recordFS = str(this.vars.get('FS'));
     this.fields = null;
   }
   private split(text: string, fs: string): string[] {
+    this.spend(text.length);
     if (fs === ' ') {
       const t = text.replace(/^[ \t\n]+|[ \t\n]+$/g, '');
       return t === '' ? [] : t.split(/[ \t\n]+/);
@@ -771,11 +794,11 @@ class Machine {
     if (text === '') return [];
     if (fs === '') return [...text];
     if (fs.length === 1 && fs !== '\\') return text.split(fs);
-    return text.split(this.regex(fs));
+    return splitRe(text, this.regex(fs));
   }
   private ensureFields(): string[] {
     if (!this.fields) {
-      this.fields = this.split(this.record, str(this.vars.get('FS')));
+      this.fields = this.split(this.record, this.recordFS);
       if (this.fields.length > MAX_FIELDS) this.fields.length = MAX_FIELDS;
     }
     return this.fields;
@@ -907,7 +930,11 @@ class Machine {
         return e.prefix ? nv : cur;
       }
       case 'bin': {
-        if (e.op === 'concat') return this.guard(str(this.value(e.a)) + str(this.value(e.b)));
+        if (e.op === 'concat') {
+          const joined = this.guard(str(this.value(e.a)) + str(this.value(e.b)));
+          this.spend(joined.length);
+          return joined;
+        }
         const a = this.value(e.a);
         const b = this.value(e.b);
         switch (e.op) {
@@ -940,6 +967,7 @@ class Machine {
       case 'match': {
         const s = str(this.value(e.a));
         const re = e.re.t === 're' ? e.re.re : this.regex(str(this.value(e.re)));
+        this.spend(s.length);
         return re.test(s) !== e.neg ? 1 : 0;
       }
       case 'cond':
@@ -960,13 +988,16 @@ class Machine {
       case 'length': {
         want(0, 1);
         const a0 = e.args[0];
-        if (!a0) return [...this.record].length;
-        if (a0.t === 'var' && this.arrays.has(a0.name)) return this.arrays.get(a0.name)!.size;
-        return [...str(this.value(a0))].length;
+        const text = a0 ? (a0.t === 'var' && this.arrays.has(a0.name) ? null : str(this.value(a0))) : this.record;
+        if (text === null) return this.arrays.get((a0 as { name: string }).name)!.size;
+        this.spend(text.length);
+        return [...text].length;
       }
       case 'substr': {
         want(2, 3);
-        const chars = [...str(arg(0))];
+        const whole = str(arg(0));
+        this.spend(whole.length);
+        const chars = [...whole];
         const m = Math.round(num(arg(1)));
         let start = m;
         let end = e.args.length === 3 ? m + Math.round(num(arg(2))) : chars.length + 1;
@@ -977,7 +1008,9 @@ class Machine {
       }
       case 'index': {
         want(2, 2);
-        return str(arg(0)).indexOf(str(arg(1))) + 1;
+        const hay = str(arg(0));
+        this.spend(hay.length);
+        return hay.indexOf(str(arg(1))) + 1;
       }
       case 'tolower':
         want(1, 1);
@@ -998,11 +1031,15 @@ class Machine {
         const s = str(arg(0));
         let parts: string[];
         const sep = e.args[2];
-        if (sep?.t === 're') parts = s === '' ? [] : s.split(sep.re);
+        if (sep?.t === 're') {
+          this.spend(s.length);
+          parts = s === '' ? [] : splitRe(s, sep.re);
+        }
         else parts = this.split(s, sep ? str(this.value(sep)) : str(this.vars.get('FS')));
         const a = this.array(target.name);
         this.entries -= a.size;
         a.clear();
+        this.spend(parts.length * CHARS_PER_STEP);
         parts.slice(0, MAX_FIELDS).forEach((p, k) => this.setIn(a, String(k + 1), new StrNum(p)));
         return Math.min(parts.length, MAX_FIELDS);
       }
@@ -1022,8 +1059,10 @@ class Machine {
       if (conv === '%') return '%';
       const width = w === '*' ? Math.trunc(num(nextArg())) : w ? Number(w) : 0;
       const precRaw = p === '*' ? String(Math.trunc(num(nextArg()))) : p;
-      const prec = precRaw === undefined ? undefined : precRaw === '' ? 0 : Number(precRaw);
-      if (width > 1000 || (prec ?? 0) > 1000) throw fatal('format width too large');
+      // a negative precision from * means none was given, as in C
+      const precNum = precRaw === undefined ? undefined : precRaw === '' ? 0 : Number(precRaw);
+      const prec = precNum !== undefined && precNum < 0 ? undefined : precNum;
+      if (Math.abs(width) > 1000 || (prec ?? 0) > 1000) throw fatal('format width too large');
       const left = fl.includes('-') || width < 0;
       const v = nextArg();
       let body: string;
@@ -1069,7 +1108,8 @@ class Machine {
         }
         case 'c':
           numeric = false;
-          body = typeof v === 'number' ? String.fromCodePoint(Math.max(0, Math.min(0x10ffff, Math.trunc(v)))) : ([...str(v)][0] ?? '');
+          // a number, or input that looks like one ("65" from a field), is a character code
+          body = typeof v === 'number' || (v instanceof StrNum && NUMERIC.test(v.s)) ? String.fromCodePoint(Math.max(0, Math.min(0x10ffff, Math.trunc(num(v))))) : ([...str(v)][0] ?? '');
           break;
         default:
           numeric = false;
@@ -1166,6 +1206,24 @@ class Machine {
       }
     }
   }
+}
+
+/** Split on a regex as awk does: what a group in the separator matched is not a field of its own
+ *  (String.prototype.split would add it). An empty match does not split. */
+function splitRe(text: string, re: RegExp): string[] {
+  const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
+  const out: string[] = [];
+  let last = 0;
+  for (let m = g.exec(text); m; m = g.exec(text)) {
+    if (m[0] === '') {
+      g.lastIndex++;
+      continue;
+    }
+    out.push(text.slice(last, m.index));
+    last = m.index + m[0].length;
+  }
+  out.push(text.slice(last));
+  return out;
 }
 
 function arith(op: string, a: number, b: number): number {

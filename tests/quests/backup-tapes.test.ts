@@ -46,8 +46,8 @@ describe('backup-tapes: the tape case', () => {
   it('the car park way: a plate shared by two, the statements decide', () => {
     const s = open();
     sh(s, 'grep -i "mailslot" tapes.log');
-    expect(sh(s, 'awk \'$2 > "23:00" && $2 < "23:30"\' garage.log')).toMatch(/23:10:22 OUT HN-482-B$/);
-    expect(sh(s, 'grep HN-482-B staff.csv | cut -d, -f2')).toBe('Lennart Bos\nFenna Bos');
+    expect(sh(s, 'awk \'$2 > "23:00" && $2 < "23:30"\' garage.log')).toMatch(/23:10:22 OUT KV-617-R$/);
+    expect(sh(s, 'grep KV-617-R staff.csv | cut -d, -f2')).toBe('Lennart Bos\nFenna Bos');
     // ambiguous by last name, not proven without the statements, never saying who
     expect(sh(s, 'accuse Bos')).toMatch(/could be Lennart Bos, Fenna Bos/);
     const early = run(s, 'accuse Lennart');
