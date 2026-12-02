@@ -298,7 +298,7 @@ describe('the cafés and the arcade', () => {
       expect(here.map((n) => n.id).sort(), map).toEqual([...people].sort());
       for (const n of here) expect(n.sprite?.source, n.id).toMatch(/drip layers/);
     }
-    // three cabinets: Reverse, Shell Sprint and One-liner (DESIGN.md, The arcade)
+    // four cabinets: Reverse, Shell Sprint, One-liner and Boundary (DESIGN.md, The arcade)
     const cabinets = world('exit-0-arcade').objects.filter((o) => o.type === 'arcade');
     expect(cabinets.map((c) => c.props.game)).toEqual(['reverse', 'shell-sprint', 'one-liner', 'boundary']);
   });

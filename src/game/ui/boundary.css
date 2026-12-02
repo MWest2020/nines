@@ -64,6 +64,7 @@
 
 .nbd-board {
   flex: none;
+  align-self: flex-start;
   width: min(360px, 100%);
   aspect-ratio: 1;
   height: auto;

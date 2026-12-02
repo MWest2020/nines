@@ -5,7 +5,8 @@
 // the test loss is under its target. The lesson: the right feature beats a bigger network.
 //
 // Everything is seeded: the same level gives the same points, the same settings the same weights
-// and the same loss, on every device. No clock, no Math.random.
+// and the same loss on the same engine (Math.tanh and Math.exp may differ in the last bits
+// between browsers). No clock and no unseeded randomness.
 
 import { hash32, prng } from '../battle/seed';
 
@@ -151,33 +152,58 @@ export function loss(net: Net, pts: readonly Point[]): number {
   return sum / pts.length;
 }
 
-/** `steps` full-batch gradient steps; returns a new network. */
+/** `steps` full-batch gradient steps; returns a new network. The features of every point are
+ *  computed once, and the per-point values reuse a few buffers: a press of Train stays well under
+ *  a frame's budget times a few on a phone. */
 export function train(net0: Net, pts: readonly Point[], steps = STEPS): Net {
   const net: Net = { ...net0, w1: net0.w1.map((r) => [...r]), b1: [...net0.b1], w2: [...net0.w2] };
-  const { activation, rate, neurons } = net.settings;
+  const { activation, rate, neurons, features } = net.settings;
+  const nIn = features.length;
+  const nOut = net.w2.length;
   const m = pts.length || 1;
+  const inputs = pts.map((pt) => features.map((f) => feature(f, pt.x, pt.y)));
+  const z = new Float64Array(neurons);
+  const h = new Float64Array(neurons);
+  const gw1 = Array.from({ length: neurons }, () => new Float64Array(nIn));
+  const gb1 = new Float64Array(neurons);
+  const gw2 = new Float64Array(nOut);
   for (let s = 0; s < steps; s++) {
-    const gw1 = net.w1.map((r) => r.map(() => 0));
-    const gb1 = net.b1.map(() => 0);
-    const gw2 = net.w2.map(() => 0);
+    for (const g of gw1) g.fill(0);
+    gb1.fill(0);
+    gw2.fill(0);
     let gb2 = 0;
-    for (const pt of pts) {
-      const f = forward(net, pt.x, pt.y);
-      const d = f.p - pt.label; // dLoss/dz at the output
+    for (let k = 0; k < pts.length; k++) {
+      const inp = inputs[k]!;
+      let out = net.b2;
+      if (neurons > 0) {
+        for (let j = 0; j < neurons; j++) {
+          const row = net.w1[j]!;
+          let v = net.b1[j]!;
+          for (let i = 0; i < nIn; i++) v += row[i]! * inp[i]!;
+          z[j] = v;
+          h[j] = act(activation, v);
+          out += h[j]! * net.w2[j]!;
+        }
+      } else for (let i = 0; i < nIn; i++) out += inp[i]! * net.w2[i]!;
+      const d = sigmoid(out) - pts[k]!.label; // dLoss/dz at the output
       gb2 += d;
-      const last = neurons > 0 ? f.h : f.inp;
-      for (let j = 0; j < gw2.length; j++) gw2[j]! += d * last[j]!;
-      for (let j = 0; j < neurons; j++) {
-        const dz = d * net.w2[j]! * dact(activation, f.z[j]!, f.h[j]!);
-        gb1[j]! += dz;
-        for (let i = 0; i < f.inp.length; i++) gw1[j]![i]! += dz * f.inp[i]!;
-      }
+      if (neurons > 0) {
+        for (let j = 0; j < neurons; j++) {
+          gw2[j]! += d * h[j]!;
+          const dz = d * net.w2[j]! * dact(activation, z[j]!, h[j]!);
+          gb1[j]! += dz;
+          const g = gw1[j]!;
+          for (let i = 0; i < nIn; i++) g[i]! += dz * inp[i]!;
+        }
+      } else for (let i = 0; i < nIn; i++) gw2[i]! += d * inp[i]!;
     }
-    for (let j = 0; j < gw2.length; j++) net.w2[j]! -= (rate * gw2[j]!) / m;
+    for (let j = 0; j < nOut; j++) net.w2[j]! -= (rate * gw2[j]!) / m;
     net.b2 -= (rate * gb2) / m;
     for (let j = 0; j < neurons; j++) {
       net.b1[j]! -= (rate * gb1[j]!) / m;
-      for (let i = 0; i < gw1[j]!.length; i++) net.w1[j]![i]! -= (rate * gw1[j]![i]!) / m;
+      const row = net.w1[j]!;
+      const g = gw1[j]!;
+      for (let i = 0; i < nIn; i++) row[i]! -= (rate * g[i]!) / m;
     }
   }
   net.steps += steps;

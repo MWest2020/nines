@@ -46,6 +46,9 @@ def open_entry(page: Page, entry: str) -> None:
         page.wait_for_timeout(80)
     page.keyboard.press("Enter")
     page.wait_for_selector(".nbd-overlay", timeout=8000)
+    # the intro first, then Start
+    page.locator(".nbd-primary").click()
+    page.wait_for_selector(".nbd-board:not([hidden])", timeout=3000)
 
 
 def chip(page: Page, label: str) -> None:

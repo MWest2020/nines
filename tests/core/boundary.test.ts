@@ -58,7 +58,7 @@ describe('the levels in content/arcade.yaml', () => {
         }
       }
     }
-    // and the spiral needs more than x and y even with all eight neurons
+    // on the spiral, a feature or two saves presses: x and y alone need many more than the reference's three
     expect(attempt(level('spiral'), { features: ['x', 'y'], neurons: 8, activation: 'tanh', rate: 1 }, 3).cleared).toBe(false);
   });
 });

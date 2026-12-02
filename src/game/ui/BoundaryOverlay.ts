@@ -12,8 +12,8 @@ import { pushBack } from '../back';
 import './boundary.css';
 
 /** Cells across the board, and CSS pixels per cell on the canvas's own grid. */
-const CELLS = 48;
-const CELL = 5;
+const CELLS = 60;
+const CELL = 6;
 const LABEL: Record<Feature, string> = { x: 'x', y: 'y', x2: 'x²', y2: 'y²', xy: 'x·y', r: 'r' };
 /** Our palette (DESIGN.md): leaf green and lilac for the two kinds of dot, on the night-blue of the
  *  game's screens; the field behind them is a darker mix of the two. */
@@ -38,6 +38,8 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
     /** levels cleared in this sitting, with the points each gave (the best per level counts) */
     const cleared = new Map<string, number>();
     let lastClear: { points: number; left: number } | null = null;
+    /** the intro is shown first, until the player presses Start */
+    let intro = true;
 
     const root = el('div', 'nbd-overlay');
     root.dataset.game = game.id;
@@ -73,8 +75,10 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
       trained = false;
       lastClear = null;
     };
-    const button = (label: string, onClick: () => void, opts: { on?: boolean; cls?: string; disabled?: boolean } = {}): HTMLButtonElement => {
+    const button = (label: string, onClick: () => void, opts: { on?: boolean; cls?: string; disabled?: boolean; key?: string } = {}): HTMLButtonElement => {
       const b = el('button', `nbd-button ${opts.cls ?? ''}`.trim(), label);
+      // a redraw rebuilds the buttons: the key lets the focus come back to the same one
+      b.dataset.key = opts.key ?? label;
       b.type = 'button';
       if (opts.on !== undefined) b.setAttribute('aria-pressed', String(opts.on));
       if (opts.disabled) b.disabled = true;
@@ -90,28 +94,28 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
     const paint = (): void => {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      const f = field(net, CELLS);
+      const f = trained ? field(net, CELLS) : null;
       for (let r = 0; r < CELLS; r++) {
         for (let c = 0; c < CELLS; c++) {
           // the network's belief, mixed into night so the dots stay readable on top
-          const p = trained ? f[r]![c]! : 0.5;
-          const mix = (i: number) => Math.round(NIGHT[i]! * 0.6 + (GREEN[i]! * (1 - p) + LILAC[i]! * p) * 0.4);
+          const p = f ? f[r]![c]! : 0.5;
+          const mix = (i: number) => Math.round(NIGHT[i]! * 0.45 + (GREEN[i]! * (1 - p) + LILAC[i]! * p) * 0.55);
           ctx.fillStyle = `rgb(${mix(0)},${mix(1)},${mix(2)})`;
           ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
         }
       }
       const dot = (x: number, y: number, label: number, test: boolean) => {
-        const px = Math.round(((x + 1) / 2) * (CELLS * CELL - 6));
-        const py = Math.round(((1 - y) / 2) * (CELLS * CELL - 6));
+        const px = Math.round(((x + 1) / 2) * (CELLS * CELL - 8));
+        const py = Math.round(((1 - y) / 2) * (CELLS * CELL - 8));
         ctx.fillStyle = '#f8f0d8';
-        ctx.fillRect(px, py, 6, 6);
+        ctx.fillRect(px, py, 8, 8);
         const col = label ? LILAC : GREEN;
         ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
-        ctx.fillRect(px + 1, py + 1, 4, 4);
+        ctx.fillRect(px + 1, py + 1, 6, 6);
         // a test point has a dark centre: it is judged, never learned from
         if (test) {
           ctx.fillStyle = '#101820';
-          ctx.fillRect(px + 2, py + 2, 2, 2);
+          ctx.fillRect(px + 2, py + 2, 4, 4);
         }
       };
       for (const p of trainSet(level().data)) dot(p.x, p.y, p.label, false);
@@ -120,9 +124,22 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
 
     const draw = (): void => {
       const lv = level();
+      const focused = document.activeElement instanceof HTMLElement && root.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
       best.textContent = t('ui.arcade.best', { score: bestScore(store.game, game.id) });
       side.replaceChildren();
       foot.replaceChildren();
+      if (intro) {
+        canvas.hidden = true;
+        side.append(el('p', 'nbd-task', t(game.intro)));
+        const start = button(t('ui.arcade.start'), () => {
+          intro = false;
+          draw();
+        }, { cls: 'nbd-primary', key: 'start' });
+        foot.append(start);
+        start.focus();
+        return;
+      }
+      canvas.hidden = false;
       side.append(el('p', 'nbd-status', `${t('ui.boundary.level', { n: at + 1, of: game.levels.length })} · ${t('ui.boundary.score', { score: score() })}`));
       side.append(el('p', 'nbd-task', t(lv.task)));
       const feats = el('div', 'nbd-chips');
@@ -133,7 +150,7 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
             settings = { ...settings, features: on ? settings.features.filter((x) => x !== f) : [...settings.features, f] };
             reset();
             draw();
-          }, { on }),
+          }, { on, key: `f-${f}` }),
         );
       }
       side.append(row(t('ui.boundary.features'), feats));
@@ -143,20 +160,20 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
           settings = { ...settings, neurons: Math.max(0, settings.neurons - 1) };
           reset();
           draw();
-        }, { disabled: settings.neurons <= 0 }),
+        }, { disabled: settings.neurons <= 0, key: 'minus' }),
         el('span', 'nbd-count', String(settings.neurons)),
         button('+', () => {
           settings = { ...settings, neurons: Math.min(lv.budget, settings.neurons + 1) };
           reset();
           draw();
-        }, { disabled: settings.neurons >= lv.budget }),
+        }, { disabled: settings.neurons >= lv.budget, key: 'plus' }),
       );
       side.append(row(t('ui.boundary.neurons', { n: settings.neurons, budget: lv.budget }), neurons));
       const acts = el('div', 'nbd-chips');
-      for (const a of ACTIVATIONS) acts.append(button(a, () => ((settings = { ...settings, activation: a as Activation }), reset(), draw()), { on: settings.activation === a }));
+      for (const a of ACTIVATIONS) acts.append(button(a, () => ((settings = { ...settings, activation: a as Activation }), reset(), draw()), { on: settings.activation === a, key: `a-${a}` }));
       side.append(row(t('ui.boundary.activation'), acts));
       const rates = el('div', 'nbd-chips');
-      for (const r of RATES) rates.append(button(String(r), () => ((settings = { ...settings, rate: r }), reset(), draw()), { on: settings.rate === r }));
+      for (const r of RATES) rates.append(button(String(r), () => ((settings = { ...settings, rate: r }), reset(), draw()), { on: settings.rate === r, key: `r-${r}` }));
       side.append(row(t('ui.boundary.rate'), rates));
       const ok = allowed(lv, settings);
       const result = el('p', 'nbd-loss');
@@ -172,13 +189,14 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
       if (lastClear) foot.append(el('p', 'nbd-cleared', t('ui.boundary.cleared', { points: lastClear.points, left: lastClear.left })));
       const actions = el('div', 'nbd-actions');
       actions.append(
-        button(t('ui.boundary.train'), trainOnce, { cls: 'nbd-primary', disabled: !ok }),
+        button(t('ui.boundary.train'), trainOnce, { cls: 'nbd-primary', disabled: !ok, key: 'train' }),
         button(t('ui.boundary.reset'), () => (reset(), draw())),
         button(t('ui.boundary.prev'), () => go(at - 1), { disabled: at === 0 }),
         button(t('ui.boundary.next'), () => go(at + 1), { disabled: at >= game.levels.length - 1 }),
       );
       foot.append(actions);
       paint();
+      if (focused) (root.querySelector(`[data-key="${CSS.escape(focused)}"]`) as HTMLElement | null)?.focus();
     };
 
     const trainOnce = (): void => {
