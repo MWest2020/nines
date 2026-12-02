@@ -1,6 +1,5 @@
-// Challenge mode (DESIGN.md, Challenge mode; docs/explanation/learning-games-analysis.md, top 10
-// #6, after the idea of challenge labs that drop the step-by-step instructions; nothing of theirs is
-// used). A done terminal quest whose scenario has `challenge: {goal: <key>}` can be played again with
+// Challenge mode (DESIGN.md, Challenge mode; a concept only, see
+// docs/explanation/learning-games-analysis.md, top 10 #6). A done terminal quest whose scenario has `challenge: {goal: <key>}` can be played again with
 // only that goal sentence: no objectives list, no free-text notes, no quick commands, no hints and
 // no AI. Winning one puts a star in the save (`stars`, format 12). A star is cosmetic: it never
 // pays, costs or unlocks anything. Pure.

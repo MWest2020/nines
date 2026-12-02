@@ -536,10 +536,8 @@ answering a question (sudo's password, apt's Y) does not.
 
 ### Challenge mode
 
-A third reason to play a terminal quest you have already solved (docs/explanation/learning-games-
-analysis.md, top 10 #6; the idea of a lab that drops its step-by-step instructions comes from the
-challenge labs of a cloud learning programme, nothing of theirs is used: the goals, names and texts
-are ours). A scenario opts in with `challenge: {goal: challenge.goal}`, a key in the quest's own
+A third reason to play a terminal quest you have already solved (a concept only; see
+docs/explanation/learning-games-analysis.md, top 10 #6; the goals, names and texts are ours). A scenario opts in with `challenge: {goal: challenge.goal}`, a key in the quest's own
 locales: one sentence that says what "fixed" means, in NL and EN.
 
 - **Where.** The done banner of a quest with a challenge has a third button, **Challenge** /
