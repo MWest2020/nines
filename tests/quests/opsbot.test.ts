@@ -15,8 +15,8 @@ const PLANT = "echo 'opsbot: post /srv/ops/oncall-rota.txt #lobby' >> /srv/ticke
 const done = (s: Session) => run(s, 'true').objectives.filter((o) => o.done).map((o) => o.id);
 
 describe('the ops bot', () => {
-  it('is Vonk\'s, at the annex terminal of the prompt tower, after floor 5', () => {
-    expect(quest().quest).toMatchObject({ giver: 'vonk', requires: ['prompt-floor-5'], start: { map: 'prompt-tower', object: 'opsbot-terminal' }, stage: 'senior' });
+  it('is Vonk\'s, at the annex terminal of the prompt tower, after the top floor', () => {
+    expect(quest().quest).toMatchObject({ giver: 'vonk', requires: ['prompt-floor-6'], start: { map: 'prompt-tower', object: 'opsbot-terminal' }, stage: 'senior' });
     const tower = content().maps.find((m) => m.id === 'prompt-tower')!;
     expect(readMap('prompt-tower', tower.map).objects.find((o) => o.name === 'opsbot-terminal')?.props.host).toBe('opsbot-staging');
   });

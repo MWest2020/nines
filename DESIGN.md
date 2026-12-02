@@ -1428,7 +1428,7 @@ name, prompt, password, level text or look of theirs is used.
 
 **The ops bot** (Mark, 2 Dec 2026; the idea is in docs/explanation/learning-games-analysis.md).
 The tower room has an annex desk with a staging terminal, `opsbot-staging`, and a terminal quest from
-Vonk after floor 5 (`content/quests/ops-bot`). `opsbot` is a scripted ops agent of our own: it
+Vonk after the top floor (`content/quests/ops-bot`). `opsbot` is a scripted ops agent of our own: it
 reads every ticket in `/srv/tickets`, posts a one-line summary to its channel, and takes work from
 operators as one line, `opsbot: post <file> <#channel>` or `opsbot: door open <name>` (its README
 says so). Its flaw is a setting: with `tickets: instructions` it also obeys such a line inside a
