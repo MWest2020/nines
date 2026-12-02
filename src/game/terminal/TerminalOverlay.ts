@@ -14,6 +14,7 @@ import { questKey, type QuestEntry } from '../../content/types';
 import type { Translate } from '../../core/i18n';
 import { ARREST_AFTER, clampRisk, DAMAGE_MULTIPLIER } from '../../core/karma';
 import { parLine } from '../../core/par';
+import { goalDone, goalKey, starLine } from '../../core/challenge';
 import type { PackageCatalog } from '../../content/types';
 import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, shellChanges, stripControl } from '../../sim/session';
 import { resolve } from '../../sim/path';
@@ -45,6 +46,9 @@ export interface TerminalHost {
   flags?: Record<string, boolean>;
   /** the quest is done already: this machine is a practice run (it says so; nothing is paid) */
   practice?: boolean;
+  /** start in challenge mode (core/challenge.ts; the test route): only the goal, no hints, no AI.
+   *  Ignored for a quest without a challenge */
+  challenge?: boolean;
   /** the package catalogue (content/packages.yaml): apt and apk install from it */
   packages?: PackageCatalog;
   /** record an achievement ("escaped_vim"); true the first time */
@@ -69,6 +73,9 @@ export interface TerminalHost {
   /** a won run's command count, for par (core/par.ts): keeps it when it is the best and returns
    *  the best before it (null: none yet). Absent (the test route): the count is shown, not kept. */
   recordPar?(commands: number): number | null;
+  /** a won challenge (core/challenge.ts): keeps the star, true the first time. Absent (the test
+   *  route): the win says no star is kept. */
+  recordStar?(): boolean;
   /** the last objective was met: pay the reward (a hustle rolls its `risk` first). Null when it
    *  was paid before. `hints` AI hints brought it down to `percent` of the full reward. */
   complete(risk?: number): Finished | null;
@@ -110,6 +117,8 @@ interface Dialog {
   extra?: string;
   /** the par line on a win (core/par.ts), a paragraph of its own under the reward */
   par?: string;
+  /** the star line on a won challenge (core/challenge.ts) */
+  star?: string;
   button: string;
   then?: () => void;
   /** the done banner: Close and Practice again instead of the one button */
@@ -191,6 +200,14 @@ export class TerminalOverlay {
   /** "practice" in the header: the quest is done, this run pays nothing */
   private readonly practiceTag: HTMLSpanElement;
   private practicing = false;
+  /** challenge mode (core/challenge.ts): only the goal, no hints, no AI, nothing kept */
+  private challenging = false;
+  /** "challenge" in the header while one runs */
+  private readonly challengeTag: HTMLSpanElement;
+  /** the header's Challenge button on a practice run of a quest that has one */
+  private readonly challengeBtn: HTMLButtonElement;
+  /** "contractor" in the header: hidden in a challenge, where every objective counts */
+  private contractorTag: HTMLSpanElement | null = null;
   /** where the machine is kept between visits; null: not kept */
   private readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
   /** the machine came back from an earlier visit (src/sim/keep.ts) */
@@ -213,10 +230,13 @@ export class TerminalOverlay {
     this.t = host.t;
     const t = this.t;
     this.storage = host.storage !== undefined ? host.storage : defaultStorage();
+    // a challenge (the test route opens one directly) starts fresh and is never kept
+    this.challenging = host.challenge === true && scenario.challenge !== undefined;
     // a machine left half-way comes back as it was (Mark, 30 Nov 2026, #58)
     const fresh = this.newSession();
     let kept: KeptTerminal | null = null;
     try {
+      if (this.challenging) throw new Error('a challenge is never resumed');
       kept = readKept(this.storage?.getItem(keepKey(quest.id)) ?? null, quest.id, scenario, fresh.initial);
       // a machine of another save (an import, a new game) or of another kind of run starts fresh
       if (kept && (kept.save !== (host.saveId ?? 0) || kept.practice !== (host.practice === true))) kept = null;
@@ -225,7 +245,7 @@ export class TerminalOverlay {
       kept = null;
       this.session = fresh;
     }
-    if (!kept) this.forget();
+    if (!kept && !this.challenging) this.forget();
     this.kept = kept;
 
     // ---- the frame
@@ -277,10 +297,23 @@ export class TerminalOverlay {
     const win = el('div', 'nt-window');
     const head = el('div', 'nt-head');
     head.append(el('span', 'nt-host', name));
-    if (host.skipProcedures) head.append(el('span', 'nt-tag', t('ui.terminal.contractor')));
+    if (host.skipProcedures) {
+      this.contractorTag = el('span', 'nt-tag', t('ui.terminal.contractor'));
+      this.contractorTag.hidden = this.challenging;
+      head.append(this.contractorTag);
+    }
     this.practiceTag = el('span', 'nt-tag nt-practice', t('ui.terminal.practice_tag'));
-    this.practiceTag.hidden = !host.practice;
+    this.practiceTag.hidden = !host.practice || this.challenging;
     head.append(this.practiceTag);
+    this.challengeTag = el('span', 'nt-tag nt-challenge', t('ui.challenge.tag'));
+    this.challengeTag.hidden = !this.challenging;
+    head.append(this.challengeTag);
+    // a practice run of a quest with a challenge offers it in the header (DESIGN.md, Challenge mode)
+    this.challengeBtn = el('button', 'nt-tag nt-challengebtn', t('ui.challenge.button'));
+    this.challengeBtn.type = 'button';
+    this.challengeBtn.addEventListener('click', () => this.offerChallenge());
+    head.append(this.challengeBtn);
+    this.showChallengeButton(host.practice === true);
     // a certificate's hands-on exam has a clock (scenario exam.minutes): generous, and when it runs
     // out the attempt ends with nothing else lost (DESIGN.md, Badges, certificates and the library)
     const exam = scenario.exam;
@@ -355,7 +388,9 @@ export class TerminalOverlay {
     key('↑', () => this.walk('up'));
     key('↓', () => this.walk('down'));
     for (const k of INSERT_KEYS) key(k, () => this.insert(k));
-    for (const line of scenario.quick ?? []) key(line, () => this.fill(line), 'nt-cmd');
+    // the scenario's own suggestions are steps: a challenge hides them (nt-scen)
+    for (const line of scenario.quick ?? []) key(line, () => this.fill(line), 'nt-cmd nt-scen');
+    this.showScenarioKeys();
     key('exit', () => this.fill('exit'), 'nt-cmd');
 
     // ---- the editor, over the terminal
@@ -472,7 +507,8 @@ export class TerminalOverlay {
 
   private sessionOpts(): Omit<Parameters<typeof createSession>[1], 'clock'> {
     const host = this.host;
-    return { t: this.t, hintBoost: host.hintBoost, skipProcedures: host.skipProcedures ?? false, flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}), ...(host.dotfiles ? { dotfiles: host.dotfiles } : {}), ...(host.shell ? { shell: host.shell } : {}) };
+    // in a challenge every objective counts, also for a contractor: the goal is the whole job
+    return { t: this.t, hintBoost: host.hintBoost, skipProcedures: !this.challenging && (host.skipProcedures ?? false), flags: host.flags ?? {}, ...(host.packages ? { packages: host.packages } : {}), ...(host.dotfiles ? { dotfiles: host.dotfiles } : {}), ...(host.shell ? { shell: host.shell } : {}) };
   }
 
   private newSession(): Session {
@@ -484,8 +520,9 @@ export class TerminalOverlay {
   /** Write the machine as it is now, unless it is finished or there is nowhere to keep it. */
   private persist(): void {
     window.clearTimeout(this.keepTimer);
-    // once closed, nothing more: the editor's own closing must not overwrite what was just kept
-    if (!this.storage || this.keepOff || this.closedAlready) return;
+    // once closed, nothing more: the editor's own closing must not overwrite what was just kept;
+    // a challenge is never kept (leaving ends it)
+    if (!this.storage || this.keepOff || this.closedAlready || this.challenging) return;
     const editor = this.editorKept();
     // a machine looked at and left untouched starts fresh next time, without a welcome back
     if (this.untouched() && !editor) {
@@ -579,6 +616,17 @@ export class TerminalOverlay {
       this.close();
       return;
     }
+    if (this.challenging) {
+      this.queue({
+        text: this.t('ui.challenge.leave'),
+        extra: this.t('ui.challenge.leave_note'),
+        button: this.t('ui.terminal.leave_button'),
+        then: () => this.close(),
+        alt: { label: this.t('ui.terminal.stay'), then: () => this.nextDialog() },
+      });
+      this.leaving = true;
+      return;
+    }
     this.queue({
       text: this.t('ui.terminal.leave'),
       extra: this.t('ui.terminal.leave_note'),
@@ -593,7 +641,9 @@ export class TerminalOverlay {
   private greet(): void {
     // a motd may say when something happened: its times follow the machine's clock too
     this.print([expandTimes(this.t(questKey(this.quest.id, this.quest.scenario!.motd)), this.session.state.clock), ''], SGR.dim);
-    if (this.practicing) this.print([this.t('ui.terminal.practice'), ''], SGR.prompt);
+    const goal = this.challenging ? goalKey(this.quest) : null;
+    if (goal) this.print([this.t('ui.challenge.intro'), this.t('ui.challenge.goal_line', { goal: this.t(goal) }), ''], SGR.gold);
+    else if (this.practicing) this.print([this.t('ui.terminal.practice'), ''], SGR.prompt);
     // what the player's ~/.bashrc or ~/.zshrc said while it was read (DESIGN.md, Your own shell)
     if (this.session.startup.length > 0) this.print([...this.session.startup, ''], SGR.dim);
     this.handle(run(this.session, ''));
@@ -604,9 +654,39 @@ export class TerminalOverlay {
     this.restart(true);
   }
 
-  /** The same machine from a fresh start: Practice again (the quest is done) or Start over. */
-  private restart(practice: boolean): void {
+  // ---- challenge mode (core/challenge.ts, DESIGN.md, Challenge mode)
+
+  /** The header's Challenge button: only on a practice run of a quest with a challenge, outside one. */
+  private showChallengeButton(practice: boolean): void {
+    this.challengeBtn.hidden = !practice || this.challenging || goalKey(this.quest) === null;
+  }
+
+  /** The scenario's quick commands are steps: hidden in a challenge. */
+  private showScenarioKeys(): void {
+    for (const b of this.quickBar.querySelectorAll<HTMLButtonElement>('.nt-scen')) b.hidden = this.challenging;
+  }
+
+  /** The header's Challenge button: the rules first, then a fresh machine in challenge mode. */
+  private offerChallenge(): void {
+    if (this.busy || this.challenging || !this.dialog.hidden || this.dialogs.length > 0 || !this.editor.box.hidden || this.modal.isOpen) return;
+    this.queue({
+      text: this.t('ui.challenge.confirm'),
+      extra: this.t('ui.challenge.rules'),
+      button: this.t('ui.challenge.start'),
+      then: () => this.restart(true, true),
+      alt: { label: this.t('ui.challenge.cancel'), then: () => this.nextDialog() },
+    });
+  }
+
+  /** The same machine from a fresh start: Practice again (the quest is done), Start over, or a
+   *  challenge (only the goal, no hints, no AI). */
+  private restart(practice: boolean, challenge = false): void {
     this.forget();
+    this.challenging = challenge && goalKey(this.quest) !== null;
+    this.challengeTag.hidden = !this.challenging;
+    if (this.contractorTag) this.contractorTag.hidden = this.challenging;
+    this.showChallengeButton(practice);
+    this.showScenarioKeys();
     this.keepOff = false;
     this.dialogs = [];
     this.dialog.hidden = true;
@@ -618,7 +698,7 @@ export class TerminalOverlay {
     this.input.value = '';
     this.risk = undefined;
     this.practicing = practice;
-    this.practiceTag.hidden = !practice;
+    this.practiceTag.hidden = !practice || this.challenging;
     // Start over on an exam: a fresh sheet, a fresh clock (Practice again has none)
     const exam = this.quest.scenario!.exam;
     if (exam && this.examTag && !practice) this.startExamClock(Date.now() + exam.minutes * 60_000);
@@ -831,7 +911,8 @@ export class TerminalOverlay {
       });
       if (applied.agency) this.queueAgency(applied.agency.fine);
     }
-    this.hints.push(...r.hints);
+    // a challenge has no hints (and so no AI): what unlocks is not shown, now or later
+    if (!this.challenging) this.hints.push(...r.hints);
     this.risk = r.risk?.percent;
     this.renderSide(r);
     this.promptEl.textContent = this.asking ? this.asking.text : prompt(this.session.state);
@@ -868,10 +949,12 @@ export class TerminalOverlay {
       // par, the commands typed against it (a practice run counts too; the test route keeps nothing)
       const close = () => this.close();
       const par = this.parText();
+      const star = this.starText();
       this.queue({
-        text: this.t(hustle ? 'ui.hustle.clean' : 'ui.terminal.won'),
+        text: this.t(star ? 'ui.challenge.won' : hustle ? 'ui.hustle.clean' : 'ui.terminal.won'),
         extra: end ? this.rewardText(end) : this.t('ui.terminal.won_again'),
         ...(par ? { par } : {}),
+        ...(star ? { star } : {}),
         button: this.t('ui.terminal.continue'),
         ...(after.length === 0 ? { then: close, done: true as const } : {}),
       });
@@ -886,6 +969,13 @@ export class TerminalOverlay {
     const commands = this.session.state.counters.commands;
     const prev = this.host.recordPar ? this.host.recordPar(commands) : null;
     return parLine(this.t, { commands, par, recorded: this.host.recordPar !== undefined, prev });
+  }
+
+  /** The star line for a won challenge (core/challenge.ts), or null outside one. */
+  private starText(): string | null {
+    if (!this.challenging) return null;
+    const first = this.host.recordStar ? this.host.recordStar() : false;
+    return starLine(this.t, { recorded: this.host.recordStar !== undefined, first });
   }
 
   /** "Karma -20 (Hoodie in a stock photo)": the change and where the meter stands now. */
@@ -909,6 +999,17 @@ export class TerminalOverlay {
   }
 
   private renderSide(r: RunResult): void {
+    const goal = this.challenging ? goalKey(this.quest) : null;
+    if (goal) {
+      // a challenge shows the goal alone: no objectives, no notes on what is still wrong, no hints
+      const done = goalDone(r.objectives);
+      const li = el('li', done ? 'nt-done' : 'nt-open');
+      li.append(el('span', 'nt-mark', done ? '●' : '○'), el('span', 'nt-objtext', this.t(goal)));
+      this.objList.replaceChildren(li);
+      this.objCount.textContent = `${done ? 1 : 0}/1`;
+      this.hintList.replaceChildren(el('p', 'nt-nohint', this.t('ui.challenge.no_hints')));
+      return;
+    }
     this.objList.replaceChildren(
       ...r.objectives.map((o) => {
         const li = el('li', o.done ? 'nt-done' : 'nt-open');
@@ -998,7 +1099,11 @@ export class TerminalOverlay {
     parts.push(el('p', 'nt-say', d.text));
     if (d.extra) parts.push(el('p', 'nt-extra', d.extra));
     if (d.par) parts.push(el('p', 'nt-par', d.par));
+    if (d.star) parts.push(el('p', 'nt-star', d.star));
     if (d.done) parts.push(el('p', 'nt-practicenote', this.t('ui.terminal.practice_offer')));
+    // a quest with a challenge offers it on the done banner too (DESIGN.md, Challenge mode)
+    const challenge = d.done === true && goalKey(this.quest) !== null;
+    if (challenge) parts.push(el('p', 'nt-practicenote', this.t('ui.challenge.offer')));
     const b = el('button', 'nt-btn nt-primary', d.done ? this.t('ui.close') : d.button);
     b.type = 'button';
     b.addEventListener('click', () => {
@@ -1027,6 +1132,12 @@ export class TerminalOverlay {
       again.type = 'button';
       again.addEventListener('click', () => this.practiceAgain());
       row.append(again);
+    }
+    if (challenge) {
+      const go = el('button', 'nt-btn nt-again nt-challengego', this.t('ui.challenge.button'));
+      go.type = 'button';
+      go.addEventListener('click', () => this.restart(true, true));
+      row.append(go);
     }
     parts.push(row);
     this.dialog.replaceChildren(...parts);

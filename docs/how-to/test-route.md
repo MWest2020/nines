@@ -20,6 +20,8 @@ Hold the version number again, or pick `Turn the test route off` in the route, t
 
 - `Go to: <place>`: jumps to that spot, also into a town whose gate you have not won yet.
 - `Practice run: <quest>` or `Play: <game>`: opens that terminal quest, battle or arcade game at once.
+- `Challenge: <quest>`: opens that terminal quest in challenge mode (only the goal, no hints, no AI;
+  DESIGN.md, Challenge mode). A win says so and keeps no star.
 
 ## What it does and does not change
 
@@ -44,7 +46,8 @@ that gate is ever switched on, the route must be limited to test builds (a build
 ## For builders
 
 Every new feature adds a line to `content/tester.yaml` in the pull request that builds it: a place
-(`map` and a spawn `point`) or a feature (`quest` or `arcade`), with an NL and EN title in
+(`map` and a spawn `point`) or a feature (`quest` or `arcade`; `challenge: true` with a quest
+that has a challenge opens it in challenge mode), with an NL and EN title in
 `content/locales`. The validator checks that the map, spawn point, quest or game exists
 (`tests/core/tester.test.ts`). Code: `src/core/tester.ts` (pure), the menu in
 `src/game/ui/HudScene.ts`, the jump in `src/game/WorldScene.ts`, the practice runs in

@@ -17,3 +17,4 @@ hint.resolved: "Het log zegt dat db.internal werd opgezocht als 10.0.4.12, de ou
 hint.hosts: "hosts: files dns betekent dat /etc/hosts eerst gelezen wordt. Kijk maar: grep db.internal /etc/hosts. Open dan /etc/hosts met edit, haal de verouderde regel weg en herstart invoice-api."
 event.hosts_gone: "/etc/hosts is weg, en localhost en de eigen naam van api-02 zijn mee verdwenen. Met hosts: files dns hangen die namen nu af van de DNS-server en het netwerk; sudo begint te klagen met 'unable to resolve host api-02'. De machine is hersteld: haal alleen de verouderde regel weg."
 event.pinned_again: "Dat werkt, maar je hebt db.internal opnieuw vastgezet. Bij de volgende databaseverhuizing breekt deze regel de API weer. DNS weet de weg al: de regel kan gewoon weg."
+challenge.goal: "Krijg invoice-api op api-02 weer in de lucht, zonder de namen die de machine al kent kapot te maken."

@@ -1243,6 +1243,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         if (host === scenario.host) err(sFile, `node "${host}" has the name of the machine itself`);
         for (const p of [...Object.keys(n.files ?? {}), ...(n.dirs ?? [])]) if (normalize(p) !== p) err(sFile, `nodes.${host}: path "${p}" is not normalised`);
       }
+      // challenge mode (DESIGN.md, Challenge mode): a goal sentence in both languages; never on a
+      // certificate's exam (its clock is the test) or a hustle (a star for a side job is no star)
+      if (scenario.challenge) {
+        need(sFile, scenario.challenge.goal);
+        if (scenario.exam) err(sFile, 'challenge: an exam is its own test; a certificate attempt has no challenge mode');
+        if (kind === 'hustle') err(sFile, 'challenge: a hustle has no challenge mode (a star for a side job is no star)');
+      }
       // the motd is shown in the terminal with the machine's times: the same rules as the scenario
       for (const l of LOCALES) {
         const text = own(loc[l], scenario.motd);
@@ -1773,10 +1780,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       else if (!w.objects.some((o) => o.type === 'spawn' && o.name === p.point)) err(f, `place "${p.id}": map "${p.map}" has no spawn point "${p.point}"`);
     }
     for (const x of tester.features) {
+      // exactly one of quest or arcade (the schema counts properties; challenge rides with a quest)
+      if (x.quest !== undefined && x.arcade !== undefined) err(f, `feature "${x.id}": either a quest or an arcade game, not both`);
       if (x.quest !== undefined) {
         const q = quests.find((e) => e.id === x.quest);
         if (!q) err(f, `feature "${x.id}": no quest "${x.quest}"`);
         else if (!q.scenario && !q.battle) err(f, `feature "${x.id}": quest "${x.quest}" has neither a terminal nor a battle`);
+        else if (x.challenge && !q.scenario?.challenge) err(f, `feature "${x.id}": quest "${x.quest}" has no challenge mode (scenario challenge.goal)`);
       } else if (x.arcade !== undefined && arcade && !arcade.games.some((g) => g.id === x.arcade)) err(f, `feature "${x.id}": no arcade game "${x.arcade}"`);
     }
   }

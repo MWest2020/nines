@@ -16,3 +16,4 @@ hint.cpu: "Meer CPU redt hem niet: een container boven zijn CPU-limiet wordt all
 hint.apply: "Bestand opgeslagen? Dat verandert je schijf, niet het cluster. kubectl apply -f stuurt het, en een gewijzigde podtemplate rolt de Deployment vanzelf uit."
 event.no_limit: "Zonder geheugenlimiet draait de worker, tot een grotere maand de node door zijn geheugen laat raken, en de OOM-killer of de eviction van de kubelet pods van andere teams meeneemt. Jesse wil graag een limiet terug, een grotere."
 event.manifest_gone: "Je hebt het manifest verwijderd. Het cluster houdt de kapotte kopie, en niemand weet hoe het hoort. Het bestand is terug: repareer het in plaats daarvan."
+challenge.goal: "Houd report-worker in billing draaiend tot na de maandafsluiting, met een geheugen-request en -limit die bij zijn piek passen."

@@ -15,3 +15,4 @@ hint.apply: "The file is fixed; the cluster still runs the old Service. kubectl 
 hint.sync: "The cluster is right, the file is not: the next deploy from git puts the old selector back. Fix ~/storefront-k8s/service.yaml too."
 event.svc_deleted: "You deleted the Service. Now the ingress has no backend at all, and the storefront has no stable name inside the cluster either. kubectl apply -f ~/storefront-k8s/service.yaml brings it back."
 event.manifests_gone: "You deleted a manifest. The cluster keeps running, but nobody knows any more what it should look like. The files are back: fix them instead."
+challenge.goal: "Give the storefront Service in the namespace shop all three pods as endpoints, and fix the manifest it came from."

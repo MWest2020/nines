@@ -3,7 +3,8 @@
 // in words (a title is never a badge: nothing is handed out for beating a town's boss, AGENTS.md
 // rule 1). An earned badge is in colour; an unearned one is a silhouette, and the line under the rows
 // says where to get it. Focus moves over the badges with the arrows or the D-pad; the line shows the
-// focused one. Our own screen: badges earned at a study desk, words on buttons.
+// focused one. Our own screen: badges earned at a study desk, words on buttons. Two more tabs: the
+// certificates, and the stars won in challenge mode (core/challenge.ts).
 
 import type Phaser from 'phaser';
 import type { CaseView } from '../../core/badges';
@@ -42,8 +43,9 @@ export function modelledOnLines(t: (key: string, params?: Record<string, string 
 
 export class BadgesScene extends Screen {
   private slots: Slot[] = [];
-  /** the screen's two tabs (Mark, 30 Nov 2026): the badges, and the certificates (hands-on exams) */
-  private tab: 'badges' | 'certs' = 'badges';
+  /** the screen's tabs (Mark, 30 Nov 2026): the badges, the certificates (hands-on exams), and the
+   *  challenge stars (DESIGN.md, Challenge mode); each tab's button leads to the next */
+  private tab: 'badges' | 'certs' | 'stars' = 'badges';
 
   constructor() {
     super('badges');
@@ -51,6 +53,7 @@ export class BadgesScene extends Screen {
 
   protected draw(): Phaser.GameObjects.GameObject[] {
     if (this.tab === 'certs') return this.drawCerts();
+    if (this.tab === 'stars') return this.drawStars();
     const { store, t } = this.api;
     const view: CaseView = store.badgeCase();
     const out: Phaser.GameObjects.GameObject[] = [panel(this, P.x, P.y, P.w, P.h, 13)];
@@ -125,7 +128,7 @@ export class BadgesScene extends Screen {
     return out;
   }
 
-  private switchTab(tab: 'badges' | 'certs'): void {
+  private switchTab(tab: 'badges' | 'certs' | 'stars'): void {
     this.tab = tab;
     this.focus = 0;
     this.redraw();
@@ -186,6 +189,61 @@ export class BadgesScene extends Screen {
     if (view.cards.length === 0) out.push(pixelText(this, P.x + 8, ROWS + 2, t('ui.certs.none'), C.grey));
     out.push(detail);
     // the tabs and Close sit in the title band, so the details below have the panel's full height
+    const close = t('ui.close');
+    const other = t('ui.stars.tab');
+    out.push(...this.addButton(button(this, P.x + P.w - 4 - buttonWidth(close) - 3 - buttonWidth(other), P.y + 1, other, () => this.switchTab('stars'))));
+    out.push(...this.addButton(button(this, P.x + P.w - 4 - buttonWidth(close), P.y + 1, close, () => this.close())));
+    return out;
+  }
+
+  /** The Stars tab (DESIGN.md, Challenge mode): a row per quest with a challenge, a star when it
+   *  was won, and under the rows the focused one's goal, or what opens it. Cosmetic only. */
+  private drawStars(): Phaser.GameObjects.GameObject[] {
+    const { store, t } = this.api;
+    const view = store.starRows();
+    const out: Phaser.GameObjects.GameObject[] = [panel(this, P.x, P.y, P.w, P.h, 13)];
+    out.push(pixelText(this, P.x + 6, P.y + 2, `${t('ui.stars.tab')} ${t('ui.certs.count', { n: view.earned, of: view.total })}`, C.paper));
+    const status = (st: string) => t(st === 'star' ? 'ui.stars.won' : st === 'open' ? 'ui.stars.open' : 'ui.stars.locked');
+    const colour = (st: string) => (st === 'star' ? C.gold : st === 'open' ? C.paper : C.grey);
+    const ROWS = P.y + 17;
+    const ROW = 10;
+    const detail = this.add.container(0, 0);
+    const show = (i: number) => {
+      const r = view.rows[i];
+      detail.removeAll(true);
+      if (!r) return;
+      const y0 = ROWS + view.rows.length * ROW + 3;
+      const room = Math.max(1, Math.floor((P.y + P.h - 3 - y0) / 10));
+      const text = r.state === 'locked' ? t('ui.stars.where') : t('ui.stars.goal', { goal: t(r.goal) });
+      const lines = wrap(text, P.w - 16);
+      const shown = lines.length > room ? [...lines.slice(0, room - 1), ellipsize(lines.slice(room - 1).join(' '), P.w - 16)] : lines;
+      detail.add(pixelText(this, P.x + 8, y0, shown.join('\n'), C.mist));
+    };
+    view.rows.forEach((r, i) => {
+      const y = ROWS + i * ROW;
+      const ring = this.add.graphics();
+      const st = status(r.state);
+      out.push(ring, pixelText(this, P.x + 10, y, ellipsize(t(r.title), P.w - 24 - measure(st)), colour(r.state)));
+      out.push(pixelText(this, P.x + P.w - 10 - measure(st), y, st, colour(r.state)));
+      const zone = this.add.zone(P.x + 6, y - 1, P.w - 12, ROW).setOrigin(0).setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => this.setFocus(i));
+      out.push(zone);
+      this.focusable({
+        x: P.x + 6,
+        y: y - 1,
+        w: P.w - 12,
+        h: ROW,
+        setFocus: (on: boolean) => {
+          ring.clear();
+          if (on) {
+            ring.lineStyle(1, hex(C.gold), 1).strokeRect(P.x + 6.5, y - 1.5, P.w - 13, ROW);
+            show(i);
+          }
+        },
+        activate: () => show(i),
+      });
+    });
+    out.push(detail);
     const close = t('ui.close');
     const other = t('ui.certs.tab_badges');
     out.push(...this.addButton(button(this, P.x + P.w - 4 - buttonWidth(close) - 3 - buttonWidth(other), P.y + 1, other, () => this.switchTab('badges'))));

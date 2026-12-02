@@ -33,12 +33,14 @@
         "additionalProperties": false,
         "required": ["id", "title"],
         "minProperties": 3,
-        "maxProperties": 3,
+        "maxProperties": 4,
+        "dependentRequired": { "challenge": ["quest"] },
         "properties": {
           "id": { "$ref": "common.schema.json#/$defs/id" },
           "title": { "$ref": "common.schema.json#/$defs/localeKey" },
           "quest": { "$ref": "common.schema.json#/$defs/id", "description": "a quest with a terminal or a battle: opened as a practice run" },
-          "arcade": { "$ref": "common.schema.json#/$defs/id", "description": "a game of arcade.yaml" }
+          "arcade": { "$ref": "common.schema.json#/$defs/id", "description": "a game of arcade.yaml" },
+          "challenge": { "const": true, "description": "with quest: open the practice run in challenge mode (the quest's scenario needs a challenge)" }
         }
       }
     }

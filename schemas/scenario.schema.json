@@ -1121,6 +1121,15 @@
       "maximum": 60,
       "description": "the commands a good play types: shown on the win card against the player's count (a cosmetic score)"
     },
+    "challenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goal"],
+      "properties": {
+        "goal": { "$ref": "common.schema.json#/$defs/localeKey", "description": "the one goal sentence a challenge run shows instead of the objectives (a key in the quest's locales)" }
+      },
+      "description": "challenge mode (DESIGN.md, Challenge mode): a done quest replayed with only the goal, no hints, no AI, for a cosmetic star"
+    },
     "case": {
       "type": "object",
       "additionalProperties": false,

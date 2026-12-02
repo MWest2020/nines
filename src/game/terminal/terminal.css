@@ -507,6 +507,28 @@
   color: var(--ice);
 }
 
+/* challenge mode (DESIGN.md, Challenge mode): the tag while one runs, the header's button on a
+   practice run, and the star line on a won challenge */
+.nt-tag.nt-challenge {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.nt-tag.nt-challengebtn {
+  min-height: 24px;
+  border-color: var(--gold);
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.nt-star {
+  margin: 0 0 8px;
+  color: var(--gold);
+}
+
 /* the done banner: the quest is complete; Close or Practice again */
 .nt-donebox {
   border-top: 2px solid var(--phosphor);
