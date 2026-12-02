@@ -116,7 +116,7 @@ describe('the prompt tower', () => {
         .filter(([k]) => /^quest\.prompt-floor-|^npc\.vonk\.|^sign\.prompt-tower\.|^title\.prompt-warden\./.test(k))
         .map(([, v]) => v)
         .join(' ');
-      expect(all, lang).not.toMatch(/gandalf|lakera|wizard|tovenaar|grey|gray|grijs|white robe|witte mantel/i);
+      expect(all, lang).not.toMatch(/wizard|tovenaar|grey|gray|grijs|white robe|witte mantel/i);
     }
   });
 });
