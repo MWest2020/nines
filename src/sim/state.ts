@@ -122,6 +122,8 @@ export interface SimState {
   shownHints: string[];
   /** the scenario's whodunit (`case`): who may be accused, who was, and whether an accusation held */
   case: { suspects: string[]; accused: string[]; count: number; solved: boolean } | null;
+  /** the ops bot (`opsbot`): its files, what it posted and opened, and its runs (src/sim/shell/opsbot.ts) */
+  opsbot: { config: string; inbox: string; runs: number; obeyed: number; last: { injected: number; obeyed: number; fixed: boolean } | null; posts: { file: string; channel: string }[]; doors: string[]; log: string[] } | null;
   /** bumps on every kubectl rollout, so new pod names are deterministic */
   generation: number;
   /** what the cluster runs: object key ("configmap/shop/shop-api-config") -> the manifest text
@@ -395,6 +397,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     firedEvents: [],
     shownHints: [],
     case: spec.case ? { suspects: [...spec.case.suspects], accused: [], count: 0, solved: false } : null,
+    opsbot: spec.opsbot ? { config: spec.opsbot.config, inbox: spec.opsbot.inbox, runs: 0, obeyed: 0, last: null, posts: [], doors: [], log: [] } : null,
     generation: 0,
     cluster,
     rollouts: Object.fromEntries(Object.entries(spec.deployments ?? {}).map(([name, d]) => [name, { replicas: d.replicas ?? 1, revisions: [{ rs: podSuffix(`${name}#0`, 9), cause: '<none>' }] }])),

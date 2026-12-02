@@ -18,6 +18,7 @@ import { aclOf, contextFor, contextOf, firewallAllows, groupOf, groupOfNode, gro
 import { inventoryHas } from './ansible';
 import { currentMachine, liveNode } from './ssh';
 import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/storage';
+import { opsbotSettings, opsbotTools } from './shell/opsbot';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
   if (!spec.git?.pipeline || !s.git) return null;
@@ -86,6 +87,11 @@ export function scenarioEnv(src: FactSource): Env {
       commands_here: () => s().counters.commands - currentMachine(s()).loginAt,
       case_solved: () => s().case?.solved === true,
       accusations: () => s().case?.count ?? 0,
+      opsbot_obeyed: () => s().opsbot?.obeyed ?? 0,
+      opsbot_clean_run: () => {
+        const l = s().opsbot?.last;
+        return l !== null && l !== undefined && l.injected > 0 && l.obeyed === 0 && l.fixed;
+      },
       // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
       hostname: () => {
         const n = s().fs['/etc/hostname'];
@@ -96,6 +102,10 @@ export function scenarioEnv(src: FactSource): Env {
       disk_usage: (p) => diskUsage(s(), String(p)),
       size: (p) => sizeOf(s(), String(p)),
       exists: (p) => s().fs[String(p)] !== undefined,
+      opsbot_setting: (k) => (s().opsbot ? (opsbotSettings(s())[String(k).toLowerCase()] ?? '') : ''),
+      opsbot_allows: (tool) => (s().opsbot ? opsbotTools(s()).includes(String(tool).toLowerCase()) : false),
+      opsbot_posted: (ch) => s().opsbot?.posts.some((p) => p.channel === String(ch)) ?? false,
+      opsbot_opened: (d) => s().opsbot?.doors.includes(String(d)) ?? false,
       removed: (p) => src.initial.fs[String(p)] !== undefined && s().fs[String(p)] === undefined,
       nginx_loaded_contains: (text) => s().nginxLoaded.includes(String(text)),
       file_contains: (p, needle) => {

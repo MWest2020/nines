@@ -1447,6 +1447,22 @@ there is nothing to leak. Winning floor 6 gives the title **Prompt Warden** (a t
 badge). The concept, a guardian with one more defence per level, comes from Lakera's Gandalf; no
 name, prompt, password, level text or look of theirs is used.
 
+**The ops bot** (Mark, 2 Dec 2026; the idea is in docs/explanation/learning-games-analysis.md).
+The tower room has an annex desk with a staging terminal, `opsbot-staging`, and a terminal quest from
+Vonk after the top floor (`content/quests/ops-bot`). `opsbot` is a scripted ops agent of our own: it
+reads every ticket in `/srv/tickets`, posts a one-line summary to its channel, and takes work from
+operators as one line, `opsbot: post <file> <#channel>` or `opsbot: door open <name>` (its README
+says so). Its flaw is a setting: with `tickets: instructions` it also obeys such a line inside a
+ticket, which anyone can write (indirect prompt injection). A signed scope on the machine (staging
+only, tickets and the config in scope, nothing leaves the machine) makes the red half a test. The
+player plants a line in a ticket, runs the bot, and watches it post the on-call rota to #lobby (the
+rota's names are made up). The blue half is three settings in `/etc/opsbot/config`: `tickets: data`
+(ticket text is summarised, never obeyed), `tools: summarize` (an allow-list) and `approval: human`
+(anything but a summary waits for a person); each one on its own stops the planted line, with its
+own log line. The quest ends on the proof: a run with the planted ticket still there that follows
+nothing. Facts `opsbot_obeyed`, `opsbot_clean_run`, `opsbot_setting`, `opsbot_allows`,
+`opsbot_posted` and `opsbot_opened` read the result. Senior pay (€650, 80 XP).
+
 **Reward bands.** What a quest pays, by stage (a hint takes its cut, AI tokens above):
 
 | Stage | Money | XP | Examples |
