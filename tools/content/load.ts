@@ -206,6 +206,9 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
   return [];
 }
 
+/** Boundary levels already trained by the validator (pure, so safe to keep): level JSON -> result. */
+const BOUNDARY_CHECKED = new Map<string, { cleared: boolean; test: number }>();
+
 const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'certificates', 'library', 'companies', 'arcade', 'wild', 'tester'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
@@ -602,7 +605,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           needGlobal(f, lv.task);
           const r = lv.reference;
           if (r.neurons > lv.budget) err(f, `game "${g.id}", level "${lv.id}": the reference uses ${r.neurons} neurons, over the budget of ${lv.budget}`);
-          const got = boundaryAttempt(lv, r, r.presses);
+          // training is pure: the same level and reference give the same result, so it is kept for
+          // the next load (the content tests load the tree many times)
+          const key = JSON.stringify(lv);
+          const got = BOUNDARY_CHECKED.get(key) ?? boundaryAttempt(lv, r, r.presses);
+          BOUNDARY_CHECKED.set(key, got);
           if (!got.cleared) err(f, `game "${g.id}", level "${lv.id}": the reference settings reach a test loss of ${got.test.toFixed(3)}, not under the target ${lv.target}`);
         }
         continue;
