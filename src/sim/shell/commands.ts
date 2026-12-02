@@ -782,7 +782,7 @@ export const HELP_MORE = [
   'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
   'head', 'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'awk', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
   'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
-  'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test', 'ssh', 'base64', 'xxd', 'tr', 'flag',
+  'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test', 'ssh', 'base64', 'xxd', 'flag',
 ];
 
 /** nginx is a command only where nginx is installed. */

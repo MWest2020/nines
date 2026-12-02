@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { run } from '../../src/sim/session';
-import { trSet } from '../../src/sim/shell/codec';
 import { FIXTURE, session, sh } from '../helpers';
 
 describe('xxd', () => {
@@ -19,19 +18,10 @@ describe('xxd', () => {
   });
 });
 
-describe('tr', () => {
-  it('translates, deletes and does rot13', () => {
+describe('tr for rot13', () => {
+  it('turns a rot13 line back', () => {
     const s = session(FIXTURE);
-    expect(sh(s, "echo hello | tr 'a-z' 'A-Z'")).toBe('HELLO');
-    expect(sh(s, "echo hello | tr -d 'l'")).toBe('heo');
-    expect(sh(s, "echo Uryyb | tr 'A-Za-z' 'N-ZA-Mn-za-m'")).toBe('Hello');
-    expect(sh(s, "echo 'a  b' | tr -s ' ' ' '")).toBe('a b');
-    expect(sh(s, "echo abc | tr '[:lower:]' '[:upper:]'")).toBe('ABC');
-    expect(run(s, 'echo x | tr a').exit).toBe(1);
-    expect(sh(s, "echo 'a  b' | tr -s ' '")).toBe('a b');
-    expect(sh(s, "echo 'Ab1!' | tr -d '[:alpha:]'")).toBe('1!');
-    expect(sh(s, "echo abc | tr '[:alfa:]' x")).toBe("tr: invalid character class 'alfa'");
-    expect(trSet('z-a')).toMatch(/reverse collating/);
+    expect(sh(s, "echo 'AVARF{u4ysj4l}' | tr 'A-Za-z' 'N-ZA-Mn-za-m'")).toBe('NINES{h4lfw4y}');
   });
 });
 

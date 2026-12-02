@@ -216,7 +216,6 @@ export const USAGE: Record<string, string> = {
   ssh: 'ssh [-p port] [-l user] [user@]host',
   base64: 'base64 [-d] [-w N] [file]',
   xxd: 'xxd [-p] [-r -p] [file]',
-  tr: "tr [-d] [-s] 'SET1' ['SET2']",
   flag: 'flag submit NINES{...}',
   tree: 'tree [-a] [-d] [-L N] [dir...]',
   jq: "jq [-r] [-c] '<filter>' [file]",

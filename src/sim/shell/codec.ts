@@ -1,5 +1,5 @@
-// Encodings: base64 (the Lighthouse's first floor; DESIGN.md, Kraakwijk), xxd (hex) and tr (rot13 and
-// friends) for the CTF board's encodings squares. Text in, text out: a file's
+// Encodings: base64 (the Lighthouse's floor 1; DESIGN.md, Kraakwijk) and xxd (hex) for the CTF board's
+// encodings squares; rot13 is tr's (src/sim/shell/text.ts). Text in, text out: a file's
 // content or what came through the pipe, as bytes in UTF-8.
 
 import { abs, type Command, fail, flags, isResult, ok } from './util';
@@ -107,82 +107,4 @@ const xxd: Command = (ctx, args, stdin) => {
   return ok(out);
 };
 
-const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const LOWER = 'abcdefghijklmnopqrstuvwxyz';
-const DIGIT = '0123456789';
-const CLASSES: Record<string, string> = {
-  '[:upper:]': UPPER,
-  '[:lower:]': LOWER,
-  '[:digit:]': DIGIT,
-  '[:alpha:]': UPPER + LOWER,
-  '[:alnum:]': UPPER + LOWER + DIGIT,
-  '[:xdigit:]': DIGIT + 'ABCDEFabcdef',
-  '[:punct:]': '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~',
-  '[:space:]': ' \t\n\r\v\f',
-};
-
-/** A tr set: characters, ranges (a-z), classes ([:upper:]) and \n, \t, \\; a string saying what
- *  is wrong otherwise (tr's own words). */
-export function trSet(spec: string): string[] | string {
-  const out: string[] = [];
-  let i = 0;
-  while (i < spec.length) {
-    const cls = Object.keys(CLASSES).find((k) => spec.startsWith(k, i));
-    if (cls) {
-      out.push(...CLASSES[cls]!);
-      i += cls.length;
-      continue;
-    }
-    const unknown = /^\[:([a-z]+):\]/.exec(spec.slice(i));
-    if (unknown) return `tr: invalid character class '${unknown[1]}'`;
-    let c = spec[i]!;
-    if (c === '\\' && i + 1 < spec.length) {
-      const n = spec[i + 1]!;
-      c = n === 'n' ? '\n' : n === 't' ? '\t' : n;
-      i += 2;
-    } else i++;
-    if (spec[i] === '-' && i + 1 < spec.length) {
-      const end = spec[i + 1]!;
-      const a = c.charCodeAt(0);
-      const b = end.charCodeAt(0);
-      if (b < a) return `tr: range-endpoints of '${c}-${end}' are in reverse collating sequence order`;
-      if (b - a > 1000) return `tr: range '${c}-${end}' is too wide for this terminal`;
-      for (let k = a; k <= b; k++) out.push(String.fromCharCode(k));
-      i += 2;
-    } else out.push(c);
-  }
-  return out;
-}
-
-/** tr SET1 SET2 | tr -d SET1: translate or delete characters of what comes through the pipe
- *  (rot13 is tr 'A-Za-z' 'N-ZA-Mn-za-m'). */
-const tr: Command = (ctx, args, stdin) => {
-  const r = flags(ctx, 'tr', args, { bool: 'ds', long: { delete: 'bool', 'squeeze-repeats': 'bool' } });
-  if (isResult(r)) return r;
-  const del = Boolean(r.f['d'] || r.f['delete']);
-  const squeezeOnly = Boolean(r.f['s'] || r.f['squeeze-repeats']) && !del && r.rest.length === 1;
-  if (r.rest.length === 0 || (!del && !squeezeOnly && r.rest.length < 2)) return fail(["tr: missing operand", "Try 'tr --help' for more information."]);
-  if (r.rest.length > (del || squeezeOnly ? 1 : 2)) return fail([`tr: extra operand '${r.rest[del ? 1 : 2]}'`, "Try 'tr --help' for more information."]);
-  const from = trSet(r.rest[0]!);
-  const to = del ? [] : squeezeOnly ? from : trSet(r.rest[1]!);
-  if (typeof from === 'string') return fail([from]);
-  if (typeof to === 'string') return fail([to]);
-  const text = stdin === null ? '' : stdin.map((l) => `${l}\n`).join('');
-  const map = new Map<string, string>();
-  from.forEach((c, i) => {
-    if (!map.has(c)) map.set(c, to[Math.min(i, to.length - 1)] ?? '');
-  });
-  let out = '';
-  for (const c of text) {
-    if (del) {
-      if (!map.has(c)) out += c;
-    } else out += map.has(c) ? map.get(c)! : c;
-  }
-  if (r.f['s'] || r.f['squeeze-repeats']) {
-    const squeeze = new Set(del ? [] : to);
-    out = [...out].filter((c, i, all) => !(i > 0 && all[i - 1] === c && squeeze.has(c))).join('');
-  }
-  return ok(lines(out));
-};
-
-export const CODEC_COMMANDS: Record<string, Command> = { base64, xxd, tr };
+export const CODEC_COMMANDS: Record<string, Command> = { base64, xxd };
