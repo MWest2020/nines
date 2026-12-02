@@ -206,7 +206,7 @@ export class TerminalOverlay {
   private readonly challengeTag: HTMLSpanElement;
   /** the header's Challenge button on a practice run of a quest that has one */
   private readonly challengeBtn: HTMLButtonElement;
-  /** "contractor" in the header: hidden in a challenge, where every objective counts */
+  /** "contractor" in the header */
   private contractorTag: HTMLSpanElement | null = null;
   /** where the machine is kept between visits; null: not kept */
   private readonly storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
@@ -298,8 +298,8 @@ export class TerminalOverlay {
     const head = el('div', 'nt-head');
     head.append(el('span', 'nt-host', name));
     if (host.skipProcedures) {
+      // shown in a challenge too: damage is still billed as a contractor's
       this.contractorTag = el('span', 'nt-tag', t('ui.terminal.contractor'));
-      this.contractorTag.hidden = this.challenging;
       head.append(this.contractorTag);
     }
     this.practiceTag = el('span', 'nt-tag nt-practice', t('ui.terminal.practice_tag'));
@@ -684,7 +684,6 @@ export class TerminalOverlay {
     this.forget();
     this.challenging = challenge && goalKey(this.quest) !== null;
     this.challengeTag.hidden = !this.challenging;
-    if (this.contractorTag) this.contractorTag.hidden = this.challenging;
     this.showChallengeButton(practice);
     this.showScenarioKeys();
     this.keepOff = false;
@@ -1103,7 +1102,8 @@ export class TerminalOverlay {
     if (d.done) parts.push(el('p', 'nt-practicenote', this.t('ui.terminal.practice_offer')));
     // a quest with a challenge offers it on the done banner too (DESIGN.md, Challenge mode)
     const challenge = d.done === true && goalKey(this.quest) !== null;
-    if (challenge) parts.push(el('p', 'nt-practicenote', this.t('ui.challenge.offer')));
+    // after a won challenge the button says it all ("Challenge" again); the offer line is for the rest
+    if (challenge && !d.star) parts.push(el('p', 'nt-practicenote', this.t('ui.challenge.offer')));
     const b = el('button', 'nt-btn nt-primary', d.done ? this.t('ui.close') : d.button);
     b.type = 'button';
     b.addEventListener('click', () => {

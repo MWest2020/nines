@@ -1249,6 +1249,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         need(sFile, scenario.challenge.goal);
         if (scenario.exam) err(sFile, 'challenge: an exam is its own test; a certificate attempt has no challenge mode');
         if (kind === 'hustle') err(sFile, 'challenge: a hustle has no challenge mode (a star for a side job is no star)');
+        // every objective counts in a challenge; a procedure is a step the goal sentence cannot carry
+        if (scenario.objectives.some((o) => o.procedure)) err(sFile, 'challenge: procedure objectives are steps; a challenge shows only the goal');
       }
       // the motd is shown in the terminal with the machine's times: the same rules as the scenario
       for (const l of LOCALES) {

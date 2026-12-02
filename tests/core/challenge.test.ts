@@ -140,6 +140,11 @@ describe('the validator', () => {
     const h = withFile(`quests/${hustle.id}/scenario.yaml`, (s) => `${s}\nchallenge: {goal: motd}\n`);
     expect(h.errors.join('\n')).toMatch(/a hustle has no challenge mode/);
   });
+  it('refuses a challenge on a quest with procedure objectives', () => {
+    const q = content().quests.find((x) => x.scenario?.objectives.some((o) => o.procedure) && x.quest.kind !== 'hustle' && !x.scenario.exam)!;
+    const r = withFile(`quests/${q.id}/scenario.yaml`, (s) => `${s}\nchallenge: {goal: motd}\n`);
+    expect(r.errors.join('\n')).toMatch(/procedure objectives are steps/);
+  });
   it('the test route opens a challenge only for a quest that has one', () => {
     const r = withFile('tester.yaml', (s) => s.replace('quest: disk-full, challenge: true', 'quest: bakery-hotfix, challenge: true'));
     expect(r.errors.join('\n')).toMatch(/quest "bakery-hotfix" has no challenge mode/);
