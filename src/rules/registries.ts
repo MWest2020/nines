@@ -31,6 +31,8 @@ export const SCENARIO_FACTS: Registry = {
     terra_drift: { args: [], returns: 'number' },
     /** SELinux's mode now: enforcing, permissive or disabled (disabled on a machine without it) */
     selinux: { args: [], returns: 'string', values: ['enforcing', 'permissive', 'disabled'] },
+    /** the CTF square's flag (scenario ctf.flag) was handed in with flag submit */
+    flag_found: { args: [], returns: 'boolean' },
     /** the machine the player is logged in to now: the scenario's host, or a node after ssh (src/sim/ssh.ts) */
     on_host: { args: [], returns: 'string' },
     /** commands run since the player logged in to the machine they are on now (all of them on the first) */

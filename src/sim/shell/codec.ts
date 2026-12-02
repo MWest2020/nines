@@ -1,4 +1,5 @@
-// Encodings: base64 (the Lighthouse's first floor; DESIGN.md, Kraakwijk). Text in, text out: a file's
+// Encodings: base64 (the Lighthouse's first floor; DESIGN.md, Kraakwijk), xxd (hex) and tr (rot13 and
+// friends) for the CTF board's encodings squares. Text in, text out: a file's
 // content or what came through the pipe, as bytes in UTF-8.
 
 import { abs, type Command, fail, flags, isResult, ok } from './util';
@@ -69,4 +70,105 @@ const base64: Command = (ctx, args, stdin) => {
   return ok(out);
 };
 
-export const CODEC_COMMANDS: Record<string, Command> = { base64 };
+const HEX = /^[0-9a-fA-F]$/;
+
+/** xxd [-p] [-r] [file]: a hex dump (offset, hex in pairs of bytes, the text), plain hex with -p,
+ *  and with -r -p plain hex back to text. */
+const xxd: Command = (ctx, args, stdin) => {
+  const r = flags(ctx, 'xxd', args, { bool: 'pr', long: { ps: 'bool', plain: 'bool', revert: 'bool' } });
+  if (isResult(r)) return r;
+  const text = input(ctx, r.rest[0], stdin, 'xxd');
+  if (typeof text !== 'string') return fail([text.error.replace(/^xxd: (.*): No such file or directory$/, 'xxd: $1: No such file or directory')], 2);
+  const plain = Boolean(r.f['p'] || r.f['ps'] || r.f['plain']);
+  if (r.f['r'] || r.f['revert']) {
+    if (!plain) return fail(['xxd: this terminal reverts plain hex only: xxd -r -p'], 1);
+    const digits = [...text].filter((c) => HEX.test(c));
+    const bytes: number[] = [];
+    for (let i = 0; i + 1 < digits.length; i += 2) bytes.push(parseInt(digits[i]! + digits[i + 1]!, 16));
+    return ok(lines(new TextDecoder().decode(Uint8Array.from(bytes))));
+  }
+  const bytes = new TextEncoder().encode(text);
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0'));
+  if (plain) {
+    const out: string[] = [];
+    for (let i = 0; i < hex.length; i += 30) out.push(hex.slice(i, i + 30).join(''));
+    return ok(out);
+  }
+  const out: string[] = [];
+  for (let off = 0; off < bytes.length; off += 16) {
+    const row = hex.slice(off, off + 16);
+    const groups: string[] = [];
+    for (let i = 0; i < 16; i += 2) groups.push((row[i] ?? '  ') + (row[i + 1] ?? '  '));
+    const shown = [...bytes.slice(off, off + 16)].map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.')).join('');
+    out.push(`${off.toString(16).padStart(8, '0')}: ${groups.join(' ')}  ${shown}`);
+  }
+  return ok(out);
+};
+
+const CLASSES: Record<string, string> = {
+  '[:upper:]': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+  '[:lower:]': 'abcdefghijklmnopqrstuvwxyz',
+  '[:digit:]': '0123456789',
+  '[:space:]': ' \t\n',
+};
+
+/** A tr set: characters, ranges (a-z), classes ([:upper:]) and \n, \t, \\. */
+export function trSet(spec: string): string[] | null {
+  const out: string[] = [];
+  let i = 0;
+  while (i < spec.length) {
+    const cls = Object.keys(CLASSES).find((k) => spec.startsWith(k, i));
+    if (cls) {
+      out.push(...CLASSES[cls]!);
+      i += cls.length;
+      continue;
+    }
+    let c = spec[i]!;
+    if (c === '\\' && i + 1 < spec.length) {
+      const n = spec[i + 1]!;
+      c = n === 'n' ? '\n' : n === 't' ? '\t' : n;
+      i += 2;
+    } else i++;
+    if (spec[i] === '-' && i + 1 < spec.length) {
+      const end = spec[i + 1]!;
+      const a = c.charCodeAt(0);
+      const b = end.charCodeAt(0);
+      if (b < a) return null;
+      if (b - a > 1000) return null;
+      for (let k = a; k <= b; k++) out.push(String.fromCharCode(k));
+      i += 2;
+    } else out.push(c);
+  }
+  return out;
+}
+
+/** tr SET1 SET2 | tr -d SET1: translate or delete characters of what comes through the pipe
+ *  (rot13 is tr 'A-Za-z' 'N-ZA-Mn-za-m'). */
+const tr: Command = (ctx, args, stdin) => {
+  const r = flags(ctx, 'tr', args, { bool: 'ds', long: { delete: 'bool', 'squeeze-repeats': 'bool' } });
+  if (isResult(r)) return r;
+  const del = Boolean(r.f['d'] || r.f['delete']);
+  if (r.rest.length === 0 || (!del && r.rest.length < 2)) return fail(["tr: missing operand", "Try 'tr --help' for more information."]);
+  if (r.rest.length > (del ? 1 : 2)) return fail([`tr: extra operand '${r.rest[del ? 1 : 2]}'`, "Try 'tr --help' for more information."]);
+  const from = trSet(r.rest[0]!);
+  const to = del ? [] : trSet(r.rest[1]!);
+  if (!from || !to) return fail([`tr: range-endpoints of '${r.rest[0]}' are in reverse collating sequence order`]);
+  const text = stdin === null ? '' : stdin.map((l) => `${l}\n`).join('');
+  const map = new Map<string, string>();
+  from.forEach((c, i) => {
+    if (!map.has(c)) map.set(c, to[Math.min(i, to.length - 1)] ?? '');
+  });
+  let out = '';
+  for (const c of text) {
+    if (del) {
+      if (!map.has(c)) out += c;
+    } else out += map.has(c) ? map.get(c)! : c;
+  }
+  if (r.f['s'] || r.f['squeeze-repeats']) {
+    const squeeze = new Set(del ? [] : to);
+    out = [...out].filter((c, i, all) => !(i > 0 && all[i - 1] === c && squeeze.has(c))).join('');
+  }
+  return ok(lines(out));
+};
+
+export const CODEC_COMMANDS: Record<string, Command> = { base64, xxd, tr };

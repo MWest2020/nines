@@ -56,6 +56,8 @@ export interface QuestSpec {
   /** drip: a wardrobe piece the player gets (once) for finishing it */
   reward: { money: number; xp: number; tech_debt?: number; karma?: number; drip?: string };
   dialogue: { offer: string[]; active: string[]; done: string[] };
+  /** a square of the CTF board (src/core/ctf.ts; DESIGN.md, Kraakwijk): its column and its points */
+  ctf?: { category: string; points: number };
 }
 
 /** `mtime`: when it last changed, relative to now (src/sim/time.ts): -2h, -1d 03:12 */
@@ -251,6 +253,8 @@ export interface ScenarioSpec {
   exam?: { minutes: number };
   /** the Ansible project folder on a control node: ansible_group() reads its inventory */
   ansible?: { dir: string };
+  /** a CTF board square (DESIGN.md, Kraakwijk): the flag `flag submit` takes, NINES{...} */
+  ctf?: { flag: string };
   /** a whodunit (DESIGN.md, The tape case): the `accuse <name>` command works on this machine */
   case?: CaseSpec;
   /** the commands a good play types (DESIGN.md, Par): the win card shows the count against it and
@@ -830,7 +834,7 @@ export const npcKey = (npcId: string, key: string): string => `npc.${npcId}.${ke
 // ---- maps (schemas/map.schema.json): Tiled maps saved as JSON, tilesets embedded
 
 export type TileLayerName = 'ground' | 'detail' | 'props' | 'above' | 'collision';
-export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi' | 'study' | 'bookcase' | 'magazines' | 'arcade';
+export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi' | 'study' | 'bookcase' | 'magazines' | 'arcade' | 'ctf';
 
 export interface TiledProperty {
   name: string;

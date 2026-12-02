@@ -86,6 +86,7 @@ export function scenarioEnv(src: FactSource): Env {
       commands_here: () => s().counters.commands - currentMachine(s()).loginAt,
       case_solved: () => s().case?.solved === true,
       accusations: () => s().case?.count ?? 0,
+      flag_found: () => s().flagFound,
       // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
       hostname: () => {
         const n = s().fs['/etc/hostname'];
