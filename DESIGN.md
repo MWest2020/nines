@@ -569,9 +569,8 @@ locales: one sentence that says what "fixed" means, in NL and EN.
   refuses both. The test route has `Challenge: Disk full` / `Uitdaging: Disk full`.
 ### The chaos shift
 
-Rackwerf's third assignment (docs/explanation/learning-games-analysis.md, top 10 #8; the idea of
-keeping a cluster up while incidents get worse comes from a Kubernetes learning game's chaos mode;
-nothing of it is used: the scenario, the tenant, the incidents and every line are ours). Kees asks
+Rackwerf's third assignment (a concept only; see docs/explanation/learning-games-analysis.md,
+top 10 #8; the scenario, the tenant, the incidents and every line are ours). Kees asks
 you to hold the NOC desk for the evening shift (a terminal by the window in Rackwerf's office,
 `noc-01`), with one tenant that matters: Pakketpost's parcel tracking, the Service `track` in the
 namespace `parcels`, three replicas.

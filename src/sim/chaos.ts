@@ -1,6 +1,5 @@
-// The chaos shift (DESIGN.md, The chaos shift; docs/explanation/learning-games-analysis.md, top 10
-// #8, after the idea of keeping a cluster up while incidents get worse; nothing of that game is
-// used: the scenario, its incidents and its names are ours). A scenario's `shift` puts the terminal
+// The chaos shift (DESIGN.md, The chaos shift; a concept only, see
+// docs/explanation/learning-games-analysis.md, top 10 #8). A scenario's `shift` puts the terminal
 // on a clock: each command is a minute. After the command at minute `at` an incident fires: a node
 // stops reporting, or a Deployment breaks (an OOM kill, a bad revision someone rolled out). After
 // every minute the shift samples the Service: did it have at least one endpoint (up), did it have
