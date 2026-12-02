@@ -99,7 +99,7 @@ def main() -> int:
         # 3. a practice run of Disk full from the route
         open_menu(page)
         route_row(page)
-        for _ in range(4):  # junior, medior, senior, arcade, then the first feature
+        for _ in range(5):  # junior, medior, senior, arcade, grachtgarant, then the first feature
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")
