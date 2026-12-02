@@ -509,12 +509,19 @@
 
 /* challenge mode (DESIGN.md, Challenge mode): the tag while one runs, the header's button on a
    practice run, and the star line on a won challenge */
-.nt-tag.nt-challenge {
+.nt-challenge,
+.nt-challengebtn {
+  padding: 0 6px;
+  border: 1px solid var(--gold);
+  font-size: 12px;
+}
+
+.nt-challenge {
   border-color: var(--gold);
   color: var(--gold);
 }
 
-.nt-tag.nt-challengebtn {
+.nt-challengebtn {
   min-height: 24px;
   border-color: var(--gold);
   background: transparent;
@@ -522,6 +529,17 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .nt-chword {
+    display: none;
+  }
+
+  .nt-challengebtn {
+    min-width: 36px;
+    min-height: 36px;
+  }
 }
 
 .nt-star {

@@ -305,11 +305,15 @@ export class TerminalOverlay {
     this.practiceTag = el('span', 'nt-tag nt-practice', t('ui.terminal.practice_tag'));
     this.practiceTag.hidden = !host.practice || this.challenging;
     head.append(this.practiceTag);
-    this.challengeTag = el('span', 'nt-tag nt-challenge', t('ui.challenge.tag'));
+    this.challengeTag = el('span', 'nt-challenge', t('ui.challenge.tag'));
     this.challengeTag.hidden = !this.challenging;
     head.append(this.challengeTag);
     // a practice run of a quest with a challenge offers it in the header (DESIGN.md, Challenge mode)
-    this.challengeBtn = el('button', 'nt-tag nt-challengebtn', t('ui.challenge.button'));
+    // on a phone only the star shows, so the machine's name keeps its room; the label stays whole
+    this.challengeBtn = el('button', 'nt-challengebtn');
+    this.challengeBtn.append(el('span', undefined, '★'), el('span', 'nt-chword', ` ${t('ui.challenge.button')}`));
+    this.challengeBtn.setAttribute('aria-label', t('ui.challenge.button'));
+    this.challengeBtn.title = t('ui.challenge.button');
     this.challengeBtn.type = 'button';
     this.challengeBtn.addEventListener('click', () => this.offerChallenge());
     head.append(this.challengeBtn);
