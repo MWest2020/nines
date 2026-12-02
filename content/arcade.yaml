@@ -369,6 +369,131 @@ games:
           3 2026-12-02
         also: ["cut -d' ' -f1 events.log | sort | uniq -c"]
 
+  # One-liner Junior (core/oneliner.ts): the same typed engine as One-liner, with an easy set of its
+  # own on a cabinet in Café Localhost (DESIGN.md, The meme café). One tool or one pipe per puzzle,
+  # on the café's own files. The puzzles and the files are our own.
+  - id: one-liner-junior
+    title: arcade.one-liner-junior.title
+    intro: arcade.one-liner-junior.intro
+    mode: oneliner
+    rounds: 6
+    tree:
+      menu.txt: |
+        flat white 3.20
+        espresso 2.40
+        tea 2.60
+        cola 2.50
+        stroopwafel 1.20
+        toastie 4.50
+      orders.log: |
+        09:02 t1 flat white
+        09:05 t3 tea
+        09:11 t2 espresso
+        09:15 t1 stroopwafel
+        09:20 t4 flat white
+        09:31 t3 tea
+        09:40 t2 toastie
+        09:44 t1 flat white
+        09:52 t4 cola
+      guests.txt: |
+        cora
+        joep
+        max
+        cora
+        bert
+        ilse
+        max
+        cora
+      board.txt: |
+        Thursday: Meetup at 16:00
+        Friday: no deploys, only stroopwafels
+        Saturday: jukebox night
+        Sunday: closed
+    twin:
+      menu.txt: |
+        cappuccino 3.10
+        tea 2.40
+        soup 4.00
+        stroopwafel 1.50
+      orders.log: |
+        13:00 t2 soup
+        13:04 t1 tea
+        13:10 t3 tea
+        13:12 t2 cappuccino
+        13:20 t2 flat white
+        13:30 t1 stroopwafel
+      guests.txt: |
+        ari
+        tabitha
+        ari
+        dewi
+      board.txt: |
+        Monday: quiz night
+        Thursday: meetup moved to the office
+    puzzles:
+      - id: jr-tea
+        task: arcade.puzzle.jr-tea
+        answer: "grep tea orders.log"
+        expect: |
+          09:05 t3 tea
+          09:31 t3 tea
+        also: ["cat orders.log | grep tea", "grep ' tea$' orders.log"]
+      - id: jr-flat-whites
+        task: arcade.puzzle.jr-flat-whites
+        answer: "grep -c 'flat white' orders.log"
+        expect: "3"
+        also: ["grep 'flat white' orders.log | wc -l", "grep -c flat orders.log"]
+      - id: jr-menu-top
+        task: arcade.puzzle.jr-menu-top
+        answer: "head -n 3 menu.txt"
+        expect: |
+          flat white 3.20
+          espresso 2.40
+          tea 2.60
+        also: ["head -3 menu.txt", "sed -n '1,3p' menu.txt"]
+      - id: jr-last-order
+        task: arcade.puzzle.jr-last-order
+        answer: "tail -n 1 orders.log"
+        expect: "09:52 t4 cola"
+        also: ["tail -1 orders.log", "sed -n '$p' orders.log"]
+      - id: jr-guests
+        task: arcade.puzzle.jr-guests
+        answer: "sort -u guests.txt"
+        expect: |
+          bert
+          cora
+          ilse
+          joep
+          max
+        also: ["sort guests.txt | uniq"]
+      - id: jr-guest-lines
+        task: arcade.puzzle.jr-guest-lines
+        answer: "wc -l < guests.txt"
+        expect: "8"
+        also: ["cat guests.txt | wc -l", "grep -c '' guests.txt"]
+      - id: jr-meetup
+        task: arcade.puzzle.jr-meetup
+        answer: "grep -i meetup board.txt"
+        expect: "Thursday: Meetup at 16:00"
+        also: ["grep -i MEETUP board.txt", "grep -i 'meetup' board.txt"]
+      - id: jr-stroopwafel
+        task: arcade.puzzle.jr-stroopwafel
+        answer: "grep stroopwafel *"
+        expect: |
+          board.txt:Friday: no deploys, only stroopwafels
+          menu.txt:stroopwafel 1.20
+          orders.log:09:15 t1 stroopwafel
+        also: ["grep stroopwafel board.txt guests.txt menu.txt orders.log"]
+      - id: jr-regulars
+        task: arcade.puzzle.jr-regulars
+        answer: "sort guests.txt | uniq -c"
+        expect: |
+          1 bert
+          3 cora
+          1 ilse
+          1 joep
+          2 max
+
   # Boundary (core/boundary.ts, DESIGN.md, The arcade): train a tiny network to separate two
   # colours. Each level names its dataset, the hidden neurons it allows and the test loss to get
   # under; `reference` is a setting that clears it (the validator trains it). Our own datasets.
