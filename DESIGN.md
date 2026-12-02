@@ -1179,6 +1179,13 @@ real people or companies.
   Deploy Polka" by The Cron Jobs, ...) and our own short tunes, written as note text and played as
   quiet square-wave bleeps generated in code. Nothing plays until the player picks a track; Stop or
   closing the jukebox stops it. No sound file ships.
+- **One-liner Junior**, the café's own arcade cabinet next to the jukebox (Mark, 2 Dec 2026: "junior
+  town zo leuk mogelijk maken"): the Exit 0 Arcade's typed One-liner engine (see Senior Metropolis,
+  The arcade) with an easy set of its own on the café's files: its menu, the morning's orders, the
+  Wi-Fi guest list and the notice board. One tool or one pipe a puzzle (grep, grep -c, grep -i, head,
+  tail, sort -u, uniq -c, wc -l), nine puzzles, six a run, the same twin check, scoring and best score
+  in the save (`arcade`, under its own id `one-liner-junior`). It stands in Junior Village, open from
+  the start, so a new player types one-liners long before the Metropolis.
 - **Side quests.** *Café Wi-Fi* (Dewi the barista, the router by the window, terminal): the guest
   Wi-Fi's captive portal sends everyone who accepts the terms back to the terms; fix two lines of its
   config and restart it (€80, 20 XP and the Wi-Fi hero tee). *Tabs or spaces* (Tabitha, a short
@@ -1636,7 +1643,7 @@ free). Roadmap, later.
 
 Not designed yet, kept in the roadmap so they are not lost: a meme café in Medior City too (the
 roadmap's "a place in each town"), tech-debt events in the cafés, and more miniature games (the
-Exit 0 Arcade in Senior Metropolis has Shell Sprint, One-liner and Reverse; still to come: a log-grep
+Exit 0 Arcade in Senior Metropolis has Shell Sprint, One-liner and Reverse (and Café Localhost a One-liner Junior); still to come: a log-grep
 race, packet stacking, a YAML-indent rhythm game). Real merchandise only if Mark
 wants it. Tech, memes and fun lead (Mark, 27 Nov 2026).
 
