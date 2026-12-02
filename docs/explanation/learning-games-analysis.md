@@ -146,14 +146,14 @@ https://k8sgames.com/
 
 ### 5. The Docker and Kubernetes story game with an AI mentor
 
-https://github.com/ericboy0224/learn-docker-and-k8s (MIT). Also sold as a Claude Code skill,
-"learn-docker-k8s-game".
+https://github.com/ericboy0224/learn-docker-and-k8s (MIT). Also listed as a Claude Code skill,
+"learn-docker-k8s-game", in aradotso/trending-skills.
 
 - **Loop.** You open the repository in Claude Code or Cursor and say "let's play". The AI becomes
   Sarah, a senior DevOps engineer at NoCappuccino, a coffee start-up where Dave (CTO) keeps breaking
   things and Marcus (PM) keeps setting deadlines. There are 7 chapters, from containers to Kubernetes
-  in production. `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are the game engine. `/play`, `/hint` (three
-  levels) and `/verify` are skills, and `verify.sh` checks each challenge on your real Docker. A rules
+  in production. `CLAUDE.md`, `AGENTS.md` and `.cursorrules` are the entry points to an `engine/` folder of markdown
+  rules. `/play`, `/hint` (three levels), `/verify`, `/progress` and a few more are skills, and `verify.sh` checks each challenge on your real Docker. A rules
   file keeps teaching mode apart from challenge mode, where the AI only gives graded hints. Progress is
   kept in `.player/progress.yaml`.
 - **Why it works.** One recurring cast with motives, and one app that grows from chapter to chapter.
@@ -170,9 +170,9 @@ https://github.com/ericboy0224/learn-docker-and-k8s (MIT). Also sold as a Claude
 https://sadservers.com/ ("Like LeetCode for Linux and DevOps")
 
 - **Loop.** You get a real, broken VM in the browser with a time box (10 to 60 minutes). Each scenario
-  is typed Fix, Do or Hack and rated Easy or Medium, and its title is a city with a question
+  is typed Fix, Do or Hack and rated Easy, Medium or Hard, and its title is a city with a question
   ("Saint John": what is writing to this log file?). A "Check My Solution" button runs the scenario's
-  `check.sh`. There is no hint system, only tips in the description. Free to try, Pro tiers, and
+  `check.sh`. The scenarios we read carry tips in their description rather than a hint button. Free to try, Pro tiers, and
   assessments for hiring teams.
 - **Why it works.** Short, honest incidents with a binary check and a clock. The title is the
   question you would ask on call.
@@ -211,8 +211,9 @@ https://aws.amazon.com/training/digital/aws-cloud-quest/
   with business problems. You talk them through (now in AI-driven conversations), design a solution,
   then build and validate it in a real AWS environment. Version 2 gives each role its own island.
   Finishing earns official AWS badges. A few roles are free; a Skill Builder subscription opens the rest.
-  The island and city details come from AWS's blog and press coverage; the product page lists the roles,
-  the conversations, the real labs and the badges.
+  The product page confirms nine roles, AI-driven conversations with virtual customers, the badges and
+  the free/subscription split; the role names, the real-AWS build, the islands and the city come from
+  AWS's blog and press coverage.
 - **Why it works.** Residents ask for outcomes ("my site falls over on Saturdays"), never for services.
   Design comes before build. Every role has a place you can see.
 - **Mirror.** *Cloud town, by plane* (town map below): residents' problems as two-step quests, first
@@ -229,8 +230,8 @@ https://go.skills.google/arcade
 
 - **Loop.** Monthly games, each a set of hands-on labs in the real console, with one or more
   *challenge labs* that drop the step-by-step instructions. Badges turn into points, a monthly trivia
-  game adds a point, and points buy swag at a prize counter that opens only on set dates. Points expire
-  after six months. Tiers by points; free, but you subscribe each season. (Google's 2023 blog post. The
+  game adds a point, and points buy swag at a prize counter that opens only on set dates. Points expired
+  after six months (the 2023 rules). Tiers by points; free, but you subscribe each season. (Google's 2023 blog post. The
   Arcade page itself rendered empty; the forum says 2026 has a single prize counter at the end of the
   year.)
 - **Why it works.** Seasons and deadlines bring people back. The challenge lab is the real test. Prizes
@@ -305,7 +306,7 @@ https://gandalf.lakera.ai/
 https://play.lakera.ai/agent-breaker (the page renders in the browser, so this comes from Lakera's
 blog and GamesBeat)
 
-- **Loop.** Ten fictional AI apps, each with several difficulty levels, layered defences and its own
+- **Loop.** Ten fictional AI apps (Lakera), each with several difficulty levels (press coverage), layered defences and its own
   attack surface. The goals differ per app: leak data, extract the system prompt, inject a malicious
   link, hijack the goal. Attempts are scored and there is a leaderboard. The attacks come in directly
   and indirectly: prompt injection, tool poisoning, context leaks. Lakera uses the attempts for an open
@@ -326,7 +327,7 @@ https://www.codingame.com/
 - **Loop.** Puzzles where your code drives a small visual game and must pass test cases; Clash of Code
   (short rounds against other players: fastest, shortest or reverse, where you work out the task from
   the tests); bot programming arenas with leagues and promotions; code golf and optimisation;
-  sponsored contests every three months; about 25 languages. Its home page now also invites AI coding
+  regular sponsored contests; many languages. Its home page now also invites AI coding
   agents (Claude Code, Codex) into the arena.
 - **Why it works.** The output is an animation, not a test log. Leagues make a long ladder. Reverse
   mode turns reading tests into a puzzle.
@@ -368,7 +369,7 @@ https://sql-island.informatik.uni-kl.de/
   (https://github.com/veltman/clmystery), the same idea with files and a terminal.
 - **Loop (SQL Island).** A text adventure by Johannes Schildgen (RPTU Kaiserslautern): stranded on an
   island after a plane crash, you get off it by typing SQL against three tables (village, inhabitant,
-  item). There is a sandbox mode, in English, German, Portuguese and Spanish.
+  item). There is a sandbox mode, and it comes in several languages.
 - **Why it works.** A whodunit gives every query a purpose. The check is itself a query, and the schema
   is small enough to hold in your head.
 - **Mirror.** (1) **A terminal whodunit now**: *who walked out with the backup tapes?* in a Medior City
