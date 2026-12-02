@@ -6,7 +6,8 @@ on a new game in the built dist/, through the hidden test route:
   3. the whole solution is typed; the win card carries the shift score;
   4. the save's progress is as it was.
 
-Run locally (not in CI), under the memory cap from AGENTS.md, after npm run build:
+Run locally (not in CI), under the memory cap from AGENTS.md, after a build with the test route
+(docs/how-to/test-route.md: NINES_TEST_ROUTE=on NINES_VERSION_CODE=1 npm run build; never ship it):
 
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
     uv run -q --with-requirements tests/e2e/requirements.txt python -u tests/e2e/chaos_smoke.py [screenshot-dir]
