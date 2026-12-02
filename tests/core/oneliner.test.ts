@@ -152,6 +152,7 @@ describe('One-liner Junior in Café Localhost', () => {
     expect(checkLine(g, puzzle(g, 'jr-meetup'), 'grep meetup board.txt', m()).verdict).toBe('differs');
     expect(checkLine(g, puzzle(g, 'jr-last-order'), 'grep cola orders.log', m()).verdict).toBe('twin');
     expect(checkLine(g, puzzle(g, 'jr-flat-whites'), 'echo 3', m()).verdict).toBe('twin');
+    expect(checkLine(g, puzzle(g, 'jr-meetup'), 'grep Thursday board.txt', m()).verdict).toBe('twin');
   });
   it('a run scores and its best goes in the save like any cabinet', () => {
     const g = junior();

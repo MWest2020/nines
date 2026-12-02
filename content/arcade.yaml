@@ -428,8 +428,8 @@ games:
         ari
         dewi
       board.txt: |
-        Monday: quiz night
-        Thursday: meetup moved to the office
+        Tuesday: MEETUP moved to the office
+        Thursday: quiz night
     puzzles:
       - id: jr-tea
         task: arcade.puzzle.jr-tea
