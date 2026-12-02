@@ -3,7 +3,7 @@
 // called once from main.ts, before the scenes boot.
 
 import Phaser from 'phaser';
-import { isTypedGame, questKey } from '../../content/types';
+import { isBoundaryGame, isTypedGame, questKey } from '../../content/types';
 import type { LocaleId } from '../../content/types';
 import type { HustleCover, HustleResult, QuestRefusal, Reward } from '../../core/game';
 import type { Params } from '../../core/i18n';
@@ -18,6 +18,7 @@ import { CreditsScene } from './CreditsScene';
 import { pagesOf } from './DialogueBox';
 import { openDoc } from './DocOverlay';
 import { openPuzzle } from './PuzzleOverlay';
+import { openBoundary } from './BoundaryOverlay';
 import { HudScene } from './HudScene';
 import { ShopScene } from './ShopScene';
 import { TrailScene } from './TrailScene';
@@ -180,10 +181,12 @@ export class GameUi implements GameApi {
   async openArcade(game: string): Promise<void> {
     // One-liner and Reverse are typed: a DOM overlay with a real input (PuzzleOverlay.ts)
     const typed = this.store.content.arcade.games.find((g) => g.id === game);
-    if (!typed || !isTypedGame(typed)) return this.openScreen('arcade', { game });
+    if (!typed || (!isTypedGame(typed) && !isBoundaryGame(typed))) return this.openScreen('arcade', { game });
     const release = this.hold();
     try {
-      await openPuzzle(this.store, typed, this.t);
+      // Boundary trains a network on screen: its own overlay with a canvas (BoundaryOverlay.ts)
+      if (isBoundaryGame(typed)) await openBoundary(this.store, typed, this.t);
+      else await openPuzzle(this.store, typed, this.t);
     } finally {
       release();
     }

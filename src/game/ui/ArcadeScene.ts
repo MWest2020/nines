@@ -7,7 +7,7 @@
 
 import Phaser from 'phaser';
 import { answer, bestScore, current, finished, newRun, type ArcadeRun } from '../../core/arcade';
-import { type ArcadeGameSpec, isTypedGame } from '../../content/types';
+import { type ArcadeGameSpec, isBoundaryGame, isTypedGame } from '../../content/types';
 import { ellipsize, measure, wrap } from './font';
 import { pixelText } from './pixelfont';
 import { Screen, type ScreenData } from './Screen';
@@ -55,7 +55,7 @@ export class ArcadeScene extends Screen {
 
   private spec(): ArcadeGameSpec | undefined {
     const g = this.api.store.content.arcade.games.find((x) => x.id === this.gameId);
-    return g && !isTypedGame(g) ? g : undefined;
+    return g && !isTypedGame(g) && !isBoundaryGame(g) ? g : undefined;
   }
 
   private start(): void {
