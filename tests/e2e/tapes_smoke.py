@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from smoke import BASE, ROOT, run, serve  # noqa: E402
+from tester_smoke import VERSION_AT, build_test_copy, serve_test_copy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 
@@ -53,8 +54,9 @@ def save(page: Page) -> dict:
 
 
 def route_row(page: Page) -> None:
-    """The menu with the route on has 13 rows in two columns; Test route is the fifth of the right one."""
-    page.mouse.click(*xy(page, 4 + 8 + 112 + 30, 24 + 18 + 4 * 15 + 6))
+    """The menu with the route on has 14 rows in two columns (the supporter gate's row is on since
+    2 Dec 2026); Test route is the sixth of the right one."""
+    page.mouse.click(*xy(page, 4 + 8 + 112 + 30, 24 + 18 + 5 * 15 + 6))
     page.wait_for_timeout(400)
 
 
@@ -63,7 +65,9 @@ def main() -> int:
         print("dist/ is missing: run npm run build first", file=sys.stderr)
         return 2
     SHOTS.mkdir(parents=True, exist_ok=True)
-    httpd, origin = serve()
+    # the route is in test builds only (#68): a test copy built with NINES_TEST_ROUTE=on
+    build_test_copy()
+    httpd, origin = serve_test_copy()
     errors: list[str] = []
     with sync_playwright() as pw:
         exe = os.environ.get("CHROME")
@@ -74,7 +78,7 @@ def main() -> int:
         page.goto(origin + BASE)
         page.wait_for_timeout(2500)
         open_menu(page)
-        hold(page, 176, 6, 1300)
+        hold(page, *VERSION_AT, 1300)
         assert page.evaluate("() => localStorage.getItem('nines.tester')") == "1", "holding the version turns the route on"
 
         # 1. Go to: Grachtgarant (Hester), the fifth place

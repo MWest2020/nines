@@ -25,6 +25,21 @@ if (testKey !== '' && (paygate === '' || !/^[A-Za-z0-9_-]{43}$/.test(testKey))) 
   throw new Error('NINES_UNLOCK_TEST_KEY is for a test build only: set NINES_PAYGATE too, and give a raw Ed25519 public key in base64url');
 }
 
+// The hidden test route (src/core/tester.ts, docs/how-to/test-route.md; Mark's issue #68): it jumps
+// past every gate, the supporter gate too, so it is in test builds only. A dev server (npm run dev,
+// and vitest) has it unless NINES_TEST_ROUTE=off; a build has it only with NINES_TEST_ROUTE=on: an
+// internal-testing app build or a test copy (tests/e2e/tester_smoke.py). A website build into dist/
+// never has it (testBuildGuard, below), and an app build that has it says so in the menu and in
+// dist/version.json, which the signed Gradle build checks (android/app/build.gradle).
+const testRoute = flag('NINES_TEST_ROUTE');
+const testRouteDefine = (): Plugin => ({
+  name: 'nines-test-route',
+  config(_config, env) {
+    const on = testRoute === 'on' || (testRoute === '' && env.command === 'serve');
+    return { define: { __NINES_TEST_ROUTE__: JSON.stringify(on) } };
+  },
+});
+
 // The version the menu shows (src/core/version.ts): package.json's version (the Android
 // versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
 // -PninesVersionCode) and the commit. dist/version.json carries the same, so a signed Android build
@@ -42,6 +57,8 @@ const build = {
   version: (JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as { version: string }).version,
   code: versionCode,
   sha: /^[0-9a-f]{40}$/.test(gitSha()) ? gitSha().slice(0, 12) : '',
+  // only in a build made with NINES_TEST_ROUTE=on (the menu shows "test")
+  ...(testRoute === 'on' ? { testRoute: true } : {}),
 };
 const versionFile = (): Plugin => ({
   name: 'nines-version',
@@ -52,13 +69,19 @@ const versionFile = (): Plugin => ({
 
 // dist/ is what deploys (Pages, Cloudflare) and what `npx cap sync` copies into the signed app: a
 // test build must never land there, whatever the shell still has set (tests/e2e/paygate_smoke.py
-// builds into test-results/dist-paygate).
+// builds into test-results/dist-paygate). The one exception is the test route in an app build.
 const testBuildGuard = (): Plugin => ({
   name: 'nines-test-build-guard',
   configResolved(c) {
     const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY'].filter((n) => (process.env[n] ?? '') !== '');
-    if (c.command === 'build' && overrides.length > 0 && resolve(c.root, c.build.outDir) === resolve(import.meta.dirname, 'dist')) {
+    const intoDist = c.command === 'build' && resolve(c.root, c.build.outDir) === resolve(import.meta.dirname, 'dist');
+    if (intoDist && overrides.length > 0) {
       throw new Error(`${overrides.join(', ')} set: a test build never goes into dist/ (use --outDir test-results/...), unset them for a real build`);
+    }
+    // the website deploys dist/: the test route goes into dist/ only for an app build (an
+    // internal-testing upload, never promoted; PLAY_STORE.md, Release)
+    if (intoDist && testRoute === 'on' && versionCode === '') {
+      throw new Error('NINES_TEST_ROUTE=on: the test route is for an internal-testing app build (with NINES_VERSION_CODE) or a test copy (--outDir test-results/...), never for the website');
     }
   },
 });
@@ -74,7 +97,7 @@ export default defineConfig({
     __NINES_UNLOCK_KEY__: JSON.stringify(testKey),
     __NINES_BUILD__: JSON.stringify(build),
   },
-  plugins: [testBuildGuard(), versionFile(), ninesContent(), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), versionFile(), ninesContent(), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

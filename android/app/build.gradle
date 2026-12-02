@@ -35,6 +35,16 @@ if (signed) {
     if (found != wanted) {
         throw new GradleException("The web files in the app were built for version code ${found ?: 'none'}, not ${wanted}: run NINES_VERSION_CODE=${wanted} npm run build && npx cap sync android first (PLAY_STORE.md, Release)")
     }
+    // The hidden test route jumps past every gate, the supporter gate too (issue #68): web files
+    // built with NINES_TEST_ROUTE=on go only into a build that says so (-PninesTestRoute), which is
+    // for internal testing and is never promoted to production (PLAY_STORE.md, Release).
+    def testRoute = built.isFile() && new JsonSlurper().parse(built).testRoute == true
+    if (testRoute && !project.hasProperty('ninesTestRoute')) {
+        throw new GradleException("The web files in the app carry the test route (NINES_TEST_ROUTE=on): add -PninesTestRoute for an internal-testing build that is never promoted, or rebuild without it (PLAY_STORE.md, Release)")
+    }
+    if (!testRoute && project.hasProperty('ninesTestRoute')) {
+        throw new GradleException("-PninesTestRoute, but the web files have no test route: build them with NINES_TEST_ROUTE=on first, or drop the flag")
+    }
 }
 if (signed && appId != "work.westerweel.nines") {
     throw new GradleException("A signed build must use the app id work.westerweel.nines; unset NINES_APP_ID (it is ${appId})")

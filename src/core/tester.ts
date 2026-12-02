@@ -13,11 +13,22 @@
 // Nothing the route does itself changes progress: no quest is started or finished, no gate opens, no
 // money moves. Only the player's position changes, as with any walk (what the player then does in a
 // town reached that way is real play); a position behind a shut gate is put back at the start by the
-// world once the route is off again (WorldScene, a hand-edited save). Before the supporter gate is
-// ever switched on, the route must be kept to test builds (docs/how-to/test-route.md).
+// world once the route is off again (WorldScene, a hand-edited save).
+//
+// Test builds only (Mark's issue #68, with the supporter gate switched on, 2 Dec 2026): the route
+// jumps past every gate, the supporter gate too, so a production build has none of it: no hold on
+// the version number, no menu row, no jump, whatever `nines.tester` says. It is in a dev server and
+// in a build made with NINES_TEST_ROUTE=on (vite.config.ts: an internal-testing app build or a test
+// copy, never the website).
 
 import type { TesterSpec } from '../content/types';
 import type { KeyValueStorage } from './persist';
+
+// Replaced by vite.config.ts `define` (true or false); absent when this file runs without Vite.
+declare const __NINES_TEST_ROUTE__: boolean | undefined;
+
+/** Is the test route in this build at all? False unless Vite says so. */
+export const TEST_ROUTE_BUILD: boolean = typeof __NINES_TEST_ROUTE__ === 'boolean' ? __NINES_TEST_ROUTE__ : false;
 
 export const TESTER_KEY = 'nines.tester';
 /** How long the version number is held to switch the route on or off. */
@@ -25,8 +36,10 @@ export const LONG_PRESS_MS = 1000;
 /** Rows per page of the route's list: the choice panel fits nine rows, three go to "more", "off" and "close". */
 export const PAGE_SIZE = 6;
 
-/** Is the test route on? Off when storage cannot be read. */
-export function testerOn(storage: Pick<KeyValueStorage, 'getItem'>): boolean {
+/** Is the test route on? Never in a build without it (`build`, TEST_ROUTE_BUILD); off when storage
+ *  cannot be read. */
+export function testerOn(storage: Pick<KeyValueStorage, 'getItem'>, build: boolean = TEST_ROUTE_BUILD): boolean {
+  if (!build) return false;
   try {
     return storage.getItem(TESTER_KEY) === '1';
   } catch {
@@ -34,8 +47,10 @@ export function testerOn(storage: Pick<KeyValueStorage, 'getItem'>): boolean {
   }
 }
 
-/** Switch it; false when storage refused (a private window), so the menu can say so. */
-export function setTester(storage: Pick<KeyValueStorage, 'setItem'>, on: boolean): boolean {
+/** Switch it; false when storage refused (a private window), so the menu can say so, and in a
+ *  build without the route. */
+export function setTester(storage: Pick<KeyValueStorage, 'setItem'>, on: boolean, build: boolean = TEST_ROUTE_BUILD): boolean {
+  if (!build) return false;
   try {
     storage.setItem(TESTER_KEY, on ? '1' : '0');
     return true;
