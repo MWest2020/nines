@@ -59,7 +59,9 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
     canvas.setAttribute('aria-label', t('ui.boundary.board'));
     const side = el('div', 'nbd-side');
     body.append(canvas, side);
-    win.append(head, body);
+    // the result and the buttons stay in view under the scrolling settings (a phone's height)
+    const foot = el('div', 'nbd-foot');
+    win.append(head, body, foot);
     root.append(win);
     document.body.append(root);
 
@@ -119,6 +121,7 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
       const lv = level();
       best.textContent = t('ui.arcade.best', { score: bestScore(store.game, game.id) });
       side.replaceChildren();
+      foot.replaceChildren();
       side.append(el('p', 'nbd-status', `${t('ui.boundary.level', { n: at + 1, of: game.levels.length })} · ${t('ui.boundary.score', { score: score() })}`));
       side.append(el('p', 'nbd-task', t(lv.task)));
       const feats = el('div', 'nbd-chips');
@@ -164,8 +167,8 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
         result.textContent = `${t('ui.boundary.loss', { train: tr.toFixed(3), test: te.toFixed(3), target: lv.target })} · ${t('ui.boundary.steps', { steps: net.steps })}`;
         result.classList.toggle('nbd-good', te < lv.target);
       }
-      side.append(result);
-      if (lastClear) side.append(el('p', 'nbd-cleared', t('ui.boundary.cleared', { points: lastClear.points, left: lastClear.left })));
+      foot.append(result);
+      if (lastClear) foot.append(el('p', 'nbd-cleared', t('ui.boundary.cleared', { points: lastClear.points, left: lastClear.left })));
       const actions = el('div', 'nbd-actions');
       actions.append(
         button(t('ui.boundary.train'), trainOnce, { cls: 'nbd-primary', disabled: !ok }),
@@ -173,7 +176,7 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
         button(t('ui.boundary.prev'), () => go(at - 1), { disabled: at === 0 }),
         button(t('ui.boundary.next'), () => go(at + 1), { disabled: at >= game.levels.length - 1 }),
       );
-      side.append(actions);
+      foot.append(actions);
       paint();
     };
 

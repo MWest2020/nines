@@ -142,8 +142,13 @@
   outline-offset: -2px;
 }
 
+.nbd-foot {
+  padding: 6px 12px 8px;
+  border-top: 1px solid #283840;
+}
+
 .nbd-loss {
-  margin: 8px 0;
+  margin: 0 0 6px;
   color: #e89858;
 }
 
@@ -153,7 +158,7 @@
 }
 
 .nbd-cleared {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
 }
 
 @media (max-width: 640px) {
