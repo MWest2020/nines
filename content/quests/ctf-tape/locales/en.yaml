@@ -1,0 +1,8 @@
+title: "Line forty-two"
+summary: "A tape of a hundred lines of harbour noise. The flag is on line 42."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 200 points on the board."
+motd: "CTF night, shell, 200 points. A tape of a hundred lines of harbour noise. The flag is on line 42. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "head shows the first lines of a file; tail shows the last. Together they can cut out one line."

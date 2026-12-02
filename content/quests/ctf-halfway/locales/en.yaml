@@ -1,0 +1,8 @@
+title: "Halfway round"
+summary: "A postcard where every letter moved thirteen places along the alphabet."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 300 points on the board."
+motd: "CTF night, encodings, 300 points. A postcard where every letter moved thirteen places along the alphabet. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "Thirteen places forward and thirteen back is the same thing. tr can move every letter at once: A-Z onto N-Z and A-M."

@@ -1,0 +1,30 @@
+# The machine of the CTF square ctf-halfway: the flag is somewhere on it.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /home/guest/postcard.txt: |
+    Qrne perj,
+    Rirel yrggre ba guvf pneq zbirq guvegrra cynprf nybat gur nycunorg.
+    Zbir gurz onpx naq lbh trg: AVARF{u4ysj4l_e0haq}
+    Frr lbh Guhefqnl.
+ctf:
+  flag: NINES{h4lfw4y_r0und}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - cat postcard.txt
+  - flag submit NINES{

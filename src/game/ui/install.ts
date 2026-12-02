@@ -27,12 +27,13 @@ import { JukeboxScene } from './JukeboxScene';
 import { BadgesScene } from './BadgesScene';
 import { LibraryScene } from './LibraryScene';
 import { ArcadeScene } from './ArcadeScene';
+import { CtfScene } from './CtfScene';
 import { openTransfer } from './TransferOverlay';
 import { openPaygate } from './PaygateOverlay';
 import { billingFor, inApp } from '../paygate';
 
 /** The UI scenes, in drawing order. They go after the world scenes in the game config. */
-export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene, BadgesScene, LibraryScene, ArcadeScene];
+export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene, BadgesScene, LibraryScene, ArcadeScene, CtfScene];
 
 export class GameUi implements GameApi {
   private busy = 0;
@@ -186,6 +187,12 @@ export class GameUi implements GameApi {
     } finally {
       release();
     }
+  }
+
+  async openCtf(): Promise<string | null> {
+    let chosen: string | null = null;
+    await this.openScreen('ctf', { pick: (quest: string) => (chosen = quest) });
+    return chosen;
   }
 
   openCredits(): Promise<void> {

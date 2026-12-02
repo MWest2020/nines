@@ -1,0 +1,80 @@
+# The machine of the CTF square ctf-export: the flag is somewhere on it.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /var/log/nginx/access.log: |
+    203.0.113.9 - - [@{03:00:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 43592 "-" "Mozilla/5.0"
+    203.0.113.105 - - [@{03:01:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 40576 "-" "Mozilla/5.0"
+    203.0.113.145 - - [@{03:02:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 2440 "-" "Mozilla/5.0"
+    203.0.113.9 - - [@{03:03:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 32456 "-" "Mozilla/5.0"
+    203.0.113.41 - - [@{03:04:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 43208 "-" "Mozilla/5.0"
+    203.0.113.65 - - [@{03:05:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 1288 "-" "Mozilla/5.0"
+    203.0.113.177 - - [@{03:06:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 42056 "-" "Mozilla/5.0"
+    203.0.113.25 - - [@{03:07:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 14728 "-" "Mozilla/5.0"
+    203.0.113.177 - - [@{03:08:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 42440 "-" "Mozilla/5.0"
+    203.0.113.33 - - [@{03:09:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 48072 "-" "Mozilla/5.0"
+    203.0.113.177 - - [@{03:10:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 30856 "-" "Mozilla/5.0"
+    203.0.113.137 - - [@{03:11:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 30984 "-" "Mozilla/5.0"
+    203.0.113.73 - - [@{03:12:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 34888 "-" "Mozilla/5.0"
+    203.0.113.161 - - [@{03:13:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 40136 "-" "Mozilla/5.0"
+    203.0.113.185 - - [@{03:14:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 5192 "-" "Mozilla/5.0"
+    203.0.113.193 - - [@{03:15:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 29384 "-" "Mozilla/5.0"
+    203.0.113.73 - - [@{03:16:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 7880 "-" "Mozilla/5.0"
+    203.0.113.81 - - [@{03:17:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 23752 "-" "Mozilla/5.0"
+    203.0.113.25 - - [@{03:18:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 8648 "-" "Mozilla/5.0"
+    203.0.113.17 - - [@{03:19:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 14280 "-" "Mozilla/5.0"
+    203.0.113.153 - - [@{03:20:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 43656 "-" "Mozilla/5.0"
+    203.0.113.89 - - [@{03:21:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 24136 "-" "Mozilla/5.0"
+    203.0.113.49 - - [@{03:22:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 13640 "-" "Mozilla/5.0"
+    203.0.113.65 - - [@{03:23:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 9928 "-" "Mozilla/5.0"
+    203.0.113.129 - - [@{03:24:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 40776 "-" "Mozilla/5.0"
+    203.0.113.169 - - [@{03:25:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 9672 "-" "Mozilla/5.0"
+    203.0.113.97 - - [@{03:26:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 7752 "-" "Mozilla/5.0"
+    203.0.113.121 - - [@{03:27:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 15048 "-" "Mozilla/5.0"
+    203.0.113.33 - - [@{03:28:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 32584 "-" "Mozilla/5.0"
+    203.0.113.145 - - [@{03:29:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 3592 "-" "Mozilla/5.0"
+    203.0.113.137 - - [@{03:30:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 39432 "-" "Mozilla/5.0"
+    203.0.113.97 - - [@{03:31:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 29000 "-" "Mozilla/5.0"
+    203.0.113.113 - - [@{03:32:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 21832 "-" "Mozilla/5.0"
+    203.0.113.137 - - [@{03:33:10|%d/%b/%Y:%H:%M:%S %z}] "GET /export?token=NINES{b1gg3st_d0wnl04d} HTTP/1.1" 200 9182733 "-" "Mozilla/5.0"
+    203.0.113.129 - - [@{03:34:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 39112 "-" "Mozilla/5.0"
+    203.0.113.129 - - [@{03:35:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 12552 "-" "Mozilla/5.0"
+    203.0.113.121 - - [@{03:36:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 26696 "-" "Mozilla/5.0"
+    203.0.113.137 - - [@{03:37:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 12872 "-" "Mozilla/5.0"
+    203.0.113.65 - - [@{03:38:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 4808 "-" "Mozilla/5.0"
+    203.0.113.1 - - [@{03:39:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 18376 "-" "Mozilla/5.0"
+    203.0.113.49 - - [@{03:40:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 5448 "-" "Mozilla/5.0"
+    203.0.113.177 - - [@{03:41:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 35592 "-" "Mozilla/5.0"
+    203.0.113.97 - - [@{03:42:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 18760 "-" "Mozilla/5.0"
+    203.0.113.137 - - [@{03:43:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 25792 "-" "Mozilla/5.0"
+    203.0.113.49 - - [@{03:44:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 32712 "-" "Mozilla/5.0"
+    203.0.113.97 - - [@{03:45:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 13640 "-" "Mozilla/5.0"
+    203.0.113.169 - - [@{03:46:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 24968 "-" "Mozilla/5.0"
+    203.0.113.129 - - [@{03:47:10|%d/%b/%Y:%H:%M:%S %z}] "GET / HTTP/1.1" 200 45128 "-" "Mozilla/5.0"
+    203.0.113.129 - - [@{03:48:10|%d/%b/%Y:%H:%M:%S %z}] "GET /contact HTTP/1.1" 200 45768 "-" "Mozilla/5.0"
+    203.0.113.49 - - [@{03:49:10|%d/%b/%Y:%H:%M:%S %z}] "GET /tides HTTP/1.1" 200 28936 "-" "Mozilla/5.0"
+  /home/guest/case.txt: |
+    One request last night sent far more data than any other.
+    Its flag is in the address it asked for.
+ctf:
+  flag: NINES{b1gg3st_d0wnl04d}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - cat case.txt
+  - head -n 3 /var/log/nginx/access.log
+  - flag submit NINES{

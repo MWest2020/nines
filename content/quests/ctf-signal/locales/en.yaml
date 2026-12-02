@@ -1,0 +1,8 @@
+title: "Signal lamp"
+summary: "Somebody wrote down the signal lamp, two hex digits at a time, in signal.hex."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 200 points on the board."
+motd: "CTF night, encodings, 200 points. Somebody wrote down the signal lamp, two hex digits at a time, in signal.hex. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "Two hex digits are one byte. xxd -r -p turns plain hex back into bytes."

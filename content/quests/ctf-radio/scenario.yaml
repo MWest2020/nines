@@ -1,0 +1,30 @@
+# The machine of the CTF square ctf-radio: the flag is somewhere on it.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /home/guest/radio.txt: |
+    Intercepted on the harbour frequency. It looks like noise. It is not.
+
+    SGFyYm91ciByYWRpbywgb3Zlci4KRmxhZyBmb3IgdG9uaWdodDogTklORVN7YjRzZV9zMXh0eV9m
+    MHVyfQpPdXQuCg==
+ctf:
+  flag: NINES{b4se_s1xty_f0ur}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - cat radio.txt
+  - flag submit NINES{

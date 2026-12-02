@@ -1,0 +1,62 @@
+# The machine of the CTF square ctf-attic: the flag is somewhere on it.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /home/guest/attic/boxes/boxe-1/inventory.txt: |
+    old ropes
+  /home/guest/attic/boxes/boxe-2/inventory.txt: |
+    a broken lamp
+  /home/guest/attic/boxes/boxe-3/inventory.txt: |
+    charts of 1987
+  /home/guest/attic/boxes/boxe-4/inventory.txt: |
+    a tin of buttons
+  /home/guest/attic/crates/crate-1/inventory.txt: |
+    old ropes
+  /home/guest/attic/crates/crate-2/inventory.txt: |
+    a broken lamp
+  /home/guest/attic/crates/crate-3/inventory.txt: |
+    charts of 1987
+  /home/guest/attic/crates/crate-4/inventory.txt: |
+    a tin of buttons
+  /home/guest/attic/trunks/trunk-1/inventory.txt: |
+    old ropes
+  /home/guest/attic/trunks/trunk-2/inventory.txt: |
+    a broken lamp
+  /home/guest/attic/trunks/trunk-3/inventory.txt: |
+    charts of 1987
+  /home/guest/attic/trunks/trunk-4/inventory.txt: |
+    a tin of buttons
+  /home/guest/attic/suitcases/suitcase-1/inventory.txt: |
+    old ropes
+  /home/guest/attic/suitcases/suitcase-2/inventory.txt: |
+    a broken lamp
+  /home/guest/attic/suitcases/suitcase-3/inventory.txt: |
+    charts of 1987
+  /home/guest/attic/suitcases/suitcase-4/inventory.txt: |
+    a tin of buttons
+  /home/guest/attic/trunks/trunk-3/lining/.oilskin/logbook.flag: |
+    NINES{d33p_in_th3_att1c}
+  /home/guest/attic/README: |
+    Somewhere up here is a file whose name ends in .flag.
+ctf:
+  flag: NINES{d33p_in_th3_att1c}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - ls attic
+  - cat attic/README
+  - flag submit NINES{

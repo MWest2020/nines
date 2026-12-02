@@ -1,0 +1,8 @@
+title: "Before go-live"
+summary: "The harbour master's site again. Somebody left a note in the page for themselves."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 200 points on the board."
+motd: "CTF night, web, 200 points. The harbour master's site again. Somebody left a note in the page for themselves. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "A web page can hold comments the browser never shows. curl shows everything."

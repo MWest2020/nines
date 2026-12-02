@@ -1,0 +1,59 @@
+# The machine of the CTF square ctf-debug: the flag is on the site this machine serves.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+packages:
+  installed:
+    - curl
+files:
+  /etc/nginx/nginx.conf: |
+    user www-data;
+    events {}
+    http {
+      include /etc/nginx/sites-enabled/*;
+    }
+  /etc/nginx/sites-enabled/harbour: |
+    server {
+      listen 80;
+      server_name harbourmaster.kraakwijk.test;
+      root /srv/www/harbour;
+      location / {
+        try_files $uri $uri/ =404;
+      }
+    }
+  /srv/www/harbour/index.html: |
+    <h1>Harbour master Kraakwijk</h1>
+    <!-- TODO before go-live: remove /status/debug.txt (Bas) -->
+    <p>Tides, berths and the ferry schedule.</p>
+  /srv/www/harbour/robots.txt: |
+    User-agent: *
+    Disallow:
+  /srv/www/harbour/status/debug.txt: |
+    debug = on
+    build = 2026.12.01-2
+    db_host = harbour-db.kraakwijk.test
+    flag = NINES{f0rg0tt3n_d3bug}
+services:
+  nginx:
+    description: A high performance web server and a reverse proxy server
+    state: active
+ctf:
+  flag: NINES{f0rg0tt3n_d3bug}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - curl localhost
+  - flag submit NINES{

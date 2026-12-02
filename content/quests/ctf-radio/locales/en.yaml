@@ -1,0 +1,8 @@
+title: "Harbour radio"
+summary: "An intercepted radio message that looks like noise. Read radio.txt."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 100 points on the board."
+motd: "CTF night, encodings, 100 points. An intercepted radio message that looks like noise. Read radio.txt. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "The block of letters and digits ending in = is base64. base64 -d turns it back into text."
