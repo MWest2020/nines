@@ -1332,7 +1332,8 @@ where the right output is whatever the puzzle's own answer prints. So `echo 3` n
 line that works on any input does; a line that is right here but not there gets its own message
 ("make it work on any input, not just this one"). After a pass the screen shows up to three other
 ways to do it from the content file; a skip shows the answer and scores nothing. A pass scores 100,
-50 more on the first run and 25 more for a line as short as the shortest the content knows. Six
+50 more on the first run (a line that only looks at files, `cat` or `head`, costs no run) and 25
+more for a line as short as the shortest the content knows. Six
 puzzles a run, dealt by the save's seed; nothing times out. Every puzzle, file and line is our own
 (the concept of typed one-liners and of reverse puzzles comes from cmdchallenge and CodinGame's
 reverse mode; none of their tasks, names or levels). The tools a puzzle may need are the base

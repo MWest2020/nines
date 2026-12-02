@@ -9,7 +9,7 @@
 // expected text does not pass, and a line that works on any input does. Spacing is not graded
 // (lines are trimmed and runs of spaces count as one), so `uniq -c`'s padding never matters.
 //
-// Scoring: a pass scores 100, plus 50 on the first run, plus 25 when the line is no longer than
+// Scoring: a pass scores 100, plus 50 on the first run (looking at files with cat does not count), plus 25 when the line is no longer than
 // the shortest one the content knows. A skip scores nothing and shows the answers. Nothing times
 // out. Pure and seeded: the same key deals the same puzzles.
 
@@ -136,14 +136,19 @@ export function newTypedRun(game: TypedGameSpec, key: string): TypedRun {
 export const typedFinished = (r: TypedRun): boolean => r.at >= r.puzzles.length;
 export const currentPuzzle = (game: TypedGameSpec, r: TypedRun): TypedPuzzleSpec | undefined => game.puzzles.find((p) => p.id === r.puzzles[r.at]);
 
-/** Try a line on the puzzle on screen. A pass scores and moves on; anything else counts a run. */
+/** A line that only looks at files (cat, head, tail, less or ls on paths, no pipe or redirection):
+ *  it costs no run, so reading the files is free (the One-liner screen lists only their names). */
+export const isLook = (line: string): boolean => /^\s*(cat|head|tail|less|ls)(\s+[^|;&<>$`()]*)?$/.test(line);
+
+/** Try a line on the puzzle on screen. A pass scores and moves on; anything else counts a run,
+ *  unless it only looked at files. */
 export function tryLine(game: TypedGameSpec, r: TypedRun, line: string, m: Machine): { run: TypedRun; check: LineCheck; points: number } {
   const p = currentPuzzle(game, r);
   if (!p) return { run: r, check: { verdict: 'empty', out: [], cut: false }, points: 0 };
   const check = checkLine(game, p, line, m);
   if (check.verdict === 'empty') return { run: r, check, points: 0 };
   const runs = r.runs + 1;
-  if (check.verdict !== 'pass') return { run: { ...r, runs }, check, points: 0 };
+  if (check.verdict !== 'pass') return { run: isLook(line) ? r : { ...r, runs }, check, points: 0 };
   const points = passPoints(runs, line, p);
   return {
     check,

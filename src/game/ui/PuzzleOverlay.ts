@@ -13,6 +13,10 @@ import { pushBack } from '../back';
 import { followVisualViewport } from '../touch/viewport';
 import './puzzle.css';
 
+/** runs dealt since the page loaded: with the save's seed it deals a new hand each time, also after
+ *  the cabinet is closed and opened again */
+let dealt = 0;
+
 type Phase =
   | { kind: 'intro' }
   | { kind: 'puzzle'; last: { line: string; check: LineCheck } | null }
@@ -34,7 +38,8 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
     const machine = { t, packages: store.content.packages };
     let run: TypedRun | null = null;
     let phase: Phase = { kind: 'intro' };
-    let runs = 0;
+    /** the finished run's score was kept as the best (recorded once, when the last puzzle is done) */
+    let newBest = false;
 
     const root = el('div', 'np-overlay');
     root.dataset.game = game.id;
@@ -157,8 +162,9 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
     };
     const begin = (): void => {
       const g = store.game;
-      runs++;
-      run = newTypedRun(game, `${g.seed}/${g.ticks}/${runs}`);
+      dealt++;
+      newBest = false;
+      run = newTypedRun(game, `${g.seed}/${g.ticks}/${dealt}`);
       phase = { kind: 'puzzle', last: null };
       draw();
       focusInput();
@@ -171,6 +177,7 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
       const before = run;
       const r = tryLine(game, run, line, machine);
       run = r.run;
+      if (typedFinished(run)) newBest = store.recordArcade(game.id, run.score);
       if (r.check.verdict === 'pass') phase = { kind: 'passed', line: line.trim(), check: r.check, points: r.points, runs: before.runs + 1, puzzle: puzzle.id };
       else phase = { kind: 'puzzle', last: { line: line.trim(), check: r.check } };
       draw();
@@ -185,13 +192,15 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
       if (!run || phase.kind !== 'puzzle') return;
       const id = run.puzzles[run.at]!;
       run = skipPuzzle(run);
+      // the score is kept as soon as the run ends, also when the player closes before Score
+      if (typedFinished(run)) newBest = store.recordArcade(game.id, run.score);
       phase = { kind: 'skipped', puzzle: id };
       draw();
       body.lastElementChild?.scrollIntoView({ block: 'end' });
     };
     const advance = (): void => {
       if (!run) return;
-      if (typedFinished(run)) phase = { kind: 'done', best: store.recordArcade(game.id, run.score) };
+      if (typedFinished(run)) phase = { kind: 'done', best: newBest };
       else {
         phase = { kind: 'puzzle', last: null };
         draw();

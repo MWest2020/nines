@@ -29,6 +29,9 @@ const CLASSES: Record<string, string> = {
 CLASSES['alpha'] = CLASSES['upper']! + CLASSES['lower']!;
 CLASSES['alnum'] = CLASSES['alpha']! + CLASSES['digit']!;
 
+/** The most characters a set may spell out. */
+const MAX_SET = 1 << 18;
+
 const ESCAPES: Record<string, string> = { n: '\n', t: '\t', r: '\r', '\\': '\\', v: '\v', f: '\f' };
 
 /** A tr set as a list of characters (classes and ranges spelled out), or an error. */
@@ -46,7 +49,12 @@ export function trSet(spec: string): string[] | { error: string } {
   let i = 0;
   while (i < chars.length) {
     if (chars[i] === '[' && chars[i + 1] === ':') {
-      const end = spec.indexOf(':]', i + 2);
+      // positions count characters (code points), as `chars` does
+      let end = -1;
+      for (let j = i + 2; j + 1 < chars.length; j++) if (chars[j] === ':' && chars[j + 1] === ']') {
+        end = j;
+        break;
+      }
       const name = end < 0 ? '' : chars.slice(i + 2, end).join('');
       const cls = CLASSES[name];
       if (end >= 0 && cls !== undefined) {
@@ -64,6 +72,8 @@ export function trSet(spec: string): string[] | { error: string } {
       if (to < from) return { error: `tr: range-endpoints of '${a.ch}-${b.ch}' are in reverse collating sequence order` };
       // a range is at most the size of Unicode's first plane: never a runaway list
       for (let c = from; c <= Math.min(to, from + 0xffff); c++) out.push(String.fromCodePoint(c));
+      // and a set as a whole stays small: a line of a few hundred characters can hold many ranges
+      if (out.length > MAX_SET) return { error: 'tr: set too large' };
       i = b.next;
       continue;
     }
@@ -82,7 +92,8 @@ const tr: Command = (ctx, args, stdin) => {
   const [a, b, ...extra] = r.rest;
   const usage = "Try 'tr --help' for more information.";
   if (a === undefined) return fail(['tr: missing operand', usage]);
-  if (extra.length > 0) return fail([`tr: extra operand '${extra[0]}'`, 'Only one string may be given when deleting without squeezing repeats.', usage]);
+  if (extra.length > 0) return fail([`tr: extra operand '${extra[0]}'`, ...(del && !squeeze ? ['Only one string may be given when deleting without squeezing repeats.'] : []), usage]);
+  if (del && squeeze && b === undefined) return fail([`tr: missing operand after '${a}'`, 'Two strings must be given when both deleting and squeezing repeats.', usage]);
   if (!del && !squeeze && b === undefined) return fail([`tr: missing operand after '${a}'`, 'Two strings must be given when translating.', usage]);
   if (del && !squeeze && b !== undefined) return fail([`tr: extra operand '${b}'`, 'Only one string may be given when deleting without squeezing repeats.', usage]);
   const s1 = trSet(a);
@@ -192,6 +203,7 @@ export function sedPattern(src: string, extended: boolean): string | null {
       else if (e === 'n') out += '\\n';
       else if (e === 't') out += '\\t';
       else if (/[1-9]/.test(e)) out += `\\${e}`;
+      else if (e === '<' || e === '>') out += '\\b';
       else if (/[wWsSb]/.test(e)) out += `\\${e}`;
       else out += `\\${e}`;
       i += 2;
@@ -199,6 +211,8 @@ export function sedPattern(src: string, extended: boolean): string | null {
     }
     if (!extended && '(){}+?|'.includes(c)) out += `\\${c}`;
     else if (c === '*' && (out === '' || out === '^')) out += '\\*';
+    // in a basic regex ^ anchors only at the start (or after \( or \|); elsewhere it is itself
+    else if (c === '^' && !extended && out !== '' && !/(^|[^\\])[(|]$/.test(out)) out += '\\^';
     else out += c;
     i++;
   }
@@ -230,7 +244,7 @@ function compileSed(script: string, extended: boolean): SedCmd[] {
   const regex = (src: string, flags: string): RegExp => {
     const js = sedPattern(src, extended);
     const re = js === null ? null : safeRegExp(js, flags);
-    if (!re) throw new SedError(`-e expression #1: invalid pattern '${src}'`);
+    if (!re) throw new SedError(`invalid pattern '${src}'`);
     return re;
   };
   let i = 0;
@@ -327,7 +341,14 @@ function substitute(line: string, cmd: SedCmd): { text: string; changed: boolean
   let last = 0;
   let n = 0;
   let changed = false;
+  /** where the last non-empty match ended: an empty match right there is skipped, as in sed */
+  let after = -1;
   for (let m = re.exec(line); m; m = re.exec(line)) {
+    if (m[0] === '' && m.index === after) {
+      re.lastIndex++;
+      continue;
+    }
+    if (m[0] !== '') after = m.index + m[0].length;
     n++;
     const hit = cmd.nth !== undefined ? n === cmd.nth || (cmd.global && n > cmd.nth) : true;
     if (hit) {

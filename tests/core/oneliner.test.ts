@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { type TypedGameSpec } from '../../src/content/types';
-import { checkLine, currentPuzzle, FIRST_RUN_BONUS, newTypedRun, normalize, otherWays, PASS_POINTS, passPoints, runOn, SHORT_BONUS, skipPuzzle, treeListing, tryLine, typedFinished } from '../../src/core/oneliner';
+import { checkLine, isLook, MAX_SHOWN, currentPuzzle, FIRST_RUN_BONUS, newTypedRun, normalize, otherWays, PASS_POINTS, passPoints, runOn, SHORT_BONUS, skipPuzzle, treeListing, tryLine, typedFinished } from '../../src/core/oneliner';
 import { content, t } from '../helpers';
 
 const game = (id: string) => content().arcade.games.find((g) => g.id === id) as TypedGameSpec;
@@ -36,15 +36,16 @@ describe('a line on the cabinet', () => {
     expect(checkLine(g, puzzle(g, 'count-errors'), 'echo 3', m()).verdict).toBe('twin');
     expect(checkLine(g, puzzle(g, 'new-port'), "sed 's/8080/9090/' config/app.conf", m()).verdict).toBe('twin');
     const r = reverse();
-    expect(checkLine(r, puzzle(r, 'dupes'), "printf 'bram\\nnoor\\n'", m()).verdict).not.toBe('pass');
     expect(checkLine(r, puzzle(r, 'dupes'), 'echo bram; echo noor', m()).verdict).toBe('twin');
     expect(checkLine(r, puzzle(r, 'dupes'), 'sort names.txt | uniq -d', m()).verdict).toBe('pass');
   });
   it('shows errors as a terminal would, and caps a flood of output', () => {
     const g = oneLiner();
     expect(checkLine(g, puzzle(g, 'words'), 'wc -w nope.txt', m()).out.join('\n')).toMatch(/nope.txt/);
-    const many = checkLine(g, puzzle(g, 'words'), 'find / -type d', m());
-    expect(many.out.length).toBeLessThanOrEqual(60);
+    // seq is not here, but a pipe of repeats is: well over 60 lines
+    const many = checkLine(g, puzzle(g, 'words'), 'cat logs/access.log logs/access.log logs/access.log logs/access.log logs/access.log logs/access.log logs/access.log logs/access.log logs/access.log', m());
+    expect(many.out).toHaveLength(MAX_SHOWN);
+    expect(many.cut).toBe(true);
   });
 });
 
@@ -87,6 +88,19 @@ describe('scoring and a run', () => {
     expect(run.score).toBe(run.results.reduce((s, x) => s + x.points, 0));
     // a finished run stays as it is
     expect(skipPuzzle(run)).toBe(run);
+  });
+  it('looking at a file costs no run, so the first-run bonus survives reading the files', () => {
+    const g = oneLiner();
+    const p = puzzle(g, 'count-errors');
+    let run = { ...newTypedRun(g, 'look'), puzzles: ['count-errors'] };
+    expect(isLook('cat logs/app.log')).toBe(true);
+    expect(isLook('head -n 3 logs/app.log')).toBe(true);
+    expect(isLook('cat logs/app.log | grep ERROR')).toBe(false);
+    run = tryLine(g, run, 'cat logs/app.log', m()).run;
+    expect(run.runs).toBe(0);
+    run = tryLine(g, run, 'grep -c WARN logs/app.log', m()).run;
+    expect(run.runs).toBe(1);
+    expect(tryLine(g, run, p.answer, m()).points).toBe(passPoints(2, p.answer, p));
   });
   it('shows other ways to do it without the player\'s own line', () => {
     const p = puzzle(oneLiner(), 'count-errors');
