@@ -5,6 +5,7 @@ schema: 1
 host: repaircafe-pc
 user: volunteer
 home: /home/volunteer
+par: 4  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
 motd: motd
 mounts:
   - {path: /, device: /dev/sda1, size: 120G, base_used: 30G}

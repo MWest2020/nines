@@ -1086,6 +1086,12 @@
       },
       "description": "the Ansible project folder: ansible_group() reads its inventory"
     },
+    "par": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "the commands a good play types: shown on the win card against the player's count (a cosmetic score)"
+    },
     "case": {
       "type": "object",
       "additionalProperties": false,

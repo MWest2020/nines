@@ -226,7 +226,7 @@ describe('saves', () => {
       game: { locale: 'nl', money: 350, xp: { linux: 20 }, quests: { 'disk-full': 'done' }, items: [], flags: {}, tech_debt: 0, player: { map: 'junior-village', x: 3, y: 4, facing: 'up' } },
     };
     const out = deserialize(JSON.stringify(v1), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v1.game, seed: seedFrom(JSON.stringify(v1.game)), ticks: 0, claimed: [], tokens: START_TOKENS, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {} } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v1.game, seed: seedFrom(JSON.stringify(v1.game)), ticks: 0, claimed: [], tokens: START_TOKENS, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {}, par: {} } });
     // each old save keeps its own seed
     const other = deserialize(JSON.stringify({ ...v1, game: { ...v1.game, money: 1 } }), 'en');
     expect(other.kind === 'ok' && out.kind === 'ok' && other.game.seed !== out.game.seed).toBe(true);

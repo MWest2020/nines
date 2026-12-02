@@ -28,7 +28,7 @@ describe('jobs', () => {
 describe('save format 9: jobs and the arcade', () => {
   it('migrates a version-8 save to no jobs and no scores, and keeps everything else', () => {
     expect(SAVE_VERSION).toBeGreaterThanOrEqual(9);
-    expect(MIGRATIONS[8]!({ a: 1 })).toEqual({ a: 1, jobs: [], arcade: {} });
+    expect(MIGRATIONS[8]!({ a: 1 })).toEqual({ a: 1, jobs: [], arcade: {}, par: {} });
     const { jobs: _j, arcade: _a, badges: _b, dotfiles: _d, shell: _sh, ...v8game } = { ...newGame('nl', 4), money: 900, certs: ['shell-scout'], quests: { 'rate-limiter-interview': 'done' as const } };
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 8, game: v8game }), 'en');
     // format 10 then calls the certificate a badge (tests/core/badges.test.ts)

@@ -13,6 +13,7 @@ import './terminal.css';
 import { questKey, type QuestEntry } from '../../content/types';
 import type { Translate } from '../../core/i18n';
 import { ARREST_AFTER, clampRisk, DAMAGE_MULTIPLIER } from '../../core/karma';
+import { parLine } from '../../core/par';
 import type { PackageCatalog } from '../../content/types';
 import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, shellChanges, stripControl } from '../../sim/session';
 import { resolve } from '../../sim/path';
@@ -65,6 +66,9 @@ export interface TerminalHost {
   keepShell?(change: { dotfiles: Record<string, string | null>; shell?: 'bash' | 'zsh' }): void;
   /** apply money, karma and flags from fired events; returns what actually changed */
   applyEvents(events: readonly FiredEvent[]): EventsApplied;
+  /** a won run's command count, for par (core/par.ts): keeps it when it is the best and returns
+   *  the best before it (null: none yet). Absent (the test route): the count is shown, not kept. */
+  recordPar?(commands: number): number | null;
   /** the last objective was met: pay the reward (a hustle rolls its `risk` first). Null when it
    *  was paid before. `hints` AI hints brought it down to `percent` of the full reward. */
   complete(risk?: number): Finished | null;
@@ -856,16 +860,27 @@ export class TerminalOverlay {
       if (end?.agency) after.push(this.agencyDialog(end.agency.fine));
       if (hustle && end.lesson) after.push({ text: this.t('ui.hustle.lesson'), button: this.t('ui.terminal.continue') });
       else if (end?.agency) after.push({ text: this.t('ui.karma.agency_after'), button: this.t('ui.terminal.continue') });
-      // the last dialogue is the done banner: Close, or Practice again from a fresh machine
+      // the last dialogue is the done banner: Close, or Practice again from a fresh machine; with a
+      // par, the commands typed against it (a practice run counts too; the test route keeps nothing)
       const close = () => this.close();
+      const par = this.parText();
       this.queue({
         text: this.t(hustle ? 'ui.hustle.clean' : 'ui.terminal.won'),
-        extra: end ? this.rewardText(end) : this.t('ui.terminal.won_again'),
+        extra: [end ? this.rewardText(end) : this.t('ui.terminal.won_again'), ...(par ? [par] : [])].join(' '),
         button: this.t('ui.terminal.continue'),
         ...(after.length === 0 ? { then: close, done: true as const } : {}),
       });
       after.forEach((d, i) => this.queue(i === after.length - 1 ? { ...d, then: close, done: true as const } : d));
     }
+  }
+
+  /** The par line for a won run (core/par.ts), or null for a quest without a par. */
+  private parText(): string | null {
+    const par = this.quest.scenario?.par;
+    if (par === undefined) return null;
+    const commands = this.session.state.counters.commands;
+    const prev = this.host.recordPar ? this.host.recordPar(commands) : null;
+    return parLine(this.t, { commands, par, recorded: this.host.recordPar !== undefined, prev });
   }
 
   /** "Karma -20 (Hoodie in a stock photo)": the change and where the meter stands now. */

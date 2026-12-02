@@ -515,6 +515,25 @@ certificate renewal at Grachtgarant is the enterprise job: it needs a clean reco
 && !probation`) and has procedures a contractor skips. Mo's car-park job is the city's side
 hustle, only for players at karma -20 or below.
 
+### Par
+
+A second reason to play a terminal quest you have already solved (docs/explanation/learning-games-
+analysis.md, top 10 #2; the idea of counting commands against a target comes from the git-learning
+games, our own wording, and we call it par). A scenario may give `par`: the commands a good play types,
+which reads a little before it fixes. Every line typed at the prompt counts as one (a list joined with
+`&&` too, as in golf, where a clever stroke is still one); opening an editor counts, saving does not;
+answering a question (sudo's password, apt's Y) does not.
+
+- **The win card** says it under the reward: "4 commands, par 3." / "4 commando's, par 3.", with "On
+  par." or "Under par!" when it is, and "New best." or "Your best: 3." against the best kept so far.
+- **The save** keeps the fewest commands per quest (`par`, format 11). A practice run counts too:
+  that is where you chase par. A run from the test route shows the count and keeps nothing.
+- **Cosmetic only.** Par never costs money, tokens or karma, never pays, and never blocks or opens
+  anything. Hints do not change the count.
+- **Which quests.** The repair, fix and investigation quests (24 of them); not the hustles (rushing a
+  hustle is the wrong lesson) and not the timed certificate exams. `tests/quests/par.test.ts` plays
+  the shortest solution we know for each: par may not be below it, nor more than four above it.
+
 ### The tape case
 
 The terminal whodunit (docs/explanation/learning-games-analysis.md, item 16 and the top 10's first
