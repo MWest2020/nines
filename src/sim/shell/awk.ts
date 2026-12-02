@@ -799,7 +799,7 @@ class Machine {
     this.guard(this.record);
   }
   fieldIndex(e: Expr): number {
-    const n = Math.trunc(num(this.eval(e)));
+    const n = Math.trunc(num(this.value(e)));
     if (n < 0 || Number.isNaN(n)) throw fatal(`attempt to access field ${n}`);
     return n;
   }
@@ -845,17 +845,17 @@ class Machine {
     if (target.t === 'var') return this.getVar(target.name);
     if (target.t === 'idx') {
       const a = this.array(target.name);
-      const k = str(this.eval(target.key));
+      const k = str(this.value(target.key));
       // reading an element creates it, as in awk
       if (!a.has(k)) this.setIn(a, k, undefined);
       return a.get(k);
     }
     if (target.t === 'field') return this.getField(this.fieldIndex(target.e));
-    return this.eval(target);
+    return this.value(target);
   }
   private set(target: Expr, v: V): V {
     if (target.t === 'var') this.setVar(target.name, v);
-    else if (target.t === 'idx') this.setIn(this.array(target.name), str(this.eval(target.key)), v);
+    else if (target.t === 'idx') this.setIn(this.array(target.name), str(this.value(target.key)), v);
     else if (target.t === 'field') this.setField(this.fieldIndex(target.e), v);
     return v;
   }
@@ -874,7 +874,7 @@ class Machine {
   }
 
   // ---- expressions
-  eval(e: Expr): V {
+  value(e: Expr): V {
     if (++this.steps > STEP_LIMIT) throw new AwkError('budget', '');
     switch (e.t) {
       case 'num':
@@ -888,15 +888,15 @@ class Machine {
       case 'field':
         return this.get(e);
       case 'group':
-        return this.eval(e.e);
+        return this.value(e.e);
       case 'list':
         throw syntax(e.at);
       case 'assign': {
         if (e.op === '=') {
-          const v = this.eval(e.e);
+          const v = this.value(e.e);
           return this.set(e.target, typeof v === 'string' ? this.guard(v) : v);
         }
-        const rhs = num(this.eval(e.e));
+        const rhs = num(this.value(e.e));
         const cur = num(this.get(e.target));
         return this.set(e.target, arith(e.op.slice(0, 1), cur, rhs));
       }
@@ -907,9 +907,9 @@ class Machine {
         return e.prefix ? nv : cur;
       }
       case 'bin': {
-        if (e.op === 'concat') return this.guard(str(this.eval(e.a)) + str(this.eval(e.b)));
-        const a = this.eval(e.a);
-        const b = this.eval(e.b);
+        if (e.op === 'concat') return this.guard(str(this.value(e.a)) + str(this.value(e.b)));
+        const a = this.value(e.a);
+        const b = this.value(e.b);
         switch (e.op) {
           case '<':
             return compare(a, b) < 0 ? 1 : 0;
@@ -928,31 +928,31 @@ class Machine {
         }
       }
       case 'and':
-        return truthy(this.eval(e.a)) && truthy(this.eval(e.b)) ? 1 : 0;
+        return truthy(this.value(e.a)) && truthy(this.value(e.b)) ? 1 : 0;
       case 'or':
-        return truthy(this.eval(e.a)) || truthy(this.eval(e.b)) ? 1 : 0;
+        return truthy(this.value(e.a)) || truthy(this.value(e.b)) ? 1 : 0;
       case 'not':
-        return truthy(this.eval(e.e)) ? 0 : 1;
+        return truthy(this.value(e.e)) ? 0 : 1;
       case 'neg':
-        return -num(this.eval(e.e));
+        return -num(this.value(e.e));
       case 'pos':
-        return num(this.eval(e.e));
+        return num(this.value(e.e));
       case 'match': {
-        const s = str(this.eval(e.a));
-        const re = e.re.t === 're' ? e.re.re : this.regex(str(this.eval(e.re)));
+        const s = str(this.value(e.a));
+        const re = e.re.t === 're' ? e.re.re : this.regex(str(this.value(e.re)));
         return re.test(s) !== e.neg ? 1 : 0;
       }
       case 'cond':
-        return truthy(this.eval(e.c)) ? this.eval(e.a) : this.eval(e.b);
+        return truthy(this.value(e.c)) ? this.value(e.a) : this.value(e.b);
       case 'in':
-        return this.array(e.arr).has(str(this.eval(e.key))) ? 1 : 0;
+        return this.array(e.arr).has(str(this.value(e.key))) ? 1 : 0;
       case 'call':
         return this.call(e);
     }
   }
 
   private call(e: Extract<Expr, { t: 'call' }>): V {
-    const arg = (k: number): V => (e.args[k] ? this.eval(e.args[k]!) : undefined);
+    const arg = (k: number): V => (e.args[k] ? this.value(e.args[k]!) : undefined);
     const want = (min: number, max: number) => {
       if (e.args.length < min || e.args.length > max) throw syntax(e.at, `${e.name}: wrong number of arguments`);
     };
@@ -962,7 +962,7 @@ class Machine {
         const a0 = e.args[0];
         if (!a0) return [...this.record].length;
         if (a0.t === 'var' && this.arrays.has(a0.name)) return this.arrays.get(a0.name)!.size;
-        return [...str(this.eval(a0))].length;
+        return [...str(this.value(a0))].length;
       }
       case 'substr': {
         want(2, 3);
@@ -999,7 +999,7 @@ class Machine {
         let parts: string[];
         const sep = e.args[2];
         if (sep?.t === 're') parts = s === '' ? [] : s.split(sep.re);
-        else parts = this.split(s, sep ? str(this.eval(sep)) : str(this.vars.get('FS')));
+        else parts = this.split(s, sep ? str(this.value(sep)) : str(this.vars.get('FS')));
         const a = this.array(target.name);
         this.entries -= a.size;
         a.clear();
@@ -1012,11 +1012,11 @@ class Machine {
 
   /** printf's and sprintf's format: %d %i %o %x %X %u %c %s %e %E %f %F %g %G %%, with flags, width and precision. */
   format(args: Expr[]): string {
-    const fmt = str(this.eval(args[0]!));
+    const fmt = str(this.value(args[0]!));
     let k = 1;
     const nextArg = (): V => {
       if (k >= args.length) throw fatal('not enough arguments to satisfy format string');
-      return this.eval(args[k++]!);
+      return this.value(args[k++]!);
     };
     return fmt.replace(/%([-+ 0#]*)(\*|\d+)?(?:\.(\*|\d*))?([diouxXcseEfFgG%])/g, (whole, fl: string, w: string | undefined, p: string | undefined, conv: string) => {
       if (conv === '%') return '%';
@@ -1091,7 +1091,7 @@ class Machine {
     switch (st.s) {
       case 'print': {
         const ofs = str(this.vars.get('OFS'));
-        const text = st.args.length === 0 ? this.record : st.args.map((a) => str(this.eval(a))).join(ofs);
+        const text = st.args.length === 0 ? this.record : st.args.map((a) => str(this.value(a))).join(ofs);
         this.write(this.guard(text) + str(this.vars.get('ORS')));
         return;
       }
@@ -1099,14 +1099,14 @@ class Machine {
         this.write(this.guard(this.format(st.args)));
         return;
       case 'expr':
-        this.eval(st.e);
+        this.value(st.e);
         return;
       case 'if':
-        if (truthy(this.eval(st.c))) this.exec(st.then);
+        if (truthy(this.value(st.c))) this.exec(st.then);
         else if (st.else) this.exec(st.else);
         return;
       case 'while':
-        while (truthy(this.eval(st.c))) {
+        while (truthy(this.value(st.c))) {
           try {
             this.exec(st.body);
           } catch (x) {
@@ -1116,15 +1116,15 @@ class Machine {
         }
         return;
       case 'for':
-        if (st.init) this.eval(st.init);
-        while (!st.c || truthy(this.eval(st.c))) {
+        if (st.init) this.value(st.init);
+        while (!st.c || truthy(this.value(st.c))) {
           try {
             this.exec(st.body);
           } catch (x) {
             if (x instanceof Break) break;
             if (!(x instanceof Continue)) throw x;
           }
-          if (st.step) this.eval(st.step);
+          if (st.step) this.value(st.step);
           // a for (;;) with nothing in it still spends steps
           if (++this.steps > STEP_LIMIT) throw new AwkError('budget', '');
         }
@@ -1152,11 +1152,11 @@ class Machine {
       case 'continue':
         throw new Continue();
       case 'exit':
-        throw new Exit(st.e ? Math.trunc(num(this.eval(st.e))) & 255 : 0);
+        throw new Exit(st.e ? Math.trunc(num(this.value(st.e))) & 255 : 0);
       case 'delete': {
         const a = this.array(st.name);
         if (st.key) {
-          const k = str(this.eval(st.key));
+          const k = str(this.value(st.key));
           if (a.delete(k)) this.entries--;
         } else {
           this.entries -= a.size;
@@ -1264,7 +1264,7 @@ const awk: Command = (ctx, args, stdin) => {
   const runItems = (kind: Item['kind']) => {
     for (const it of items) {
       if (it.kind !== kind) continue;
-      if (it.pattern && !truthy(m.eval(it.pattern))) continue;
+      if (it.pattern && !truthy(m.value(it.pattern))) continue;
       if (it.action) for (const s of it.action) m.exec(s);
       else m.exec({ s: 'print', args: [], at: 0 });
     }
