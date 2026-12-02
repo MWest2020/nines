@@ -530,7 +530,7 @@ answering a question (sudo's password, apt's Y) does not.
   that is where you chase par. A run from the test route shows the count and keeps nothing.
 - **Cosmetic only.** Par never costs money, tokens or karma, never pays, and never blocks or opens
   anything. Hints do not change the count.
-- **Which quests.** The repair, fix and investigation quests (24 of them); not the hustles (rushing a
+- **Which quests.** The repair, fix and investigation quests (26 of them); not the hustles (rushing a
   hustle is the wrong lesson) and not the timed certificate exams. `tests/quests/par.test.ts` plays
   a short reference solution for each: par may not be below it, nor more than four above it. Chaining lines with `&&` can still beat par; that is what "Under par!" is for.
 
@@ -559,7 +559,7 @@ locales: one sentence that says what "fixed" means, in NL and EN.
 - **Not kept.** A challenge is never kept between visits: leaving asks "Leave the challenge?" and
   the next visit starts a normal practice run. Par still counts on a challenge's win.
 - **Which quests.** Eight to start: Disk full, Service down, It's always DNS, CrashLoopBackOff,
-  Nobody home, Not ready, Killed at month end and Broken pipeline. Never a certificate's exam (its clock is the test) or a hustle; the validator
+  Nobody home, Not ready, Killed at month end and Broken pipeline; since then The stroopwafel case. Never a certificate's exam (its clock is the test) or a hustle; the validator
   refuses both. The test route has `Challenge: Disk full` / `Uitdaging: Disk full`.
 
 ### The tape case
@@ -593,6 +593,32 @@ name is the culprit and the files that prove it have been read (`proven_when`); 
 done lines end on the defence, as every security story does (Karma): the tapes are encrypted with
 the key kept off tape, the export moves to just before the pickup, and a held-open alarm sends the
 guard instead of an acknowledgement.
+
+### The stroopwafel case
+
+Junior Village's whodunit (Mark, 2 Dec 2026: "junior town zo leuk mogelijk maken"): the tape case's
+mechanism in a small, friendly story, so a new player meets `accuse` before any gate. Concept only;
+the story, the names and the data are our own.
+
+**The story.** A tray of 24 stroopwafels for the Thursday meetup vanished from Café Localhost's
+counter. Otto, the village's community officer (a placeholder sprite tinted water blue, at the
+café's corner table by the jukebox), has never had a real case; he has copies of the café's logs
+on a laptop (`case-00`). Dewi says it was Max; the files say otherwise.
+
+**The files** (`~/case`): the smart scale under the tray (`scale.log`, every change and an EMPTY
+line), the guest Wi-Fi (`wifi.log`: time, access point, join or leave, device; `ap-counter` only
+reaches the counter), whose each device is (`devices.csv`), the till and this morning's statements.
+Three greps solve it: the minute from the scale, the one device that came to the counter around it,
+its owner. The red herrings stay light and each falls to one line: Dewi's phone sits on its charger
+on the counter all day while she is in the back, Joep came to the counter before the tray did, Bert
+after it was empty, and Max never left the window. Par 5; challenge mode with the goal "Name who
+emptied the stroopwafel tray, with the files that prove it."
+
+**The ending.** `accuse Ilse` holds once the scale, the Wi-Fi log and the device list have been read.
+Ilse carried the tray to the meetup, which had moved to the village office that week (the message only
+went to the meetup's chat); she says whether that counts as taking depends on who you ask. The done
+lines end on the lesson: a log nobody reads is not an alert (the scale now pings the counter), and a
+change goes where everyone sees it. Ilse has an after-line once the case is closed.
 
 ### Talking across a counter
 
@@ -1157,7 +1183,9 @@ real people or companies.
   Wi-Fi's captive portal sends everyone who accepts the terms back to the terms; fix two lines of its
   config and restart it (€80, 20 XP and the Wi-Fi hero tee). *Tabs or spaces* (Tabitha, a short
   battle, stakeholder): settle the debate the way the trade does, with the language's formatter, no
-  tabs in YAML and a reformat in one commit that git blame skips (€60, 20 XP and the formatter cap).
+  tabs in YAML and a reformat in one commit that git blame skips (€60, 20 XP and the formatter cap). *The stroopwafel case* (Otto, the
+  community officer, his laptop at the corner table, terminal): a whodunit solved with grep and
+  `accuse` (€60, 20 XP; see The stroopwafel case).
 
 ### The test route (hidden)
 
