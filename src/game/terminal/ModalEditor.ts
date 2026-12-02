@@ -247,9 +247,11 @@ export class ModalEditor {
   }
 
   private resetCatcher(): void {
+    // `sent` first: a browser that ends the composition while the value is set (and fires its
+    // events then) must already compare against the sentinel, not replay the old word as Backspaces
+    this.sent = SENTINEL;
     this.catcher.value = SENTINEL;
     this.catcher.setSelectionRange(SENTINEL.length, SENTINEL.length);
-    this.sent = SENTINEL;
   }
 
   private onKeyDown(e: KeyboardEvent): void {
