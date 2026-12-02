@@ -48,7 +48,7 @@ def answers() -> dict[str, str]:
 
 
 def open_feature(page: Page, index_on_page_two: int) -> None:
-    """Test route, More..., then the n-th entry of the second page (One-liner 0, Reverse 1)."""
+    """Test route, More..., then the n-th entry of the second page (Shell Sprint 0, One-liner 1, Reverse 2: Grachtgarant is a fifth place on the first page)."""
     open_menu(page)
     if page.evaluate("() => localStorage.getItem('nines.tester')") != "1":
         hold(page, 176, 6, 1300)
@@ -89,7 +89,7 @@ def main() -> int:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
         page.wait_for_timeout(2500)
-        open_feature(page, 0)
+        open_feature(page, 1)
         assert page.locator(".np-overlay").get_attribute("data-game") == "one-liner"
         page.locator(".np-primary").click()
         overlay = page.locator(".np-overlay")
@@ -121,7 +121,7 @@ def main() -> int:
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
         page.wait_for_timeout(2500)
-        open_feature(page, 1)
+        open_feature(page, 2)
         assert page.locator(".np-overlay").get_attribute("data-game") == "reverse"
         page.locator(".np-primary").click()
         page.wait_for_timeout(200)

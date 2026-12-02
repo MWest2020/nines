@@ -12,8 +12,10 @@ places:
   - {id: medior, title: tester.place.medior, map: medior-city, point: taxi-stand}
   - {id: senior, title: tester.place.senior, map: senior-metropolis, point: taxi-stand}
   - {id: arcade, title: tester.place.arcade, map: exit-0-arcade, point: entrance}
+  - {id: grachtgarant, title: tester.place.grachtgarant, map: grachtgarant-lobby, point: entrance}
 features:
   - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
   - {id: shell-sprint, title: tester.feature.shell-sprint, arcade: shell-sprint}
   - {id: one-liner, title: tester.feature.one-liner, arcade: one-liner}
   - {id: reverse, title: tester.feature.reverse, arcade: reverse}
+  - {id: backup-tapes, title: tester.feature.backup-tapes, quest: backup-tapes}

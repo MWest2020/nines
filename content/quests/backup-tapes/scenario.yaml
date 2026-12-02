@@ -1,0 +1,309 @@
+# case-01: Hester's case laptop at a table in Grachtgarant's lobby (DESIGN.md, The tape case).
+# Copies of the building's logs, the staff and visitor lists and this morning's statements. What
+# it teaches: logs are evidence when you line them up (a time from one file, a door or a number
+# plate from the next, a name from a third); grep finds, awk picks fields and time windows, sort
+# and uniq count; the loud suspect is not always the one; and the defence: tapes encrypted with
+# the key off tape, the export close to the pickup, and a held-open alarm that sends someone.
+# The answer and why: Lennart Bos (3307) drove into the car park at 22:55, came in through the
+# garage door at 22:56 while the server room door was wedged open, emptied the mail slot at 23:05
+# and drove out at 23:10. The plate KV-617-R is shared with Fenna Bos, whose badge did nothing.
+schema: 1
+host: case-01
+user: hester
+home: /home/hester
+cwd: /home/hester/case
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 64G, base_used: 9G}
+dirs: [/tmp]
+case:
+  suspects:
+    - Ton Verbeek
+    - Gerda Smit
+    - Freek Brouwer
+    - Sara Dijkman
+    - Wouter Pel
+    - Lennart Bos
+    - Fenna Bos
+    - Yvette Kramer
+    - Bilal Amrani
+    - Jelle Haverkamp
+    - Mei Tan
+    - Rogier Faber
+    - Desi Martens
+    - Ilona Vos
+    - Thijs Wolters
+    - Okke Mulder
+    - Tess Ruiter
+  culprit: Lennart Bos
+  # it holds once the player has the time (tapes.log), a name for a badge or a plate (staff.csv),
+  # and who it was at that time: the door log, or the car park log with the statements
+  proven_when: 'opened("/home/hester/case/tapes.log") && opened("/home/hester/case/staff.csv") && (opened("/home/hester/case/doors.log") || (opened("/home/hester/case/garage.log") && opened("/home/hester/case/statements.txt")))'
+files:
+  /home/hester/case/README.txt: |
+    Case GG-47: backup tapes gone from Grachtgarant, Medior City
+    Reported this morning at 07:20 by Sara Dijkman (storage, on call).
+
+    What we know
+    - Every night the tape library tl-01 in the server room (SRV-B1, basement)
+      can export a backup set to its mail slot. A courier from VaultVervoer
+      collects the cartridges in the morning and takes them to the vault.
+    - Last night it exported set W47: eight cartridges, a week of policies and
+      claims. At 07:12 the courier opened the mail slot. It was empty.
+    - The cartridges are encrypted and the key is not on tape. They are still
+      gone, and they still matter.
+
+    On this laptop (copies of the originals, for the case)
+      tapes.log       the tape library's log
+      doors.log       every badge at every door: date time door direction badge result
+      staff.csv       badge,name,department,role,car,status
+      visitors.csv    the visitor book at reception
+      garage.log      the car park's number-plate camera: date time lane plate
+      cctv.txt        the security desk's notes from the cameras
+      vending.csv     the coffee machines, paid with a badge
+      statements.txt  what everyone told us this morning
+
+    Gerda Smit (facilities) says she knows who did it: Freek Brouwer, the
+    backup administrator whose contract ended last week. Maybe. Check it.
+
+    grep, awk, sort, uniq, cut, head and wc work on this laptop.
+    When the files prove who it was: accuse <name>.
+  /home/hester/case/staff.csv: |
+    badge,name,department,role,car,status
+    1102,Ton Verbeek,Facilities,security guard (nights),-,active
+    1145,Gerda Smit,Facilities,facilities manager,KL-205-D,active
+    2216,Freek Brouwer,IT,backup administrator,RT-660-F,blocked (contract ended)
+    2240,Sara Dijkman,IT,storage engineer (on call this week),ZB-318-N,active
+    3301,Wouter Pel,Claims,claims handler,-,active
+    3307,Lennart Bos,IT,storage engineer,KV-617-R,active
+    3308,Fenna Bos,Claims,team lead,KV-617-R,active
+    3312,Yvette Kramer,Finance,controller,PD-771-X,active
+    3320,Bilal Amrani,IT,service desk,-,active
+    3325,Jelle Haverkamp,Legal,privacy officer,GT-093-L,active
+    4410,Mei Tan,Underwriting,underwriter,-,active
+    4415,Rogier Faber,Underwriting,senior underwriter,KV-671-R,active
+    5510,Desi Martens,Glans & Co (cleaning),cleaner,-,active
+  /home/hester/case/visitors.csv: |
+    date,in,out,name,company,host,badge
+    @{-1d 09:58|%Y-%m-%d},@{-1d 09:58|%H:%M},@{-1d 11:32|%H:%M},Ilona Vos,Brugman Audit,Yvette Kramer,V-03
+    @{-1d 13:40|%Y-%m-%d},@{-1d 13:40|%H:%M},@{-1d 14:05|%H:%M},Thijs Wolters,Drukkerij Wolters,Gerda Smit,V-07
+    @{-1d 21:31|%Y-%m-%d},@{-1d 21:31|%H:%M},@{-1d 22:52|%H:%M},Okke Mulder,Koelwerk Noord (cooling),Gerda Smit,V-12 (server room tonight)
+    @{07:10|%Y-%m-%d},@{07:10|%H:%M},@{07:31|%H:%M},Tess Ruiter,VaultVervoer (courier),Sara Dijkman,V-01
+  /home/hester/case/cctv.txt: |
+    Camera notes, security desk, the night of @{-1d 20:00|%Y-%m-%d}
+    Cameras: C1 lobby, C2 main door (outside), C3 basement corridor, C4 car park exit.
+    The server room itself has no camera.
+
+    @{-1d 20:41|%H:%M} C2  a man in a rain jacket holds a badge to the reader, twice; refused.
+           He makes a phone call and walks off towards the tram stop at @{-1d 20:44|%H:%M}.
+    @{-1d 21:31|%H:%M} C1  a visitor in a Koelwerk Noord jacket signs in at the desk, with a
+           toolbox. Gets badge V-12.
+    @{-1d 22:52|%H:%M} C1  the Koelwerk visitor hands in V-12 and leaves by the main door.
+    @{-1d 22:56|%H:%M} C3  one person comes in through the car park door. Hood up, a big
+           rucksack on the back. It looks empty.
+    @{-1d 23:03|%H:%M} C1  the guard at the desk, with a coffee.
+    @{-1d 23:06|%H:%M} C3  the same person walks back to the car park door. The rucksack is
+           full and hangs heavy.
+    @{-1d 23:10|%H:%M} C4  a grey estate car leaves. The plate cannot be read from this angle.
+    @{-1d 23:12|%H:%M} C3  the guard on his round. He closes the server room door at @{-1d 23:14|%H:%M}.
+    @{-1d 23:40|%H:%M} C1  the cleaner leaves by the main door.
+  /home/hester/case/statements.txt: |
+    Statements, taken this morning by Hester (Medior City police)
+
+    Gerda Smit, facilities manager:
+      "It's Freek. His contract ended last week and he was furious. I signed off
+      V-12 for Okke from Koelwerk: the server room cooling had failed. Okke rang
+      me at a quarter to eleven to say he had wedged the server room door open
+      for air, and would be back in the morning with a new fan."
+
+    Freek Brouwer, former backup administrator:
+      "I went to get my bike helmet from my locker. My badge didn't work any
+      more, so I rang a colleague, who didn't answer, and I went home by tram."
+
+    Okke Mulder, Koelwerk Noord:
+      "It was 31 degrees in there. I wedged the door at twenty to eleven, told
+      the guard on the intercom, and left at ten to eleven. I never touched the
+      tape machine. I don't even know which one it is."
+
+    Ton Verbeek, security guard:
+      "Round on the floors at ten. The held-open alarm on the server room came
+      in at 22:42; Okke had told me, so I acknowledged it. Coffee at the desk
+      around eleven. At 23:12 I went down, pulled the wedge out and closed the
+      door. I didn't see anyone."
+
+    Desi Martens, cleaner:
+      "Basement corridor first, from a quarter past eight to ten to nine. Then
+      the third and fourth floors. I left at twenty to twelve, by bike."
+
+    Sara Dijkman, storage engineer, on call:
+      "I'm on call this week, from home. The W47 export ran at ten, no alerts.
+      The courier rang me at 07:13: the mail slot was empty. I live round the
+      corner and was here five minutes later."
+
+    Lennart Bos, storage engineer:
+      "After work I was at home all evening. I didn't go out again. I'm not on
+      call this week, Sara is."
+
+    Fenna Bos, team lead claims:
+      "Lennart went out with the car at about half past ten. To drop off a
+      drill at a friend's, he said. I was asleep when he came back."
+  /home/hester/case/doors.log: |
+    @{-1d 07:41:12|%Y-%m-%d %H:%M:%S} LOBBY in 3301 granted
+    @{-1d 07:48:30|%Y-%m-%d %H:%M:%S} GARAGE in 1145 granted
+    @{-1d 08:02:44|%Y-%m-%d %H:%M:%S} GARAGE in 2240 granted
+    @{-1d 08:12:51|%Y-%m-%d %H:%M:%S} GARAGE in 3307 granted
+    @{-1d 08:13:05|%Y-%m-%d %H:%M:%S} GARAGE in 3308 granted
+    @{-1d 08:20:37|%Y-%m-%d %H:%M:%S} GARAGE in 3312 granted
+    @{-1d 08:24:10|%Y-%m-%d %H:%M:%S} LOBBY in 3320 granted
+    @{-1d 08:31:58|%Y-%m-%d %H:%M:%S} GARAGE in 3325 granted
+    @{-1d 08:39:21|%Y-%m-%d %H:%M:%S} LOBBY in 4410 granted
+    @{-1d 08:44:47|%Y-%m-%d %H:%M:%S} GARAGE in 4415 granted
+    @{-1d 08:45:02|%Y-%m-%d %H:%M:%S} LOBBY out 1102 granted
+    @{-1d 09:16:33|%Y-%m-%d %H:%M:%S} STAIR-B in 2240 granted
+    @{-1d 09:17:10|%Y-%m-%d %H:%M:%S} SRV-B1 - 2240 granted
+    @{-1d 09:58:40|%Y-%m-%d %H:%M:%S} LOBBY in V-03 granted
+    @{-1d 10:31:15|%Y-%m-%d %H:%M:%S} FL3 in 3301 granted
+    @{-1d 11:05:09|%Y-%m-%d %H:%M:%S} STAIR-B in 3320 granted
+    @{-1d 11:05:51|%Y-%m-%d %H:%M:%S} SRV-B1 - 3320 denied
+    @{-1d 11:32:26|%Y-%m-%d %H:%M:%S} LOBBY out V-03 granted
+    @{-1d 12:31:44|%Y-%m-%d %H:%M:%S} LOBBY out 4410 granted
+    @{-1d 13:02:18|%Y-%m-%d %H:%M:%S} LOBBY in 4410 granted
+    @{-1d 13:40:03|%Y-%m-%d %H:%M:%S} LOBBY in V-07 granted
+    @{-1d 14:05:37|%Y-%m-%d %H:%M:%S} LOBBY out V-07 granted
+    @{-1d 14:19:55|%Y-%m-%d %H:%M:%S} STAIR-B in 3307 granted
+    @{-1d 14:20:31|%Y-%m-%d %H:%M:%S} SRV-B1 - 3307 granted
+    @{-1d 15:47:09|%Y-%m-%d %H:%M:%S} STAIR-B in 2240 granted
+    @{-1d 15:47:40|%Y-%m-%d %H:%M:%S} SRV-B1 - 2240 granted
+    @{-1d 16:41:28|%Y-%m-%d %H:%M:%S} LOBBY out 3301 granted
+    @{-1d 16:58:13|%Y-%m-%d %H:%M:%S} LOBBY out 3320 granted
+    @{-1d 17:30:50|%Y-%m-%d %H:%M:%S} GARAGE out 4415 granted
+    @{-1d 17:39:12|%Y-%m-%d %H:%M:%S} GARAGE out 3307 granted
+    @{-1d 17:39:20|%Y-%m-%d %H:%M:%S} GARAGE out 3308 granted
+    @{-1d 17:52:44|%Y-%m-%d %H:%M:%S} GARAGE out 2240 granted
+    @{-1d 17:58:01|%Y-%m-%d %H:%M:%S} LOBBY out 4410 granted
+    @{-1d 18:06:36|%Y-%m-%d %H:%M:%S} GARAGE out 3325 granted
+    @{-1d 18:21:19|%Y-%m-%d %H:%M:%S} GARAGE out 1145 granted
+    @{-1d 19:55:40|%Y-%m-%d %H:%M:%S} LOBBY in 1102 granted
+    @{-1d 20:02:11|%Y-%m-%d %H:%M:%S} LOBBY in 5510 granted
+    @{-1d 20:15:27|%Y-%m-%d %H:%M:%S} STAIR-B in 5510 granted
+    @{-1d 20:41:07|%Y-%m-%d %H:%M:%S} LOBBY in 2216 denied
+    @{-1d 20:41:19|%Y-%m-%d %H:%M:%S} LOBBY in 2216 denied
+    @{-1d 21:13:40|%Y-%m-%d %H:%M:%S} GARAGE out 3312 granted
+    @{-1d 21:30:58|%Y-%m-%d %H:%M:%S} FL3 in 5510 granted
+    @{-1d 21:31:22|%Y-%m-%d %H:%M:%S} LOBBY in V-12 granted
+    @{-1d 21:52:14|%Y-%m-%d %H:%M:%S} STAIR-B in V-12 granted
+    @{-1d 22:05:33|%Y-%m-%d %H:%M:%S} FL3 in 1102 granted
+    @{-1d 22:16:02|%Y-%m-%d %H:%M:%S} FL4 in 1102 granted
+    @{-1d 22:35:47|%Y-%m-%d %H:%M:%S} FL4 in 5510 granted
+    @{-1d 22:41:30|%Y-%m-%d %H:%M:%S} SRV-B1 - V-12 granted
+    @{-1d 22:42:31|%Y-%m-%d %H:%M:%S} SRV-B1 - - ALARM-held-open
+    @{-1d 22:44:02|%Y-%m-%d %H:%M:%S} SRV-B1 - 1102 alarm-ack
+    @{-1d 22:52:16|%Y-%m-%d %H:%M:%S} LOBBY out V-12 granted
+    @{-1d 22:56:12|%Y-%m-%d %H:%M:%S} GARAGE in 3307 granted
+    @{-1d 23:08:05|%Y-%m-%d %H:%M:%S} GARAGE out 3307 granted
+    @{-1d 23:12:09|%Y-%m-%d %H:%M:%S} STAIR-B in 1102 granted
+    @{-1d 23:14:26|%Y-%m-%d %H:%M:%S} SRV-B1 - - door-closed
+    @{-1d 23:40:18|%Y-%m-%d %H:%M:%S} LOBBY out 5510 granted
+    @{07:10:31|%Y-%m-%d %H:%M:%S} LOBBY in V-01 granted
+    @{07:11:02|%Y-%m-%d %H:%M:%S} STAIR-B in 1102 granted
+    @{07:11:49|%Y-%m-%d %H:%M:%S} SRV-B1 - 1102 granted
+    @{07:19:26|%Y-%m-%d %H:%M:%S} GARAGE in 2240 granted
+    @{07:20:40|%Y-%m-%d %H:%M:%S} STAIR-B in 2240 granted
+    @{07:21:05|%Y-%m-%d %H:%M:%S} SRV-B1 - 2240 granted
+    @{07:31:12|%Y-%m-%d %H:%M:%S} LOBBY out V-01 granted
+    @{07:35:58|%Y-%m-%d %H:%M:%S} GARAGE in 1145 granted
+  /home/hester/case/garage.log: |
+    @{-1d 07:47:55|%Y-%m-%d %H:%M:%S} IN KL-205-D
+    @{-1d 08:02:09|%Y-%m-%d %H:%M:%S} IN ZB-318-N
+    @{-1d 08:12:20|%Y-%m-%d %H:%M:%S} IN KV-617-R
+    @{-1d 08:19:58|%Y-%m-%d %H:%M:%S} IN PD-771-X
+    @{-1d 08:31:30|%Y-%m-%d %H:%M:%S} IN GT-093-L
+    @{-1d 08:44:13|%Y-%m-%d %H:%M:%S} IN KV-671-R
+    @{-1d 09:55:41|%Y-%m-%d %H:%M:%S} IN RS-504-V
+    @{-1d 10:02:37|%Y-%m-%d %H:%M:%S} IN BX-077-T
+    @{-1d 10:20:15|%Y-%m-%d %H:%M:%S} OUT BX-077-T
+    @{-1d 11:34:02|%Y-%m-%d %H:%M:%S} OUT RS-504-V
+    @{-1d 13:38:49|%Y-%m-%d %H:%M:%S} IN TF-316-W
+    @{-1d 14:07:30|%Y-%m-%d %H:%M:%S} OUT TF-316-W
+    @{-1d 17:32:06|%Y-%m-%d %H:%M:%S} OUT KV-671-R
+    @{-1d 17:40:44|%Y-%m-%d %H:%M:%S} OUT KV-617-R
+    @{-1d 17:53:51|%Y-%m-%d %H:%M:%S} OUT ZB-318-N
+    @{-1d 18:07:12|%Y-%m-%d %H:%M:%S} OUT GT-093-L
+    @{-1d 18:22:33|%Y-%m-%d %H:%M:%S} OUT KL-205-D
+    @{-1d 21:14:55|%Y-%m-%d %H:%M:%S} OUT PD-771-X
+    @{-1d 22:55:48|%Y-%m-%d %H:%M:%S} IN KV-617-R
+    @{-1d 23:10:22|%Y-%m-%d %H:%M:%S} OUT KV-617-R
+    @{07:18:40|%Y-%m-%d %H:%M:%S} IN ZB-318-N
+    @{07:35:21|%Y-%m-%d %H:%M:%S} IN KL-205-D
+  /home/hester/case/tapes.log: |
+    @{-1d 01:00:02|%Y-%m-%d %H:%M:%S} tl-01 job: daily-incr started (policies, claims, mail)
+    @{-1d 01:00:40|%Y-%m-%d %H:%M:%S} tl-01 load: GG0463L8 drive 1
+    @{-1d 02:47:13|%Y-%m-%d %H:%M:%S} tl-01 job: daily-incr finished, 412 GiB written
+    @{-1d 02:47:30|%Y-%m-%d %H:%M:%S} tl-01 unload: GG0463L8 drive 1 -> slot 14
+    @{-1d 06:00:00|%Y-%m-%d %H:%M:%S} tl-01 inventory: 24 slots, 22 full, mailslot 1-8 empty
+    @{-1d 09:20:44|%Y-%m-%d %H:%M:%S} tl-01 admin: login sdijkman (web console)
+    @{-1d 09:22:10|%Y-%m-%d %H:%M:%S} tl-01 admin: logout sdijkman
+    @{-1d 12:00:00|%Y-%m-%d %H:%M:%S} tl-01 drive 2: cleaning cartridge CLN004 used (41 of 50)
+    @{-1d 14:22:05|%Y-%m-%d %H:%M:%S} tl-01 admin: login lbos (web console)
+    @{-1d 14:23:51|%Y-%m-%d %H:%M:%S} tl-01 admin: schedule W47-offsite viewed
+    @{-1d 14:24:30|%Y-%m-%d %H:%M:%S} tl-01 admin: logout lbos
+    @{-1d 15:50:12|%Y-%m-%d %H:%M:%S} tl-01 admin: login sdijkman (web console)
+    @{-1d 15:51:02|%Y-%m-%d %H:%M:%S} tl-01 admin: logout sdijkman
+    @{-1d 18:00:00|%Y-%m-%d %H:%M:%S} tl-01 inventory: 24 slots, 22 full, mailslot 1-8 empty
+    @{-1d 21:58:03|%Y-%m-%d %H:%M:%S} tl-01 vault: job W47-offsite started, 8 cartridges for the courier
+    @{-1d 21:58:10|%Y-%m-%d %H:%M:%S} tl-01 export: GG0471L8 slot 3 -> mailslot 1
+    @{-1d 21:58:16|%Y-%m-%d %H:%M:%S} tl-01 export: GG0472L8 slot 4 -> mailslot 2
+    @{-1d 21:58:22|%Y-%m-%d %H:%M:%S} tl-01 export: GG0473L8 slot 5 -> mailslot 3
+    @{-1d 21:58:28|%Y-%m-%d %H:%M:%S} tl-01 export: GG0474L8 slot 6 -> mailslot 4
+    @{-1d 21:58:34|%Y-%m-%d %H:%M:%S} tl-01 export: GG0475L8 slot 7 -> mailslot 5
+    @{-1d 21:58:40|%Y-%m-%d %H:%M:%S} tl-01 export: GG0476L8 slot 8 -> mailslot 6
+    @{-1d 21:58:46|%Y-%m-%d %H:%M:%S} tl-01 export: GG0477L8 slot 9 -> mailslot 7
+    @{-1d 21:58:52|%Y-%m-%d %H:%M:%S} tl-01 export: GG0478L8 slot 10 -> mailslot 8
+    @{-1d 22:03:12|%Y-%m-%d %H:%M:%S} tl-01 vault: job W47-offsite finished, mailslot 1-8 full, ready for pickup
+    @{-1d 23:04:52|%Y-%m-%d %H:%M:%S} tl-01 mailslot: door opened
+    @{-1d 23:05:37|%Y-%m-%d %H:%M:%S} tl-01 mailslot: 8 cartridges removed, mailslot 1-8 empty
+    @{-1d 23:05:44|%Y-%m-%d %H:%M:%S} tl-01 mailslot: door closed
+    @{01:00:02|%Y-%m-%d %H:%M:%S} tl-01 job: daily-incr started (policies, claims, mail)
+    @{02:51:40|%Y-%m-%d %H:%M:%S} tl-01 job: daily-incr finished, 398 GiB written
+    @{06:00:00|%Y-%m-%d %H:%M:%S} tl-01 inventory: 24 slots, 14 full, mailslot 1-8 empty
+    @{07:12:05|%Y-%m-%d %H:%M:%S} tl-01 mailslot: door opened
+    @{07:12:15|%Y-%m-%d %H:%M:%S} tl-01 mailslot: 0 cartridges removed, mailslot 1-8 empty
+    @{07:12:20|%Y-%m-%d %H:%M:%S} tl-01 mailslot: door closed
+  /home/hester/case/vending.csv: |
+    date,time,badge,machine,item,price
+    @{-1d 07:52|%Y-%m-%d},@{-1d 07:52|%H:%M},3301,FL3 coffee,cappuccino,1.20
+    @{-1d 08:15|%Y-%m-%d},@{-1d 08:15|%H:%M},3308,FL3 coffee,tea,0.80
+    @{-1d 08:16|%Y-%m-%d},@{-1d 08:16|%H:%M},3307,FL3 coffee,espresso,1.00
+    @{-1d 08:47|%Y-%m-%d},@{-1d 08:47|%H:%M},4415,lobby,espresso,1.00
+    @{-1d 10:05|%Y-%m-%d},@{-1d 10:05|%H:%M},3312,FL4 coffee,cappuccino,1.20
+    @{-1d 10:40|%Y-%m-%d},@{-1d 10:40|%H:%M},3320,lobby,soup,1.80
+    @{-1d 12:35|%Y-%m-%d},@{-1d 12:35|%H:%M},4410,lobby,sandwich,2.90
+    @{-1d 13:10|%Y-%m-%d},@{-1d 13:10|%H:%M},3307,FL3 coffee,espresso,1.00
+    @{-1d 15:02|%Y-%m-%d},@{-1d 15:02|%H:%M},3325,FL4 coffee,tea,0.80
+    @{-1d 15:30|%Y-%m-%d},@{-1d 15:30|%H:%M},2240,lobby,cola,1.50
+    @{-1d 16:10|%Y-%m-%d},@{-1d 16:10|%H:%M},3308,FL3 coffee,tea,0.80
+    @{-1d 19:45|%Y-%m-%d},@{-1d 19:45|%H:%M},3312,FL4 coffee,soup,1.80
+    @{-1d 20:05|%Y-%m-%d},@{-1d 20:05|%H:%M},1102,lobby,coffee,0.80
+    @{-1d 21:20|%Y-%m-%d},@{-1d 21:20|%H:%M},5510,FL3 coffee,water,0.90
+    @{-1d 23:01|%Y-%m-%d},@{-1d 23:01|%H:%M},5510,FL4 coffee,water,0.90
+    @{-1d 23:03|%Y-%m-%d},@{-1d 23:03|%H:%M},1102,lobby,coffee,0.80
+    @{06:40|%Y-%m-%d},@{06:40|%H:%M},1102,lobby,coffee,0.80
+quick:
+  - "cat README.txt"
+  - "grep mailslot tapes.log"
+  - "awk '$2 > \"22:00\"' doors.log"
+  - "awk -F, '{print $1, $2, $5}' staff.csv"
+  - "cat cctv.txt"
+  - "less statements.txt"
+  - "accuse"
+objectives:
+  - {id: when, text: obj.when, done_when: 'opened("/home/hester/case/tapes.log")'}
+  - {id: who, text: obj.who, done_when: 'opened("/home/hester/case/doors.log") || opened("/home/hester/case/garage.log")'}
+  - {id: accuse, text: obj.accuse, done_when: 'case_solved'}
+hints:
+  - {id: start, when: 'commands >= 3 && !opened("/home/hester/case/tapes.log")', text: hint.when}
+  - {id: window, when: 'opened("/home/hester/case/tapes.log") && !opened("/home/hester/case/doors.log") && !opened("/home/hester/case/garage.log") && commands >= 6', text: hint.window}
+  - {id: holds, when: 'accusations >= 1 && !case_solved', text: hint.holds}
+  - {id: count, when: 'opened("/home/hester/case/doors.log") && commands >= 12 && !case_solved', text: hint.count}
+  - {id: car, when: 'opened("/home/hester/case/garage.log") && opened("/home/hester/case/staff.csv") && accusations >= 2 && !case_solved', text: hint.car}
+events: []
