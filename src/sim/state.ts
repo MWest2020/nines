@@ -184,6 +184,19 @@ export interface SimState {
   /** the player's real now when the terminal opened (src/sim/time.ts); the machine's clock is
    *  this plus 7 seconds per command */
   clock: SimClock;
+  /** ssh (src/sim/ssh.ts): the machines the player came from, the first one the terminal opened
+   *  on, each with the node it went on to; exit goes back to the last. Empty on the home machine */
+  ssh: SshHop[];
+  /** "user@host" logins over ssh that succeeded in this terminal (ssh_login()), in order */
+  sshLogins: string[];
+  /** the terminal's command count when the player logged in to this machine (commands_here) */
+  loginAt: number;
+}
+
+/** One step of an ssh chain: the machine left behind and the node (scenario `nodes`) it went to. */
+export interface SshHop {
+  from: SimState;
+  host: string;
 }
 
 export function ensureDir(fs: Record<string, FsNode>, p: string): void {
@@ -408,6 +421,9 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     cordoned: [],
     drained: [],
     clock,
+    ssh: [],
+    sshLogins: [],
+    loginAt: 0,
   };
 }
 
@@ -459,10 +475,32 @@ function machineExtras(spec: ScenarioSpec, catalog: PackageCatalog, clock: SimCl
       ...(n.firewall ? { firewall: n.firewall } : {}),
       objectives: [],
     };
-    setOwn(nodes, host, createState(nodeSpec, {}, catalog, clock));
+    const node = createState(nodeSpec, {}, catalog, clock);
+    addNodeUsers(node, n.users ?? {});
+    setOwn(nodes, host, node);
   }
   return { selinux, firewall, network, lvm: { disks, pvs: [], vgs: {}, lvs: {} }, nodes };
 }
+
+/** The accounts a node has for ssh (scenario `nodes.<host>.users`): in /etc/passwd and /etc/group,
+ *  each with its home. Their files come from the node's `files`. */
+function addNodeUsers(s: SimState, users: Record<string, { password: string; home?: string }>): void {
+  const names = Object.keys(users);
+  if (names.length === 0) return;
+  const append = (path: string, lines: string[]) => {
+    const n = s.fs[path];
+    const text = (n?.type === 'file' ? (n.content ?? '') : '') + lines.map((l) => `${l}\n`).join('');
+    writeFile(s.fs, path, text);
+  };
+  const taken = (s.fs['/etc/passwd']?.type === 'file' ? ((s.fs['/etc/passwd'] as { content?: string }).content ?? '') : '').split('\n').map((l) => l.split(':')[0]);
+  const fresh = names.filter((u) => !taken.includes(u));
+  append('/etc/passwd', fresh.map((u, i) => `${u}:x:${2001 + i}:${2001 + i}:${u}:${sshHome(u, users[u]!)}:/bin/bash`));
+  append('/etc/group', fresh.map((u, i) => `${u}:x:${2001 + i}:`));
+  for (const u of names) ensureDir(s.fs, sshHome(u, users[u]!));
+}
+
+/** Where an ssh account's home is: its `home`, else /home/<name>. */
+export const sshHome = (user: string, spec: { home?: string }): string => normalize(spec.home ?? `/home/${user}`);
 
 /** The scenario a node was made from, for running a module's command on it (src/sim/ansible.ts). */
 export function nodeSpecOf(spec: ScenarioSpec, host: string): ScenarioSpec | null {

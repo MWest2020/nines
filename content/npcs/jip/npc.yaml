@@ -1,0 +1,10 @@
+# Jip, who meets the night bus in Kraakwijk (DESIGN.md, Kraakwijk): what the quarter is and what it
+# is not. A tinted placeholder.
+schema: 1
+id: jip
+author: {name: "Nines team"}
+name: npc.name
+tint: "#c87848"
+spawn: {map: kraakwijk, slot: npc-1, facing: left}
+dialogue:
+  - lines: [idle.1, idle.2, idle.3]

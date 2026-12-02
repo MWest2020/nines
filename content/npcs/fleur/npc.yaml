@@ -1,0 +1,10 @@
+# Fleur runs the Kabelgoot hackerspace in Kraakwijk (DESIGN.md, Kraakwijk), where Sanne's Thursday
+# CTF night is held. A tinted placeholder.
+schema: 1
+id: fleur
+author: {name: "Nines team"}
+name: npc.name
+tint: "#58a878"
+spawn: {map: hackerspace, slot: npc-1, facing: down}
+dialogue:
+  - lines: [idle.1, idle.2]
