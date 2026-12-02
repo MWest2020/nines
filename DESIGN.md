@@ -1513,6 +1513,38 @@ else's machine without asking is a crime". Concepts only (see
 docs/explanation/learning-games-analysis.md): the leaks, their order, the accounts, the machines and
 every text are our own, chosen from places real passwords leak.
 
+**The CTF board** (`src/core/ctf.ts`, `src/game/ui/CtfScene.ts`; the analysis's item 10). Sanne's
+Thursday CTF night, on the wall of Kabelgoot (Fleur runs the space; Sanne, of Nines Security in Junior
+Village, runs the night). The board is our own screen: a column per category (Shell, Encodings, Logs,
+Web), a square per challenge by points, a taken square marked in words, the score of the taken squares
+and how many are left; the focused square's title and task show under the grid, so a square is opened
+only to play it. Picking a square opens its machine, and the board comes back when the terminal closes; its objective is handing in the flag with
+`flag submit NINES{...}` (our own format). A square is a terminal quest with `ctf: {category, points}`
+whose scenario has `ctf.flag`; it starts at the board (a `ctf` map object), is never offered in a
+conversation (Fleur, the giver, only says the square is taken), lights no Career Trail stone and is
+never the HUD's current job, pays half its points in euros and a twentieth in XP, and moves no karma.
+
+| Square | Points | The puzzle | Tools |
+| ------ | ------ | ---------- | ----- |
+| Lost in the attic | Shell 100 | a file named `*.flag` somewhere in a tree of boxes | `find -name` |
+| Line forty-two | Shell 200 | line 42 of a hundred-line tape | `head`, `tail` |
+| Harbour radio | Encodings 100 | a message in base64, `radio.b64` | `base64 -d` |
+| Signal lamp | Encodings 200 | bytes written as hex | `xxd -r -p` |
+| Halfway round | Encodings 300 | a postcard in rot13 | `tr 'A-Za-z' 'N-ZA-Mn-za-m'` |
+| Who got in | Logs 100 | the one accepted login among sixty tries; the flag is its user and port | `grep` |
+| The big download | Logs 200 | the request with the largest response, its address holds the flag | `cut`, `sort -n`, `grep` |
+| Do not look here | Web 100 | Sanne's copy of a harbour master's site (on this machine): what `robots.txt` hides | `curl` |
+| Before go-live | Web 200 | an HTML comment pointing at a forgotten debug file | `curl` |
+
+Every flag is fictional and harmless: a string in a file, a log or a page on the square's own machine,
+never a real exploit or payload. Decoys in the `NINES{...}` shape (on the tape, in the log, last year's
+flag in `/opt`) keep a blind grep from replacing the puzzle; a wrong flag only counts as a failed try.
+The two web squares end on the legal way: on a real site robots.txt and a comment are hints, not
+permission; report what you find to its owner. The karma tie is the rules on the wall next to the board: every flag
+here is ours to take; a hole in something real is not a flag, it is reported to its owner (their
+security.txt) and never sold. The AI category waits for the prompt tower. Concepts only (see docs/explanation/learning-games-analysis.md):
+the challenges, names, texts and the `NINES{...}` format are our own.
+
 ### Partner organisations: a building, a village or a city (idea)
 
 Mark, 30 Nov 2026, on who may use Nines (issue #47): "Iedereen vragen. Ik denk datwe laten een

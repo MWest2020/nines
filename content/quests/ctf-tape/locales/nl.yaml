@@ -1,0 +1,8 @@
+title: "Regel tweeënveertig"
+summary: "Een tape van honderd regels havengeluid. De vlag staat op regel 42."
+offer: "Een vakje van het CTF-bord: kies het op het bord."
+active: "Het vakje staat open op het bord. Vind de vlag en lever hem in: flag submit NINES{...}"
+done: "Vakje genomen: 200 punten op het bord."
+motd: "CTF-avond, shell, 200 punten. Een tape van honderd regels havengeluid. De vlag staat op regel 42. Lever in wat je vindt: flag submit NINES{...}"
+obj.flag: "lever de vlag in: flag submit NINES{...}"
+hint.nudge: "head toont de eerste regels van een bestand, tail de laatste. Samen knippen ze één regel uit."

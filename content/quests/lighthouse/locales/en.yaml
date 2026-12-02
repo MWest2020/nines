@@ -8,7 +8,7 @@ done.1: "The lamp's on. The whole quay saw it. Six floors, six leaks: a shell hi
 done.2: "You'll meet every one of those at work. Look for them on your own machines first. Finding them on someone else's without asking isn't practice. It's a crime."
 npc.name: "Wessel"
 npc.idle: "Seven floors, six leaks. Nobody climbs it without reading."
-npc.after: "Kabelgoot is building a CTF board for Thursdays, Fleur says. Small puzzles, a flag in each. You'll like it."
+npc.after: "Fleur has a CTF board up in Kabelgoot for Thursdays. Small puzzles, a flag in each. You'll like it."
 motd: "floor0, ground floor of the Lighthouse. You are the porter. Kabelgoot owns every machine in this tower and set them up to be broken into: practise freely here. Start with: cat floor.txt"
 floor1.motd: "floor1, the boiler deck. You are the stoker. cat floor.txt"
 floor2.motd: "floor2, the watch room. You are the watcher. cat floor.txt"

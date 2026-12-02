@@ -1152,6 +1152,15 @@
       },
       "description": "a whodunit: who may be accused (accuse <name>), who did it, and the condition (the files read) that makes the accusation hold"
     },
+    "ctf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["flag"],
+      "properties": {
+        "flag": { "type": "string", "pattern": "^NINES\\{[A-Za-z0-9_!?.-]{1,60}\\}$", "description": "the flag flag submit takes: our own format NINES{...}" }
+      },
+      "description": "a CTF board square's machine (DESIGN.md, Kraakwijk): the flag that solves it"
+    },
     "opsbot": {
       "type": "object",
       "additionalProperties": false,

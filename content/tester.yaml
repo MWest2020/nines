@@ -15,6 +15,7 @@ places:
   - {id: kraakwijk, title: tester.place.kraakwijk, map: kraakwijk, point: night-bus-stop}
   - {id: grachtgarant, title: tester.place.grachtgarant, map: grachtgarant-lobby, point: entrance}
   - {id: prompt-tower, title: tester.place.prompt-tower, map: prompt-tower, point: entrance}
+  - {id: ctf-board, title: tester.place.ctf-board, map: hackerspace, point: ctf-board-front}
 features:
   - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
   - {id: shell-sprint, title: tester.feature.shell-sprint, arcade: shell-sprint}

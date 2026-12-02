@@ -1,0 +1,8 @@
+title: "Lost in the attic"
+summary: "The attic is full of boxes in boxes. One file in there has a name that ends in .flag."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 100 points on the board."
+motd: "CTF night, shell, 100 points. The attic is full of boxes in boxes. One file in there has a name that ends in .flag. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "find can search a whole tree by name; a pattern like *.flag needs quotes."

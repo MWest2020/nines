@@ -87,6 +87,7 @@ export function scenarioEnv(src: FactSource): Env {
       commands_here: () => s().counters.commands - currentMachine(s()).loginAt,
       case_solved: () => s().case?.solved === true,
       accusations: () => s().case?.count ?? 0,
+      flag_found: () => s().flagFound,
       opsbot_obeyed: () => s().opsbot?.obeyed ?? 0,
       opsbot_clean_run: () => {
         const l = s().opsbot?.last;

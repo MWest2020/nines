@@ -8,7 +8,7 @@ done.1: "De lamp brandt. De hele kade zag het. Zes verdiepingen, zes lekken: een
 done.2: "Die kom je stuk voor stuk tegen op je werk. Zoek ze eerst op je eigen machines. Ze op andermans machine vinden zonder te vragen is geen oefenen. Het is een misdrijf."
 npc.name: "Wessel"
 npc.idle: "Zeven verdiepingen, zes lekken. Niemand komt boven zonder te lezen."
-npc.after: "Kabelgoot bouwt een CTF-bord voor de donderdagen, zegt Fleur. Kleine puzzels, in elk een vlag. Dat ga je leuk vinden."
+npc.after: "Fleur heeft in Kabelgoot een CTF-bord opgehangen voor de donderdagen. Kleine puzzels, in elk een vlag. Dat ga je leuk vinden."
 motd: "floor0, de begane grond van de Vuurtoren. Je bent de portier. Kabelgoot is eigenaar van elke machine in deze toren en richtte ze in om in te breken: oefen hier vrijuit. Begin met: cat floor.txt"
 floor1.motd: "floor1, het ketelruim. Je bent de stoker. cat floor.txt"
 floor2.motd: "floor2, de wachtkamer. Je bent de wachter. cat floor.txt"

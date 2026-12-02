@@ -1,0 +1,8 @@
+title: "Verdwaald op zolder"
+summary: "De zolder staat vol dozen in dozen. Eén bestand daar heeft een naam die eindigt op .flag."
+offer: "Een vakje van het CTF-bord: kies het op het bord."
+active: "Het vakje staat open op het bord. Vind de vlag en lever hem in: flag submit NINES{...}"
+done: "Vakje genomen: 100 punten op het bord."
+motd: "CTF-avond, shell, 100 punten. De zolder staat vol dozen in dozen. Eén bestand daar heeft een naam die eindigt op .flag. Lever in wat je vindt: flag submit NINES{...}"
+obj.flag: "lever de vlag in: flag submit NINES{...}"
+hint.nudge: "find kan een hele boom op naam doorzoeken; een patroon als *.flag hoort tussen aanhalingstekens."

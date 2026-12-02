@@ -93,6 +93,7 @@ src/
                     player's sheet from the drip layers (DESIGN.md, Drip)
     version.ts      the build's version as the menu shows it ("Nines 0.1.0 (7)")
     palette.ts      the palette by name (the art script has the same table; a test checks)
+    ctf.ts          the CTF board in Kraakwijk: its columns, squares (quests with ctf), taken ones, the score
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate;
                     lines (Ctrl+Cab, the night bus to Kraakwijk), each with its stops, fare and arrival
     tester.ts       the hidden test route (docs/how-to/test-route.md): its switch outside the save,
@@ -143,7 +144,7 @@ src/
                     board), JukeboxScene + chiptune.ts (Web Audio bleeps), duck.ts, BadgesScene (the
                     Badges screen: badges and silhouettes, titles and the job), LibraryScene (a
                     bookcase, the magazine table, a study), ArcadeScene (Shell Sprint, the arcade's
-                    cabinet), PuzzleOverlay.ts + puzzle.css (One-liner and Reverse: a DOM overlay
+                    cabinet), CtfScene (Kabelgoot's CTF board: pick a square, its machine opens), PuzzleOverlay.ts + puzzle.css (One-liner and Reverse: a DOM overlay
                     with a real input for typing), the pixel font (glyphs.json, shared with the art
                     scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
@@ -342,6 +343,7 @@ may change the working copy of the state.
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
 | the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size -user -group]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
 | `ssh`, `base64` | `ssh [-p 22] [-l user] [user@]host` to a scenario node with `users` (see State model, ssh); `base64 [-d] [-w N] [file]` on a file or the pipe |
+| `xxd`, `flag` | `xxd [-p|-ps] [-r -p] [file]` (a hex dump, plain hex, plain hex back to text; rot13 is `tr 'A-Za-z' 'N-ZA-Mn-za-m'`); `flag submit NINES{...}` on a CTF square's machine (scenario `ctf.flag`): the right flag sets `flagFound` (`flag_found`), a wrong one is a failed attempt |
 | `clear`, `exit` | UI actions |
 
 **Unknown commands** answer honestly: "foo: command not found. This machine's shell has no 'foo' (yet); help lists what it does have." Each name goes once into `SimState.unknown`; the terminal overlay copies it into a page-wide list (`src/sim/unknown.ts`, at most 200, never shown to the player and never sent anywhere), so the simulator itself stays free of side effects. A command other machines have (`nginx` where nginx is not installed) is not counted as a gap. The browser exposes it as `ninesUnknownCommands()` in `vite dev` or with `localStorage nines.debug = 1`; the smoke test sets that and prints the list, so the gaps players hit show up in test runs.
@@ -615,6 +617,7 @@ with the state they read:
 | `lv_size("vg/lv")`, `lv_fs("vg/lv")`, `mounted(dir)`, `fstab_mounts(dir)`, `archive_has(tar, member)`, `archive_compression(tar)`, `nm_value(conn, key)`, `sebool(b)` | MiB; the file system; the device mounted there; fstab mounts it from a volume of that type (any spelling: /dev/vg/lv, /dev/mapper, UUID=); a tar holds it; a NetworkManager setting; a boolean on now and persistently |
 | `node_schedulable(node)`, `node_drained(node)`, `replicas(deployment)` | Kubernetes: not cordoned; drained (kubectl drain); desired replicas |
 | `host_installed(h, pkg)`, `host_service(h, unit)`, `host_enabled(h, unit)`, `host_file_contains(h, path, text)`, `host_exists(h, path)`, `host_in_group(h, u, g)`, `host_firewall(h, svc)`, `host_mode(h, path)`, `host_owner(h, path)`, `ansible_group(group, host)` | a managed node of the scenario (`nodes`); the project's inventory (`ansible.dir`) |
+| `flag_found` | the CTF square's flag (scenario `ctf.flag`) was handed in with `flag submit` |
 | `ssh_login(who)`, `on_host`, `commands_here` | an ssh login as `user@host` succeeded in this terminal (an account of `nodes.<host>.users`); the machine the player is on now (src/sim/ssh.ts; the validator checks the names it is compared with); commands since logging in to it |
 
 | Progress facts (`core/progress.ts`) | Type |
@@ -699,6 +702,7 @@ giver: femke                       # npc id
 start: {map: server-room, object: rack-web-01}   # interactable that opens the terminal
 reward: {money: 150, xp: 20, tech_debt?: 0, karma?: 0, drip?: wifi-tee}   # drip: a wardrobe piece, given once
 dialogue: {offer: [..], active: [..], done: [..]}
+ctf?: {category: web, points: 200}   # a CTF board square (core/ctf.ts): starts at a ctf object; its scenario has ctf: {flag: NINES{...}}
 
 # scenario.yaml
 schema: 1

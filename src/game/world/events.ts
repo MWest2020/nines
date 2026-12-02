@@ -60,7 +60,7 @@ export interface UseEvent {
 }
 
 /** The map objects the player can use (face them and press use, or tap them). */
-export const USABLE = ['terminal', 'battle', 'shop', 'sign', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines', 'arcade'] as const;
+export const USABLE = ['terminal', 'battle', 'shop', 'sign', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines', 'arcade', 'ctf'] as const;
 export type UsableKind = (typeof USABLE)[number];
 export const isUsable = (type: string): type is UsableKind => (USABLE as readonly string[]).includes(type);
 

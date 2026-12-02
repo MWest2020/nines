@@ -50,7 +50,8 @@ export function conversation(game: GameState, content: TalkContent, npcId: strin
   const npc = findNpc(content, npcId);
   if (!npc) return null;
   const speaker = npc.key(npc.spec.name);
-  const given = content.quests.filter((q) => q.quest.giver === npcId);
+  // a CTF square (core/ctf.ts) is picked on the board, never offered in a conversation
+  const given = content.quests.filter((q) => q.quest.giver === npcId && q.quest.ctf === undefined);
   // A pager battle reaches the player by itself; talking to its giver never starts it.
   const talkable = given.filter((q) => q.battle?.trigger.kind !== 'pager');
   const battleOf = (id: string) => (talkable.find((q) => q.id === id)?.battle ? { battle: id } : {});

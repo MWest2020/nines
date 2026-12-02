@@ -1,0 +1,8 @@
+title: "Voor de livegang"
+summary: "Weer Sannes kopie van de site van de havenmeester. Iemand liet een briefje voor zichzelf achter in de pagina."
+offer: "Een vakje van het CTF-bord: kies het op het bord."
+active: "Het vakje staat open op het bord. Vind de vlag en lever hem in: flag submit NINES{...}"
+done: "Vakje genomen: 200 punten op het bord. Op een echte site zijn robots.txt en een commentaar hints, geen toestemming: meld wat je vindt bij de eigenaar (hun security.txt)."
+motd: "CTF-avond, web, 200 punten. Weer Sannes kopie van de site van de havenmeester. Iemand liet een briefje voor zichzelf achter in de pagina. Lever in wat je vindt: flag submit NINES{...}"
+obj.flag: "lever de vlag in: flag submit NINES{...}"
+hint.nudge: "Een webpagina kan commentaar bevatten dat de browser nooit toont. curl toont alles."

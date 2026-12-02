@@ -1,0 +1,129 @@
+# The machine of the CTF square ctf-tape: the flag is somewhere on it.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /home/guest/tape.txt: |
+    static
+    someone humming
+    NINES{n0t_th1s_l1n3}
+    static
+    someone humming
+    NINES{try_4g41n}
+    waves
+    waves
+    NINES{n0t_th1s_l1n3}
+    someone humming
+    static
+    NINES{n0t_th1s_l1n3}
+    static
+    waves
+    NINES{n0t_th1s_l1n3}
+    static
+    gull calls
+    NINES{n0t_th1s_l1n3}
+    gull calls
+    waves
+    NINES{cl0s3_but_n0}
+    a foghorn
+    waves
+    NINES{try_4g41n}
+    static
+    gull calls
+    NINES{n0t_th1s_l1n3}
+    a foghorn
+    a foghorn
+    NINES{w4v3s}
+    gull calls
+    waves
+    NINES{try_4g41n}
+    someone humming
+    waves
+    NINES{w4v3s}
+    gull calls
+    waves
+    NINES{try_4g41n}
+    someone humming
+    waves
+    NINES{l1n3_f0rty_tw0}
+    someone humming
+    someone humming
+    NINES{w4v3s}
+    static
+    someone humming
+    NINES{n0t_th1s_l1n3}
+    someone humming
+    waves
+    NINES{try_4g41n}
+    gull calls
+    waves
+    NINES{cl0s3_but_n0}
+    a foghorn
+    waves
+    NINES{n0t_th1s_l1n3}
+    waves
+    a foghorn
+    NINES{st4t1c}
+    someone humming
+    someone humming
+    NINES{w4v3s}
+    static
+    waves
+    NINES{st4t1c}
+    gull calls
+    someone humming
+    NINES{st4t1c}
+    waves
+    gull calls
+    NINES{st4t1c}
+    gull calls
+    static
+    NINES{st4t1c}
+    waves
+    someone humming
+    NINES{try_4g41n}
+    someone humming
+    a foghorn
+    NINES{w4v3s}
+    a foghorn
+    someone humming
+    NINES{cl0s3_but_n0}
+    a foghorn
+    gull calls
+    NINES{w4v3s}
+    waves
+    waves
+    NINES{cl0s3_but_n0}
+    a foghorn
+    a foghorn
+    NINES{st4t1c}
+    static
+    someone humming
+    NINES{w4v3s}
+    gull calls
+    static
+    NINES{try_4g41n}
+    static
+  /home/guest/label.txt: |
+    The flag is on line 42 of tape.txt. Count carefully.
+ctf:
+  flag: NINES{l1n3_f0rty_tw0}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - wc -l tape.txt
+  - cat label.txt
+  - flag submit NINES{

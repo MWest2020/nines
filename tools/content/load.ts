@@ -865,7 +865,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         if (signTiles.has(gid)) {
           const over = signs.filter((s) => covers(s, x, y));
           // the café's meme board is read on its own screen (a board object), not in the dialogue box
-          const board = w.objects.some((o) => o.type === 'board' && o.x === x && o.y === y);
+          const board = w.objects.some((o) => (o.type === 'board' || o.type === 'ctf') && o.x === x && o.y === y);
           if (over.length === 0 && !board) err(file, `the sign tile at (${x},${y}) on layer "${l.name}" has no sign object: every sign must be readable (a sign object over it with a text in content/locales)`);
           for (const s of over) coveredSigns.add(s.name);
           const label = rackLabels.get(gid);
@@ -1228,7 +1228,14 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     if (kind === 'hustle' && (quest.reward.karma ?? 0) >= 0) err(qFile, 'a hustle costs karma: reward.karma must be negative');
     checkMap(qFile, quest.start.map);
     // a terminal quest starts at a terminal; a battle at a battle object or where its giver stands
-    checkObject(qFile, 'start', quest.start.map, quest.start.object, hasScenario ? ['terminal'] : ['battle', 'spawn']);
+    // a CTF square (DESIGN.md, Kraakwijk) is a terminal quest that starts at the board
+    checkObject(qFile, 'start', quest.start.map, quest.start.object, quest.ctf ? ['ctf'] : hasScenario ? ['terminal'] : ['battle', 'spawn']);
+    if (quest.ctf) {
+      needGlobal(qFile, `ctf.category.${quest.ctf.category}`);
+      if (!scenario?.ctf) err(qFile, 'a CTF square is a terminal quest whose scenario has ctf.flag');
+      else if (!scenario.objectives.some((o) => o.done_when !== undefined && /\bflag_found\b/.test(o.done_when))) err(sFile, 'a CTF square is won by its flag: an objective asks flag_found');
+    } else if (scenario?.ctf) err(sFile, 'ctf.flag is for a CTF square: give the quest ctf (category, points)');
+    else if (scenario?.objectives.some((o) => o.done_when !== undefined && /\bflag_found\b/.test(o.done_when))) err(sFile, 'flag_found is a CTF square\'s: this machine has no flag (ctf.flag), so the objective could never be met');
 
     if (scenario) {
       // scenario: paths, references, conditions

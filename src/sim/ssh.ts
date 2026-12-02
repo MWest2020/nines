@@ -21,7 +21,7 @@ import { own } from '../rules/own';
 import { type SimState, sshHome } from './state';
 
 /** What belongs to the terminal, not to one machine: it travels with every login and logout. */
-const CARRIED = ['counters', 'ran', 'history', 'flags', 'firedEvents', 'shownHints', 'unknown', 'sshLogins', 'lastExit', 'clock'] as const;
+const CARRIED = ['counters', 'ran', 'history', 'flags', 'firedEvents', 'shownHints', 'unknown', 'sshLogins', 'lastExit', 'clock', 'flagFound'] as const;
 type Carried = Pick<SimState, (typeof CARRIED)[number]>;
 
 const carried = (s: SimState): Carried => structuredClone(Object.fromEntries(CARRIED.map((k) => [k, s[k]])) as Carried);
