@@ -1143,7 +1143,7 @@ arcade.puzzle.open-todos: "How many items on todo.txt are still open, marked [ ]
 arcade.puzzle.log-files: "List the files under logs whose names end in .log, as logs/<name>.log."
 arcade.puzzle.new-port: "Print config/app.conf with the port set to 9090, whatever it was. Leave the file as it is."
 arcade.boundary.title: "Boundary"
-arcade.boundary.intro: "Blue dots and orange dots. Pick what the network sees (x, y, x², y², x·y or r, the distance from the centre), how many hidden neurons it gets, its activation and its learning rate, then press Train. The colours behind the dots are what it believes. Get the test loss under the target within the neuron budget. The right feature often beats a bigger network."
+arcade.boundary.intro: "Green dots and purple dots. Pick what the network sees (x, y, x², y², x·y or r, the distance from the centre), how many hidden neurons it gets, its activation and its learning rate, then press Train. The colours behind the dots are what it believes. Get the test loss under the target within the neuron budget. The right feature often beats a bigger network."
 arcade.boundary.camps: "Two camps, south-west and north-east. No hidden neurons at all: can a straight line do it?"
 arcade.boundary.ring: "A disc inside a ring, two neurons at most. Which single number tells inside from outside?"
 arcade.boundary.corners: "Opposite corners share a colour, two neurons at most. What is positive in two corners and negative in the other two?"
@@ -1164,7 +1164,7 @@ ui.boundary.steps: "{steps} steps"
 ui.boundary.cleared: "Cleared: +{points} ({left} neuron(s) to spare)"
 ui.boundary.no_feature: "Pick at least one feature."
 ui.boundary.score: "Score {score}"
-ui.boundary.board: "Decision boundary: blue and orange dots, and the colour the network gives every spot"
+ui.boundary.board: "Decision boundary: green and purple dots, and the colour the network gives every spot"
 
 # One-liner and Reverse (core/oneliner.ts, src/game/ui/PuzzleOverlay.ts)
 ui.puzzle.status: "Puzzle {n}/{of} · {score} points"

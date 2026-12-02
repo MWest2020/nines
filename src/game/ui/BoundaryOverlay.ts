@@ -15,10 +15,11 @@ import './boundary.css';
 const CELLS = 48;
 const CELL = 5;
 const LABEL: Record<Feature, string> = { x: 'x', y: 'y', x2: 'x²', y2: 'y²', xy: 'x·y', r: 'r' };
-/** Our palette (DESIGN.md): the two colours, and lighter versions for the field behind them. */
-const BLUE = [72, 128, 200];
-const ORANGE = [232, 152, 88];
-const PAPER = [248, 240, 216];
+/** Our palette (DESIGN.md): leaf green and lilac for the two kinds of dot, on the night-blue of the
+ *  game's screens; the field behind them is a darker mix of the two. */
+const GREEN = [136, 192, 112];
+const LILAC = [168, 104, 168];
+const NIGHT = [24, 48, 72];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -92,9 +93,9 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
       const f = field(net, CELLS);
       for (let r = 0; r < CELLS; r++) {
         for (let c = 0; c < CELLS; c++) {
-          // the network's belief, mixed into paper so the dots stay readable on top
+          // the network's belief, mixed into night so the dots stay readable on top
           const p = trained ? f[r]![c]! : 0.5;
-          const mix = (i: number) => Math.round(PAPER[i]! * 0.55 + (BLUE[i]! * (1 - p) + ORANGE[i]! * p) * 0.45);
+          const mix = (i: number) => Math.round(NIGHT[i]! * 0.6 + (GREEN[i]! * (1 - p) + LILAC[i]! * p) * 0.4);
           ctx.fillStyle = `rgb(${mix(0)},${mix(1)},${mix(2)})`;
           ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
         }
@@ -102,14 +103,14 @@ export function openBoundary(store: GameStore, game: BoundaryGameSpec, t: Transl
       const dot = (x: number, y: number, label: number, test: boolean) => {
         const px = Math.round(((x + 1) / 2) * (CELLS * CELL - 6));
         const py = Math.round(((1 - y) / 2) * (CELLS * CELL - 6));
-        ctx.fillStyle = '#101820';
+        ctx.fillStyle = '#f8f0d8';
         ctx.fillRect(px, py, 6, 6);
-        const col = label ? ORANGE : BLUE;
+        const col = label ? LILAC : GREEN;
         ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
         ctx.fillRect(px + 1, py + 1, 4, 4);
-        // a test point has a light centre: it is judged, never learned from
+        // a test point has a dark centre: it is judged, never learned from
         if (test) {
-          ctx.fillStyle = '#f8f0d8';
+          ctx.fillStyle = '#101820';
           ctx.fillRect(px + 2, py + 2, 2, 2);
         }
       };

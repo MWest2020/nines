@@ -1141,7 +1141,7 @@ arcade.puzzle.open-todos: "Hoeveel taken in todo.txt staan nog open, gemarkeerd 
 arcade.puzzle.log-files: "Noem de bestanden onder logs waarvan de naam op .log eindigt, als logs/<naam>.log."
 arcade.puzzle.new-port: "Toon config/app.conf met de poort op 9090, wat die ook was. Laat het bestand zelf zoals het is."
 arcade.boundary.title: "Boundary"
-arcade.boundary.intro: "Blauwe en oranje stippen. Kies wat het netwerk ziet (x, y, x², y², x·y of r, de afstand tot het midden), hoeveel verborgen neuronen het krijgt, de activatie en de leersnelheid, en druk op Train. De kleuren achter de stippen zijn wat het gelooft. Krijg het testverlies onder het doel binnen het neuronbudget. De juiste feature verslaat vaak een groter netwerk."
+arcade.boundary.intro: "Groene en paarse stippen. Kies wat het netwerk ziet (x, y, x², y², x·y of r, de afstand tot het midden), hoeveel verborgen neuronen het krijgt, de activatie en de leersnelheid, en druk op Train. De kleuren achter de stippen zijn wat het gelooft. Krijg het testverlies onder het doel binnen het neuronbudget. De juiste feature verslaat vaak een groter netwerk."
 arcade.boundary.camps: "Twee kampen, in het zuidwesten en het noordoosten. Helemaal geen verborgen neuronen: lukt het met een rechte lijn?"
 arcade.boundary.ring: "Een schijf in een ring, hoogstens twee neuronen. Welk ene getal zegt of je binnen of buiten bent?"
 arcade.boundary.corners: "Tegenover elkaar liggende hoeken hebben dezelfde kleur, hoogstens twee neuronen. Wat is positief in twee hoeken en negatief in de andere twee?"
@@ -1162,7 +1162,7 @@ ui.boundary.steps: "{steps} stappen"
 ui.boundary.cleared: "Gehaald: +{points} ({left} neuron(en) over)"
 ui.boundary.no_feature: "Kies minstens één feature."
 ui.boundary.score: "Score {score}"
-ui.boundary.board: "Beslisgrens: blauwe en oranje stippen, en de kleur die het netwerk elke plek geeft"
+ui.boundary.board: "Beslisgrens: groene en paarse stippen, en de kleur die het netwerk elke plek geeft"
 
 # One-liner en Reverse (core/oneliner.ts, src/game/ui/PuzzleOverlay.ts)
 ui.puzzle.status: "Puzzel {n}/{of} · {score} punten"

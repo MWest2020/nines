@@ -1394,11 +1394,11 @@ for these cabinets.
 
 **Boundary** (Mark, 2 Dec 2026; the idea is in docs/explanation/learning-games-analysis.md) is the
 fourth cabinet, by the high-score wall (`src/core/boundary.ts`, `src/game/ui/BoundaryOverlay.ts`,
-the levels in `content/arcade.yaml`). Blue and orange dots in a square; the player picks which input
+the levels in `content/arcade.yaml`). Green and purple dots in a night-blue square; the player picks which input
 features a tiny network of our own sees (x, y, x², y², x·y and r, the distance from the centre),
 how many hidden neurons it gets (within the level's budget), the activation (tanh, relu, sigmoid)
 and the learning rate, and presses Train (300 gradient steps a press). The board shows, as pixels,
-the colour the network gives every spot, with the training dots and the test dots (light centres)
+the colour the network gives every spot, with the training dots and the test dots (dark centres)
 on top, and the train and test loss under it. A level is cleared when the test loss is under its
 target: 100 points plus 20 for every neuron left in the budget; the run's score is kept as the
 best. Five datasets of our own: two camps (no neurons at all), a disc in a ring (two at most), opposite
