@@ -43,8 +43,10 @@ import { type GameApi, getGameApi } from './api';
 import { PAD_EVENTS, padState } from './touch/pad';
 import { BAND, VIEW } from './ui/theme';
 import { freshKeys } from './ui/widgets';
-import { isUsable, WORLD_EVENTS, type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, type WorldStart } from './world/events';
+import { isUsable, TESTER_TRAVEL, WORLD_EVENTS, type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, type WorldStart } from './world/events';
 import { PlaceholderDialogue } from './world/PlaceholderDialogue';
+import { testerOn } from '../core/tester';
+import { browserStorage } from './storage';
 import { allNpcs, type NpcEntry, PLAYER_KEY, standFrame, tilesetKey, walkAnim } from './world/sprites';
 
 const STEP_MS = 250; // one tile per 250 ms (DESIGN.md)
@@ -117,7 +119,9 @@ export class WorldScene extends Phaser.Scene {
     // a map behind a gate that is still shut (a hand-edited save) puts the player back at the start
     const { store } = this.api;
     const reachable = openMaps(content.maps.map((m) => readMap(m.id, m.map)), (town) => townOpen(store.game, store.content, town));
-    if (this.start.map !== undefined && !reachable.has(this.start.map)) this.start = {};
+    // the test route may jump behind a gate that is still shut (src/core/tester.ts); off again, the
+    // rule holds as before
+    if (this.start.map !== undefined && !reachable.has(this.start.map) && !testerOn(browserStorage())) this.start = {};
     this.entry = content.maps.find((m) => m.id === this.start.map) ?? content.maps.find((m) => m.id === DEFAULT_MAP) ?? content.maps[0]!;
     this.world = readMap(this.entry.id, this.entry.map);
 
@@ -130,6 +134,11 @@ export class WorldScene extends Phaser.Scene {
       if (change.kind === 'locale') this.updatePlates();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, offStore);
+    const onTesterTravel = (to: WorldStart) => {
+      if (!this.leaving && testerOn(browserStorage())) this.travel(to);
+    };
+    this.game.events.on(TESTER_TRAVEL, onTesterTravel);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(TESTER_TRAVEL, onTesterTravel));
     this.placeNpcs();
     this.placePlayer();
     this.bindKeys();

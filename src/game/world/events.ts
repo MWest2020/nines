@@ -20,6 +20,10 @@ export const WORLD_EVENTS = {
   paygate: 'world:paygate',
 } as const;
 
+/** The test route's jump (src/core/tester.ts): emitted on game.events with a WorldStart; the world
+ *  fades to that spawn point while the route is on. */
+export const TESTER_TRAVEL = 'tester:travel';
+
 export interface PaygateEvent {
   /** the town behind the gate */
   town: string;

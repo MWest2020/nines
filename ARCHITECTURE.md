@@ -93,6 +93,9 @@ src/
     version.ts      the build's version as the menu shows it ("Nines 0.1.0 (7)")
     palette.ts      the palette by name (the art script has the same table; a test checks)
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
+    tester.ts       the hidden test route (docs/how-to/test-route.md): its switch outside the save,
+                    the list from content/tester.yaml (places to jump to, features to open as a
+                    practice run that changes no progress), its pages
     certs.ts        certificates (CK8A, CK8D, FCSA, FCE): a hands-on exam passed grants one; the
                     Certificates tab's view (DESIGN.md, Badges, certificates and the library)
     badges.ts       badges (called certificates until 30 Nov 2026): reading a study, granting a badge or

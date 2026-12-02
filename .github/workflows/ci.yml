@@ -100,6 +100,10 @@ jobs:
       # out, a rack label, and a sign and the A and B buttons on a phone (tests/e2e/doors_smoke.py).
       - name: Read the signs and walk through every door
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/doors_smoke.py "$RUNNER_TEMP/doors-shots"'
+      # The hidden test route (docs/how-to/test-route.md): the version held turns it on, a jump
+      # behind the shut gate, a practice run that pays nothing (tests/e2e/tester_smoke.py).
+      - name: Take the hidden test route
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/tester_smoke.py "$RUNNER_TEMP/tester-shots"'
       - name: Keep the badges and library screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

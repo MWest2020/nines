@@ -30,6 +30,7 @@ uv run --with-requirements tests/e2e/requirements.txt python tests/e2e/smoke.py
 - [PLAY_STORE.md](PLAY_STORE.md): store listing and Data safety
 - [docs/reference/roadmap.yml](docs/reference/roadmap.yml): phases and what "done" means
 - [docs/content-backlog.md](docs/content-backlog.md): battle topics still to write
+- [docs/how-to/test-route.md](docs/how-to/test-route.md): the hidden test route to every new feature
 
 Status: Android phase. The game is playable in the browser and on touch screens; the Android
 app (`android/`, Capacitor) builds in CI, and a test on a real phone is next.

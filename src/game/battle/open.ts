@@ -100,8 +100,12 @@ export function gateLater(api: GameApi, entry: QuestEntry): { town: string } | n
   return { town: spec ? api.t(spec.title) : town };
 }
 
-/** Open the battle of a quest and resolve when it is closed and the giver has had their say. */
-export async function openBattle(game: Phaser.Game, api: GameApi, questId: string): Promise<void> {
+/**
+ * Open the battle of a quest and resolve when it is closed and the giver has had their say.
+ * `tester` (the test route, src/core/tester.ts): a practice fight whatever the quest's state;
+ * nothing is recorded or paid, hints are free, and the giver says nothing after.
+ */
+export async function openBattle(game: Phaser.Game, api: GameApi, questId: string, opts: { tester?: boolean } = {}): Promise<void> {
   const entry = api.store.content.quests.find((q) => q.id === questId);
   if (!entry?.battle || open) return;
   open = true;
@@ -110,7 +114,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
   const later = gateLater(api, entry);
   try {
     // a battle won before is fought again in its long version, extra rounds included (#58)
-    const battle = compileBattle(entry.id, entry.battle, { practice: api.store.questState(entry.id) === 'done' });
+    const battle = compileBattle(entry.id, entry.battle, { practice: opts.tester === true || api.store.questState(entry.id) === 'done' });
     const npc = findNpc(api.store.content, entry.quest.giver);
     const attacker = api.t(questKey(entry.id, entry.battle.attacker));
     const last = await runBattle({
@@ -123,8 +127,11 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       wild: api.store.content.wild,
       // the player's own sheet is composed from their outfit, so the portrait wears it too
       myPortrait: headOf(game, PLAYER_KEY),
-      hints: { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },
+      hints: opts.tester
+        ? { offer: () => ({ kind: 'free' }), ask: () => true, flavour: () => duckLine(api) }
+        : { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },
       record: (outcome) => {
+        if (opts.tester) return [api.t('ui.tester.no_record')];
         const reward = api.recordBattle(entry.id, outcome);
         if (outcome === 'lost') return [];
         result.paid ??= reward;

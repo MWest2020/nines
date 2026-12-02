@@ -8,6 +8,11 @@ import { questKey } from '../../content/types';
 import { karmaTier } from '../../core/karma';
 import { PAYWALL_ENABLED } from '../../core/paywall';
 import { VERSION_LABEL } from '../../core/version';
+import { LONG_PRESS_MS, setTester, testerEntries, testerOn, testerPage } from '../../core/tester';
+import { openBattle } from '../battle/open';
+import { openQuestTerminal } from '../terminal/wire';
+import { browserStorage } from '../storage';
+import { TESTER_TRAVEL } from '../world/events';
 import type { Change } from '../store';
 import { DialogueBox, type Page } from './DialogueBox';
 import { ellipsize, measure } from './font';
@@ -248,6 +253,8 @@ export class HudScene extends Phaser.Scene {
       [t('ui.transfer.title'), () => this.fromMenu(() => this.ui.openTransfer())],
       // the supporter unlock (core/paywall.ts): only while the gate is on
       ...(PAYWALL_ENABLED ? [[t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())] as [string, () => void]] : []),
+      // the hidden test route (src/core/tester.ts, docs/how-to/test-route.md): only while it is on
+      ...(testerOn(browserStorage()) ? [[t('ui.tester.title'), () => this.fromMenu(() => this.openTester(0))] as [string, () => void]] : []),
       [t('ui.close'), () => this.closeMenu()],
     ];
     const note = store.slot.writable ? null : t('ui.save_off');
@@ -268,7 +275,10 @@ export class HudScene extends Phaser.Scene {
     const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, width, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
     // the build, small and grey on the title row, right-aligned (src/core/version.ts): which build is installed
     const version = ellipsize(VERSION_LABEL, width - 18 - measure(t('ui.menu.title')));
-    objects.push(pixelText(this, x + width - 6 - measure(version), y + 2, version, C.grey));
+    const versionText = pixelText(this, x + width - 6 - measure(version), y + 2, version, testerOn(browserStorage()) ? C.lilac : C.grey);
+    objects.push(versionText);
+    // hold the version for a second: the test route on or off (src/core/tester.ts). A tap does nothing.
+    this.longPress(versionText, () => this.toggleTester());
     const buttons = items.map(([label, fn], i) => {
       const col = Math.floor(i / perCol);
       const b = button(this, x + 8 + col * (colW + 8), y + top + (i % perCol) * row, ellipsize(label, colW - 10), fn, { w: colW });
@@ -315,6 +325,62 @@ export class HudScene extends Phaser.Scene {
     const focus = this.menu.focus;
     this.closeMenu();
     this.openMenu(focus);
+  }
+
+  // ---- the test route (src/core/tester.ts, docs/how-to/test-route.md)
+
+  /** Call `fire` once the object has been held for LONG_PRESS_MS; letting go sooner cancels it. */
+  private longPress(target: Phaser.GameObjects.BitmapText, fire: () => void): void {
+    let timer: Phaser.Time.TimerEvent | null = null;
+    const cancel = () => {
+      timer?.remove(false);
+      timer = null;
+    };
+    target.setInteractive({ useHandCursor: false });
+    target.on('pointerdown', () => {
+      cancel();
+      timer = this.time.delayedCall(LONG_PRESS_MS, () => {
+        timer = null;
+        fire();
+      });
+    });
+    target.on('pointerup', cancel);
+    target.on('pointerout', cancel);
+    target.once(Phaser.GameObjects.Events.DESTROY, cancel);
+  }
+
+  private toggleTester(): void {
+    const on = !testerOn(browserStorage());
+    if (!setTester(browserStorage(), on)) return this.toast(this.ui.t('ui.tester.no_storage'), C.orange);
+    this.toast(this.ui.t(on ? 'ui.tester.on' : 'ui.tester.off'), on ? C.lilac : C.paper);
+    this.refreshMenu(() => undefined);
+  }
+
+  /** The route's list, a page at a time: places to jump to, features to open as a practice run. */
+  private async openTester(page: number): Promise<void> {
+    const { store, t } = this.ui;
+    const all = testerEntries(store.content.tester);
+    const { items, more } = testerPage(all, page);
+    const labels = [...items.map((e) => t(e.title)), ...(more ? [t('ui.tester.more')] : []), t('ui.tester.turn_off'), t('ui.close')];
+    const pick = await this.choose(labels);
+    const entry = items[pick];
+    if (!entry) {
+      if (more && pick === items.length) return this.openTester(page + 1);
+      if (pick === labels.length - 2) {
+        setTester(browserStorage(), false);
+        this.toast(t('ui.tester.off'));
+      }
+      return;
+    }
+    const a = entry.action;
+    if (a.kind === 'travel') {
+      this.game.events.emit(TESTER_TRAVEL, { map: a.map, point: a.point });
+      return;
+    }
+    if (a.kind === 'arcade') return this.ui.openArcade(a.game);
+    const quest = store.content.quests.find((q) => q.id === a.quest);
+    if (quest?.scenario) return openQuestTerminal(this.ui, quest, undefined, { tester: true });
+    if (quest?.battle) return openBattle(this.game, this.ui, quest.id, { tester: true });
   }
 
   private fromMenu(open: () => Promise<void>): void {
