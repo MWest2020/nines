@@ -754,6 +754,8 @@ export class TerminalOverlay {
     const color = r.exit !== 0 && r.exit !== 3 ? SGR.error : undefined;
     const rest = () => {
       if (r.ui?.clear) this.term.clear();
+      // an ssh login landed on a machine with its own motd (src/sim/ssh.ts): the quest's words for it
+      if (r.motd !== undefined && this.quest.scenario) this.print([expandTimes(this.t(questKey(this.quest.id, r.motd)), this.session.state.clock)], SGR.dim);
       this.handle(r);
       this.setQuestion(r.question ?? null);
       if (r.ui?.editor) this.openEditor(r.ui.editor.path, r.ui.editor.content, r.ui.editor.mode ?? 'edit', r.ui.editor.isNew === true);

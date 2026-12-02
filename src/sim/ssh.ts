@@ -54,6 +54,9 @@ export function factView(s: SimState): SimState {
   return view;
 }
 
+/** The machine the player is on now, for the scenario's conditions (on_host). */
+export const currentMachine = (view: SimState): SimState => CURRENT.get(view) ?? view;
+
 /**
  * A node's machine as it is now: the one the player is on, one further back on the chain, or one
  * waiting among the first machine's nodes. host_* facts and the like read this.

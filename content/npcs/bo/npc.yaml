@@ -1,0 +1,11 @@
+# Bo, fishing on the quay in Kraakwijk (DESIGN.md, Kraakwijk). A tinted placeholder.
+schema: 1
+id: bo
+author: {name: "Nines team"}
+name: npc.name
+tint: "#5888a8"
+spawn: {map: kraakwijk, slot: npc-2, facing: up}
+dialogue:
+  - when: 'quest("lighthouse") == "done"'
+    lines: [done.1]
+  - lines: [idle.1, idle.2]

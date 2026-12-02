@@ -1,0 +1,12 @@
+# Dex, in front of the squat in Kraakwijk (DESIGN.md, Kraakwijk): the karma line of the quarter.
+# A tinted placeholder.
+schema: 1
+id: dex
+author: {name: "Nines team"}
+name: npc.name
+tint: "#7858a8"
+spawn: {map: kraakwijk, slot: npc-3, facing: down}
+dialogue:
+  - when: 'karma <= -20'
+    lines: [shady.1]
+  - lines: [idle.1, idle.2]

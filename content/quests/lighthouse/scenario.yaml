@@ -1,0 +1,257 @@
+# The Lighthouse (DESIGN.md, Kraakwijk): Kabelgoot's practice wargame, our own. Each floor is a
+# machine (scenario nodes, src/sim/ssh.ts); the password of the next floor's keeper is hidden on
+# this one, and the quest is to climb to the lantern room with ssh keeperN@floorN. One idea per
+# floor: an encoding (floor 0), a hidden file (1), a cron job that copies a key (2), the one unique
+# line (3), an archive inside an archive (4), a file found by owner and size (5). Every floor's
+# ~/floor.txt says the goal and the commands you may need, never the answer. A practice range the
+# owners built to be broken into: legal, fictional, and the lantern room ends on the defence.
+# Generated once from a script and then kept by hand; the archive on floor 4 is the simulator's own
+# archive format (src/sim/shell/storage.ts).
+schema: 1
+host: floor0
+user: keeper0
+home: /home/keeper0
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /home/keeper0/floor.txt: |
+    FLOOR 0
+    Goal: log in to floor1 as keeper1 (ssh keeper1@floor1). Their key was mailed on a postcard, the way mail servers send attachments.
+    Commands you may need: ls, cat, base64 -d, ssh
+  /home/keeper0/postcard.b64: |
+    R3JlZXRpbmdzIGZyb20gdGhlIHF1YXkhClRoZSBrZXkgZm9yIGtlZXBlcjEncyBzaGlmdCBpczog
+    a2VscC1hbmNob3ItMzEKQnVybiB0aGlzIGNhcmQgYWZ0ZXIgcmVhZGluZy4gKFlvdSB3b24ndC4p
+    Cg==
+nodes:
+  floor1:
+    distro: debian
+    users:
+      keeper1:
+        password: kelp-anchor-31
+    motd: floor1.motd
+    files:
+      /home/keeper1/floor.txt: |
+        FLOOR 1
+        Goal: log in to floor2 as keeper2. Their spare key is in your drawer.
+        Commands you may need: ls, ls -a, cd, cat
+      /home/keeper1/drawer/socks.txt: |
+        Two socks. Not a pair.
+      /home/keeper1/drawer/matches.txt: |
+        A box of matches. Three left.
+      /home/keeper1/drawer/.spare-key: |
+        gull-ledger-58
+  floor2:
+    distro: debian
+    users:
+      keeper2:
+        password: gull-ledger-58
+    motd: floor2.motd
+    files:
+      /home/keeper2/floor.txt: |
+        FLOOR 2
+        Goal: log in to floor3 as keeper3. A scheduled job hands their key over every night; find out where it leaves it.
+        Commands you may need: ls, cat, crontab -l
+      /home/keeper2/notes.txt: |
+        The key for floor 3 is copied by a cron job at night.
+        I never remember where it drops it. The job knows.
+      /etc/cron.d/lamp-handover: |
+        # hand the next shift its key, every night at three
+        SHELL=/bin/sh
+        0 3 * * * keeper2 /usr/local/bin/lamp-handover.sh
+      /usr/local/bin/lamp-handover.sh:
+        content: |
+          #!/bin/sh
+          # copy tonight's key for floor 3 to where the night shift picks it up
+          cp /etc/lighthouse/floor3.key /var/spool/lamp/handover-0300.txt
+          # the original is rotated away after the copy
+          rm -f /etc/lighthouse/floor3.key
+        mode: "0755"
+      /var/spool/lamp/handover-0300.txt:
+        content: |
+          tide-signal-04
+        owner: keeper2
+        mtime: -1d 03:00
+      /etc/lighthouse/README: |
+        Keys for the floors are rotated here every night. Nothing to see right now.
+  floor3:
+    distro: debian
+    users:
+      keeper3:
+        password: tide-signal-04
+    motd: floor3.motd
+    files:
+      /home/keeper3/floor.txt: |
+        FLOOR 3
+        Goal: log in to floor4 as keeper4. Their key is the only line in foghorn.log that appears once.
+        Commands you may need: sort, uniq, wc -l, head
+      /home/keeper3/foghorn.log: |
+        cliff-keeper-26
+        drift-anchor-93
+        reef-ledger-77
+        drift-anchor-93
+        buoy-signal-30
+        gale-compass-45
+        buoy-signal-30
+        harbour-light-08
+        reef-ledger-77
+        buoy-signal-30
+        wave-lantern-12
+        gale-compass-45
+        gale-compass-45
+        drift-anchor-93
+        reef-ledger-77
+        cliff-keeper-26
+        spray-ledger-64
+        gale-compass-45
+        squall-signal-17
+        squall-signal-17
+        gale-compass-45
+        harbour-light-08
+        spray-ledger-64
+        buoy-signal-30
+        cliff-keeper-26
+        drift-anchor-93
+        drift-anchor-93
+        kelp-beacon-51
+        kelp-beacon-51
+        cliff-keeper-26
+        mist-compass-92
+        wave-lantern-12
+        kelp-beacon-51
+        squall-signal-17
+  floor4:
+    distro: debian
+    users:
+      keeper4:
+        password: mist-compass-92
+    motd: floor4.motd
+    files:
+      /home/keeper4/floor.txt: |
+        FLOOR 4
+        Goal: log in to floor5 as keeper5. Their key came in a crate.
+        Commands you may need: tar -tf, tar -xzf, tar -xf, gunzip, ls, cat
+      /home/keeper4/crate.tar.gz: |-
+        NINES-TAR v1 (a simulated archive; tar -tf lists it)
+        {"compression":"gzip","entries":[{"path":"crate/","dir":true},{"path":"crate/packing-list.txt","content":"One box. Inside the box: a tin. Inside the tin: what you came for.\n"},{"path":"crate/box.tar","content":"NINES-TAR v1 (a simulated archive; tar -tf lists it)\n{\"compression\":null,\"entries\":[{\"path\":\"box/\",\"dir\":true},{\"path\":\"box/tin.gz\",\"content\":\"NINES-GZIP v1\\nsalt-beacon-66\\n\"}]}"}]}
+  floor5:
+    distro: debian
+    users:
+      keeper5:
+        password: salt-beacon-66
+    motd: floor5.motd
+    files:
+      /home/keeper5/floor.txt: |
+        FLOOR 5
+        Goal: log in to floor6 as keeper6. Somewhere on this machine is a copy of their key: the only file of theirs that is exactly 16 bytes.
+        Commands you may need: find, ls -l, cat
+      /var/lighthouse/spares/wick-01:
+        content: |
+          spare wick, cotton
+        owner: keeper6
+      /var/lighthouse/spares/wick-02:
+        content: |
+          gale-compass-45
+        owner: keeper5
+      /var/lighthouse/spares/lens-01:
+        content: |
+          lens cloth, do not lose
+        owner: keeper6
+      /var/lighthouse/spares/lens-02:
+        content: |
+          drift-anchor-93
+        owner: root
+      /var/lighthouse/spares/bulb-07:
+        content: |
+          bulb, 1000 W
+        owner: keeper6
+      /var/lighthouse/spares/bulb-08:
+        content: |
+          reef-ledger-77
+        owner: keeper4
+      /opt/logbook/1998.txt:
+        content: |
+          Calm sea. Lamp lit at 17:42.
+        owner: keeper6
+      /opt/logbook/1999.txt:
+        content: |
+          Storm. Lamp lit early.
+        owner: keeper6
+      /opt/logbook/2000.txt:
+        content: |
+          kelp-beacon-51
+        owner: root
+      /srv/quay/crane.cfg:
+        content: |
+          max_load=12t
+        owner: keeper6
+      /srv/quay/.berth-4:
+        content: |
+          storm-keeper-19
+        owner: keeper6
+      /srv/quay/.berth-5:
+        content: |
+          wave-lantern-1
+        owner: keeper5
+      /tmp/keeper6-was-here:
+        content: |
+          hi
+        owner: keeper6
+  floor6:
+    distro: debian
+    users:
+      keeper6:
+        password: storm-keeper-19
+    motd: floor6.motd
+    files:
+      /home/keeper6/floor.txt: |
+        FLOOR 6
+        Goal: none left. You are in the lantern room.
+        Commands you may need: none
+      /home/keeper6/lantern.txt: |
+        The lamp is lit. Look down: the whole quay can see it.
+objectives:
+  - id: floor1
+    text: obj.floor1
+    done_when: ssh_login("keeper1@floor1")
+  - id: floor2
+    text: obj.floor2
+    done_when: ssh_login("keeper2@floor2")
+  - id: floor3
+    text: obj.floor3
+    done_when: ssh_login("keeper3@floor3")
+  - id: floor4
+    text: obj.floor4
+    done_when: ssh_login("keeper4@floor4")
+  - id: floor5
+    text: obj.floor5
+    done_when: ssh_login("keeper5@floor5")
+  - id: floor6
+    text: obj.floor6
+    done_when: ssh_login("keeper6@floor6")
+hints:
+  - id: hint-floor1
+    when: on_host == "floor0" && !ssh_login("keeper1@floor1") && commands >= 3
+    text: hint.floor1
+  - id: hint-floor2
+    when: on_host == "floor1" && !ssh_login("keeper2@floor2") && commands >= 6
+    text: hint.floor2
+  - id: hint-floor3
+    when: on_host == "floor2" && !ssh_login("keeper3@floor3") && commands >= 9
+    text: hint.floor3
+  - id: hint-floor4
+    when: on_host == "floor3" && !ssh_login("keeper4@floor4") && commands >= 12
+    text: hint.floor4
+  - id: hint-floor5
+    when: on_host == "floor4" && !ssh_login("keeper5@floor5") && commands >= 15
+    text: hint.floor5
+  - id: hint-floor6
+    when: on_host == "floor5" && !ssh_login("keeper6@floor6") && commands >= 18
+    text: hint.floor6
+quick:
+  - cat floor.txt
+  - ls -a
+  - exit

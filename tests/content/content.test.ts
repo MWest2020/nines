@@ -154,6 +154,13 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter(sc, (s) => s.replace('id: beeping', 'id: hr'))).toMatch(/risk factor ids must be unique/);
     expect(errorsAfter(sc, (s) => s.replace('base: 20', 'base: 99'))).toMatch(/base must be <= 95/);
   });
+  it('ssh logins: ssh_login() names an account a node has, and a node\'s motd is a quest locale key', () => {
+    const f = 'quests/lighthouse/scenario.yaml';
+    expect(errorsAfter(f, (s) => s.replace('done_when: ssh_login("keeper1@floor1")', 'done_when: ssh_login("keeper1@floor9")'))).toMatch(/name an ssh login as user@host/);
+    expect(errorsAfter(f, (s) => s.replace('done_when: ssh_login("keeper1@floor1")', 'done_when: ssh_login("root@floor1")'))).toMatch(/no such account on floor1/);
+    expect(errorsAfter(f, (s) => s.replace('motd: floor3.motd', 'motd: floor3.banner'))).toMatch(/floor3\.banner/);
+    expect(errorsAfter(f, (s) => s.replace('  floor6:\n', '  floor0:\n'))).toMatch(/node "floor0" has the name of the machine itself/);
+  });
   it('karma: procedures are a job\'s, and a contractor still has work to do', () => {
     const sc = 'quests/bakery-hotfix/scenario.yaml';
     expect(errorsAfter(sc, (s) => s.replace("{id: shop, text: obj.shop, done_when", "{id: shop, text: obj.shop, procedure: true, done_when"))).toMatch(/at least one objective must not be a procedure/);
@@ -610,6 +617,29 @@ describe('the validator checks drip, shops, the café and taxis', () => {
     expect(errorsAfterMap('medior-city', (m) => (obj(m, 'taxi').properties[0].value = 'junior'))).toMatch(/town junior's map is junior-village, not medior-city/);
     expect(errorsAfterMap('medior-city', (m) => delete obj(m, 'taxi').properties)).toMatch(/needs the property town/);
     expect(errorsAfterMap('medior-city', (m) => (obj(m, 'taxi-stand').name = 'cab-rank'))).toMatch(/needs the spawn point "taxi-stand"/);
+  });
+  it('a line (the night bus to Kraakwijk) is a known line, one stop per map, with its own arrival point', () => {
+    const line = (m: Json, name: string) => (obj(m, name).properties as Json[]).find((p) => p.name === 'line')!;
+    expect(errorsAfterMap('medior-city', (m) => (line(m, 'night-bus').value = 'tram'))).toMatch(/line "tram" is not a line/);
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'night-bus-stop').name = 'bus-shelter'))).toMatch(/stop of line night-bus needs the spawn point "night-bus-stop"/);
+    // a stop that is no longer on the night bus is a second taxi stand on the map
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'night-bus').properties = (obj(m, 'night-bus').properties as Json[]).filter((p) => p.name !== 'line')))).toMatch(/one taxi stand per map/);
+  });
+  it('a specialty town: from a career town, open_when a progress condition, and no way in while it is shut', () => {
+    const road = "  - {id: kraakwijk, stage: medior, title: town.kraakwijk, map: kraakwijk, from: medior, open_when: 'career_path(\"ethical\") || has_badge(\"threat-spotter\")'}";
+    const roadmap = (fn: (s: string) => string) => errorsAfter('roadmap.yaml', (s) => {
+      expect(s).toContain(road);
+      return fn(s);
+    });
+    expect(roadmap((s) => s.replace('from: medior', 'from: atlantis'))).toMatch(/town kraakwijk: from "atlantis" is not a town/);
+    expect(roadmap((s) => s.replace('from: medior', 'from: kraakwijk'))).toMatch(/must be a town on the career road/);
+    expect(roadmap((s) => s.replace('has_badge(\"threat-spotter\")', 'has_badge(\"lockpick\")'))).toMatch(/no such badge/);
+    expect(roadmap((s) => s.replace('career_path(\"ethical\")', 'quest(\"lighthouse\") == \"done\"'))).toMatch(/open_when may not use quest\(\)/);
+    expect(roadmap((s) => s.replace('map: junior-village}', "map: junior-village, open_when: 'karma > 0'}"))).toMatch(/open_when is for a specialty town/);
+    // a door into Kraakwijk that does not follow the town would skip its gate
+    expect(errorsAfterMap('medior-city', (m) => {
+      (m.layers as Json[]).find((l) => l.name === 'objects')!.objects.push({ id: 999, name: 'short-cut', type: 'door', x: 8, y: 8, width: 0, height: 0, point: true, rotation: 0, visible: true, properties: [{ name: 'to_map', type: 'string', value: 'kraakwijk' }, { name: 'to_point', type: 'string', value: 'night-bus-stop' }] });
+    })).toMatch(/kraakwijk can be reached while the road to kraakwijk is shut/);
   });
 });
 

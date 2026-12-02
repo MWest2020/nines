@@ -1106,6 +1106,11 @@ gate screen. **The third stop**, Senior Metropolis (30 Nov 2026), is a stand whe
 Medior City comes in; the driver lists every town whose road is open, so the Metropolis appears once
 Noor's interview is won.
 
+**Lines** (2 Dec 2026). A stand may name a `line`; Ctrl+Cab's is the default. The night bus N3 from
+Medior City to Kraakwijk is the second line (Kraakwijk, below): a ride stays on its line, and each
+line has its fare, its arrival point (`taxi-stand`, `night-bus-stop`) and its driver's lines
+(`src/core/taxi.ts LINES`).
+
 ### Badges, certificates and the library
 
 Mark, 28 Nov 2026 (https://github.com/MWest2020/nines/issues/46): "can we do some certificates in
@@ -1333,6 +1338,54 @@ The meme café).
 Metropolis, more companies and longer assignment chains (a third assignment each), more SOC shifts
 (phishing, ransomware, an insider), more mini-games (a log-grep race, packet stacking, a YAML-indent
 rhythm game), and a library in the city.
+
+### Kraakwijk, the security quarter
+
+Mark, 2 Dec 2026, on the learning-games analysis (docs/explanation/learning-games-analysis.md, the
+town map): "werk uit wat kan". Its default, Kraakwijk first, is the first specialty town: a town off
+the career road, for one subject, reached by its own way of travel.
+
+**The way in.** The night bus N3 (Dries) leaves from the bus stop on Medior City's boulevard and
+arrives at the stop at Kraakwijk's west end; it is the only way in or out. It is a second line of the
+taxi mechanism (Taxi, above): its own stops, fare (€2, free when short) and driver's lines, the same
+rules. Kraakwijk is in `roadmap.yaml` as a town with `from: medior` and `open_when:
+'career_path("ethical") || has_badge("threat-spotter")'`: its road is open when Medior City's is and
+the player chose the ethical hacker path or holds the Threat Spotter badge (the analysis: "for the
+ethical path and anyone with Threat Spotter"). Until then Dries says so. A specialty town is not on
+the Career Trail (its stones sit on its stage's career town) and is behind the supporter gate like
+every town after Junior Village. The hidden test route jumps there with `Go to: Kraakwijk`.
+
+**The map** (32 x 24). A harbour basin along the north edge with the Lighthouse on its quay; the
+street with the bus stop; north of it the Kabelgoot hackerspace (name plate, way in) and a squat with
+a banner (a repair shop on Saturdays); a courtyard to the south with the quarter's notice board. Jip
+meets the bus, Bo fishes on the quay, Dex stands in front of the squat (and has a word for a player
+with karma at -20 or below: Kraakwijk is not Vince's shortcut). Inside Kabelgoot, Fleur. All tinted
+placeholders on the same Kenney sheets; the night bus is Kenney's green van.
+
+**The Lighthouse** (`content/quests/lighthouse`, Wessel, the keeper, on its ground floor). Kabelgoot's
+practice wargame: seven old machines, `floor0` to `floor6`, one per floor, set up by their owners to be
+broken into. The player starts on `floor0` as `keeper0`; each floor hides the password of the next
+floor's keeper, and `ssh keeperN@floorN` climbs (ARCHITECTURE.md, State model, ssh). Every floor's
+`~/floor.txt` gives the goal and the commands you may need, never the answer; every floor is one idea,
+in our own order and words:
+
+| Floor | The idea | Commands you may need |
+| ----- | -------- | --------------------- |
+| 0 | a postcard in base64 | `base64 -d` |
+| 1 | a dot file in a drawer | `ls -a` |
+| 2 | a cron job that copies the key somewhere | `/etc/cron.d`, the script it runs |
+| 3 | the only line of a log that appears once | `sort`, `uniq -u` |
+| 4 | an archive inside an archive inside a gzip | `tar -xzf`, `tar -xf`, `gunzip` |
+| 5 | the only file of keeper6 that is exactly 16 bytes | `find -user -size` |
+| 6 | the lantern room: the defence | |
+
+The objectives are the six logins (`ssh_login("keeperN@floorN")`), the hints are for the floor the
+player is on (`on_host`). It pays €400 and 50 XP and moves no karma: a practice range is legal and
+fictional, and the lantern room ends on the defence (no passwords in files, base64 is not a lock, a
+dot file is not a safe, a job that copies a secret leaves it lying around; keys, a vault, least
+privilege), as Wessel ends on "finding it on someone else's machine without asking is a crime".
+Mechanic from OverTheWire's Bandit (a password per level found on the level below); nothing of its
+levels, order, names, hosts or texts is used.
 
 ### Partner organisations: a building, a village or a city (idea)
 

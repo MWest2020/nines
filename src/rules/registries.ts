@@ -31,6 +31,8 @@ export const SCENARIO_FACTS: Registry = {
     terra_drift: { args: [], returns: 'number' },
     /** SELinux's mode now: enforcing, permissive or disabled (disabled on a machine without it) */
     selinux: { args: [], returns: 'string', values: ['enforcing', 'permissive', 'disabled'] },
+    /** the machine the player is logged in to now: the scenario's host, or a node after ssh (src/sim/ssh.ts) */
+    on_host: { args: [], returns: 'string' },
     /** the machine's host name now (hostnamectl set-hostname, nmcli general hostname) */
     hostname: { args: [], returns: 'string' },
   },

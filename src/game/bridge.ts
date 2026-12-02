@@ -19,7 +19,7 @@ import { questKey } from '../content/types';
 import type { DialogueLine, GameApi } from './api';
 import { battleOpen, gateLater, openBattle } from './battle/open';
 import { openQuestTerminal } from './terminal/wire';
-import { destinations, fareFor, TAXI_ARRIVAL } from '../core/taxi';
+import { destinations, fareFor, lineOf, LINES, TAXI_LINE } from '../core/taxi';
 import { type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, WORLD_EVENTS } from './world/events';
 
 /** What a sign says, as a dialogue line: a rack's id and hosts, or the sign's own text. */
@@ -89,10 +89,14 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
    */
   async function rideTaxi(api: GameApi, e: UseEvent): Promise<void> {
     const { store, t } = api;
-    const driver = 'ui.taxi.driver';
+    // the stand's line (core/taxi.ts): Ctrl+Cab, or the night bus to Kraakwijk
+    const line = lineOf(e.props);
+    const spec = LINES[line] ?? LINES[TAXI_LINE]!;
+    const say = spec.say;
+    const driver = `${say}.driver`;
     const town = (id: string) => t(store.content.roadmap.towns.find((x) => x.id === id)?.title ?? id);
-    await api.showDialogue([{ speaker: driver, text: `ui.taxi.hello.${1 + (store.game.ticks % 4)}` }]);
-    const all = destinations(store.game, store.content, store.taxiStands(), e.map);
+    await api.showDialogue([{ speaker: driver, text: `${say}.hello.${1 + (store.game.ticks % 4)}` }]);
+    const all = destinations(store.game, store.content, store.taxiStands(line), e.map);
     const open = all.filter((d) => d.open);
     const shut = all.find((d) => !d.open);
     // a town behind the supporter gate (core/paywall.ts; never while the gate is off): the driver
@@ -100,19 +104,19 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
     const gated = all.find((d) => d.paywalled);
     if (open.length === 0) {
       if (gated) {
-        await api.showDialogue([{ speaker: driver, text: 'ui.taxi.paywall', params: { town: town(gated.town) } }]);
+        await api.showDialogue([{ speaker: driver, text: `${say}.paywall`, params: { town: town(gated.town) } }]);
         await api.openPaygate();
-      } else if (shut) await api.showDialogue([{ speaker: driver, text: 'ui.taxi.closed', params: { town: town(shut.town) } }]);
+      } else if (shut) await api.showDialogue([{ speaker: driver, text: `${say}.closed`, params: { town: town(shut.town) } }]);
       return;
     }
-    const fare = fareFor(store.game);
-    const pick = await api.choose([...open.map((d) => t(fare > 0 ? 'ui.taxi.to' : 'ui.taxi.to_free', { town: town(d.town), fare })), t('ui.taxi.stay')]);
+    const fare = fareFor(store.game, line);
+    const pick = await api.choose([...open.map((d) => t(fare > 0 ? `${say}.to` : `${say}.to_free`, { town: town(d.town), fare })), t(`${say}.stay`)]);
     const to = open[pick];
     if (!to) return;
-    const r = store.rideTaxi(e.map, to.map);
+    const r = store.rideTaxi(e.map, to.map, line);
     if (!r.ok) return;
-    await api.showDialogue([{ speaker: driver, text: r.fare > 0 ? 'ui.taxi.ride' : 'ui.taxi.ride_free', params: { town: town(to.town), fare: r.fare } }]);
-    e.travel({ map: to.map, point: TAXI_ARRIVAL });
+    await api.showDialogue([{ speaker: driver, text: r.fare > 0 ? `${say}.ride` : `${say}.ride_free`, params: { town: town(to.town), fare: r.fare } }]);
+    e.travel({ map: to.map, point: spec.arrival });
   }
 
   // a gate whose road is open but which the supporter gate keeps shut: its screen

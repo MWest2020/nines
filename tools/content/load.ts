@@ -62,7 +62,7 @@ import { moveOf } from '../../src/battle/fight';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
 import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
 import { parseNotes } from '../../src/core/chiptune';
-import { TAXI_ARRIVAL } from '../../src/core/taxi';
+import { LINES, lineOf, TAXI_ARRIVAL, TAXI_LINE } from '../../src/core/taxi';
 
 // ajv is CommonJS; depending on the loader the class is the default export or its .default.
 type AjvClass = typeof Ajv2020Import;
@@ -139,7 +139,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed']);
+const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login']);
 
 function callsIn(node: Node, out: { name: string; first: Node | undefined }[] = []) {
   switch (node.kind) {
@@ -681,7 +681,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
                 : o.type === 'shop'
                   ? ['shop']
                   : o.type === 'taxi'
-                    ? ['town']
+                    ? ['town', 'line']
                     : o.type === 'study'
                       ? ['badge']
                       : o.type === 'bookcase'
@@ -726,6 +726,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         const town = (roadmap?.towns ?? []).find((t) => t.id === props.get('town'));
         if (!town) err(file, `taxi "${o.name}" needs the property town: a town in roadmap.yaml`);
         else if (town.map !== id) err(file, `taxi "${o.name}": town ${town.id}'s map is ${town.map ?? 'not set'}, not ${id}; a stand stands in its own town`);
+        if (props.has('line') && !has(LINES, String(props.get('line')))) err(file, `taxi "${o.name}": line "${String(props.get('line'))}" is not a line (src/core/taxi.ts LINES)`);
       }
     }
     // tile properties: collides and counter are flags, nl names a tile of the same tileset, rack_label a rack
@@ -737,9 +738,14 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         }
       }
     }
+    // one stand per line (Ctrl+Cab, the night bus) on a map, each with the spawn point a ride arrives at
+    const lineOfObject = (o: (typeof objects)[number]) => String((o.properties ?? []).find((x) => x.name === 'line')?.value ?? TAXI_LINE);
     const taxis = objects.filter((o) => o.type === 'taxi');
-    if (taxis.length > 1) err(file, 'one taxi stand per map');
-    if (taxis.length > 0 && !objects.some((o) => o.name === TAXI_ARRIVAL && o.type === 'spawn')) err(file, `a map with a taxi stand needs the spawn point "${TAXI_ARRIVAL}", where a ride arrives`);
+    for (const line of new Set(taxis.map(lineOfObject))) {
+      if (taxis.filter((o) => lineOfObject(o) === line).length > 1) err(file, line === TAXI_LINE ? 'one taxi stand per map' : `one stop of line ${line} per map`);
+      const arrival = LINES[line]?.arrival;
+      if (arrival !== undefined && !objects.some((o) => o.name === arrival && o.type === 'spawn')) err(file, `a map with a ${line === TAXI_LINE ? 'taxi stand' : `stop of line ${line}`} needs the spawn point "${arrival}", where a ride arrives`);
+    }
     if (errors.length === before) {
       maps.push({ id, map });
       worlds.set(id, readMap(id, map));
@@ -915,6 +921,26 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- npcs and quests
   const npcs: { npc: NpcSpec; dir: string; questId?: string }[] = [];
   const progressExprs: { file: string; src: string }[] = [];
+  // a specialty town (DESIGN.md, Kraakwijk): off a career town, opened by a progress condition
+  if (roadmap) {
+    const f = join(contentDir, 'roadmap.yaml');
+    for (const t of roadmap.towns) {
+      if (t.from !== undefined) {
+        const base = roadmap.towns.find((x) => x.id === t.from);
+        if (!base) err(f, `town ${t.id}: from "${t.from}" is not a town`);
+        else if (base.from !== undefined || base.id === t.id) err(f, `town ${t.id}: from "${t.from}" must be a town on the career road (one without from)`);
+      }
+      if (t.open_when === undefined) continue;
+      if (t.from === undefined) err(f, `town ${t.id}: open_when is for a specialty town (with from); a career town opens with its gate battle`);
+      checkExpr(f, `towns.${t.id}.open_when`, t.open_when, PROGRESS_FACTS);
+      try {
+        if (callsIn(compile(t.open_when, PROGRESS_FACTS).ast).some((c) => c.name === 'quest')) err(f, `town ${t.id}: open_when may not use quest(): it is read without the quest list`);
+      } catch {
+        // reported by checkExpr
+      }
+      progressExprs.push({ file: f, src: t.open_when });
+    }
+  }
   const progressFlags = new Set<string>();
   /** flags scenarios carry in from the save: something (an event or a dialogue choice) must set each */
   const carriedFlags: { file: string; flag: string }[] = [];
@@ -1463,7 +1489,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     // where the player can appear: player-start and every spawn point a door leads to
     const arrivals = new Set<string>(w.objects.filter((o) => o.name === 'player-start').map((o) => o.name));
     for (const other of worlds.values()) for (const d of other.objects) if (d.type === 'door' && d.props.to_map === id && d.props.to_point) arrivals.add(d.props.to_point);
-    if (w.objects.some((o) => o.type === 'taxi')) arrivals.add(TAXI_ARRIVAL);
+    for (const o of w.objects) if (o.type === 'taxi') arrivals.add(LINES[lineOf(o.props)]?.arrival ?? TAXI_ARRIVAL);
     const startTiles = w.objects.filter((o) => arrivals.has(o.name));
     if (startTiles.length === 0) {
       err(file, 'the player can never get here: no player-start and no door leads to this map');
@@ -1514,6 +1540,15 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (!town?.map) continue;
       const shut = openMaps([...worlds.values()], (x) => x !== town.id);
       if (shut.has(town.map)) errors.push(`content/maps: ${town.map} can be reached without winning the gate to ${town.id} (a door into it has no town: ${town.id}, or a taxi skips the gate)`);
+    }
+  }
+  // a specialty town's map (DESIGN.md, Kraakwijk) is out of reach while its road is shut: its only
+  // way in is a ride or a door that follows the town (a stand with its town, a door with town:)
+  if (worlds.size > 0 && roadmap) {
+    for (const town of roadmap.towns) {
+      if (town.from === undefined || !town.map || !worlds.has(town.map)) continue;
+      const shut = openMaps([...worlds.values()], (x) => x !== town.id);
+      if (shut.has(town.map)) errors.push(`content/maps: ${town.map} can be reached while the road to ${town.id} is shut (a door into it has no town: ${town.id}, or a ride skips it)`);
     }
   }
   for (const q of quests) {

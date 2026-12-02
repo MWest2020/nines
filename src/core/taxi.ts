@@ -9,6 +9,10 @@
 // sends the player to the gate screen instead.
 //
 // The fare is small, and free when the player cannot pay it: nobody is ever stuck in a town.
+//
+// Lines (DESIGN.md, Kraakwijk): a stand may name a `line`; without one it is Ctrl+Cab's. A ride goes
+// only between stands of the same line, so the night bus from Medior City to Kraakwijk is a second
+// line with its own stops, fare, arrival point and driver, on the same rules.
 
 import type { WorldMap } from '../world/grid';
 import { paywalled, roadOpen, type Rules, townOpen } from './game';
@@ -18,19 +22,36 @@ import type { GameState } from './save';
 export const TAXI_FARE = 5;
 /** The spawn point a ride arrives at, next to the stand. */
 export const TAXI_ARRIVAL = 'taxi-stand';
+/** The line a stand without `line` is on: Ctrl+Cab. */
+export const TAXI_LINE = 'taxi';
+
+/** Every line: its fare, the spawn point a ride arrives at, and the prefix of its driver's lines
+ *  (`<say>.driver`, `<say>.hello.1` to 4, `.to`, `.to_free`, `.stay`, `.closed`, `.ride`,
+ *  `.ride_free`, `.paywall` in content/locales). */
+export const LINES: Readonly<Record<string, { fare: number; arrival: string; say: string }>> = {
+  taxi: { fare: TAXI_FARE, arrival: TAXI_ARRIVAL, say: 'ui.taxi' },
+  // the night bus from Medior City to Kraakwijk (DESIGN.md, Kraakwijk)
+  'night-bus': { fare: 2, arrival: 'night-bus-stop', say: 'ui.bus' },
+};
+
+/** The line a stand object is on. */
+export const lineOf = (props: Readonly<Record<string, string>>): string => (Object.prototype.hasOwnProperty.call(props, 'line') ? props['line']! : TAXI_LINE);
 
 export interface TaxiStand {
   map: string;
   town: string;
 }
 
-/** Every taxi stand in the maps, in map order. */
-export function taxiStands(worlds: readonly Pick<WorldMap, 'id' | 'objects'>[]): TaxiStand[] {
-  return worlds.flatMap((w) => w.objects.filter((o) => o.type === 'taxi' && o.props['town'] !== undefined).map((o) => ({ map: w.id, town: o.props['town']! })));
+/** Every stand of a line (Ctrl+Cab's by default) in the maps, in map order. */
+export function taxiStands(worlds: readonly Pick<WorldMap, 'id' | 'objects'>[], line: string = TAXI_LINE): TaxiStand[] {
+  return worlds.flatMap((w) => w.objects.filter((o) => o.type === 'taxi' && o.props['town'] !== undefined && lineOf(o.props) === line).map((o) => ({ map: w.id, town: o.props['town']! })));
 }
 
-/** What a ride costs now: the fare, or nothing when the player has less than the fare. */
-export const fareFor = (game: Pick<GameState, 'money'>): number => (game.money >= TAXI_FARE ? TAXI_FARE : 0);
+/** What a ride costs now: the line's fare, or nothing when the player has less than the fare. */
+export const fareFor = (game: Pick<GameState, 'money'>, line: string = TAXI_LINE): number => {
+  const fare = LINES[line]?.fare ?? TAXI_FARE;
+  return game.money >= fare ? fare : 0;
+};
 
 export interface Destination extends TaxiStand {
   /** the player may go there: its gate is won and the supporter gate lets them through */
@@ -54,6 +75,7 @@ export function rideTaxi(
   from: string,
   to: string,
   paywall: boolean = PAYWALL_ENABLED,
+  line: string = TAXI_LINE,
 ): { ok: true; game: GameState; fare: number } | { ok: false; game: GameState; reason: RideRefusal } {
   const a = stands.find((s) => s.map === from);
   const b = stands.find((s) => s.map === to);
@@ -65,6 +87,6 @@ export function rideTaxi(
   if (!townOpen(game, rules, b.town, paywall) || !roadOpen(game, rules, a.town)) {
     return { ok: false, game, reason: paywalled(game, rules, b.town, paywall) ? 'paywall' : 'closed' };
   }
-  const fare = fareFor(game);
+  const fare = fareFor(game, line);
   return { ok: true, fare, game: { ...game, money: game.money - fare } };
 }

@@ -16,7 +16,7 @@ import { signature, type SimState } from './state';
 import { diskUsage, sizeOf } from './vfs';
 import { aclOf, contextFor, contextOf, firewallAllows, groupOf, groupOfNode, groupsOfUser, hasCronJob, modeOctal, ownerOf, userOf } from './admin';
 import { inventoryHas } from './ansible';
-import { liveNode } from './ssh';
+import { currentMachine, liveNode } from './ssh';
 import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/storage';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
@@ -81,6 +81,8 @@ export function scenarioEnv(src: FactSource): Env {
         return st.cloud && st.terra ? drift(st.cloud, st.terra).length : 0;
       },
       selinux: () => s().selinux?.mode ?? 'disabled',
+      // the machine the player is logged in to now: the scenario's host, or a node after ssh
+      on_host: () => currentMachine(s()).host,
       // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
       hostname: () => {
         const n = s().fs['/etc/hostname'];

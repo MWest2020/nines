@@ -282,7 +282,9 @@ export type LocaleMap = Record<string, string>;
 export interface RoadmapSpec {
   schema: 1;
   /** `map`: the town's map; a map named here that content/maps does not have yet is planned */
-  towns: { id: string; stage: Stage; title: string; map?: string }[];
+  /** `from`: a specialty town off the career road, reached from that career town (DESIGN.md,
+   *  Kraakwijk); `open_when`: a progress condition its road also needs */
+  towns: { id: string; stage: Stage; title: string; map?: string; from?: string; open_when?: string }[];
   /** `row`: drawn on another branch's row on the Career Trail (the screen holds six rows per town) */
   branches: { id: BranchId; title: string; row?: BranchId }[];
   /** the six career paths chosen at Medior City: title and a one-line pitch (locale keys) */
