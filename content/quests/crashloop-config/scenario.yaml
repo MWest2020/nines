@@ -11,6 +11,7 @@ host: jump-01
 user: dev
 home: /home/dev
 par: 5  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
+challenge: {goal: challenge.goal}  # challenge mode (DESIGN.md, Challenge mode)
 motd: motd
 mounts:
   - {path: /, device: /dev/sda1, size: 20G, base_used: 4G}

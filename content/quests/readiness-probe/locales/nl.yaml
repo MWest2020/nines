@@ -18,3 +18,4 @@ hint.path: "De probe krijgt een 404: hij vraagt om een pagina die de app niet se
 hint.apply: "Opslaan verandert je schijf, niet het cluster. kubectl apply -f stuurt het bestand op; een gewijzigde pod-template rolt de Deployment vanzelf uit."
 event.manifest_gone: "Je hebt het manifest van de Deployment verwijderd. Het cluster draait de kapotte versie gewoon door, en nu weet niemand meer hoe hij eruit hoort te zien. Het bestand is terug: herstel het liever."
 event.probe_removed: "Zonder readiness probe telt elke pod als Ready zodra hij start, ook als de database plat ligt. Jesse wil de probe graag terug, met de juiste vraag."
+challenge.goal: "Krijg de pods van invoice-api in billing Ready, met een readiness probe die het juiste pad controleert."

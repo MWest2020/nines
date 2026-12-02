@@ -8,7 +8,7 @@
 //
 //   - places: a jump to a spawn point on any map, also behind a gate that is still shut;
 //   - features: a quest opened as a practice run (nothing paid, no money or karma from its events,
-//     hints free) or an arcade game.
+//     hints free), or in challenge mode (only the goal, no hints; no star kept), or an arcade game.
 //
 // Nothing the route does itself changes progress: no quest is started or finished, no gate opens, no
 // money moves. Only the player's position changes, as with any walk (what the player then does in a
@@ -44,7 +44,8 @@ export function setTester(storage: Pick<KeyValueStorage, 'setItem'>, on: boolean
   }
 }
 
-export type TesterAction = { kind: 'travel'; map: string; point: string } | { kind: 'quest'; quest: string } | { kind: 'arcade'; game: string };
+/** `challenge`: the quest's practice run opens in challenge mode (core/challenge.ts). */
+export type TesterAction = { kind: 'travel'; map: string; point: string } | { kind: 'quest'; quest: string; challenge?: true } | { kind: 'arcade'; game: string };
 
 export interface TesterEntry {
   id: string;
@@ -57,7 +58,7 @@ export interface TesterEntry {
 export function testerEntries(spec: TesterSpec): TesterEntry[] {
   const places = spec.places.map((p): TesterEntry => ({ id: p.id, title: p.title, action: { kind: 'travel', map: p.map, point: p.point } }));
   const features = spec.features.flatMap((f): TesterEntry[] => {
-    if (f.quest !== undefined) return [{ id: f.id, title: f.title, action: { kind: 'quest', quest: f.quest } }];
+    if (f.quest !== undefined) return [{ id: f.id, title: f.title, action: { kind: 'quest', quest: f.quest, ...(f.challenge ? { challenge: true as const } : {}) } }];
     if (f.arcade !== undefined) return [{ id: f.id, title: f.title, action: { kind: 'arcade', game: f.arcade } }];
     return [];
   });

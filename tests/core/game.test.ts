@@ -218,15 +218,15 @@ describe('saves', () => {
   });
 
   it('migrate a version-1 save to the current version', () => {
-    expect(SAVE_VERSION).toBe(11);
-    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    expect(SAVE_VERSION).toBe(12);
+    expect(Object.keys(MIGRATIONS)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
     const v1 = {
       format: 'nines-save',
       version: 1,
       game: { locale: 'nl', money: 350, xp: { linux: 20 }, quests: { 'disk-full': 'done' }, items: [], flags: {}, tech_debt: 0, player: { map: 'junior-village', x: 3, y: 4, facing: 'up' } },
     };
     const out = deserialize(JSON.stringify(v1), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v1.game, seed: seedFrom(JSON.stringify(v1.game)), ticks: 0, claimed: [], tokens: START_TOKENS, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {}, par: {} } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v1.game, seed: seedFrom(JSON.stringify(v1.game)), ticks: 0, claimed: [], tokens: START_TOKENS, hints: {}, path: null, karma: 0, strikes: 0, caught: 0, probation: false, contractor: false, earlyPlayer: true, unlock: null, outfit: DEFAULT_OUTFIT, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {}, par: {}, stars: [] } });
     // each old save keeps its own seed
     const other = deserialize(JSON.stringify({ ...v1, game: { ...v1.game, money: 1 } }), 'en');
     expect(other.kind === 'ok' && out.kind === 'ok' && other.game.seed !== out.game.seed).toBe(true);

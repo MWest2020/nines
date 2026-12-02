@@ -50,6 +50,12 @@ describe('the list', () => {
     const entries = testerEntries({ schema: 1, places: [], features: [{ id: 'x', title: 'x', quest: 'disk-full' }] });
     expect(entries).toEqual([{ id: 'x', title: 'x', action: { kind: 'quest', quest: 'disk-full' } }]);
   });
+  it('opens a challenge entry in challenge mode', () => {
+    const entries = testerEntries({ schema: 1, places: [], features: [{ id: 'x', title: 'x', quest: 'disk-full', challenge: true }] });
+    expect(entries).toEqual([{ id: 'x', title: 'x', action: { kind: 'quest', quest: 'disk-full', challenge: true } }]);
+    const route = testerEntries(content().tester).find((e) => e.id === 'challenge-disk-full')!;
+    expect(route.action).toEqual({ kind: 'quest', quest: 'disk-full', challenge: true });
+  });
   it('shows a page at a time and wraps round', () => {
     const many = Array.from({ length: PAGE_SIZE * 2 + 1 }, (_, i) => i);
     expect(testerPage(many, 0)).toEqual({ items: many.slice(0, PAGE_SIZE), more: true });
@@ -85,7 +91,12 @@ describe('the validator checks content/tester.yaml', () => {
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: no-such-quest}'))).toMatch(/feature "x": no quest "no-such-quest"/);
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, arcade: pong}'))).toMatch(/feature "x": no arcade game "pong"/);
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full}'))).toBe('');
-    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, arcade: shell-sprint}'))).toMatch(/must NOT have more than 3 properties/);
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, arcade: shell-sprint}'))).toMatch(/feature "x": either a quest or an arcade game, not both/);
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, arcade: shell-sprint, challenge: true}'))).toMatch(/must NOT have more than 4 properties/);
+    // challenge mode (src/core/challenge.ts) rides with a quest that has one
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: service-down, challenge: true}'))).toBe('');
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, arcade: reverse, challenge: true}'))).toMatch(/must have property quest when property challenge is present/);
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, challenge: false}'))).toMatch(/must be equal to constant/);
   });
   it('titles are locale keys and ids are unique', () => {
     expect(errorsAfter((s) => s.replace('title: tester.place.medior', 'title: tester.place.mediorr'))).toMatch(/unknown locale key "tester\.place\.mediorr"/);

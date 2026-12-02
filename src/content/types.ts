@@ -264,6 +264,10 @@ export interface ScenarioSpec {
    *  the save keeps the best. Never below a reference solution (tests/quests/par.test.ts
    *  plays it) */
   par?: number;
+  /** challenge mode (DESIGN.md, Challenge mode): a done quest may be played again with only this
+   *  goal sentence (a locale key in the quest's folder), no objectives, no hints and no AI, for a
+   *  cosmetic star. Never on an exam or a hustle (the validator refuses it) */
+  challenge?: { goal: string };
 }
 
 /** Who may be accused, who did it, and what the player must have read before an accusation holds.
@@ -546,12 +550,14 @@ export interface TesterPlaceSpec {
   point: string;
 }
 
-/** A feature the test route opens directly: exactly one of quest (practice run) or arcade. */
+/** A feature the test route opens directly: exactly one of quest (practice run) or arcade.
+ *  `challenge` (with a quest whose scenario has one): the practice run opens in challenge mode. */
 export interface TesterFeatureSpec {
   id: string;
   title: string;
   quest?: string;
   arcade?: string;
+  challenge?: true;
 }
 
 export interface TesterSpec {

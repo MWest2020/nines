@@ -24,7 +24,7 @@ describe('the best run per quest', () => {
     expect(r.prev).toBe(5);
     expect(r.game.par).toEqual({ 'disk-full': 2 });
     // never money, never anything else
-    expect({ ...r.game, par: {} }).toEqual({ ...g, par: {} });
+    expect({ ...r.game, par: {}, stars: [] }).toEqual({ ...g, par: {}, stars: [] });
   });
   it('ignores a broken count and never reads Object.prototype', () => {
     const g = newGame('en', 1);
@@ -53,12 +53,12 @@ describe('the win card line', () => {
 
 describe('save format 11', () => {
   it('adds an empty par to a version-10 save and nothing else', () => {
-    expect(SAVE_VERSION).toBe(11);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(11);
     expect(MIGRATIONS[10]!({ a: 1 })).toEqual({ a: 1, par: {} });
     const v10 = { ...newGame('en', 3) } as Record<string, unknown>;
     delete v10['par'];
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 10, game: v10 }), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v10, par: {} } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v10, par: {}, stars: [] } });
   });
   it('keeps whole, non-negative counts and drops broken ones', () => {
     const game = { ...newGame('en', 3), par: { 'disk-full': 3, 'service-down': -1, 'its-always-dns': 2.5, x: 'four', y: 0 } };

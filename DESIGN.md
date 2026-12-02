@@ -534,6 +534,34 @@ answering a question (sudo's password, apt's Y) does not.
   hustle is the wrong lesson) and not the timed certificate exams. `tests/quests/par.test.ts` plays
   a short reference solution for each: par may not be below it, nor more than four above it. Chaining lines with `&&` can still beat par; that is what "Under par!" is for.
 
+### Challenge mode
+
+A third reason to play a terminal quest you have already solved (a concept only; see
+docs/explanation/learning-games-analysis.md, top 10 #6; the goals, names and texts are ours). A scenario opts in with `challenge: {goal: challenge.goal}`, a key in the quest's own
+locales: one sentence that says what "fixed" means, in NL and EN.
+
+- **Where.** The done banner of a quest with a challenge has a third button, **Challenge** /
+  **Uitdaging**, next to Close and Practice again, with a line that says what it is. A practice run of
+  that quest's machine (any later visit) has the same button in the terminal's header; it asks first,
+  because it wipes the practice machine.
+- **What changes.** The same machine, fresh. The objectives panel shows only the goal sentence (one
+  line, `0/1`, done when every objective is); no free-text notes on what is still wrong; no hints, so
+  no AI either; the scenario's quick commands are hidden (Tab, arrows and exit stay). The motd and the
+  files are the machine's, so they stay. Every objective counts in a challenge, so the validator
+  refuses a challenge on a quest with procedure objectives. Events still happen and still cost what
+  they cost, as on any practice run (a contractor is billed as a contractor).
+- **The star.** Winning puts a star in the save (`stars`, format 12) and the win card says "★ A star
+  for this challenge." A star never pays, costs or opens anything. The Badges screen has a third tab,
+  **Stars** / **Sterren** (badges, certificates, stars, each tab's button leads to the next): every
+  quest with a challenge, ★ when won, Open when the quest is done, Not yet when it is not, and under
+  the rows the focused one's goal. Stars are not badges: no seal, no case, nobody hands one out; a
+  star only says you did a quest again without help.
+- **Not kept.** A challenge is never kept between visits: leaving asks "Leave the challenge?" and
+  the next visit starts a normal practice run. Par still counts on a challenge's win.
+- **Which quests.** Eight to start: Disk full, Service down, It's always DNS, CrashLoopBackOff,
+  Nobody home, Not ready, Killed at month end and Broken pipeline. Never a certificate's exam (its clock is the test) or a hustle; the validator
+  refuses both. The test route has `Challenge: Disk full` / `Uitdaging: Disk full`.
+
 ### The tape case
 
 The terminal whodunit (docs/explanation/learning-games-analysis.md, item 16 and the top 10's first

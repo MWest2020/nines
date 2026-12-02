@@ -116,6 +116,8 @@ src/
     oneliner.ts     One-liner and Reverse: a typed line run by the simulator on a cabinet's file
                     tree and its unseen twin, graded on output (spacing evened out), the points, a
                     seeded deal of puzzles
+    challenge.ts    challenge mode: which quests have one, the goal line, the star kept once per
+                    quest (`stars`), the Stars tab's rows (DESIGN.md, Challenge mode)
   world/          the map as a grid (pure)
     grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
                     (closedGates, openMaps), what using a tile does (usableAt), a terminal's rack;
@@ -975,7 +977,7 @@ uses (no dependencies of its own); it never sees content files.
 ```json
 {
   "format": "nines-save",
-  "version": 11,
+  "version": 12,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -1006,6 +1008,7 @@ uses (no dependencies of its own); it never sees content files.
     "jobs": ["stuiverstroom"],
     "arcade": {"shell-sprint": 1340},
     "par": {"disk-full": 3, "service-down": 5},
+    "stars": ["disk-full"],
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
                "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
                "accessory": "headphones-gold"},
@@ -1027,7 +1030,8 @@ badges earned, `certs` the certificates earned (hands-on exams), `studied` the s
 end and `titles` the titles earned (DESIGN.md, Badges, certificates and the library); `dotfiles` the
 player's shell configuration and `shell` their login shell (DESIGN.md, Your own shell); `jobs` the companies that hired the player, in order, and
 `arcade` the best score per arcade game (DESIGN.md, Senior Metropolis); `par` the fewest commands a
-terminal quest was won in, per quest (DESIGN.md, Par).
+terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in challenge mode
+(DESIGN.md, Challenge mode).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -1064,7 +1068,9 @@ terminal quest was won in, per quest (DESIGN.md, Par).
   most 16 KiB each, and `shell` only as `zsh` or `bash`. A passed hands-on exam fills `certs`
   (`core/certs.ts grantCert`; the store's `fitCerts` grants what a done exam grants). Version 11
   (2 Dec 2026, par on terminal quests) adds `par`; `MIGRATIONS[10]` starts it empty (no run was
-  counted before). Loading keeps whole counts from 0 to 10000 only; a broken one is dropped. Bad values are repaired (a missing, negative or fractional token count
+  counted before). Loading keeps whole counts from 0 to 10000 only; a broken one is dropped. Version 12
+  (2 Dec 2026, challenge mode) adds `stars`; `MIGRATIONS[11]` starts it empty (nobody could play a
+  challenge before). Loading keeps quest ids as strings, each once. Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`

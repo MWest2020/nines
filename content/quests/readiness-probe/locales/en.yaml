@@ -18,3 +18,4 @@ hint.path: "The probe gets a 404: it asks for a page the app does not serve. Whi
 hint.apply: "Saving the file changes your disk, not the cluster. kubectl apply -f sends it; a changed pod template rolls the Deployment out by itself."
 event.manifest_gone: "You deleted the Deployment's manifest. The cluster keeps running the broken copy, and now nobody knows what it should look like. The file is back: fix it instead."
 event.probe_removed: "Without a readiness probe every pod counts as Ready the moment it starts, even with the database down. Jesse would like the probe back, asking the right question."
+challenge.goal: "Get invoice-api's pods in billing Ready, with a readiness probe that checks the right path."

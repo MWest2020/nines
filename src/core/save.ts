@@ -17,7 +17,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -90,6 +90,9 @@ export interface GameState {
   /** the fewest commands a terminal quest was won in, per quest id (core/par.ts, DESIGN.md, Par;
    *  since format 11): a cosmetic score, never a cost or a reward */
   par: Record<string, number>;
+  /** the terminal quests won in challenge mode, a star each (core/challenge.ts, DESIGN.md, Challenge
+   *  mode; since format 12): cosmetic, never a cost or a reward */
+  stars: string[];
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
 
@@ -133,6 +136,7 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     jobs: [],
     arcade: {},
     par: {},
+    stars: [],
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
@@ -176,6 +180,9 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // 11 (par on terminal quests, 2 Dec 2026): no run was counted before, so an older save has no
   // best; its next win of each quest sets one. Nothing else changes: par never pays or costs.
   10: (game) => ({ ...game, par: {} }),
+  // 12 (challenge mode, 2 Dec 2026): nobody could play a challenge before, so an older save has no
+  // star. Nothing else changes: a star never pays or costs.
+  11: (game) => ({ ...game, stars: [] }),
 };
 
 /** The dotfiles a save may carry, and how big each may be (a shell file the shell writes is at most
@@ -326,6 +333,8 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       arcade: rec(game['arcade'], (x): x is number => Number.isInteger(x) && (x as number) >= 0),
       // whole, non-negative counts only: a broken one is dropped, never turned into a record
       par: rec(game['par'], (x): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 10_000),
+      // quest ids as strings, each once; a star for a quest the content no longer has is shown nowhere
+      stars: strings(game['stars']),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

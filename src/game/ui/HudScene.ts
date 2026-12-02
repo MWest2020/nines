@@ -387,7 +387,7 @@ export class HudScene extends Phaser.Scene {
     }
     if (a.kind === 'arcade') return this.ui.openArcade(a.game);
     const quest = store.content.quests.find((q) => q.id === a.quest);
-    if (quest?.scenario) return openQuestTerminal(this.ui, quest, undefined, { tester: true });
+    if (quest?.scenario) return openQuestTerminal(this.ui, quest, undefined, { tester: true, ...(a.challenge ? { challenge: true } : {}) });
     if (quest?.battle) return openBattle(this.game, this.ui, quest.id, { tester: true });
   }
 
