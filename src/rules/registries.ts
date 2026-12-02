@@ -37,6 +37,10 @@ export const SCENARIO_FACTS: Registry = {
     commands_here: { args: [], returns: 'number' },
     /** the machine's host name now (hostnamectl set-hostname, nmcli general hostname) */
     hostname: { args: [], returns: 'string' },
+    /** the whodunit's accusation held: the culprit was named once the evidence was read (accuse) */
+    case_solved: { args: [], returns: 'boolean' },
+    /** accusations made of the case's suspects, proven or not */
+    accusations: { args: [], returns: 'number' },
   },
   funcs: {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },
@@ -66,7 +70,7 @@ export const SCENARIO_FACTS: Registry = {
     /** a command named this path, or something inside it, as an operand (cd, cat, ls, edit...),
      *  or swept over it recursively (grep -r, du, find, rm -r on a folder above it) */
     touched: { args: ['string'], returns: 'boolean', pathArgs: [0] },
-    /** a reading command (cat, less, tail, head, grep, sort, uniq, edit, mv) opened this file or one inside this
+    /** a reading command (cat, less, tail, head, grep, sort, uniq, cut, awk, edit, mv) opened this file or one inside this
      *  folder, or grep -r read through a folder above it; ls and du only touch */
     opened: { args: ['string'], returns: 'boolean', pathArgs: [0] },
     /** a number from the cluster's copy of an object, at a dotted key ("limits.memory"): Kubernetes

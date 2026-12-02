@@ -1363,6 +1363,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         ...(scenario.risk?.factors ?? []).map((f) => f.when),
         ...Object.values(scenario.services ?? {}).flatMap((s) => (s.restart?.succeeds_if ? [s.restart.succeeds_if] : [])),
         ...Object.values(scenario.deployments ?? {}).flatMap((d) => (d.restart?.succeeds_if ? [d.restart.succeeds_if] : [])),
+        ...(scenario.case?.proven_when !== undefined ? [scenario.case.proven_when] : []),
       ];
       // a service a package of this machine's distro brings (httpd) may be named before it is installed
       const services = [...Object.keys(scenario.services ?? {}), ...Object.values(packages?.packages ?? {}).flatMap((p) => (p.service && p[scenario.distro ?? 'debian'] ? [p.service.name] : []))];
@@ -1411,6 +1412,19 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if ((name === 'cloud_exists' || name === 'cloud_destroyed' || name === 'cloud_value' || name === 'cloud_open') && !/^(bucket|vm|db|vpc|subnet|sg|role|policy)\/[a-z0-9][a-z0-9-]*$/.test(arg)) return `name a cloud resource as kind/name, e.g. bucket/customer-exports`;
           return null;
         });
+      }
+      // a whodunit (DESIGN.md, The tape case): the culprit is a suspect; each suspect has a name that
+      // accuse can tell apart; its facts need a case
+      if (scenario.case) {
+        const c = scenario.case;
+        const lower = c.suspects.map((s) => s.trim().replace(/\s+/g, ' ').toLowerCase());
+        if (!lower.includes(c.culprit.trim().replace(/\s+/g, ' ').toLowerCase())) err(sFile, `case.culprit "${c.culprit}" is not one of case.suspects`);
+        if (new Set(lower).size !== lower.length) err(sFile, 'case.suspects: two suspects have the same name');
+        const texts = Object.values(scenario.files ?? {}).map((f) => (typeof f === 'string' ? f : (f.content ?? '')));
+        for (const s of c.suspects) if (!texts.some((f) => f.includes(s))) err(sFile, `case.suspects: "${s}" is in no file of this machine; the player could never find that name`);
+      }
+      for (const src of allExprs) {
+        if (!scenario.case && /\b(case_solved|accusations)\b/.test(src)) err(sFile, `${src}: this scenario has no case`);
       }
       // the cloud's variables (no argument to check above) need a cloud too
       for (const src of allExprs) {

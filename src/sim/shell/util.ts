@@ -51,6 +51,8 @@ export interface Ctx {
   t: Translate;
   serviceRules: Record<string, Compiled | undefined>;
   deploymentRules: Record<string, Compiled | undefined>;
+  /** the whodunit's proven_when (src/sim/shell/case.ts); null without one */
+  caseRule: Compiled | null;
   /** the package catalogue (content/packages.yaml); empty: no package manager */
   catalog: PackageCatalog;
   /** this command runs as root: the user is root, or sudo, or a root shell */
@@ -108,6 +110,8 @@ export const USAGE: Record<string, string> = {
   uptime: 'uptime',
   head: 'head [-n N] [file...]',
   wc: 'wc [-l] [-w] [-c] [file...]',
+  awk: "awk [-F sep] [-v var=value] 'program' [file...]",
+  accuse: 'accuse <name>',
   sort: 'sort [-r] [-n] [-h] [-u] [file...]',
   uniq: 'uniq [-c] [-d] [-u] [file]',
   find: 'find [path...] [-name pattern] [-iname pattern] [-type f|d] [-maxdepth N] [-size +N[ckMG]] [-user name] [-group name]',

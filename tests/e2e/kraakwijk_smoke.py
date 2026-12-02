@@ -21,32 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright  # noqa: E402
 
 from smoke import BASE, ROOT, run, serve, wait_term  # noqa: E402
-from tester_smoke import hold, open_menu, route_row  # noqa: E402
+from tester_smoke import hold, open_menu, pick  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
-
-
-def entries() -> list[str]:
-    """The route's rows in file order: every place, then every feature (content/tester.yaml)."""
-    text = (ROOT / "content" / "tester.yaml").read_text(encoding="utf-8")
-    return [line.split("id: ", 1)[1].split(",", 1)[0] for line in text.splitlines() if line.strip().startswith("- {id:")]
-
-
-def pick(page, entry: str) -> None:
-    """Open the route and pick a row by its id, turning pages of six as the menu does."""
-    open_menu(page)
-    route_row(page)
-    i = entries().index(entry)
-    for _ in range(i // 6):
-        for _ in range(6):
-            page.keyboard.press("ArrowDown")
-            page.wait_for_timeout(80)
-        page.keyboard.press("Enter")  # More...
-        page.wait_for_timeout(300)
-    for _ in range(i % 6):
-        page.keyboard.press("ArrowDown")
-        page.wait_for_timeout(80)
-    page.keyboard.press("Enter")
 
 
 def main() -> int:

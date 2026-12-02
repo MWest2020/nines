@@ -875,6 +875,10 @@ function grachtgarantLobby() {
   m.put('detail', 10, 6, U(270), true); // a bench to wait on
   m.put('detail', 11, 6, U(271), true);
   m.object('npc-1', 'spawn', 6, 3); // Ruud, at reception
+  // Hester's table by the window: the tape case's laptop (DESIGN.md, The tape case)
+  table(m, 11, 4, { laptop: true, chair: false });
+  m.object('case-laptop', 'terminal', 11, 4, { host: 'case-01' });
+  m.object('npc-2', 'spawn', 12, 4, { facing: 'left' }); // Hester, Medior City police
   return m;
 }
 

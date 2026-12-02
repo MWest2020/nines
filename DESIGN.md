@@ -515,6 +515,38 @@ certificate renewal at Grachtgarant is the enterprise job: it needs a clean reco
 && !probation`) and has procedures a contractor skips. Mo's car-park job is the city's side
 hustle, only for players at karma -20 or below.
 
+### The tape case
+
+The terminal whodunit (docs/explanation/learning-games-analysis.md, item 16 and the top 10's first
+place): a crime solved with text tools only. The concept comes from the SQL and command-line murder
+mysteries; the story, the building, the names and every line of data are our own.
+
+**The story.** Grachtgarant (Medior City's insurer) exports a week of backups to its tape library's
+mail slot every night, for a courier to take to the vault in the morning. Last night set W47 left the
+building. Hester, a detective of the Medior City police, works the case from a table in
+Grachtgarant's lobby, with copies of the building's logs on a laptop (`case-01`). Facilities blame
+the backup administrator whose contract just ended; the files say otherwise.
+
+**The files** (`~/case`): the tape library's log, the door log (date, time, door, direction, badge,
+result), the staff list (badge, name, department, role, car), the visitor book, the car park's
+number-plate camera, the security desk's camera notes, the coffee machines (paid with a badge) and
+this morning's statements. Each answers one question, and none answers all of them: the time comes
+from the tape library, who was there from the doors or the car park, the name from the staff list.
+The red herrings each fall to one file: the obvious suspect was refused at the front door hours
+before, the contractor who wedged the server room door open had left, the guard was at the desk
+with a coffee, and a shared car gives two names until the door log or a statement picks one.
+
+**The tools.** grep, awk (a bounded subset, ARCHITECTURE.md, Commands), sort, uniq, cut, head and wc.
+The hints show the moves, never the answer: a time window with awk on field 2, counting badges with
+`sort | uniq -c`, following one badge with grep.
+
+**The ending.** `accuse <name>` (only on a machine whose scenario has a `case`). It holds when the
+name is the culprit and the files that prove it have been read (`proven_when`); anything else is
+"not proven", which costs nothing, takes nothing and never says whether the name was right. The
+done lines end on the defence, as every security story does (Karma): the tapes are encrypted with
+the key kept off tape, the export moves to just before the pickup, and a held-open alarm sends the
+guard instead of an acknowledgement.
+
 ### Talking across a counter
 
 Mark, 30 Nov 2026 (#58): "We should be able to speak to people from before the counter, not have

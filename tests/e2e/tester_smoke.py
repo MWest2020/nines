@@ -50,11 +50,27 @@ def hold(page: Page, x: float, y: float, ms: int) -> None:
     page.wait_for_timeout(300)
 
 
-def places() -> int:
-    """How many places content/tester.yaml lists before its features (the route's rows come in file order)."""
+def entries() -> list[str]:
+    """The route's rows in file order: every place, then every feature (content/tester.yaml)."""
     text = (ROOT / "content" / "tester.yaml").read_text(encoding="utf-8")
-    block = text.split("\nplaces:\n", 1)[1].split("\nfeatures:\n", 1)[0]
-    return sum(1 for line in block.splitlines() if line.strip().startswith("- {"))
+    return [line.split("id: ", 1)[1].split(",", 1)[0] for line in text.splitlines() if line.strip().startswith("- {id:")]
+
+
+def pick(page: Page, entry: str) -> None:
+    """Open the route and pick a row by its id, turning its pages of six (More...) as a player would."""
+    open_menu(page)
+    route_row(page)
+    i = entries().index(entry)
+    for _ in range(i // 6):
+        for _ in range(6):
+            page.keyboard.press("ArrowDown")
+            page.wait_for_timeout(80)
+        page.keyboard.press("Enter")  # More...
+        page.wait_for_timeout(300)
+    for _ in range(i % 6):
+        page.keyboard.press("ArrowDown")
+        page.wait_for_timeout(80)
+    page.keyboard.press("Enter")
 
 
 def save(page: Page) -> dict:
@@ -104,12 +120,7 @@ def main() -> int:
         print("  Go to: Medior City jumped behind the shut gate")
 
         # 3. a practice run of Disk full from the route
-        open_menu(page)
-        route_row(page)
-        for _ in range(places()):  # every place first (content/tester.yaml), then the first feature
-            page.keyboard.press("ArrowDown")
-            page.wait_for_timeout(120)
-        page.keyboard.press("Enter")
+        pick(page, "disk-full")
         page.wait_for_selector(".nt-overlay", timeout=8000)
         assert page.locator(".nt-practice").is_visible(), "the route's run says practice"
         run(page, "rm /var/log/shop/debug.log")

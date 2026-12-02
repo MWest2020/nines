@@ -84,6 +84,8 @@ export function scenarioEnv(src: FactSource): Env {
       // the machine the player is logged in to now: the scenario's host, or a node after ssh
       on_host: () => currentMachine(s()).host,
       commands_here: () => s().counters.commands - currentMachine(s()).loginAt,
+      case_solved: () => s().case?.solved === true,
+      accusations: () => s().case?.count ?? 0,
       // the static host name: /etc/hostname (hostnamectl and nmcli write it), else the machine's name
       hostname: () => {
         const n = s().fs['/etc/hostname'];

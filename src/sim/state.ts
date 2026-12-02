@@ -120,6 +120,8 @@ export interface SimState {
   flags: Record<string, boolean>;
   firedEvents: string[];
   shownHints: string[];
+  /** the scenario's whodunit (`case`): who may be accused, who was, and whether an accusation held */
+  case: { suspects: string[]; accused: string[]; count: number; solved: boolean } | null;
   /** bumps on every kubectl rollout, so new pod names are deterministic */
   generation: number;
   /** what the cluster runs: object key ("configmap/shop/shop-api-config") -> the manifest text
@@ -392,6 +394,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     flags: Object.fromEntries((spec.carry ?? []).filter((c) => flags[c.flag] === true).map((c) => [c.flag, true])),
     firedEvents: [],
     shownHints: [],
+    case: spec.case ? { suspects: [...spec.case.suspects], accused: [], count: 0, solved: false } : null,
     generation: 0,
     cluster,
     rollouts: Object.fromEntries(Object.entries(spec.deployments ?? {}).map(([name, d]) => [name, { replicas: d.replicas ?? 1, revisions: [{ rs: podSuffix(`${name}#0`, 9), cause: '<none>' }] }])),

@@ -71,6 +71,8 @@ interface CompiledScenario {
   events: { id: string; when: Compiled; say: string; money: number; karma: number; reset: boolean; setFlag?: string }[];
   serviceRules: Record<string, Compiled | undefined>;
   deploymentRules: Record<string, Compiled | undefined>;
+  /** the whodunit's proven_when (null: naming the culprit is enough, or no case) */
+  caseRule: Compiled | null;
 }
 
 export interface Session {
@@ -133,6 +135,7 @@ export function compileScenario(spec: ScenarioSpec): CompiledScenario {
     })),
     serviceRules,
     deploymentRules,
+    caseRule: spec.case?.proven_when !== undefined ? c(spec.case.proven_when) : null,
   };
 }
 
@@ -278,6 +281,7 @@ function resetMachine(session: Session, work: SimState): SimState {
   fresh.read = work.read;
   fresh.firedEvents = work.firedEvents;
   fresh.shownHints = work.shownHints;
+  fresh.case = work.case;
   fresh.flags = work.flags;
   // the logins of the machine the terminal opened on (an outage on an ssh node lands back there),
   // and the ssh logins that already succeeded: a climb is not undone by one outage (src/sim/ssh.ts)
@@ -383,13 +387,15 @@ function riskIn(session: Session, work: SimState): Risk | null {
 export const riskOf = (session: Session): Risk | null => riskIn(session, session.state);
 
 /** Commands that read what is inside a file (the opened() fact); listing and sizing (ls, du, wc) do not. */
-const READERS = new Set(['cat', 'less', 'tail', 'head', 'grep', 'sort', 'uniq', 'edit', 'nano', 'vi', 'vim', 'mv']);
+const READERS = new Set(['cat', 'less', 'tail', 'head', 'grep', 'sort', 'uniq', 'cut', 'awk', 'edit', 'nano', 'vi', 'vim', 'mv']);
 /** Flags whose next word is a value, never a path. */
 const VALUE_FLAGS: Record<string, string[]> = {
   tail: ['-n'],
   head: ['-n'],
   find: ['-name', '-iname', '-type', '-maxdepth', '-size'],
   grep: ['-e', '-m', '-A', '-B', '-C'],
+  awk: ['-F', '-v'],
+  cut: ['-d', '-f', '-c'],
   journalctl: ['-u', '-n'],
   kubectl: ['-n', '--namespace', '-o', '--output', '--tail'],
 };
@@ -413,7 +419,8 @@ function touch(work: SimState, name: string, args: readonly string[]): void {
   const deep = recursive(name, args);
   const valueFlags = own(VALUE_FLAGS, name) ?? [];
   const operands: string[] = [];
-  let pattern = name === 'grep' && !args.includes('-e');
+  // grep's pattern and awk's program come first and are not paths
+  let pattern = (name === 'grep' && !args.includes('-e')) || name === 'awk';
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (a === '--') continue;
@@ -492,6 +499,7 @@ function makeCtx(session: Session, work: SimState): Ctx {
     t: session.t,
     serviceRules: session.compiled.serviceRules,
     deploymentRules: session.compiled.deploymentRules,
+    caseRule: session.compiled.caseRule,
     catalog: session.catalog,
     root: work.user === 'root',
     interactive: false,
