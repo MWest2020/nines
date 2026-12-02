@@ -48,4 +48,16 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <!-- Google Play Billing, for the supporter unlock (Mark, 2 Dec 2026: the gate switched on;
+         PLAY_STORE.md, In-app product). cordova-plugin-purchase declares it too; it is named here
+         so the manifest says what the app asks for. Billing talks to the Play Store app on the
+         device, which does the networking: INTERNET stays removed. -->
+    <uses-permission android:name="com.android.vending.BILLING" />
+    <!-- The Billing Library's own dependency (Google's datatransport) declares "view network
+         connections": it may ask whether the phone is online, a normal permission granted at
+         install. It is kept, not removed, because that library calls ConnectivityManager without
+         guarding the call; with INTERNET removed it can still send nothing. CI allows exactly
+         CAMERA, BILLING and this (PLAY_STORE.md, Data safety). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>

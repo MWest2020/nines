@@ -1,9 +1,10 @@
 // The supporter gate's browser side (core/paywall.ts): which way of paying this build has, the web
 // code from the mail's link, the check of a code kept in the save, and the notice a week before
-// the gate goes on. With both flags off (paywall.json, today) none of it shows: only a code already
-// in a save is checked, and no save has one.
+// the gate goes on. The gate is on since 2 Dec 2026 (switched on without a notice); a build with
+// the gate off has none of it: only a code already in a save is checked.
 
 import { type Billing, codeBilling, codeMessage, noBilling } from '../core/billing';
+import { nativeBilling } from './billing-native';
 import { ANNOUNCE_DATE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
 import { ACTIVE_PUBLIC_KEY, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
 import type { GameApi } from './api';
@@ -17,14 +18,18 @@ export function verifyOptions(): VerifyOptions {
   return { publicKey: ACTIVE_PUBLIC_KEY, subtle: globalThis.crypto?.subtle as Subtle | undefined };
 }
 
+let native: Billing | null = null;
+
 /**
- * How this build sells the unlock. The website: a code (Stripe, later). The app: Google Play Billing,
- * whose plugin comes with the pull request that switches the gate on (PLAY_STORE.md, In-app
- * product); until then nothing to buy in the app. With the gate off: nothing anywhere.
+ * How this build sells the unlock. The website: a code (core/unlock.ts; a web shop for codes comes
+ * later). The app: Google Play Billing (game/billing-native.ts), one adapter for the whole app, so
+ * the plugin is set up once. With the gate off: nothing anywhere.
  */
 export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED): Billing {
   if (!enabled) return noBilling;
-  return app ? noBilling : codeBilling(SUPPORTER_PRICE);
+  if (!app) return codeBilling(SUPPORTER_PRICE);
+  native ??= nativeBilling();
+  return native;
 }
 
 /** The key of the one-time notice, next to the save (never in it: it is about this device). */
@@ -65,8 +70,12 @@ export async function startPaygate(store: GameStore, api: GameApi): Promise<void
   if (PAYWALL_ENABLED) {
     const billing = billingFor(app);
     if (billing.kind === 'store') {
+      // a purchase that goes through later (a slow payment) opens the gate when Play says so
+      billing.onOwned?.(() => store.storeAnswer(true));
       const r = await billing.start();
-      if (r.ok) store.storeAnswer(r.owned);
+      // only "owned" counts at start: a store that has not loaded every purchase yet must never
+      // take a paid unlock out of the save (a refund is taken back by Restore purchase)
+      if (r.ok && r.owned) store.storeAnswer(true);
     }
   }
   // the mail's link, at start and when pasted into an open tab; removed from the address even while

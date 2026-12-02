@@ -170,7 +170,16 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
       }
     };
 
+    // a slow payment that goes through while the screen is open: Play's answer opens it here too
+    // (game/paygate.ts writes it into the save)
+    const unowned = billing.onOwned?.(() => {
+      store.storeAnswer(true);
+      render();
+      say('ui.paygate.bought');
+    });
+
     function done(): void {
+      unowned?.();
       unback();
       window.removeEventListener('keydown', onKey, true);
       root.remove();
