@@ -47,7 +47,7 @@ export class CtfScene extends Screen {
       out.push(pixelText(this, x + 1, top, ellipsize(t(`ctf.category.${col.id}`), COL_W - 2), C.mist));
       col.squares.forEach((sq, r) => {
         const y = top + 11 + r * ROW_H;
-        const label = sq.taken ? t('ui.ctf.taken', { points: sq.points }) : String(sq.points);
+        const label = sq.taken ? t('ui.ctf.taken') : String(sq.points);
         out.push(...this.addButton(button(this, x, y, ellipsize(label, COL_W - 10), () => this.choose(sq.quest), { w: COL_W, color: sq.taken ? C.leaf : C.paper })));
       });
     });
