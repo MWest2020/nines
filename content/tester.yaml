@@ -32,3 +32,4 @@ features:
   - {id: prompt-floor-6, title: tester.feature.prompt-floor-6, quest: prompt-floor-6}
   - {id: ops-bot, title: tester.feature.ops-bot, quest: ops-bot}
   - {id: challenge-disk-full, title: tester.feature.challenge-disk-full, quest: disk-full, challenge: true}
+  - {id: stroopwafel-case, title: tester.feature.stroopwafel-case, quest: stroopwafel-case}
