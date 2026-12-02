@@ -75,7 +75,9 @@ const HEX = /^[0-9a-fA-F]$/;
 /** xxd [-p] [-r] [file]: a hex dump (offset, hex in pairs of bytes, the text), plain hex with -p,
  *  and with -r -p plain hex back to text. */
 const xxd: Command = (ctx, args, stdin) => {
-  const r = flags(ctx, 'xxd', args, { bool: 'pr', long: { ps: 'bool', plain: 'bool', revert: 'bool' } });
+  // xxd spells its long options with one dash: -ps, -plain, -postscript, -revert
+  const norm = args.map((a) => (a === '-ps' || a === '-plain' || a === '-postscript' ? '-p' : a === '-revert' ? '-r' : a));
+  const r = flags(ctx, 'xxd', norm, { bool: 'pr', long: { ps: 'bool', plain: 'bool', postscript: 'bool', revert: 'bool' } });
   if (isResult(r)) return r;
   const text = input(ctx, r.rest[0], stdin, 'xxd');
   if (typeof text !== 'string') return fail([text.error.replace(/^xxd: (.*): No such file or directory$/, 'xxd: $1: No such file or directory')], 2);
@@ -105,15 +107,23 @@ const xxd: Command = (ctx, args, stdin) => {
   return ok(out);
 };
 
+const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+const DIGIT = '0123456789';
 const CLASSES: Record<string, string> = {
-  '[:upper:]': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-  '[:lower:]': 'abcdefghijklmnopqrstuvwxyz',
-  '[:digit:]': '0123456789',
-  '[:space:]': ' \t\n',
+  '[:upper:]': UPPER,
+  '[:lower:]': LOWER,
+  '[:digit:]': DIGIT,
+  '[:alpha:]': UPPER + LOWER,
+  '[:alnum:]': UPPER + LOWER + DIGIT,
+  '[:xdigit:]': DIGIT + 'ABCDEFabcdef',
+  '[:punct:]': '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~',
+  '[:space:]': ' \t\n\r\v\f',
 };
 
-/** A tr set: characters, ranges (a-z), classes ([:upper:]) and \n, \t, \\. */
-export function trSet(spec: string): string[] | null {
+/** A tr set: characters, ranges (a-z), classes ([:upper:]) and \n, \t, \\; a string saying what
+ *  is wrong otherwise (tr's own words). */
+export function trSet(spec: string): string[] | string {
   const out: string[] = [];
   let i = 0;
   while (i < spec.length) {
@@ -123,6 +133,8 @@ export function trSet(spec: string): string[] | null {
       i += cls.length;
       continue;
     }
+    const unknown = /^\[:([a-z]+):\]/.exec(spec.slice(i));
+    if (unknown) return `tr: invalid character class '${unknown[1]}'`;
     let c = spec[i]!;
     if (c === '\\' && i + 1 < spec.length) {
       const n = spec[i + 1]!;
@@ -133,8 +145,8 @@ export function trSet(spec: string): string[] | null {
       const end = spec[i + 1]!;
       const a = c.charCodeAt(0);
       const b = end.charCodeAt(0);
-      if (b < a) return null;
-      if (b - a > 1000) return null;
+      if (b < a) return `tr: range-endpoints of '${c}-${end}' are in reverse collating sequence order`;
+      if (b - a > 1000) return `tr: range '${c}-${end}' is too wide for this terminal`;
       for (let k = a; k <= b; k++) out.push(String.fromCharCode(k));
       i += 2;
     } else out.push(c);
@@ -148,11 +160,13 @@ const tr: Command = (ctx, args, stdin) => {
   const r = flags(ctx, 'tr', args, { bool: 'ds', long: { delete: 'bool', 'squeeze-repeats': 'bool' } });
   if (isResult(r)) return r;
   const del = Boolean(r.f['d'] || r.f['delete']);
-  if (r.rest.length === 0 || (!del && r.rest.length < 2)) return fail(["tr: missing operand", "Try 'tr --help' for more information."]);
-  if (r.rest.length > (del ? 1 : 2)) return fail([`tr: extra operand '${r.rest[del ? 1 : 2]}'`, "Try 'tr --help' for more information."]);
+  const squeezeOnly = Boolean(r.f['s'] || r.f['squeeze-repeats']) && !del && r.rest.length === 1;
+  if (r.rest.length === 0 || (!del && !squeezeOnly && r.rest.length < 2)) return fail(["tr: missing operand", "Try 'tr --help' for more information."]);
+  if (r.rest.length > (del || squeezeOnly ? 1 : 2)) return fail([`tr: extra operand '${r.rest[del ? 1 : 2]}'`, "Try 'tr --help' for more information."]);
   const from = trSet(r.rest[0]!);
-  const to = del ? [] : trSet(r.rest[1]!);
-  if (!from || !to) return fail([`tr: range-endpoints of '${r.rest[0]}' are in reverse collating sequence order`]);
+  const to = del ? [] : squeezeOnly ? from : trSet(r.rest[1]!);
+  if (typeof from === 'string') return fail([from]);
+  if (typeof to === 'string') return fail([to]);
   const text = stdin === null ? '' : stdin.map((l) => `${l}\n`).join('');
   const map = new Map<string, string>();
   from.forEach((c, i) => {

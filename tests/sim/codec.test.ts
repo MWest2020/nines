@@ -11,6 +11,8 @@ describe('xxd', () => {
     expect(sh(s, 'echo hi | xxd')).toBe('00000000: 6869 0a                                  hi.');
     expect(sh(s, 'echo hi | xxd -p')).toBe('68690a');
     expect(sh(s, 'echo 68690a | xxd -r -p')).toBe('hi');
+    expect(sh(s, 'echo 68690a | xxd -r -ps')).toBe('hi');
+    expect(sh(s, 'echo hi | xxd -ps')).toBe('68690a');
     expect(sh(s, "echo '4e 49 4e 45 53' | xxd -r -p")).toBe('NINES');
     expect(run(s, 'echo 6869 | xxd -r').exit).toBe(1);
     expect(sh(s, 'xxd notes.txt').split('\n')[0]).toMatch(/^00000000: 616c 7068 610a 6265 7461 0a47 616d 6d61  alpha\.beta\.Gamma$/);
@@ -26,7 +28,10 @@ describe('tr', () => {
     expect(sh(s, "echo 'a  b' | tr -s ' ' ' '")).toBe('a b');
     expect(sh(s, "echo abc | tr '[:lower:]' '[:upper:]'")).toBe('ABC');
     expect(run(s, 'echo x | tr a').exit).toBe(1);
-    expect(trSet('z-a')).toBeNull();
+    expect(sh(s, "echo 'a  b' | tr -s ' '")).toBe('a b');
+    expect(sh(s, "echo 'Ab1!' | tr -d '[:alpha:]'")).toBe('1!');
+    expect(sh(s, "echo abc | tr '[:alfa:]' x")).toBe("tr: invalid character class 'alfa'");
+    expect(trSet('z-a')).toMatch(/reverse collating/);
   });
 });
 

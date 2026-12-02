@@ -5,4 +5,4 @@ active: "Het vakje staat open op het bord. Vind de vlag en lever hem in: flag su
 done: "Vakje genomen: 300 punten op het bord."
 motd: "CTF-avond, coderingen, 300 punten. Een ansichtkaart waarop elke letter dertien plaatsen opschoof in het alfabet. Lever in wat je vindt: flag submit NINES{...}"
 obj.flag: "lever de vlag in: flag submit NINES{...}"
-hint.nudge: "Dertien plaatsen vooruit en dertien terug is hetzelfde. tr kan alle letters tegelijk verschuiven: A-Z naar N-Z en A-M."
+hint.nudge: "Dertien plaatsen vooruit en dertien terug is hetzelfde: er zijn 26 letters. tr kan de ene reeks letters op de andere afbeelden."

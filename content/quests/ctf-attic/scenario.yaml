@@ -10,13 +10,13 @@ mounts:
     size: 8G
     base_used: 2G
 files:
-  /home/guest/attic/boxes/boxe-1/inventory.txt: |
+  /home/guest/attic/boxes/box-1/inventory.txt: |
     old ropes
-  /home/guest/attic/boxes/boxe-2/inventory.txt: |
+  /home/guest/attic/boxes/box-2/inventory.txt: |
     a broken lamp
-  /home/guest/attic/boxes/boxe-3/inventory.txt: |
+  /home/guest/attic/boxes/box-3/inventory.txt: |
     charts of 1987
-  /home/guest/attic/boxes/boxe-4/inventory.txt: |
+  /home/guest/attic/boxes/box-4/inventory.txt: |
     a tin of buttons
   /home/guest/attic/crates/crate-1/inventory.txt: |
     old ropes
@@ -46,6 +46,8 @@ files:
     NINES{d33p_in_th3_att1c}
   /home/guest/attic/README: |
     Somewhere up here is a file whose name ends in .flag.
+  /opt/last-year/flag.txt: |
+    NINES{l4st_y34rs_fl4g}
 ctf:
   flag: NINES{d33p_in_th3_att1c}
 objectives:

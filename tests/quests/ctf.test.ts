@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { questKey } from '../../src/content/types';
-import { completeQuest, type Rules, startQuest } from '../../src/core/game';
+import { completeQuest, currentQuest, nodeState, type Rules, startQuest, trail } from '../../src/core/game';
 import { CTF_CATEGORIES, ctfBoard } from '../../src/core/ctf';
 import { newGame } from '../../src/core/save';
 import { conversation } from '../../src/core/talk';
@@ -19,7 +19,7 @@ const kraak = () => ({ ...newGame('en', 5), money: 50, path: 'ethical', quests: 
 const SOLUTIONS: Record<string, { find: string[]; shows: string; flag: string }> = {
   'ctf-attic': { find: ["find attic -name '*.flag'", 'cat attic/trunks/trunk-3/lining/.oilskin/logbook.flag'], shows: 'NINES{d33p_in_th3_att1c}', flag: 'NINES{d33p_in_th3_att1c}' },
   'ctf-tape': { find: ['head -n 42 tape.txt | tail -n 1'], shows: 'NINES{l1n3_f0rty_tw0}', flag: 'NINES{l1n3_f0rty_tw0}' },
-  'ctf-radio': { find: ['tail -n 2 radio.txt | base64 -d'], shows: 'Flag for tonight: NINES{b4se_s1xty_f0ur}', flag: 'NINES{b4se_s1xty_f0ur}' },
+  'ctf-radio': { find: ['base64 -d radio.b64'], shows: 'Flag for tonight: NINES{b4se_s1xty_f0ur}', flag: 'NINES{b4se_s1xty_f0ur}' },
   'ctf-signal': { find: ['xxd -r -p signal.hex'], shows: 'NINES{h3x_m4rks_th3_sp0t}', flag: 'NINES{h3x_m4rks_th3_sp0t}' },
   'ctf-halfway': { find: ["cat postcard.txt | tr 'A-Za-z' 'N-ZA-Mn-za-m'"], shows: 'NINES{h4lfw4y_r0und}', flag: 'NINES{h4lfw4y_r0und}' },
   'ctf-door': { find: ['grep Accepted /var/log/auth.log'], shows: 'Accepted password for intern from 198.51.100.23 port 51515', flag: 'NINES{intern_51515}' },
@@ -50,6 +50,24 @@ describe('the CTF board', () => {
     expect(b).toMatchObject({ score: 300, taken: 2 });
     expect(b.columns[1]!.squares[0]).toEqual({ quest: 'ctf-radio', points: 100, taken: true });
     expect(b.columns[0]!.squares[1]).toEqual({ quest: 'ctf-tape', points: 200, taken: false });
+  });
+
+  it('the categories are the schema\'s, and a square lights no career stone and is not the HUD\'s job', async () => {
+    const { readFileSync } = await import('node:fs');
+    const schema = JSON.parse(readFileSync(new URL('../../schemas/quest.schema.json', import.meta.url), 'utf8')) as { properties: { ctf: { properties: { category: { enum: string[] } } } } };
+    expect(schema.properties.ctf.properties.category.enum).toEqual([...CTF_CATEGORIES]);
+    const g = { ...kraak(), quests: { ...kraak().quests, 'ctf-attic': 'done' as const, 'ctf-tape': 'active' as const } };
+    expect(nodeState(g, rules(), 'security-web-scope')).not.toBe('done');
+    expect(trail(g, rules()).nodes.find((n) => n.id === 'security-web-scope')!.litBy.some((l) => l.quest.startsWith('ctf-'))).toBe(false);
+    expect(currentQuest(g, rules())).toBeNull();
+  });
+
+  it('a grep for the flag format turns up decoys too: the puzzle still matters', () => {
+    const s = open('ctf-tape');
+    expect(sh(s, 'grep -c NINES tape.txt')).not.toBe('1');
+    const e = open('ctf-export');
+    expect(Number(sh(e, 'grep -c NINES /var/log/nginx/access.log'))).toBeGreaterThan(3);
+    expect(sh(open('ctf-attic'), 'grep -r NINES / | wc -l')).toBe('2');
   });
 
   it('Fleur never offers a square in conversation: they are picked on the board', () => {

@@ -40,6 +40,8 @@ files:
     build = 2026.12.01-2
     db_host = harbour-db.kraakwijk.test
     flag = NINES{f0rg0tt3n_d3bug}
+  /opt/last-year/flag.txt: |
+    NINES{l4st_y34rs_fl4g}
 services:
   nginx:
     description: A high performance web server and a reverse proxy server

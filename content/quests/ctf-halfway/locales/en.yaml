@@ -5,4 +5,4 @@ active: "The square is open on the board. Find the flag and hand it in: flag sub
 done: "Square taken: 300 points on the board."
 motd: "CTF night, encodings, 300 points. A postcard where every letter moved thirteen places along the alphabet. Hand in what you find: flag submit NINES{...}"
 obj.flag: "hand in the flag: flag submit NINES{...}"
-hint.nudge: "Thirteen places forward and thirteen back is the same thing. tr can move every letter at once: A-Z onto N-Z and A-M."
+hint.nudge: "Thirteen places forward and thirteen back is the same thing: there are 26 letters. tr can map one range of letters onto another."

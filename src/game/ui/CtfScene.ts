@@ -5,8 +5,9 @@
 // screen: the ink panel and gold rule of every Nines screen, words on buttons, no cursor.
 
 import type Phaser from 'phaser';
+import { questKey } from '../../content/types';
 import { ctfBoard } from '../../core/ctf';
-import { ellipsize, measure, wrap } from './font';
+import { ellipsize, measure, sanitize, wrap } from './font';
 import { pixelText } from './pixelfont';
 import { Screen, type ScreenData } from './Screen';
 import { C, panel } from './theme';
@@ -18,6 +19,10 @@ const ROW_H = 17;
 
 export class CtfScene extends Screen {
   private pick: ((quest: string) => void) | undefined;
+  /** the square behind each focusable, in focus order (the Close button has none) */
+  private order: { quest: string; points: number; taken: boolean }[] = [];
+  /** what the focused square is: its title and its task, so a square is opened only to play it */
+  private detail: Phaser.GameObjects.BitmapText | null = null;
 
   constructor() {
     super('ctf');
@@ -36,6 +41,7 @@ export class CtfScene extends Screen {
   protected draw(): Phaser.GameObjects.GameObject[] {
     const { store, t } = this.api;
     const board = ctfBoard(store.game, store.content.quests);
+    this.order = [];
     const out: Phaser.GameObjects.GameObject[] = [panel(this, P.x, P.y, P.w, P.h, 13)];
     out.push(pixelText(this, P.x + 6, P.y + 2, ellipsize(t('ui.ctf.title'), P.w - 80), C.paper));
     const score = t('ui.ctf.score', { score: board.score, total: board.total });
@@ -48,17 +54,38 @@ export class CtfScene extends Screen {
       col.squares.forEach((sq, r) => {
         const y = top + 11 + r * ROW_H;
         const label = sq.taken ? t('ui.ctf.taken') : String(sq.points);
+        this.order.push(sq);
         out.push(...this.addButton(button(this, x, y, ellipsize(label, COL_W - 10), () => this.choose(sq.quest), { w: COL_W, color: sq.taken ? C.leaf : C.paper })));
       });
     });
     const rows = Math.max(0, ...board.columns.map((c) => c.squares.length));
     const textY = top + 13 + rows * ROW_H;
     const footY = P.y + P.h - 17;
-    out.push(pixelText(this, left, textY, wrap(t('ui.ctf.intro'), P.w - 16).slice(0, Math.max(1, Math.floor((footY - textY - 2) / 9))).join('\n'), C.grey));
+    this.detail = pixelText(this, left, textY, '', C.grey);
+    this.detailLines = Math.max(1, Math.floor((footY - textY - 2) / 9));
+    out.push(this.detail);
+    this.showDetail(this.focus);
     const progress = t('ui.ctf.progress', { taken: board.taken, squares: board.squares });
     out.push(pixelText(this, left, footY + 3, progress, C.mist));
     const close = t('ui.close');
     out.push(...this.addButton(button(this, P.x + P.w - 8 - (measure(close) + 10), footY, close, () => this.close())));
     return out;
+  }
+
+  private detailLines = 3;
+
+  protected override onFocus(i: number): void {
+    this.showDetail(i);
+  }
+
+  /** The focused square's title, points and task; the board's rules when Close has focus. */
+  private showDetail(i: number): void {
+    const { t, store } = this.api;
+    const sq = this.order[i];
+    const q = sq ? store.content.quests.find((x) => x.id === sq.quest) : undefined;
+    const text = q && sq
+      ? `${t(questKey(q.id, q.quest.title))}: ${t(sq.taken ? 'ui.ctf.detail_taken' : 'ui.ctf.detail', { points: sq.points })}\n${t(questKey(q.id, q.quest.summary))}`
+      : t('ui.ctf.intro');
+    this.detail?.setText(sanitize(wrap(text, P.w - 16).slice(0, this.detailLines).join('\n')));
   }
 }

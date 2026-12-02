@@ -10,9 +10,9 @@ mounts:
     size: 8G
     base_used: 2G
 files:
-  /home/guest/radio.txt: |
-    Intercepted on the harbour frequency. It looks like noise. It is not.
-
+  /home/guest/note.txt: |
+    Intercepted on the harbour frequency, saved in radio.b64. It looks like noise. It is not.
+  /home/guest/radio.b64: |
     SGFyYm91ciByYWRpbywgb3Zlci4KRmxhZyBmb3IgdG9uaWdodDogTklORVN7YjRzZV9zMXh0eV9m
     MHVyfQpPdXQuCg==
 ctf:
@@ -26,5 +26,6 @@ hints:
     when: commands >= 5 || fails >= 3
     text: hint.nudge
 quick:
-  - cat radio.txt
+  - cat note.txt
+  - cat radio.b64
   - flag submit NINES{

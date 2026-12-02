@@ -67,11 +67,11 @@ def main() -> int:
         page.wait_for_timeout(1200)
         g = json.loads(page.evaluate("() => localStorage.getItem('nines.save')"))["game"]
         assert g.get("quests", {}).get("ctf-attic") == "done", g.get("quests")
-        page.keyboard.press("Enter")  # Fleur's line: the square is taken
-        page.wait_for_timeout(600)
-        page.keyboard.press("Enter")  # the board again
-        page.wait_for_timeout(900)
+        page.keyboard.press("Enter")  # Fleur's line: the square is taken; then the board is back by itself
+        page.wait_for_timeout(1200)
         page.screenshot(path=str(SHOTS / "ctf-taken.png"))
+        page.keyboard.press("Escape")  # close the board
+        page.wait_for_timeout(600)
         print("  square taken: Shell 100")
         assert not errors, errors
         browser.close()

@@ -37,6 +37,8 @@ files:
   /srv/www/harbour/back-office/index.html: |
     <h1>Back office</h1>
     <p>Not for search engines. Flag: NINES{r0b0ts_k33p_n0_s3cr3ts}</p>
+  /opt/last-year/flag.txt: |
+    NINES{l4st_y34rs_fl4g}
 services:
   nginx:
     description: A high performance web server and a reverse proxy server

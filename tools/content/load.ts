@@ -1235,6 +1235,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (!scenario?.ctf) err(qFile, 'a CTF square is a terminal quest whose scenario has ctf.flag');
       else if (!scenario.objectives.some((o) => o.done_when !== undefined && /\bflag_found\b/.test(o.done_when))) err(sFile, 'a CTF square is won by its flag: an objective asks flag_found');
     } else if (scenario?.ctf) err(sFile, 'ctf.flag is for a CTF square: give the quest ctf (category, points)');
+    else if (scenario?.objectives.some((o) => o.done_when !== undefined && /\bflag_found\b/.test(o.done_when))) err(sFile, 'flag_found is a CTF square\'s: this machine has no flag (ctf.flag), so the objective could never be met');
 
     if (scenario) {
       // scenario: paths, references, conditions
