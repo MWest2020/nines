@@ -14,7 +14,7 @@ import { formatHuman } from '../size';
 import { isDir, listDir, sizeOf, subtree } from '../vfs';
 import { processes } from './procs';
 import { asText, writeText } from './files';
-import { abs, type Command, type Ctx, fail, fileLines, flags, isResult, ok, timeOf } from './util';
+import { abs, type Command, type Ctx, fail, fileLines, flags, isResult, ok, timeOf, USAGE } from './util';
 
 // ------------------------------------------------------------------ tree
 
@@ -439,4 +439,6 @@ export const EXTRA_COMMANDS: Record<string, Command> = {
   sl,
   sudo: wrapper,
   su: wrapper,
+  // never run either: the session logs in to another machine (src/sim/ssh.ts)
+  ssh: (ctx) => fail([ctx.t('sh.usage', { usage: USAGE['ssh']! })], 255),
 };

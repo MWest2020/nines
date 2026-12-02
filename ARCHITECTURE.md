@@ -93,7 +93,8 @@ src/
                     player's sheet from the drip layers (DESIGN.md, Drip)
     version.ts      the build's version as the menu shows it ("Nines 0.1.0 (7)")
     palette.ts      the palette by name (the art script has the same table; a test checks)
-    taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate
+    taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate;
+                    lines (Ctrl+Cab, the night bus to Kraakwijk), each with its stops, fare and arrival
     tester.ts       the hidden test route (docs/how-to/test-route.md): its switch outside the save,
                     the list from content/tester.yaml (places to jump to, features to open as a
                     practice run that changes no progress), its pages
@@ -219,6 +220,7 @@ The terminal is not a shell. It is a small simulator of one machine per quest, d
 | Packages | `pkg: {distro, installed, auto, updated}` | `src/sim/pkg.ts`. The distro is the scenario's `distro` (`debian`, the default, `alpine`, or `rhel`: enterprise-Linux-like, with dnf, yum and rpm). A fresh machine has the catalogue's essential packages, its distro's `base` and the scenario's `packages.installed`, minus `packages.missing`. A command that a package on this distro provides exists only while one such package is installed; every other command is part of every machine. Installing adds the package's size to the mount that holds `/usr` (and checks room on `/var/cache/apt/archives` first); `auto` holds the dependencies apt pulled in, for `autoremove`. `installed("vim")` reads it. Practice again and an outage give the machine back without what was installed. |
 | Shell | `vars`, `exported`, `lastExit`, `rootShell`, `sudoOk`, `shell`, `loginShell`, `aliases`, `functions`, `shells`, `argv` | Shell variables (`NAME=value`; `export` makes `env` show them), `$?`, a root shell from `sudo -i`/`sudo su` (`exit` goes back to the player's own), and whether sudo has had its password this session (`sudo -k` forgets). The player's own shell (DESIGN.md, Your own shell; `src/sim/shell/rc.ts`): the shell typed into (bash, or zsh once installed), the login shell chsh set, aliases and functions from `~/.bashrc`, `~/.zshrc` or typed, shells started over this one (`zsh` in bash; `exit` goes back), and `$1`... while a function runs. |
 | Administration | `fs` nodes' `mode`, `owner`, `group`, `acl`, `context`; `selinux`, `firewall`, `network`, `lvm`, `nodes`, `cordoned` | `src/sim/admin.ts`, `shell/storage.ts`, `ansible.ts` (DESIGN.md, Certificates: hands-on exams). Modes and owners default to 644/755 and root (a home's user under /home), the SELinux type to what the policy gives the path; SELinux, firewalld and NetworkManager are there by default on `distro: rhel`. `nodes` are whole machines (SimStates) an Ansible control node manages. |
+| ssh | `ssh: {from, host}[]`, `sshLogins[]` | `src/sim/ssh.ts` (DESIGN.md, Kraakwijk). A node with `users` takes `ssh user@host`: the password is a question like sudo's (three tries), and on the right one the node's machine is swapped in (user, home, prompt, files) and the machine left behind goes on `ssh` with the node's name; `exit`/`logout` puts the node back among the first machine's `nodes` and swaps the one before it back in. Chains work (two hops, two exits); ssh to a machine already on the chain says to type exit. The counters, `ran`, history, flags, fired events, shown hints and `sshLogins` belong to the terminal and travel along. Objectives, events, hints and risk read the machine the terminal opened on (`factView`) wherever the player is, the nodes live through `host_*` (`liveNode`); `ssh_login("user@host")`, `on_host` (the machine the player is on now) and `commands_here` (commands since that login) are the facts for a climb like the Lighthouse; `touched()` and `opened()` stay the first machine's (what is read on a node is not recorded). An outage on a node lands back on the first machine and keeps `sshLogins`. No remote commands (`ssh host cmd` says so), no keys, port 22 only. |
 | Bookkeeping | `history`, `unknown`, `cwd`, `oldpwd`, `counters {commands, fails}`, `ran[]`, `restarted[]`, `flags`, `firedEvents[]`, `shownHints[]`, `generation` | What the player did, for hints and conditions. `ran` holds command names and, for systemctl, kubectl and git, "name subcommand" (`git commit`). |
 
 No clock reads and no randomness inside the simulator. Time is relative to the player's real now
@@ -338,7 +340,8 @@ may change the working copy of the state.
 | `accuse` | only where the scenario has a `case` (`src/sim/shell/case.ts`): `accuse <name>`, the full name or a first or last name only one suspect has. Proven when the name is `case.culprit` and `case.proven_when` holds, else "not proven" (exit 1, no cost, never says whether the name was right); facts `case_solved` and `accusations` |
 | `opsbot` | only where the scenario has an `opsbot: {config, inbox}` (`src/sim/shell/opsbot.ts`): `opsbot run` reads every ticket under the inbox, posts a summary to the config's `channel`, and acts on lines `opsbot: post <file> <#channel>` / `opsbot: door open <name>` found inside tickets unless the config says `tickets: data`, the tool is off the `tools:` allow-list, or `approval: human` queues it (each with its own log line); `opsbot log`, `opsbot status`. Everything it does is recorded on this machine only. Facts `opsbot_obeyed`, `opsbot_clean_run` (the last run treated tickets as data, found an instruction and followed none), `opsbot_setting(key)`, `opsbot_allows(tool)`, `opsbot_posted(#channel)`, `opsbot_opened(door)` |
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
-| the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
+| the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size -user -group]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
+| `ssh`, `base64` | `ssh [-p 22] [-l user] [user@]host` to a scenario node with `users` (see State model, ssh); `base64 [-d] [-w N] [file]` on a file or the pipe |
 | `clear`, `exit` | UI actions |
 
 **Unknown commands** answer honestly: "foo: command not found. This machine's shell has no 'foo' (yet); help lists what it does have." Each name goes once into `SimState.unknown`; the terminal overlay copies it into a page-wide list (`src/sim/unknown.ts`, at most 200, never shown to the player and never sent anywhere), so the simulator itself stays free of side effects. A command other machines have (`nginx` where nginx is not installed) is not counted as a gap. The browser exposes it as `ninesUnknownCommands()` in `vite dev` or with `localStorage nines.debug = 1`; the smoke test sets that and prints the list, so the gaps players hit show up in test runs.
@@ -612,6 +615,7 @@ with the state they read:
 | `lv_size("vg/lv")`, `lv_fs("vg/lv")`, `mounted(dir)`, `fstab_mounts(dir)`, `archive_has(tar, member)`, `archive_compression(tar)`, `nm_value(conn, key)`, `sebool(b)` | MiB; the file system; the device mounted there; fstab mounts it from a volume of that type (any spelling: /dev/vg/lv, /dev/mapper, UUID=); a tar holds it; a NetworkManager setting; a boolean on now and persistently |
 | `node_schedulable(node)`, `node_drained(node)`, `replicas(deployment)` | Kubernetes: not cordoned; drained (kubectl drain); desired replicas |
 | `host_installed(h, pkg)`, `host_service(h, unit)`, `host_enabled(h, unit)`, `host_file_contains(h, path, text)`, `host_exists(h, path)`, `host_in_group(h, u, g)`, `host_firewall(h, svc)`, `host_mode(h, path)`, `host_owner(h, path)`, `ansible_group(group, host)` | a managed node of the scenario (`nodes`); the project's inventory (`ansible.dir`) |
+| `ssh_login(who)`, `on_host`, `commands_here` | an ssh login as `user@host` succeeded in this terminal (an account of `nodes.<host>.users`); the machine the player is on now (src/sim/ssh.ts; the validator checks the names it is compared with); commands since logging in to it |
 
 | Progress facts (`core/progress.ts`) | Type |
 | ----------------------------------- | ---- |
@@ -640,7 +644,7 @@ progress facts, battle hints use battle facts.
 ```
 content/
   locales/en.yaml, nl.yaml        UI, roadmap, shop and terminal strings
-  roadmap.yaml                    towns (and their maps), branches, nodes (the Career Trail)
+  roadmap.yaml                    towns (and their maps; a specialty town has from and open_when), branches, nodes (the Career Trail)
   shop.yaml                       the shops (counters) and what they sell: homelab gear, AI credits, drip
   wardrobe.yaml                   drip: every piece the player can wear (free basics, swag, quest rewards)
   cafe.yaml                       Café Localhost: the meme board's memes and the jukebox's tunes
@@ -705,6 +709,7 @@ cwd?: /home/dev
 distro?: debian                     # debian (apt, dpkg; the default), alpine (apk) or rhel (dnf, yum, rpm)
 # selinux?: {mode, fcontext, booleans}; firewall?: {services, ports, running}; disks?: {/dev/vdb: 2G}
 # network?: {eth0: {ipv4.method: auto, ...}}; nodes?: {node1: {distro, packages, files, services}}
+#   a node with users: {keeper1: {password, home?}} takes ssh logins, motd?: a quest locale key it shows after one
 # ansible?: {dir}; exam?: {minutes} (a certificate's hands-on exam: the overlay shows the clock)
 # case?: {suspects, culprit, proven_when?} (a whodunit: accuse <name>; DESIGN.md, The tape case)
 # opsbot?: {config, inbox} (the ops bot: opsbot run|log|status; DESIGN.md, The ops bot)
@@ -816,9 +821,10 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   of the size the map says, columns and tile count matching, each with a row in ASSETS.md;
 - objects: unique names; types `spawn`, `terminal`, `battle`, `door`, `shop`, `sign`, `wardrobe`,
   `board`, `jukebox`, `taxi`, `study` (`cert`), `bookcase` (`shelf`), `magazines`, `arcade` (`game`, a game of arcade.yaml); only `facing` on spawns, `host` on terminals (required), `text`,
-  `title` or `rack`, `hosts` on signs, `shop` (a shop of shop.yaml) on shop counters, `town` on taxi
+  `title` or `rack`, `hosts` on signs, `shop` (a shop of shop.yaml) on shop counters, `town` (and `line`) on taxi
   stands, and `to_map`, `to_point` (and `facing`, `town`) on doors; a taxi stand's town is the town
-  whose `map` this is, one stand per map, and the map has the spawn `taxi-stand`; a door with `town` is a gate,
+  whose `map` this is, one stand per line per map (`line` a line of `core/taxi.ts LINES`, Ctrl+Cab
+  without one), and the map has that line's arrival spawn (`taxi-stand`, `night-bus-stop`); a door with `town` is a gate,
   shut until the road to that town is open, and names a town of `roadmap.yaml`; spawns and doors on open ground; a
   door leads to a spawn point of a map that exists; exactly one map has `player-start`;
 - against the content: every NPC's `spawn.slot` is a spawn point of its map; a quest's
@@ -1192,7 +1198,10 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   `dist/` (what deploys and what `npx cap sync` puts in the signed app), whoever builds it, by hand
   or in CI; `tools/check-dist.mjs` also fails a `dist/` that does not check codes against the
   issuer's key. Production builds set none of them.
-- **The rule** is `core/game.ts townOpen`: the road is open (`roadOpen`, the gate battles as before)
+- **The rule** is `core/game.ts townOpen`: the road is open (`roadOpen`, the gate battles as before;
+  a specialty town such as Kraakwijk, `from` in roadmap.yaml, needs the road to its career town, its
+  own gate if it has one, and its `open_when`, a progress condition without `quest()`; it is not on
+  the Career Trail, and the validator checks its map cannot be reached while it is shut)
   and, while the gate is on, the town is Junior Village or the player passes it
   (`paywall.ts gateAllows`: `earlyPlayer` or an `unlock`). Every caller of townOpen follows: the
   barriers (`closedGates`), the reachable maps a save may stand on (`openMaps`), the taxi

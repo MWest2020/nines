@@ -1,0 +1,21 @@
+# The Lighthouse (DESIGN.md, Kraakwijk): Kabelgoot's practice wargame in the security quarter. Wessel,
+# the keeper, hands out the climb: seven floors, each a machine, each hiding the next keeper's
+# password; ssh up to the lantern room. A practice range built to be broken into by its owners, so
+# no karma moves either way; the lesson at the top is the defence.
+schema: 1
+id: lighthouse
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: security
+paths: [ethical, systems]
+roadmap_node: security-defaults
+requires: []
+giver: wessel
+start: {map: lighthouse, object: lighthouse-console}
+reward: {money: 400, xp: 50}
+dialogue:
+  offer: [offer.1, offer.2, offer.3]
+  active: [active.1]
+  done: [done.1, done.2]

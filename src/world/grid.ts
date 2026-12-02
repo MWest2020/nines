@@ -234,7 +234,9 @@ export function openMaps(worlds: readonly WorldMap[], open: (town: string) => bo
   const start = worlds.find((w) => w.objects.some((o) => o.name === 'player-start'));
   const seen = new Set<string>(start ? [start.id] : []);
   const queue = start ? [start] : [];
-  const stands = worlds.flatMap((w) => w.objects.filter((o) => o.type === 'taxi' && own(o.props, 'town') !== undefined).map((o) => ({ map: w.id, town: own(o.props, 'town')! })));
+  // a stand's line (core/taxi.ts): Ctrl+Cab without one; a ride stays on its line
+  const lineOf = (o: WorldObject) => own(o.props, 'line') ?? 'taxi';
+  const stands = worlds.flatMap((w) => w.objects.filter((o) => o.type === 'taxi' && own(o.props, 'town') !== undefined).map((o) => ({ map: w.id, town: own(o.props, 'town')!, line: lineOf(o) })));
   const visit = (id: string | undefined) => {
     const next = id !== undefined && !seen.has(id) ? worlds.find((x) => x.id === id) : undefined;
     if (next) {
@@ -249,7 +251,7 @@ export function openMaps(worlds: readonly WorldMap[], open: (town: string) => bo
       if (o.type === 'door' && !shut.has(key(o.x, o.y))) visit(own(o.props, 'to_map'));
       // a taxi stand: a ride to every other stand whose town is open, from a town that is open
       const here = o.type === 'taxi' ? own(o.props, 'town') : undefined;
-      if (here !== undefined && open(here)) for (const s of stands) if (s.map !== w.id && open(s.town)) visit(s.map);
+      if (here !== undefined && open(here)) for (const s of stands) if (s.map !== w.id && s.line === lineOf(o) && open(s.town)) visit(s.map);
     }
   }
   return seen;

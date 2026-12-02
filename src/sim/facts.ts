@@ -16,6 +16,7 @@ import { signature, type SimState } from './state';
 import { diskUsage, sizeOf } from './vfs';
 import { aclOf, contextFor, contextOf, firewallAllows, groupOf, groupOfNode, groupsOfUser, hasCronJob, modeOctal, ownerOf, userOf } from './admin';
 import { inventoryHas } from './ansible';
+import { currentMachine, liveNode } from './ssh';
 import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/storage';
 import { opsbotSettings, opsbotTools } from './shell/opsbot';
 
@@ -81,6 +82,9 @@ export function scenarioEnv(src: FactSource): Env {
         return st.cloud && st.terra ? drift(st.cloud, st.terra).length : 0;
       },
       selinux: () => s().selinux?.mode ?? 'disabled',
+      // the machine the player is logged in to now: the scenario's host, or a node after ssh
+      on_host: () => currentMachine(s()).host,
+      commands_here: () => s().counters.commands - currentMachine(s()).loginAt,
       case_solved: () => s().case?.solved === true,
       accusations: () => s().case?.count ?? 0,
       opsbot_obeyed: () => s().opsbot?.obeyed ?? 0,
@@ -168,7 +172,8 @@ export function scenarioEnv(src: FactSource): Env {
 
 /** The RHCSA-, CKA- and RHCE-style facts (DESIGN.md, Certificates), over a machine and its nodes. */
 function adminFacts(s: () => SimState, src: FactSource): Env['funcs'] {
-  const node = (h: unknown): SimState | undefined => own(s().nodes, String(h));
+  // a node as it is now, also while the player is logged in to it or through it (src/sim/ssh.ts)
+  const node = (h: unknown): SimState | undefined => liveNode(s(), String(h));
   const at = (st: SimState, p: unknown) => st.fs[String(p)];
   return {
     enabled: (name) => own(s().services, String(name))?.enabled === true,
@@ -237,6 +242,7 @@ function adminFacts(s: () => SimState, src: FactSource): Env['funcs'] {
       const f = n?.fs[String(p)];
       return n && f ? ownerOf(f, n, String(p)) : '';
     },
+    ssh_login: (who) => s().sshLogins.includes(String(who)),
     ansible_group: (g, h) => {
       const dir = src.spec.ansible?.dir;
       return dir ? inventoryHas(s(), dir, src.spec.home, String(g), String(h)) : false;
