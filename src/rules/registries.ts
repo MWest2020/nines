@@ -31,6 +31,10 @@ export const SCENARIO_FACTS: Registry = {
     terra_drift: { args: [], returns: 'number' },
     /** SELinux's mode now: enforcing, permissive or disabled (disabled on a machine without it) */
     selinux: { args: [], returns: 'string', values: ['enforcing', 'permissive', 'disabled'] },
+    /** the machine the player is logged in to now: the scenario's host, or a node after ssh (src/sim/ssh.ts) */
+    on_host: { args: [], returns: 'string' },
+    /** commands run since the player logged in to the machine they are on now (all of them on the first) */
+    commands_here: { args: [], returns: 'number' },
     /** the machine's host name now (hostnamectl set-hostname, nmcli general hostname) */
     hostname: { args: [], returns: 'string' },
     /** the whodunit's accusation held: the culprit was named once the evidence was read (accuse) */
@@ -144,6 +148,8 @@ export const SCENARIO_FACTS: Registry = {
     host_firewall: { args: ['string', 'string'], returns: 'boolean' },
     host_mode: { args: ['string', 'string'], returns: 'string' },
     host_owner: { args: ['string', 'string'], returns: 'string' },
+    /** an ssh login as this account succeeded in this terminal ("keeper2@floor2"; src/sim/ssh.ts) */
+    ssh_login: { args: ['string'], returns: 'boolean' },
     /** the project's inventory (scenario `ansible.dir`: its ansible.cfg, else ./inventory) puts the host in the group */
     ansible_group: { args: ['string', 'string'], returns: 'boolean' },
   },

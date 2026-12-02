@@ -1158,6 +1158,11 @@ gate screen. **The third stop**, Senior Metropolis (30 Nov 2026), is a stand whe
 Medior City comes in; the driver lists every town whose road is open, so the Metropolis appears once
 Noor's interview is won.
 
+**Lines** (2 Dec 2026). A stand may name a `line`; Ctrl+Cab's is the default. The night bus N3 from
+Medior City to Kraakwijk is the second line (Kraakwijk, below): a ride stays on its line, and each
+line has its fare, its arrival point (`taxi-stand`, `night-bus-stop`) and its driver's lines
+(`src/core/taxi.ts LINES`).
+
 ### Badges, certificates and the library
 
 Mark, 28 Nov 2026 (https://github.com/MWest2020/nines/issues/46): "can we do some certificates in
@@ -1441,6 +1446,56 @@ The meme café).
 Metropolis, more companies and longer assignment chains (a third assignment each), more SOC shifts
 (phishing, ransomware, an insider), more mini-games (a log-grep race, packet stacking, a YAML-indent
 rhythm game), and a library in the city.
+
+### Kraakwijk, the security quarter
+
+Mark, 2 Dec 2026, on the learning-games analysis (docs/explanation/learning-games-analysis.md, the
+town map): "werk uit wat kan". Its default, Kraakwijk first, is the first specialty town: a town off
+the career road, for one subject, reached by its own way of travel.
+
+**The way in.** The night bus N3 (Dries) leaves from the bus stop on Medior City's boulevard and
+arrives at the stop at Kraakwijk's west end; it is the only way in or out. It is a second line of the
+taxi mechanism (Taxi, above): its own stops, fare (€2, free when short) and driver's lines, the same
+rules. Kraakwijk is in `roadmap.yaml` as a town with `from: medior` and `open_when:
+'career_path("ethical") || has_badge("threat-spotter")'`: its road is open when Medior City's is and
+the player chose the ethical hacker path or holds the Threat Spotter badge (the analysis: "for the
+ethical path and anyone with Threat Spotter"). Until then Dries says so. A specialty town is not on
+the Career Trail (its stones sit on its stage's career town) and is behind the supporter gate like
+every town after Junior Village. The hidden test route jumps there with `Go to: Kraakwijk`.
+
+**The map** (32 x 24). A harbour basin along the north edge with the Lighthouse on its quay; the
+street with the bus stop; north of it the Kabelgoot hackerspace (name plate, way in) and a squat with
+a banner (a repair shop on Saturdays); a courtyard to the south with the quarter's notice board. Jip
+meets the bus, Bo fishes on the quay, Dex stands in front of the squat (and has a word for a player
+with karma at -20 or below: Kraakwijk is not Vince's shortcut). Inside Kabelgoot, Fleur. All tinted
+placeholders on the same Kenney sheets; the night bus is Kenney's green van.
+
+**The Lighthouse** (`content/quests/lighthouse`, Wessel, the keeper, on its ground floor). Kabelgoot's
+practice wargame: seven old machines, `floor0` to `floor6`, one per floor, set up by their owners to be
+broken into. Each floor has an account named for its job (porter, stoker, watcher, clerk, signaller,
+lampist, keeper). The player starts on `floor0` as the porter; on each floor the next account's
+password has leaked the way passwords leak in real life, and `ssh stoker@floor1` (and so on) climbs
+(ARCHITECTURE.md, State model, ssh). Every floor's `~/floor.txt` is a note from the last one on duty,
+with the tools that helped them, never the answer:
+
+| Floor | The leak | Tools that help |
+| ----- | -------- | --------------- |
+| 0 | a password typed on a command line, kept in `~/.bash_history` | `ls -a`, `cat` |
+| 1 | a Kubernetes-style Secret, which is only base64 | `cat`, `base64 -d` |
+| 2 | a failed service whose debug log prints the password it used | `systemctl status`, `journalctl -u` |
+| 3 | a config cleaned of its password, and the editor's backup next to it | `ls -l`, `cat` |
+| 4 | a `~/.netrc` that git logs in with, readable by everyone; the project's `.git/config` names the machine | `ls -a`, `cat` |
+| 5 | a network share's credentials file, readable by everyone, named in `/etc/fstab` | `cat`, `ls -l` |
+| 6 | the lantern room: the defence | |
+
+The objectives are the six logins (`ssh_login("stoker@floor1")`...), the hints are for the floor the
+player is on (`on_host`) after four commands there (`commands_here`). It pays €400 and 50 XP and moves
+no karma: a practice range is legal and fictional, and the lantern room ends on the defence (no
+passwords on command lines or in files, real secret storage, logs that redact, keys instead of
+passwords, nothing readable by those who don't need it), as Wessel ends on "finding them on someone
+else's machine without asking is a crime". Concepts only (see
+docs/explanation/learning-games-analysis.md): the leaks, their order, the accounts, the machines and
+every text are our own, chosen from places real passwords leak.
 
 ### Partner organisations: a building, a village or a city (idea)
 

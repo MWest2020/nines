@@ -12,6 +12,7 @@ places:
   - {id: medior, title: tester.place.medior, map: medior-city, point: taxi-stand}
   - {id: senior, title: tester.place.senior, map: senior-metropolis, point: taxi-stand}
   - {id: arcade, title: tester.place.arcade, map: exit-0-arcade, point: entrance}
+  - {id: kraakwijk, title: tester.place.kraakwijk, map: kraakwijk, point: night-bus-stop}
   - {id: grachtgarant, title: tester.place.grachtgarant, map: grachtgarant-lobby, point: entrance}
   - {id: prompt-tower, title: tester.place.prompt-tower, map: prompt-tower, point: entrance}
 features:
@@ -19,6 +20,7 @@ features:
   - {id: shell-sprint, title: tester.feature.shell-sprint, arcade: shell-sprint}
   - {id: one-liner, title: tester.feature.one-liner, arcade: one-liner}
   - {id: reverse, title: tester.feature.reverse, arcade: reverse}
+  - {id: lighthouse, title: tester.feature.lighthouse, quest: lighthouse}
   - {id: backup-tapes, title: tester.feature.backup-tapes, quest: backup-tapes}
   - {id: prompt-floor-1, title: tester.feature.prompt-floor-1, quest: prompt-floor-1}
   - {id: prompt-floor-2, title: tester.feature.prompt-floor-2, quest: prompt-floor-2}

@@ -278,17 +278,19 @@ export class GameStore {
 
   // ---- the taxi (core/taxi.ts)
 
-  taxiStands(): taxi.TaxiStand[] {
-    return taxi.taxiStands(this.content.maps.map((m) => readMap(m.id, m.map)));
+  taxiStands(line: string = taxi.TAXI_LINE): taxi.TaxiStand[] {
+    return taxi.taxiStands(this.content.maps.map((m) => readMap(m.id, m.map)), line);
   }
 
-  /** Ride from one stand's map to another's: the fare and the arrival at the other stand are saved
-   *  together, so an app closed during the fade never pays without arriving. Refused to a shut town. */
-  rideTaxi(from: string, to: string): ReturnType<typeof taxi.rideTaxi> {
-    const r = taxi.rideTaxi(this.state, this.content, this.taxiStands(), from, to);
+  /** Ride from one stand's map to another's on a line (Ctrl+Cab, the night bus): the fare and the
+   *  arrival at the other stop are saved together, so an app closed during the fade never pays
+   *  without arriving. Refused to a shut town. */
+  rideTaxi(from: string, to: string, line: string = taxi.TAXI_LINE): ReturnType<typeof taxi.rideTaxi> {
+    const r = taxi.rideTaxi(this.state, this.content, this.taxiStands(line), from, to, undefined, line);
     if (!r.ok) return r;
     const entry = this.content.maps.find((m) => m.id === to);
-    const stand = entry ? readMap(entry.id, entry.map).objects.find((o) => o.name === taxi.TAXI_ARRIVAL) : undefined;
+    const arrival = taxi.LINES[line]?.arrival ?? taxi.TAXI_ARRIVAL;
+    const stand = entry ? readMap(entry.id, entry.map).objects.find((o) => o.name === arrival) : undefined;
     const game = stand ? rules.setPlayer(r.game, { map: to, x: stand.x, y: stand.y, facing: facingOf(stand.props) }) : r.game;
     this.commit(game, { kind: 'taxi', to, fare: r.fare }, true);
     return { ...r, game };

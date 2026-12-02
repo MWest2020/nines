@@ -6,6 +6,10 @@ towns:
   - {id: junior, stage: junior, title: town.junior, map: junior-village}
   - {id: medior, stage: medior, title: town.medior, map: medior-city}
   - {id: senior, stage: senior, title: town.senior, map: senior-metropolis}
+  # Specialty towns off the career road (DESIGN.md, Kraakwijk): reached from a career town (`from`),
+  # open while `open_when` holds. Kraakwijk, the security quarter: the night bus from Medior City,
+  # for the ethical hacker path and anyone with the Threat Spotter badge.
+  - {id: kraakwijk, stage: medior, title: town.kraakwijk, map: kraakwijk, from: medior, open_when: 'career_path("ethical") || has_badge("threat-spotter")'}
 branches:
   - {id: linux, title: branch.linux}
   - {id: networking, title: branch.networking}

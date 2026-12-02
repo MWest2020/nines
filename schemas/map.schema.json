@@ -285,6 +285,7 @@
                   "to_map",
                   "to_point",
                   "town",
+                  "line",
                   "host",
                   "text",
                   "title",
@@ -295,7 +296,7 @@
                   "shelf",
                   "game"
                 ],
-                "description": "town on a door: the door is a gate, closed until the road to that town is open (its gate battle won); town on a taxi stand: the town it stands in. host (terminals): the machine's host name, the scenario's host. text, title (signs): locale keys of what it says and its name. rack, hosts (signs over a server rack): the rack id <site>-<row><n> and the hosts in it, comma-separated (DESIGN.md, Racks and hosts). shop (shop objects): which shop of shop.yaml the counter opens. badge (study desks): the badge studied there (badges.yaml). shelf (bookcases): the shelf of library.yaml it holds. game (arcade cabinets): the game of arcade.yaml it plays"
+                "description": "town on a door: the door is a gate, closed until the road to that town is open (its gate battle won); town on a taxi stand: the town it stands in; line on a taxi stand: the line it serves (src/core/taxi.ts LINES; Ctrl+Cab without one, night-bus for the night bus to Kraakwijk). host (terminals): the machine's host name, the scenario's host. text, title (signs): locale keys of what it says and its name. rack, hosts (signs over a server rack): the rack id <site>-<row><n> and the hosts in it, comma-separated (DESIGN.md, Racks and hosts). shop (shop objects): which shop of shop.yaml the counter opens. badge (study desks): the badge studied there (badges.yaml). shelf (bookcases): the shelf of library.yaml it holds. game (arcade cabinets): the game of arcade.yaml it plays"
               },
               "type": {
                 "const": "string"

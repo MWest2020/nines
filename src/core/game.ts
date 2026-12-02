@@ -34,7 +34,7 @@ import {
 import { grant } from './badges';
 import { grantCert } from './certs';
 import { hire } from './jobs';
-import { questState } from './progress';
+import { gateOpen, questState } from './progress';
 import { gateAllows, PAYWALL_ENABLED } from './paywall';
 import type { GameState } from './save';
 import { addTokens, paidHints, rewardPercent, scaled } from './tokens';
@@ -438,15 +438,29 @@ export function gateWon(game: GameState, rules: Pick<Rules, 'quests'>, town: str
   return rules.quests.every((q) => q.battle?.trigger.kind !== 'gate' || q.battle.trigger.town !== town || stateOf(game, rules, q.id) === 'done');
 }
 
+/** The towns on the career road, in order (Junior Village, Medior City, Senior Metropolis); a
+ *  specialty town (`from` in roadmap.yaml) branches off it and is not one of them. */
+export const roadTowns = <T extends { from?: string }>(towns: readonly T[]): T[] => towns.filter((t) => t.from === undefined);
+
 /**
- * Is the road to this town built and won? The towns lie on one road in roadmap order, so a road
- * is open when its own gate is won and every town before it is open: Senior Metropolis stays closed
- * while the road to Medior City is. The supporter gate aside (townOpen).
+ * Is the road to this town built and won? The career towns lie on one road in roadmap order, so a
+ * road is open when its own gate is won and every town before it is open: Senior Metropolis stays
+ * closed while the road to Medior City is. A specialty town (DESIGN.md, Kraakwijk) branches off a
+ * career town (`from`): its road is open when that town's is, its own gate (if any) is won and its
+ * `open_when` holds (Kraakwijk: the ethical path or the Threat Spotter badge). The supporter gate
+ * aside (townOpen).
  */
 export function roadOpen(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, town: string): boolean {
-  const towns = rules.roadmap.towns;
+  const spec = rules.roadmap.towns.find((t) => t.id === town);
+  if (!spec) return false;
+  if (spec.from !== undefined) {
+    const base = rules.roadmap.towns.find((t) => t.id === spec.from);
+    // the validator wants a career town here; anything else stays shut rather than loop
+    if (!base || base.from !== undefined) return false;
+    return roadOpen(game, rules, base.id) && gateWon(game, rules, town) && gateOpen(game, spec.open_when);
+  }
+  const towns = roadTowns(rules.roadmap.towns);
   const at = towns.findIndex((t) => t.id === town);
-  if (at < 0) return false;
   return towns.slice(0, at + 1).every((t) => gateWon(game, rules, t.id));
 }
 
@@ -466,7 +480,7 @@ export function paywalled(game: GameState, rules: Pick<Rules, 'quests' | 'roadma
 }
 
 const stageOpen = (game: GameState, rules: Rules, stage: Stage): boolean =>
-  rules.roadmap.towns.filter((t) => t.stage === stage).every((t) => townOpen(game, rules, t.id));
+  roadTowns(rules.roadmap.towns).filter((t) => t.stage === stage).every((t) => townOpen(game, rules, t.id));
 
 /**
  * A node is done when a quest that lights it is done. Otherwise it is open when every node it
@@ -547,7 +561,8 @@ export function trail(game: GameState, rules: Rules): TrailView {
     state: nodeState(game, rules, n.id),
     litBy: rules.quests.filter((q) => q.quest.roadmap_node === n.id).map((q) => ({ quest: q.id, state: stateOf(game, rules, q.id) })),
   }));
-  const towns = rules.roadmap.towns.map((t) => {
+  // the Career Trail is the career road; a specialty town's stones sit on its stage's town
+  const towns = roadTowns(rules.roadmap.towns).map((t) => {
     const mine = nodes.filter((n) => n.stage === t.stage);
     return { id: t.id, stage: t.stage, title: t.title, open: townOpen(game, rules, t.id), done: mine.filter((n) => n.state === 'done').length, total: mine.length };
   });

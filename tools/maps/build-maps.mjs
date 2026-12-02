@@ -485,6 +485,12 @@ function taxi(m, x, y) {
   m.put('detail', x + 1, y, U(421), true);
 }
 
+/** The night bus (DESIGN.md, Kraakwijk): Kenney's green van, two tiles long. */
+function nightBus(m, x, y) {
+  m.put('detail', x, y, U(453), true);
+  m.put('detail', x + 1, y, U(454), true);
+}
+
 // ---- Medior City: 44 x 34, a bigger, busier town east of the village (DESIGN.md, Medior City)
 function mediorCity() {
   const W = 44;
@@ -637,6 +643,9 @@ function mediorCity() {
   // the taxi stand on the boulevard by the Career Office (DESIGN.md, Taxi)
   m.put('detail', 5, 14, N(16), true);
   m.put('detail', 6, 14, N(17), true);
+  // the night bus to Kraakwijk waits at the bus stop (DESIGN.md, Kraakwijk): a small green bus in
+  // the north lane
+  nightBus(m, 19, 14);
 
   // spawn points and objects
   m.object('village-road', 'spawn', 2, 15, { facing: 'right' });
@@ -668,6 +677,8 @@ function mediorCity() {
   m.object('swag-mirror', 'wardrobe', 40, 23);
   m.object('taxi', 'taxi', 5, 14, { town: 'medior' });
   m.object('taxi-stand', 'spawn', 5, 13, { facing: 'down' });
+  m.object('night-bus', 'taxi', 19, 14, { town: 'medior', line: 'night-bus' });
+  m.object('night-bus-stop', 'spawn', 20, 13, { facing: 'down' });
   // the gate to Senior Metropolis (DESIGN.md, Senior Metropolis): Noor, and the road back from it
   m.object('gate-senior', 'spawn', W - 2, 13, { facing: 'down' });
   m.object('metropolis-road-exit', 'spawn', W - 2, 15, { facing: 'left' });
@@ -1270,6 +1281,110 @@ function exitZeroArcade() {
   return m;
 }
 
+// ---- Kraakwijk: 32 x 24, the security quarter (DESIGN.md, Kraakwijk). A harbour basin along the
+// north edge with the Lighthouse on its quay, the Kabelgoot hackerspace and a squat on the street,
+// a courtyard south of it. The only way in or out is the night bus from Medior City.
+function kraakwijk() {
+  const W = 32;
+  const H = 24;
+  const m = mapBuilder(W, H);
+  const PAVE = SIDEWALK[4];
+  m.fill('ground', 0, 0, W, H, PAVE);
+
+  // the harbour basin along the north edge
+  m.blob('ground', 0, 0, W, 4, WATER, true);
+  // trees close the quarter off west, east and south
+  for (let y = 4; y < H; y++) {
+    tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
+    tree(m, W - 1, y, y % 4 === 1 ? 'orange' : 'green');
+  }
+  for (let x = 1; x < W - 1; x++) tree(m, x, H - 1, x % 4 === 2 ? 'orange' : 'green');
+
+  // the Lighthouse on the quay: a tower of seven floors (0 to 6), its door to the street
+  tower(m, 21, 1, 6, 2, 7, ROOF_SLATE);
+  m.put('above', 23, 1, U(166 - 4)); // the lamp on top
+  m.put('detail', 23, 9, U(283)); // the Lighthouse's door
+  m.solid(23, 9, false);
+  facadeSign(m, 'lighthouse', 21, 8, 2);
+  // bollards on the quay
+  for (const x of [3, 9, 15, 29]) m.put('detail', x, 4, U(299), true);
+
+  // the street west to east, the bus stop at its west end
+  m.fill('ground', 1, 11, W - 2, 2, U(406));
+  m.fill('ground', 1, 10, W - 2, 1, SIDEWALK[7]);
+  m.fill('ground', 1, 13, W - 2, 1, SIDEWALK[1]);
+  nightBus(m, 2, 11);
+  signAt(m, 'kraak-bus-stop', 'detail', 5, 10, U(166), 'sign.kraak.bus-stop');
+  for (const x of [11, 19, 27]) lamp(m, x, 10);
+
+  // north of the street: the Kabelgoot hackerspace and a squat
+  building(m, 2, 5, 8, 3, ROOF_SAND, WALLS.brick);
+  for (const x of [3, 8]) m.put('detail', x, 8, U(362));
+  m.put('detail', 6, 9, U(283)); // the hackerspace's door
+  m.solid(6, 9, false);
+  facadeSign(m, 'hackerspace', 4, 8, 2);
+  building(m, 12, 5, 6, 3, ROOF_SLATE, WALLS.clay);
+  for (const x of [13, 16]) m.put('detail', x, 8, U(362));
+  signAt(m, 'squat-banner', 'detail', 14, 9, S(SIGNS.poster), 'sign.kraak.banner');
+  m.put('detail', 18, 9, U(280), true); // bins by the squat
+  m.put('detail', 19, 9, U(279), true);
+
+  // the courtyard south of the street: grass, trees, benches, a notice board
+  m.fill('ground', 2, 15, W - 4, 7, TT(0));
+  for (let y = 15; y < 22; y++) for (let x = 2; x < W - 2; x++) {
+    const h = (x * 29 + y * 13) % 11;
+    if (h === 0) m.put('ground', x, y, TT(1));
+    else if (h === 7) m.put('ground', x, y, TT(2));
+  }
+  for (const [x, y] of [[4, 17], [12, 20], [20, 16], [27, 19]]) tree(m, x, y, (x + y) % 2 ? 'green' : 'orange');
+  m.put('detail', 9, 17, U(270), true); // benches
+  m.put('detail', 10, 17, U(271), true);
+  m.put('detail', 23, 20, U(381), true);
+  signAt(m, 'kraak-notice', 'detail', 16, 14, TT(83), 'sign.kraak.notice');
+  m.put('detail', 6, 20, TT(5), true); // bushes
+  m.put('detail', 25, 15, TT(5), true);
+
+  // spawn points and objects
+  m.object('night-bus', 'taxi', 3, 11, { town: 'kraakwijk', line: 'night-bus' });
+  m.object('night-bus-stop', 'spawn', 3, 10, { facing: 'down' });
+  m.object('hackerspace-door', 'door', 6, 9, { to_map: 'hackerspace', to_point: 'entrance' });
+  m.object('hackerspace-exit', 'spawn', 6, 10, { facing: 'down' });
+  m.object('lighthouse-door', 'door', 23, 9, { to_map: 'lighthouse', to_point: 'entrance' });
+  m.object('lighthouse-exit', 'spawn', 23, 10, { facing: 'down' });
+  m.object('npc-1', 'spawn', 7, 13); // Jip, by the bus stop
+  m.object('npc-2', 'spawn', 28, 6); // Bo, fishing on the quay
+  m.object('npc-3', 'spawn', 15, 10); // Dex, in front of the squat
+  return m;
+}
+
+// ---- the Lighthouse's ground floor: the keeper's console, the stairs up, the house rules
+function lighthouse() {
+  const m = interior((x, y) => ((x * 3 + y) % 7 === 0 ? N(7) : N(6)), { to_map: 'kraakwijk', to_point: 'lighthouse-exit' });
+  for (const [x, t] of [[11, 324], [12, 325], [13, 326]]) m.put('detail', x, 2, U(t), true); // the stairs up
+  signAt(m, 'lighthouse-rules', 'detail', 3, 1, S(SIGNS.board), 'sign.lighthouse.rules');
+  signAt(m, 'lighthouse-floors', 'detail', 9, 1, S(SIGNS.poster), 'sign.lighthouse.floors');
+  table(m, 6, 4, { laptop: true, chair: false });
+  m.put('detail', 1, 8, IN(16), true);
+  m.object('lighthouse-console', 'terminal', 6, 4, { host: 'floor0' });
+  m.object('npc-1', 'spawn', 4, 5); // Wessel, the keeper
+  return m;
+}
+
+// ---- the Kabelgoot hackerspace: workbenches, a sofa, the notice board of the Thursday CTF night
+function hackerspace() {
+  const m = interior(WOOD, { to_map: 'kraakwijk', to_point: 'hackerspace-exit' });
+  signAt(m, 'hackerspace-notice', 'detail', 7, 1, S(SIGNS.board), 'sign.hackerspace.notice');
+  m.put('detail', 2, 1, N(14)); // a screen on the wall
+  table(m, 3, 4, { laptop: true });
+  table(m, 3, 6, { laptop: true });
+  table(m, 11, 4, { laptop: true, chair: 'right' });
+  m.put('detail', 10, 7, U(270), true); // a sofa, of sorts
+  m.put('detail', 11, 7, U(271), true);
+  m.put('detail', 13, 2, IN(16), true);
+  m.object('npc-1', 'spawn', 8, 4); // Fleur, who runs the space
+  return m;
+}
+
 // ---- the prompt tower: six floor consoles, Vonk, the floors on a board, the house rules
 function promptTower() {
   const m = interior((x, y) => ((x + y) % 2 === 0 ? N(6) : N(7)), { to_map: 'senior-metropolis', to_point: 'tower-exit' });
@@ -1306,6 +1421,9 @@ export const MAPS = {
   'kernel-koffie': kernelKoffie,
   conflictmarker: conflictMarker,
   'exit-0-arcade': exitZeroArcade,
+  kraakwijk,
+  lighthouse,
+  hackerspace,
   'prompt-tower': promptTower,
 };
 
