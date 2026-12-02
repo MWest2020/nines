@@ -928,6 +928,8 @@ function cafeLocalhost() {
   m.put('props', 13, 5, N(26));
   m.put('detail', 1, 8, IN(16), true); // plants
   m.put('detail', 13, 8, IN(17), true);
+  // Otto's corner table by the jukebox: the stroopwafel case's laptop (DESIGN.md, The stroopwafel case)
+  table(m, 12, 4, { laptop: true, chair: false });
 
   m.object('entrance', 'spawn', 7, 8, { facing: 'up' });
   m.object('exit', 'door', 7, 9, { to_map: 'junior-village', to_point: 'cafe-exit' });
@@ -942,6 +944,8 @@ function cafeLocalhost() {
   m.object('meme-board', 'board', 3, 1);
   m.object('jukebox', 'jukebox', 12, 2);
   m.object('cafe-router', 'terminal', 13, 5, { host: 'cafe-gw-01' });
+  m.object('case-laptop', 'terminal', 12, 4, { host: 'case-00' });
+  m.object('npc-9', 'spawn', 11, 4, { facing: 'right' }); // Otto, the village's community officer
   return m;
 }
 
