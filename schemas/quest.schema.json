@@ -58,6 +58,16 @@
         "drip": { "$ref": "common.schema.json#/$defs/id", "description": "a wardrobe piece (content/wardrobe.yaml) given once with the reward: a cosmetic (DESIGN.md, Drip)" }
       }
     },
+    "ctf": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "points"],
+      "description": "a square of the CTF board (src/core/ctf.ts; DESIGN.md, Kraakwijk): its column (shell, encodings, logs, web) and its points; it starts at the board (a ctf map object) and its scenario has ctf.flag",
+      "properties": {
+        "category": { "enum": ["shell", "encodings", "logs", "web"] },
+        "points": { "type": "integer", "enum": [100, 200, 300, 400, 500] }
+      }
+    },
     "dialogue": {
       "type": "object",
       "additionalProperties": false,

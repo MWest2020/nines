@@ -24,6 +24,7 @@ import { nginx, nginxConfigText, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
 import { terra } from './terra';
 import { CODEC_COMMANDS } from './codec';
+import { CTF_COMMANDS } from './ctf';
 import { EXTRA_COMMANDS } from './extras';
 import { TEXT_COMMANDS } from './text';
 import { FILE_COMMANDS } from './files';
@@ -782,7 +783,7 @@ export const HELP_MORE = [
   'whoami', 'id', 'w', 'last', 'logout', 'hostname', 'uname', 'env', 'export', 'unset', 'echo', 'date', 'uptime',
   'head', 'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'awk', 'tee', 'touch', 'mkdir', 'rmdir', 'which', 'man', 'history', 'pkill', 'dpkg', 'rpm', 'yum',
   'ip', 'ss', 'curl', 'wget', 'tree', 'jq', 'htop', 'netstat', 'ifconfig', 'ncdu', 'rg', 'true', 'false',
-  'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test', 'ssh', 'base64',
+  'alias', 'unalias', 'source', 'type', 'chsh', 'zsh', 'bash', 'test', 'ssh', 'base64', 'xxd', 'flag',
 ];
 
 /** nginx is a command only where nginx is installed. */
@@ -867,6 +868,7 @@ export const COMMANDS: Record<string, Command> = {
   ...CODEC_COMMANDS,
   ...AWK_COMMANDS,
   ...CASE_COMMANDS,
+  ...CTF_COMMANDS,
   ...OPSBOT_COMMANDS,
 };
 useCommands(COMMANDS);

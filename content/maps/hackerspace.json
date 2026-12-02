@@ -28,7 +28,7 @@
   {
    "data": [
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,1119,0,0,0,0,1145,0,0,0,0,0,0,0,
+0,0,1119,0,0,0,0,1145,0,0,1146,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,635,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,702,626,0,0,0,0,0,0,0,626,701,0,0,
@@ -162,8 +162,39 @@
      "y": 152
     },
     {
-     "height": 16,
+     "height": 0,
      "id": 3,
+     "name": "ctf-board",
+     "point": true,
+     "rotation": 0,
+     "type": "ctf",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 24
+    },
+    {
+     "height": 0,
+     "id": 4,
+     "name": "ctf-board-front",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "up"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 40
+    },
+    {
+     "height": 16,
+     "id": 5,
      "name": "hackerspace-notice",
      "properties": [
       {
@@ -176,12 +207,12 @@
      "type": "sign",
      "visible": true,
      "width": 16,
-     "x": 112,
+     "x": 160,
      "y": 16
     },
     {
      "height": 0,
-     "id": 4,
+     "id": 6,
      "name": "npc-1",
      "point": true,
      "rotation": 0,
@@ -200,7 +231,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 5,
+ "nextobjectid": 7,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

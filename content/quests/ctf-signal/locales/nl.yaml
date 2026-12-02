@@ -1,0 +1,8 @@
+title: "Seinlamp"
+summary: "Iemand schreef de seinlamp op, twee hexcijfers tegelijk, in signal.hex."
+offer: "Een vakje van het CTF-bord: kies het op het bord."
+active: "Het vakje staat open op het bord. Vind de vlag en lever hem in: flag submit NINES{...}"
+done: "Vakje genomen: 200 punten op het bord."
+motd: "CTF-avond, coderingen, 200 punten. Iemand schreef de seinlamp op, twee hexcijfers tegelijk, in signal.hex. Lever in wat je vindt: flag submit NINES{...}"
+obj.flag: "lever de vlag in: flag submit NINES{...}"
+hint.nudge: "Twee hexcijfers zijn één byte. xxd -r -p maakt van platte hex weer bytes."

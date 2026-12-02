@@ -322,7 +322,8 @@ export function recordBattle(
 
 /** The quest the HUD shows: the most recently accepted one still active, if any. */
 export function currentQuest(game: GameState, rules: Rules): string | null {
-  const active = Object.keys(game.quests).filter((id) => game.quests[id] === 'active' && findQuest(rules, id));
+  // a CTF square left open on the board is not the job the HUD names
+  const active = Object.keys(game.quests).filter((id) => game.quests[id] === 'active' && findQuest(rules, id) && findQuest(rules, id)?.quest.ctf === undefined);
   return active.at(-1) ?? null;
 }
 
@@ -489,7 +490,8 @@ const stageOpen = (game: GameState, rules: Rules, stage: Stage): boolean =>
  * and each done node opens the next ones on its route.
  */
 export function nodeState(game: GameState, rules: Rules, nodeId: string, seen: ReadonlySet<string> = new Set()): NodeState {
-  if (rules.quests.some((q) => q.quest.roadmap_node === nodeId && stateOf(game, rules, q.id) === 'done')) return 'done';
+  // a CTF square (core/ctf.ts) is practice on a board, not a career stone: it lights nothing
+  if (rules.quests.some((q) => q.quest.ctf === undefined && q.quest.roadmap_node === nodeId && stateOf(game, rules, q.id) === 'done')) return 'done';
   const node = rules.roadmap.nodes.find((n) => n.id === nodeId);
   if (!node || seen.has(nodeId)) return 'locked';
   if (!stageOpen(game, rules, node.stage)) return 'locked';
@@ -559,7 +561,7 @@ export function trail(game: GameState, rules: Rules): TrailView {
     title: n.title,
     requires: [...n.requires],
     state: nodeState(game, rules, n.id),
-    litBy: rules.quests.filter((q) => q.quest.roadmap_node === n.id).map((q) => ({ quest: q.id, state: stateOf(game, rules, q.id) })),
+    litBy: rules.quests.filter((q) => q.quest.ctf === undefined && q.quest.roadmap_node === n.id).map((q) => ({ quest: q.id, state: stateOf(game, rules, q.id) })),
   }));
   // the Career Trail is the career road; a specialty town's stones sit on its stage's town
   const towns = roadTowns(rules.roadmap.towns).map((t) => {

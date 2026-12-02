@@ -1,0 +1,89 @@
+# The machine of the CTF square ctf-door: the flag is somewhere on it.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /var/log/auth.log: |
+    @{02:00:00|%b %d %H:%M:%S} quay-01 sshd[3011]: Failed password for test from 198.51.100.34 port 52192 ssh2
+    @{02:00:29|%b %d %H:%M:%S} quay-01 sshd[3018]: Failed password for ubuntu from 198.51.100.16 port 54272 ssh2
+    @{02:00:58|%b %d %H:%M:%S} quay-01 sshd[3025]: Failed password for guest from 198.51.100.20 port 55904 ssh2
+    @{02:01:27|%b %d %H:%M:%S} quay-01 sshd[3032]: Failed password for admin from 198.51.100.18 port 54560 ssh2
+    @{02:01:56|%b %d %H:%M:%S} quay-01 sshd[3039]: Failed password for oracle from 198.51.100.34 port 58720 ssh2
+    @{02:02:25|%b %d %H:%M:%S} quay-01 sshd[3046]: Failed password for oracle from 198.51.100.10 port 44448 ssh2
+    @{02:02:54|%b %d %H:%M:%S} quay-01 sshd[3053]: Failed password for test from 198.51.100.30 port 43552 ssh2
+    @{02:03:23|%b %d %H:%M:%S} quay-01 sshd[3060]: Failed password for pi from 198.51.100.16 port 57344 ssh2
+    @{02:03:52|%b %d %H:%M:%S} quay-01 sshd[3067]: Failed password for root from 198.51.100.30 port 49056 ssh2
+    @{02:04:21|%b %d %H:%M:%S} quay-01 sshd[3074]: Failed password for oracle from 198.51.100.34 port 56768 ssh2
+    @{02:04:50|%b %d %H:%M:%S} quay-01 sshd[3081]: Failed password for admin from 198.51.100.12 port 45696 ssh2
+    @{02:05:19|%b %d %H:%M:%S} quay-01 sshd[3088]: Failed password for guest from 198.51.100.20 port 58016 ssh2
+    @{02:05:48|%b %d %H:%M:%S} quay-01 sshd[3095]: Failed password for test from 198.51.100.22 port 53376 ssh2
+    @{02:06:17|%b %d %H:%M:%S} quay-01 sshd[3102]: Failed password for admin from 198.51.100.28 port 59072 ssh2
+    @{02:06:46|%b %d %H:%M:%S} quay-01 sshd[3109]: Failed password for admin from 198.51.100.28 port 49696 ssh2
+    @{02:07:15|%b %d %H:%M:%S} quay-01 sshd[3116]: Failed password for ubuntu from 198.51.100.24 port 41280 ssh2
+    @{02:07:44|%b %d %H:%M:%S} quay-01 sshd[3123]: Failed password for test from 198.51.100.18 port 54752 ssh2
+    @{02:08:13|%b %d %H:%M:%S} quay-01 sshd[3130]: Failed password for pi from 198.51.100.38 port 52896 ssh2
+    @{02:08:42|%b %d %H:%M:%S} quay-01 sshd[3137]: Failed password for admin from 198.51.100.36 port 56640 ssh2
+    @{02:09:11|%b %d %H:%M:%S} quay-01 sshd[3144]: Failed password for pi from 198.51.100.16 port 41792 ssh2
+    @{02:09:40|%b %d %H:%M:%S} quay-01 sshd[3151]: Failed password for ubuntu from 198.51.100.24 port 57856 ssh2
+    @{02:10:09|%b %d %H:%M:%S} quay-01 sshd[3158]: Failed password for oracle from 198.51.100.20 port 55008 ssh2
+    @{02:10:38|%b %d %H:%M:%S} quay-01 sshd[3165]: Failed password for pi from 198.51.100.26 port 44224 ssh2
+    @{02:11:07|%b %d %H:%M:%S} quay-01 sshd[3172]: Failed password for guest from 198.51.100.24 port 47328 ssh2
+    @{02:11:36|%b %d %H:%M:%S} quay-01 sshd[3179]: Failed password for admin from 198.51.100.20 port 58944 ssh2
+    @{02:12:05|%b %d %H:%M:%S} quay-01 sshd[3186]: Failed password for test from 198.51.100.34 port 54976 ssh2
+    @{02:12:34|%b %d %H:%M:%S} quay-01 sshd[3193]: Failed password for pi from 198.51.100.38 port 59648 ssh2
+    @{02:13:03|%b %d %H:%M:%S} quay-01 sshd[3200]: Failed password for root from 198.51.100.30 port 44768 ssh2
+    @{02:13:32|%b %d %H:%M:%S} quay-01 sshd[3207]: Failed password for pi from 198.51.100.38 port 42816 ssh2
+    @{02:14:01|%b %d %H:%M:%S} quay-01 sshd[3214]: Failed password for test from 198.51.100.38 port 47200 ssh2
+    @{02:14:30|%b %d %H:%M:%S} quay-01 sshd[3221]: Failed password for test from 198.51.100.20 port 59424 ssh2
+    @{02:14:59|%b %d %H:%M:%S} quay-01 sshd[3228]: Failed password for root from 198.51.100.26 port 54944 ssh2
+    @{02:15:28|%b %d %H:%M:%S} quay-01 sshd[3235]: Failed password for guest from 198.51.100.18 port 41888 ssh2
+    @{02:15:57|%b %d %H:%M:%S} quay-01 sshd[3242]: Failed password for oracle from 198.51.100.30 port 41664 ssh2
+    @{02:16:26|%b %d %H:%M:%S} quay-01 sshd[3249]: Failed password for test from 198.51.100.24 port 56576 ssh2
+    @{02:16:55|%b %d %H:%M:%S} quay-01 sshd[3256]: Failed password for oracle from 198.51.100.26 port 49824 ssh2
+    @{02:17:24|%b %d %H:%M:%S} quay-01 sshd[3263]: Failed password for test from 198.51.100.18 port 55776 ssh2
+    @{02:17:53|%b %d %H:%M:%S} quay-01 sshd[3270]: Failed password for root from 198.51.100.10 port 58976 ssh2
+    @{02:18:22|%b %d %H:%M:%S} quay-01 sshd[3277]: Failed password for root from 198.51.100.34 port 52864 ssh2
+    @{02:18:51|%b %d %H:%M:%S} quay-01 sshd[3284]: Failed password for guest from 198.51.100.12 port 44376 ssh2
+    @{02:19:20|%b %d %H:%M:%S} quay-01 sshd[3291]: Failed password for pi from 198.51.100.10 port 52416 ssh2
+    @{02:19:49|%b %d %H:%M:%S} quay-01 sshd[3298]: Failed password for oracle from 198.51.100.34 port 49496 ssh2
+    @{02:20:18|%b %d %H:%M:%S} quay-01 sshd[3305]: Failed password for ubuntu from 198.51.100.14 port 54432 ssh2
+    @{02:20:47|%b %d %H:%M:%S} quay-01 sshd[3312]: Failed password for test from 198.51.100.24 port 47456 ssh2
+    @{02:21:16|%b %d %H:%M:%S} quay-01 sshd[3319]: Failed password for ubuntu from 198.51.100.12 port 58560 ssh2
+    @{02:21:45|%b %d %H:%M:%S} quay-01 sshd[3326]: Failed password for test from 198.51.100.16 port 47392 ssh2
+    @{02:22:14|%b %d %H:%M:%S} quay-01 sshd[3333]: Failed password for oracle from 198.51.100.30 port 40000 ssh2
+    @{02:22:43|%b %d %H:%M:%S} quay-01 sshd[3340]: Accepted password for intern from 198.51.100.23 port 51515 ssh2
+    @{02:23:12|%b %d %H:%M:%S} quay-01 sshd[3347]: Failed password for admin from 198.51.100.14 port 48928 ssh2
+    @{02:23:41|%b %d %H:%M:%S} quay-01 sshd[3354]: Failed password for guest from 198.51.100.36 port 46048 ssh2
+    @{02:24:10|%b %d %H:%M:%S} quay-01 sshd[3361]: Failed password for admin from 198.51.100.12 port 45920 ssh2
+    @{02:24:39|%b %d %H:%M:%S} quay-01 sshd[3368]: Failed password for admin from 198.51.100.12 port 42528 ssh2
+    @{02:25:08|%b %d %H:%M:%S} quay-01 sshd[3375]: Failed password for test from 198.51.100.14 port 40288 ssh2
+    @{02:25:37|%b %d %H:%M:%S} quay-01 sshd[3382]: Failed password for pi from 198.51.100.32 port 47680 ssh2
+    @{02:26:06|%b %d %H:%M:%S} quay-01 sshd[3389]: Failed password for root from 198.51.100.18 port 58656 ssh2
+    @{02:26:35|%b %d %H:%M:%S} quay-01 sshd[3396]: Failed password for guest from 198.51.100.38 port 49280 ssh2
+    @{02:27:04|%b %d %H:%M:%S} quay-01 sshd[3403]: Failed password for guest from 198.51.100.12 port 53056 ssh2
+    @{02:27:33|%b %d %H:%M:%S} quay-01 sshd[3410]: Failed password for test from 198.51.100.26 port 57984 ssh2
+    @{02:28:02|%b %d %H:%M:%S} quay-01 sshd[3417]: Failed password for guest from 198.51.100.18 port 51648 ssh2
+    @{02:28:31|%b %d %H:%M:%S} quay-01 sshd[3424]: Failed password for root from 198.51.100.14 port 58304 ssh2
+  /home/guest/case.txt: |
+    Sixty tries at the quay server last night. One got in.
+    The flag is NINES{user_port} of the login that worked, e.g. NINES{alice_40022}.
+ctf:
+  flag: NINES{intern_51515}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - cat case.txt
+  - flag submit NINES{

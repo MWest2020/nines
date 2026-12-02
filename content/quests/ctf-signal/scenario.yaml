@@ -1,0 +1,31 @@
+# The machine of the CTF square ctf-signal: the flag is somewhere on it.
+schema: 1
+host: ctf-box
+user: guest
+home: /home/guest
+motd: motd
+mounts:
+  - path: /
+    device: /dev/vda1
+    size: 8G
+    base_used: 2G
+files:
+  /home/guest/signal.hex: |
+    5369676e616c206c616d702c20646563
+    6f6465643a204e494e45537b6833785f
+    6d34726b735f7468335f737030747d0a
+  /home/guest/about.txt: |
+    The signal lamp blinks in bytes. Someone wrote them down two digits at a time.
+ctf:
+  flag: NINES{h3x_m4rks_th3_sp0t}
+objectives:
+  - id: flag
+    text: obj.flag
+    done_when: flag_found
+hints:
+  - id: nudge
+    when: commands >= 5 || fails >= 3
+    text: hint.nudge
+quick:
+  - cat signal.hex
+  - flag submit NINES{

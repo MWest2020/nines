@@ -1,0 +1,21 @@
+# A square of the CTF board in Kabelgoot (DESIGN.md, Kraakwijk, The CTF board): logs, 200
+# points. Picked on the board, never offered in a conversation; won by its flag (flag submit).
+# Fictional and harmless: a flag in a file, a log or a page on this machine, our own NINES{...} format.
+schema: 1
+id: ctf-export
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: security
+paths: [ethical]
+roadmap_node: security-web-scope
+requires: []
+giver: fleur
+start: {map: hackerspace, object: ctf-board}
+reward: {money: 100, xp: 10}
+ctf: {category: logs, points: 200}
+dialogue:
+  offer: [offer]
+  active: [active]
+  done: [done]

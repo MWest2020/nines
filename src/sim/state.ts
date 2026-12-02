@@ -193,6 +193,8 @@ export interface SimState {
   sshLogins: string[];
   /** the terminal's command count when the player logged in to this machine (commands_here) */
   loginAt: number;
+  /** the CTF square's flag was handed in (flag submit; flag_found()) */
+  flagFound: boolean;
 }
 
 /** One step of an ssh chain: the machine left behind and the node (scenario `nodes`) it went to. */
@@ -427,6 +429,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     ssh: [],
     sshLogins: [],
     loginAt: 0,
+    flagFound: false,
   };
 }
 

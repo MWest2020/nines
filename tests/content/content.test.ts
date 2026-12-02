@@ -154,6 +154,15 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter(sc, (s) => s.replace('id: beeping', 'id: hr'))).toMatch(/risk factor ids must be unique/);
     expect(errorsAfter(sc, (s) => s.replace('base: 20', 'base: 99'))).toMatch(/base must be <= 95/);
   });
+  it('CTF squares: a terminal quest that starts at the board, with a flag in our format and an objective that asks for it', () => {
+    const q = 'quests/ctf-radio/quest.yaml';
+    const sc = 'quests/ctf-radio/scenario.yaml';
+    expect(errorsAfter(q, (s) => s.replace('start: {map: hackerspace, object: ctf-board}', 'start: {map: hackerspace, object: npc-1}'))).toMatch(/"npc-1" in hackerspace is a spawn, expected ctf/);
+    expect(errorsAfter(q, (s) => s.replace('category: encodings', 'category: crypto'))).toMatch(/must be equal to one of the allowed values/);
+    expect(errorsAfter(sc, (s) => s.replace('flag: NINES{b4se_s1xty_f0ur}', 'flag: FLAG{b4se}'))).toMatch(/must match pattern/);
+    expect(errorsAfter(sc, (s) => s.replace('done_when: flag_found', 'done_when: commands > 3'))).toMatch(/an objective asks flag_found/);
+    expect(errorsAfter(q, (s) => s.replace(/ctf: \{category: encodings, points: 100\}\n/, ''))).toMatch(/ctf\.flag is for a CTF square/);
+  });
   it('ssh logins: ssh_login() names an account a node has, and a node\'s motd is a quest locale key', () => {
     const f = 'quests/lighthouse/scenario.yaml';
     expect(errorsAfter(f, (s) => s.replace('done_when: ssh_login("stoker@floor1")', 'done_when: ssh_login("stoker@floor9")'))).toMatch(/name an ssh login as user@host/);

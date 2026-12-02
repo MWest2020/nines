@@ -1,0 +1,8 @@
+title: "Who got in"
+summary: "Sixty tries at the quay server last night, one worked. Its user and port make the flag: read case.txt."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 100 points on the board."
+motd: "CTF night, logs, 100 points. Sixty tries at the quay server last night, one worked. Its user and port make the flag: read case.txt. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "Failed and Accepted are the words sshd writes. grep for the one that is rarer."

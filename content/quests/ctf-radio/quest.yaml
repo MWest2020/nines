@@ -1,0 +1,21 @@
+# A square of the CTF board in Kabelgoot (DESIGN.md, Kraakwijk, The CTF board): encodings, 100
+# points. Picked on the board, never offered in a conversation; won by its flag (flag submit).
+# Fictional and harmless: a flag in a file, a log or a page on this machine, our own NINES{...} format.
+schema: 1
+id: ctf-radio
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: security
+paths: [ethical]
+roadmap_node: security-web-scope
+requires: []
+giver: fleur
+start: {map: hackerspace, object: ctf-board}
+reward: {money: 50, xp: 5}
+ctf: {category: encodings, points: 100}
+dialogue:
+  offer: [offer]
+  active: [active]
+  done: [done]

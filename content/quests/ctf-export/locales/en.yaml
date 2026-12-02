@@ -1,0 +1,8 @@
+title: "The big download"
+summary: "One request last night took far more data than any other. Its flag is in the address it asked for."
+offer: "A square of the CTF board: pick it on the board."
+active: "The square is open on the board. Find the flag and hand it in: flag submit NINES{...}"
+done: "Square taken: 200 points on the board."
+motd: "CTF night, logs, 200 points. One request last night took far more data than any other. Its flag is in the address it asked for. Hand in what you find: flag submit NINES{...}"
+obj.flag: "hand in the flag: flag submit NINES{...}"
+hint.nudge: "The number after the status code is the size. cut out that column, sort it as numbers, and grep for the biggest."

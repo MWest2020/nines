@@ -1371,10 +1371,14 @@ function lighthouse() {
   return m;
 }
 
-// ---- the Kabelgoot hackerspace: workbenches, a sofa, the notice board of the Thursday CTF night
+// ---- the Kabelgoot hackerspace: workbenches, a sofa, the board of the Thursday CTF night and its rules
 function hackerspace() {
   const m = interior(WOOD, { to_map: 'kraakwijk', to_point: 'hackerspace-exit' });
-  signAt(m, 'hackerspace-notice', 'detail', 7, 1, S(SIGNS.board), 'sign.hackerspace.notice');
+  // the CTF board (DESIGN.md, Kraakwijk, The CTF board): read on its own screen, not as a sign
+  m.put('detail', 7, 1, S(SIGNS.board), true);
+  m.object('ctf-board', 'ctf', 7, 1);
+  m.object('ctf-board-front', 'spawn', 7, 2, { facing: 'up' });
+  signAt(m, 'hackerspace-notice', 'detail', 10, 1, S(SIGNS.poster), 'sign.hackerspace.notice');
   m.put('detail', 2, 1, N(14)); // a screen on the wall
   table(m, 3, 4, { laptop: true });
   table(m, 3, 6, { laptop: true });

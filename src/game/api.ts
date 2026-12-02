@@ -64,6 +64,8 @@ export interface GameApi {
   openLibrary(view: LibraryView): Promise<void>;
   /** An arcade cabinet's game (content/arcade.yaml; ArcadeScene, DESIGN.md, Senior Metropolis). */
   openArcade(game: string): Promise<void>;
+  /** The CTF board in Kraakwijk (CtfScene; DESIGN.md, Kraakwijk): resolves with the square picked, or null. */
+  openCtf(): Promise<string | null>;
   openCredits(): Promise<void>;
   /** The privacy page or the open-source licences, in a frame over the world (DocOverlay.ts). */
   openDoc(doc: DocId): Promise<void>;

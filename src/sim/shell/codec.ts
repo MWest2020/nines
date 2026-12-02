@@ -1,4 +1,5 @@
-// Encodings: base64 (the Lighthouse's first floor; DESIGN.md, Kraakwijk). Text in, text out: a file's
+// Encodings: base64 (the Lighthouse's floor 1; DESIGN.md, Kraakwijk) and xxd (hex) for the CTF board's
+// encodings squares; rot13 is tr's (src/sim/shell/text.ts). Text in, text out: a file's
 // content or what came through the pipe, as bytes in UTF-8.
 
 import { abs, type Command, fail, flags, isResult, ok } from './util';
@@ -69,4 +70,41 @@ const base64: Command = (ctx, args, stdin) => {
   return ok(out);
 };
 
-export const CODEC_COMMANDS: Record<string, Command> = { base64 };
+const HEX = /^[0-9a-fA-F]$/;
+
+/** xxd [-p] [-r] [file]: a hex dump (offset, hex in pairs of bytes, the text), plain hex with -p,
+ *  and with -r -p plain hex back to text. */
+const xxd: Command = (ctx, args, stdin) => {
+  // xxd spells its long options with one dash: -ps, -plain, -postscript, -revert
+  const norm = args.map((a) => (a === '-ps' || a === '-plain' || a === '-postscript' ? '-p' : a === '-revert' ? '-r' : a));
+  const r = flags(ctx, 'xxd', norm, { bool: 'pr', long: { ps: 'bool', plain: 'bool', postscript: 'bool', revert: 'bool' } });
+  if (isResult(r)) return r;
+  const text = input(ctx, r.rest[0], stdin, 'xxd');
+  if (typeof text !== 'string') return fail([text.error.replace(/^xxd: (.*): No such file or directory$/, 'xxd: $1: No such file or directory')], 2);
+  const plain = Boolean(r.f['p'] || r.f['ps'] || r.f['plain']);
+  if (r.f['r'] || r.f['revert']) {
+    if (!plain) return fail(['xxd: this terminal reverts plain hex only: xxd -r -p'], 1);
+    const digits = [...text].filter((c) => HEX.test(c));
+    const bytes: number[] = [];
+    for (let i = 0; i + 1 < digits.length; i += 2) bytes.push(parseInt(digits[i]! + digits[i + 1]!, 16));
+    return ok(lines(new TextDecoder().decode(Uint8Array.from(bytes))));
+  }
+  const bytes = new TextEncoder().encode(text);
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0'));
+  if (plain) {
+    const out: string[] = [];
+    for (let i = 0; i < hex.length; i += 30) out.push(hex.slice(i, i + 30).join(''));
+    return ok(out);
+  }
+  const out: string[] = [];
+  for (let off = 0; off < bytes.length; off += 16) {
+    const row = hex.slice(off, off + 16);
+    const groups: string[] = [];
+    for (let i = 0; i < 16; i += 2) groups.push((row[i] ?? '  ') + (row[i + 1] ?? '  '));
+    const shown = [...bytes.slice(off, off + 16)].map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : '.')).join('');
+    out.push(`${off.toString(16).padStart(8, '0')}: ${groups.join(' ')}  ${shown}`);
+  }
+  return ok(out);
+};
+
+export const CODEC_COMMANDS: Record<string, Command> = { base64, xxd };

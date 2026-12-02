@@ -1,0 +1,8 @@
+title: "De grote download"
+summary: "Eén verzoek kreeg gisteravond veel meer data mee dan de rest. De vlag zit in het adres dat het opvroeg."
+offer: "Een vakje van het CTF-bord: kies het op het bord."
+active: "Het vakje staat open op het bord. Vind de vlag en lever hem in: flag submit NINES{...}"
+done: "Vakje genomen: 200 punten op het bord."
+motd: "CTF-avond, logs, 200 punten. Eén verzoek kreeg gisteravond veel meer data mee dan de rest. De vlag zit in het adres dat het opvroeg. Lever in wat je vindt: flag submit NINES{...}"
+obj.flag: "lever de vlag in: flag submit NINES{...}"
+hint.nudge: "Het getal na de statuscode is de grootte. Knip die kolom eruit met cut, sorteer als getallen en grep op de grootste."
