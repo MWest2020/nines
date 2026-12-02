@@ -97,7 +97,8 @@ export interface ServiceSpec {
 }
 
 /** NotReady: the container runs but its readiness probe fails (kubectl shows Running, READY 0/1). */
-export type PodStatus = 'Running' | 'Pending' | 'CrashLoopBackOff' | 'Error' | 'ImagePullBackOff' | 'NotReady';
+/** `Unknown` only at run time: a pod on a node that stopped reporting (a chaos shift's node_down) */
+export type PodStatus = 'Running' | 'Pending' | 'CrashLoopBackOff' | 'Error' | 'ImagePullBackOff' | 'NotReady' | 'Unknown';
 
 export interface DeploymentSpec {
   namespace?: string;
@@ -268,6 +269,42 @@ export interface ScenarioSpec {
    *  goal sentence (a locale key in the quest's folder), no objectives, no hints and no AI, for a
    *  cosmetic star. Never on an exam or a hustle (the validator refuses it) */
   challenge?: { goal: string };
+  /** a chaos shift (DESIGN.md, The chaos shift): incidents arrive on the shift's clock, one minute
+   *  per command, and the score is how long a Service kept its endpoints (src/sim/chaos.ts) */
+  shift?: ShiftSpec;
+}
+
+/** A shift with staged incidents (src/sim/chaos.ts). Deterministic: the clock is the command count. */
+export interface ShiftSpec {
+  /** the Service whose endpoints are the uptime: "service/<namespace>/<name>" */
+  service: string;
+  /** how many minutes (commands) the shift lasts; the score is counted over them */
+  minutes: number;
+  incidents: IncidentSpec[];
+}
+
+/**
+ * One incident, fired after the command at minute `at`; `say` is a locale key in the quest's folder.
+ * Exactly one kind: `node_down` (a worker stops reporting: its pods go Unknown until they are
+ * rescheduled), or a broken `deployment` (its pods go to `status` until `until` holds at a rollout;
+ * with `rollout` someone rolled out a bad revision, which `kubectl rollout undo` or applying the
+ * manifest again reverts).
+ */
+export interface IncidentSpec {
+  id: string;
+  at: number;
+  say: string;
+  node_down?: string;
+  deployment?: string;
+  status?: 'CrashLoopBackOff' | 'ImagePullBackOff' | 'Error';
+  /** why the container last stopped, for kubectl describe pod (OOMKilled, 137) */
+  last_state?: { reason: string; exit_code: number };
+  /** the bad revision: its image (describe pod) and its change cause (rollout history) */
+  rollout?: { image: string; cause: string };
+  /** the log lines of a broken pod */
+  logs?: string[];
+  /** a scenario condition: a rollout (apply, restart) while it holds brings healthy pods back */
+  until?: string;
 }
 
 /** Who may be accused, who did it, and what the player must have read before an accusation holds.

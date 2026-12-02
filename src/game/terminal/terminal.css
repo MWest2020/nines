@@ -779,3 +779,19 @@
 .nt-prompt.nt-asking {
   color: var(--paper);
 }
+
+/* a chaos shift (DESIGN.md, The chaos shift): the Service's endpoints now */
+.nt-shiftok {
+  margin: 0;
+  color: var(--phosphor);
+}
+
+.nt-shiftlow {
+  margin: 0;
+  color: var(--gold);
+}
+
+.nt-shiftdown {
+  margin: 0;
+  color: var(--orange);
+}

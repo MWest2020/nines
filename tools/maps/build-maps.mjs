@@ -1155,6 +1155,8 @@ function rackwerfOffice() {
   m.put('detail', 13, 2, IN(16), true);
   m.object('npc-1', 'spawn', 5, 2); // Kees, head of infrastructure
   m.object('rackwerf-desk-tenant', 'terminal', 10, 6, { host: 'ops-04' });
+  table(m, 12, 4, { laptop: true }); // the NOC desk by the window (chaos-shift)
+  m.object('rackwerf-desk-noc', 'terminal', 12, 4, { host: 'noc-01' });
   return m;
 }
 

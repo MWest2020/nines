@@ -9,7 +9,7 @@
 // a new one) and top (simulated numbers). Output follows the real tool's columns and wording.
 // Deterministic: names, addresses and numbers come from hashes, never from a clock or dice.
 
-import type { DeploymentSpec } from '../../content/types';
+import type { DeploymentSpec, IncidentSpec } from '../../content/types';
 import { test } from '../../rules/expr';
 import { own, setOwn } from '../../rules/own';
 import { manifestId, manifestValue, objectKey, parseQuantity, resourceName, significant } from '../manifest';
@@ -53,7 +53,7 @@ const API_NAME: Record<Kind, string> = {
   configmaps: 'configmap', replicasets: 'replicaset.apps', nodes: 'node', all: 'all',
 };
 
-const NODES = [
+export const NODES = [
   { name: 'cp-1', role: 'control-plane', ip: '10.0.10.11' },
   { name: 'worker-1', role: '<none>', ip: '10.0.10.21' },
   { name: 'worker-2', role: '<none>', ip: '10.0.10.22' },
@@ -87,8 +87,46 @@ const podsOf = (ctx: Ctx, name: string): Pod[] => ctx.s.pods.filter((p) => p.dep
 const ready = (p: Pod): boolean => p.status === 'Running';
 /** A pod whose readiness probe fails runs, but is not ready: Running, READY 0/1. */
 const shownStatus = (p: Pod): string => (p.status === 'NotReady' ? 'Running' : p.status);
-const nodeOf = (p: Pod) => NODES[1 + (pidOf(p.name, 0, 2) % 2)]!;
-const podIp = (p: Pod): string => (p.status === 'Pending' ? '<none>' : `10.244.${1 + (pidOf(p.name, 0, 2) % 2)}.${pidOf(p.name, 2, 250)}`);
+/** The node a pod runs on: where the scheduler put it (src/sim/chaos.ts), else the spread by name. */
+export const nodeOf = (p: Pick<Pod, 'name' | 'node'>) => (p.node !== undefined ? NODES.find((n) => n.name === p.node) : undefined) ?? NODES[1 + (pidOf(p.name, 0, 2) % 2)]!;
+const podIp = (p: Pod): string => (p.status === 'Pending' ? '<none>' : `10.244.${NODES.indexOf(nodeOf(p))}.${pidOf(p.name, 2, 250)}`);
+/** A node that stopped reporting in a chaos shift: NotReady, and nothing new is scheduled there. */
+const nodeDown = (s: SimState, node: string): boolean => s.shift?.down.includes(node) === true;
+
+/**
+ * The scheduler, in a chaos shift only (a cluster without one keeps its fixed spread, as before):
+ * a new pod whose spread lands on a node that is down or cordoned goes to a worker that takes
+ * pods, counted from its own place, so pods still divide over what is left. With none left it is
+ * Pending: no node, no endpoint.
+ */
+export function place(s: SimState, pods: Pod[]): Pod[] {
+  if (!s.shift) return pods;
+  const workers = NODES.filter((n) => n.role !== 'control-plane');
+  const open = workers.filter((n) => !nodeDown(s, n.name) && !s.cordoned.includes(n.name));
+  return pods.map((p, i) => {
+    const at = nodeOf({ name: p.name });
+    if (!nodeDown(s, at.name) && !s.cordoned.includes(at.name)) return p;
+    if (open.length === 0) return { ...p, status: 'Pending', logs: [] };
+    return { ...p, node: open[i % open.length]!.name };
+  });
+}
+
+/** The incidents that broke a Deployment and still hold, oldest first (src/sim/chaos.ts). */
+function breaks(ctx: Pick<Ctx, 's' | 'spec'>, name: string): IncidentSpec[] {
+  const ids = ctx.s.shift ? (own(ctx.s.shift.broken, name) ?? []) : [];
+  return ids.flatMap((id) => ctx.spec.shift?.incidents.filter((i) => i.id === id) ?? []);
+}
+
+/** The Deployment as it runs now: the scenario's, with what the newest incident on it changed. */
+function liveSpec(ctx: Pick<Ctx, 's' | 'spec'>, name: string): DeploymentSpec | undefined {
+  const spec = own(ctx.spec.deployments, name);
+  if (!spec) return spec;
+  const bad = breaks(ctx, name);
+  if (bad.length === 0) return spec;
+  const image = [...bad].reverse().find((i) => i.rollout)?.rollout?.image;
+  const lastState = [...bad].reverse().find((i) => i.last_state)?.last_state;
+  return { ...spec, ...(image ? { image } : {}), ...(lastState ? { last_state: lastState } : {}) };
+}
 const clusterIp = (key: string): string => `10.96.${pidOf(key, 1, 250)}.${pidOf(`${key}#`, 2, 250)}`;
 
 /** Cluster objects of one kind: [namespace, name, manifest text]. */
@@ -142,6 +180,12 @@ function services(ctx: Ctx, ns: string | null): { ns: string; name: string; type
 /** The ready pods a Service selects, as kubectl lists its endpoints ("10.244.1.7:8080"). */
 function backends(ctx: Pick<Ctx, 's'>, svc: { ns: string; selector: string; target: string }): string[] {
   return ctx.s.pods.filter((p) => p.namespace === svc.ns && svc.selector === `app=${p.deployment}` && ready(p)).map((p) => `${podIp(p)}:${svc.target}`);
+}
+
+/** The app a Service selects ("service/ns/name"), from its manifest in the cluster; '' when none. */
+export function serviceApp(s: SimState, key: string): string {
+  const text = own(s.cluster, key);
+  return text === undefined ? '' : selectorApp(text);
 }
 
 /** endpoints("service/ns/name"): how many ready pods the Service sends traffic to. */
@@ -241,7 +285,7 @@ function getConfigMaps(ctx: Ctx, ns: string | null): string[] {
 function getNodes(ctx: Ctx, wide: boolean): string[] {
   return table([
     ['NAME', 'STATUS', 'ROLES', 'AGE', 'VERSION', ...(wide ? ['INTERNAL-IP', 'OS-IMAGE', 'KERNEL-VERSION'] : [])],
-    ...NODES.map((n) => [n.name, ctx.s.cordoned.includes(n.name) ? 'Ready,SchedulingDisabled' : 'Ready', n.role, '30d', K8S_VERSION, ...(wide ? [n.ip, 'Nines Linux 1.0', '6.8.0-nines'] : [])]),
+    ...NODES.map((n) => [n.name, `${nodeDown(ctx.s, n.name) ? 'NotReady' : 'Ready'}${ctx.s.cordoned.includes(n.name) ? ',SchedulingDisabled' : ''}`, n.role, '30d', K8S_VERSION, ...(wide ? [n.ip, 'Nines Linux 1.0', '6.8.0-nines'] : [])]),
   ]);
 }
 
@@ -341,6 +385,19 @@ function cordon(ctx: Ctx, verb: 'cordon' | 'uncordon' | 'drain', node: string | 
     return fail([`node/${node} cordoned`, 'error: unable to drain node "' + node + '" due to error: cannot delete DaemonSet-managed Pods (use --ignore-daemonsets to ignore): kube-system/kube-proxy-' + podSuffix(node, 5), 'There are pending nodes to be drained:', ` ${node}`]);
   }
   if (!ctx.s.drained.includes(node)) ctx.s.drained.push(node);
+  // a node that stopped reporting (a chaos shift): its pods are evicted and their ReplicaSets start
+  // them again on the workers that are left
+  if (nodeDown(ctx.s, node)) {
+    const lost = ctx.s.pods.filter((p) => p.status !== 'Pending' && nodeOf(p).name === node);
+    ctx.s.pods = ctx.s.pods.map((p) => {
+      if (!lost.includes(p)) return p;
+      const spec = own(ctx.spec.deployments, p.deployment);
+      const { status, logs } = spec ? health(ctx, p.deployment, spec) : { status: 'Running' as const, logs: p.logs };
+      const { node: _was, ...rest } = p;
+      return place(ctx.s, [{ ...rest, name: `${rsOf(p)}-${podSuffix(`${p.name}#evicted`, 5)}`, status, restarts: 0, age: '1s', logs: [...logs] }])[0]!;
+    });
+    return ok([`node/${node} cordoned`, `Warning: ignoring DaemonSet-managed Pods: kube-system/kube-proxy-${podSuffix(node, 5)}`, ...lost.map((p) => `evicting pod ${p.namespace}/${p.name}`), ...lost.map((p) => `pod/${p.name} evicted`), `node/${node} drained`]);
+  }
   const evicted = ctx.s.pods.filter((_, i) => i % NODES.length === NODES.findIndex((n) => n.name === node));
   return ok([`node/${node} cordoned`, `Warning: ignoring DaemonSet-managed Pods: kube-system/kube-proxy-${podSuffix(node, 5)}`, ...evicted.map((p) => `evicting pod ${p.namespace}/${p.name}`), ...evicted.map((p) => `pod/${p.name} evicted`), `node/${node} drained`]);
 }
@@ -509,7 +566,7 @@ function describe(ctx: Ctx, rest: string[], ns: string, all: boolean): CmdResult
       const exact = here.filter((p) => p.name === name);
       const pods = name === undefined ? here : exact.length > 0 ? exact : here.filter((p) => p.name.startsWith(name));
       if (pods.length === 0) return name === undefined ? ok([ctx.t('sh.no_pods', { ns })]) : fail([ctx.t('sh.pod_not_found', { pod: name })]);
-      return ok(pods.flatMap((p, i) => [...(i > 0 ? [''] : []), ...describePod(p, own(ctx.spec.deployments, p.deployment), resourcesOf(ctx, p))]), { pager: true });
+      return ok(pods.flatMap((p, i) => [...(i > 0 ? [''] : []), ...describePod(p, liveSpec(ctx, p.deployment), resourcesOf(ctx, p))]), { pager: true });
     }
     case 'deployments': {
       const names = deployNames(ctx, all ? null : ns).filter((n) => name === undefined || n === name || n.startsWith(name));
@@ -547,7 +604,9 @@ function describe(ctx: Ctx, rest: string[], ns: string, all: boolean): CmdResult
           ...(i > 0 ? [''] : []),
           `Name:               ${n.name}`, `Roles:              ${n.role}`, `Addresses:          InternalIP: ${n.ip}`,
           'Conditions:', '  Type             Status  Reason', '  ----             ------  ------', '  MemoryPressure   False   KubeletHasSufficientMemory',
-          '  DiskPressure     False   KubeletHasNoDiskPressure', '  Ready            True    KubeletReady',
+          ...(nodeDown(ctx.s, n.name)
+            ? ['  DiskPressure     Unknown NodeStatusUnknown', '  Ready            Unknown NodeStatusUnknown  Kubelet stopped posting node status.', 'Taints:             node.kubernetes.io/unreachable:NoSchedule']
+            : ['  DiskPressure     False   KubeletHasNoDiskPressure', '  Ready            True    KubeletReady']),
           'Capacity:', '  cpu:     4', '  memory:  8Gi', '  pods:    110',
           `System Info:`, `  Kernel Version:    6.8.0-nines`, `  Kubelet Version:   ${K8S_VERSION}`,
           `Non-terminated Pods:  (${pods.length} in total)`,
@@ -561,7 +620,7 @@ function describe(ctx: Ctx, rest: string[], ns: string, all: boolean): CmdResult
 }
 
 function describeDeployment(ctx: Ctx, name: string): string[] {
-  const spec = own(ctx.spec.deployments, name);
+  const spec = liveSpec(ctx, name);
   const pods = podsOf(ctx, name);
   const want = own(ctx.s.rollouts, name)?.replicas ?? pods.length;
   const r = pods.filter(ready).length;
@@ -617,7 +676,7 @@ function describePod(p: Pod, spec: DeploymentSpec | undefined, resources: string
   const isReady = p.status === 'Running';
   const image = spec?.image ?? `${p.deployment}:latest`;
   const state: string[] =
-    p.status === 'Running' || p.status === 'NotReady'
+    p.status === 'Running' || p.status === 'NotReady' || p.status === 'Unknown'
       ? ['    State:          Running']
       : p.status === 'Error'
         ? ['    State:          Terminated', '      Reason:       Error', '      Exit Code:    1']
@@ -627,7 +686,9 @@ function describePod(p: Pod, spec: DeploymentSpec | undefined, resources: string
   if (p.status === 'CrashLoopBackOff') state.push('    Last State:     Terminated', `      Reason:       ${spec?.last_state?.reason ?? 'Error'}`, `      Exit Code:    ${spec?.last_state?.exit_code ?? 1}`);
   const seen = (n: number) => (n > 1 ? `20s (x${n} over ${p.age})` : p.age);
   const events: string[] =
-    p.status === 'NotReady'
+    p.status === 'Unknown'
+      ? [`  Warning  NodeNotReady  ${'2m'.padEnd(16)}node-controller  Node is not ready`]
+      : p.status === 'NotReady'
       ? [
           `  Normal   Started    ${p.age.padEnd(19)}kubelet  Started container ${p.deployment}`,
           `  Warning  Unhealthy  ${seen(p.restarts + 12).padEnd(19)}kubelet  Readiness probe failed: ${spec?.readiness_failure ?? 'the probe did not succeed'}`,
@@ -675,19 +736,37 @@ function describePod(p: Pod, spec: DeploymentSpec | undefined, resources: string
  * what `rollout restart` does, and what applying a changed Deployment does on a real cluster. A
  * new revision is recorded for rollout history.
  */
-export function rollout(ctx: Ctx, name: string, cause = '<none>'): void {
+export function rollout(ctx: Ctx, name: string, cause = '<none>', how: RolloutHow = 'restart'): void {
   const spec = own(ctx.spec.deployments, name);
   if (!spec) return;
-  const { status, logs } = health(ctx, name, spec);
+  const { status, logs } = health(ctx, name, spec, how);
   ctx.s.generation++;
   const replicas = own(ctx.s.rollouts, name)?.replicas ?? spec.replicas ?? 1;
-  ctx.s.pods = [...ctx.s.pods.filter((p) => p.deployment !== name), ...makePods(name, { ...spec, replicas }, ctx.s.generation, status, 0, '3s', logs)];
+  ctx.s.pods = [...ctx.s.pods.filter((p) => p.deployment !== name), ...place(ctx.s, makePods(name, { ...spec, replicas }, ctx.s.generation, status, 0, '3s', logs))];
   const r = own(ctx.s.rollouts, name);
   if (r) r.revisions.push({ rs: podSuffix(`${name}#${ctx.s.generation}`, 9), cause });
 }
 
-/** How a fresh pod of this Deployment starts now: its restart rule decides. */
-function health(ctx: Ctx, name: string, spec: DeploymentSpec): { status: Pod['status']; logs: string[] } {
+/** What made new pods: a restart (or a deleted pod) keeps the revision, an undo or an apply puts
+ *  the manifest's back, which reverts a bad revision someone rolled out (src/sim/chaos.ts). */
+export type RolloutHow = 'restart' | 'undo' | 'apply';
+
+/** How a fresh pod of this Deployment starts now: a chaos shift's incidents that still hold
+ *  first (each heals when its `until` holds, a bad revision by an undo or an apply), then its
+ *  restart rule. */
+export function health(ctx: Ctx, name: string, spec: DeploymentSpec, how: RolloutHow = 'restart'): { status: Pod['status']; logs: string[] } {
+  const sh = ctx.s.shift;
+  if (sh && own(sh.broken, name)) {
+    const left = breaks(ctx, name).filter((i) => {
+      if (i.rollout) return how === 'restart';
+      const until = own(ctx.shiftRules, i.id);
+      return until === undefined || !test(until, ctx.env);
+    });
+    if (left.length > 0) setOwn(sh.broken, name, left.map((i) => i.id));
+    else delete sh.broken[name];
+    const worst = left.at(-1);
+    if (worst) return { status: worst.status ?? 'CrashLoopBackOff', logs: (worst.logs ?? []).map((l) => stamp(ctx.s, l)) };
+  }
   const rule = own(ctx.deploymentRules, name);
   const healthy = rule === undefined || test(rule, ctx.env);
   return healthy
@@ -723,7 +802,7 @@ function rolloutCmd(ctx: Ctx, rest: string[], ns: string): CmdResult {
       return ok([`deployment.apps/${name}`, ...table([['REVISION', 'CHANGE-CAUSE'], ...revs.map((r, i) => [String(i + 1), r.cause])]), '']);
     case 'undo': {
       if (revs.length < 2) return fail([`error: no rollout history found for deployment "${name}"`]);
-      rollout(ctx, name, '<none>');
+      rollout(ctx, name, '<none>', 'undo');
       ctx.s.restarted.push(name);
       return ok([`deployment.apps/${name} rolled back`]);
     }
@@ -754,7 +833,7 @@ function scale(ctx: Ctx, rest: string[], ns: string, replicasRaw: string | true 
     const { status, logs } = health(ctx, name, spec);
     const rs = pods[0] ? rsOf(pods[0]) : `${name}-${r?.revisions.at(-1)?.rs ?? podSuffix(`${name}#0`, 9)}`;
     for (let i = pods.length; i < n; i++) {
-      ctx.s.pods.push({ name: `${rs}-${podSuffix(`${rs}#scale#${i}#${ctx.s.counters.commands}`, 5)}`, namespace: nsOf(spec), deployment: name, status, restarts: 0, age: '1s', logs: [...logs] });
+      ctx.s.pods.push(...place(ctx.s, [{ name: `${rs}-${podSuffix(`${rs}#scale#${i}#${ctx.s.counters.commands}`, 5)}`, namespace: nsOf(spec), deployment: name, status, restarts: 0, age: '1s', logs: [...logs] }]));
     }
   }
   return ok([`deployment.apps/${name} scaled`]);
@@ -782,7 +861,8 @@ function deleteCmd(ctx: Ctx, rest: string[], ns: string, everything: boolean): C
         const spec = own(ctx.spec.deployments, pod.deployment);
         const { status, logs } = spec ? health(ctx, pod.deployment, spec) : { status: pod.status, logs: pod.logs };
         const rs = rsOf(pod);
-        const fresh: Pod = { ...pod, name: `${rs}-${podSuffix(`${pod.name}#deleted#${ctx.s.counters.commands}`, 5)}`, status, restarts: 0, age: '1s', logs: [...logs] };
+        const { node: _was, ...rest } = pod;
+        const fresh: Pod = place(ctx.s, [{ ...rest, name: `${rs}-${podSuffix(`${pod.name}#deleted#${ctx.s.counters.commands}`, 5)}`, status, restarts: 0, age: '1s', logs: [...logs] }])[0]!;
         ctx.s.pods = ctx.s.pods.map((p) => (p === pod ? fresh : p));
         out.push(`pod "${v}" deleted`);
       }
@@ -904,7 +984,7 @@ export const kubectl: Command = (ctx, args) => {
       }
       // a changed pod template rolls the Deployment out, as on a real cluster: after the whole
       // apply, so a ConfigMap applied in the same command is already there for the new pods
-      for (const name of rolls) rollout(ctx, name);
+      for (const name of rolls) rollout(ctx, name, '<none>', 'apply');
       return bad ? { out, exit: 1, fail: true } : ok(out);
     }
     case 'logs': {
@@ -999,7 +1079,10 @@ export function applyManifest(ctx: Ctx, path: string, shown: string, ns: string,
     if (was !== '' && now !== was) return { bad: true, line: `The Deployment "${id.name}" is invalid: spec.selector: Invalid value: {"matchLabels":{"app":"${now}"}}: field is immutable` };
   }
   setOwn(ctx.s.cluster, key, text);
-  const how = before === undefined ? 'created' : significant(before) === significant(text) ? 'unchanged' : 'configured';
+  // a revision someone rolled out by hand (a chaos shift's bad rollout) differs from the file: the
+  // same file applied again puts the file's version back
+  const drifted = id.kind === 'Deployment' && breaks(ctx, id.name).some((i) => i.rollout);
+  const how = before === undefined ? 'created' : significant(before) === significant(text) && !drifted ? 'unchanged' : 'configured';
   // a configured Deployment that the scenario runs rolls out new pods (its namespace must match)
   const dep = id.kind === 'Deployment' && how === 'configured' ? own(ctx.spec.deployments, id.name) : undefined;
   const rollsOut = dep !== undefined && nsOf(dep) === (id.namespace ?? ns);

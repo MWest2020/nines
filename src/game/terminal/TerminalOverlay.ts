@@ -16,6 +16,7 @@ import { ARREST_AFTER, clampRisk, DAMAGE_MULTIPLIER } from '../../core/karma';
 import { parLine } from '../../core/par';
 import { goalDone, goalKey, starLine } from '../../core/challenge';
 import type { PackageCatalog } from '../../content/types';
+import type { ShiftView } from '../../sim/chaos';
 import { cancelEdit, createSession, type FiredEvent, interrupt, prompt, type Question, run, type RunResult, saveFile, type Session, shellChanges, stripControl } from '../../sim/session';
 import { resolve } from '../../sim/path';
 import { keep, keepJson, keepKey, type KeptEditor, type KeptTerminal, readKept, resumeSession } from '../../sim/keep';
@@ -119,6 +120,8 @@ interface Dialog {
   par?: string;
   /** the star line on a won challenge (core/challenge.ts) */
   star?: string;
+  /** a chaos shift's score on a win (src/sim/chaos.ts) */
+  shift?: string;
   button: string;
   then?: () => void;
   /** the done banner: Close and Practice again instead of the one button */
@@ -156,6 +159,10 @@ export class TerminalOverlay {
   private readonly objToggle: HTMLButtonElement;
   private readonly hintList: HTMLDivElement;
   private readonly heat: HTMLDivElement;
+  /** a chaos shift's clock and score (src/sim/chaos.ts) */
+  private readonly shiftBox: HTMLDivElement;
+  /** the shift as the last step left it, for the win card */
+  private shiftNow: ShiftView | undefined;
   /** the hustle's risk after the last step */
   private risk: number | undefined;
   private readonly dialog: HTMLDivElement;
@@ -371,6 +378,10 @@ export class TerminalOverlay {
     // a hustle's heat: the chance of getting caught if the job ended now, and why
     this.heat = el('div', 'nt-heat');
     if (scenario.risk) side.append(el('h2', 'nt-sidehead', t('ui.terminal.heat')), this.heat);
+    // a chaos shift: the minute, the Service's endpoints now and the minutes it was up
+    this.shiftBox = el('div', 'nt-shift');
+    this.shiftBox.setAttribute('aria-live', 'polite');
+    if (scenario.shift) side.prepend(el('h2', 'nt-sidehead', t('ui.shift.title')), this.shiftBox);
     body.append(main, side);
 
     const quick = el('div', 'nt-quick');
@@ -917,6 +928,7 @@ export class TerminalOverlay {
     // a challenge has no hints (and so no AI): what unlocks is not shown, now or later
     if (!this.challenging) this.hints.push(...r.hints);
     this.risk = r.risk?.percent;
+    this.shiftNow = r.shift;
     this.renderSide(r);
     this.promptEl.textContent = this.asking ? this.asking.text : prompt(this.session.state);
     if (r.justWon) {
@@ -953,16 +965,27 @@ export class TerminalOverlay {
       const close = () => this.close();
       const par = this.parText();
       const star = this.starText();
+      const shift = this.shiftText();
       this.queue({
         text: this.t(star ? 'ui.challenge.won' : hustle ? 'ui.hustle.clean' : 'ui.terminal.won'),
         extra: end ? this.rewardText(end) : this.t('ui.terminal.won_again'),
         ...(par ? { par } : {}),
         ...(star ? { star } : {}),
+        ...(shift ? { shift } : {}),
         button: this.t('ui.terminal.continue'),
         ...(after.length === 0 ? { then: close, done: true as const } : {}),
       });
       after.forEach((d, i) => this.queue(i === after.length - 1 ? { ...d, then: close, done: true as const } : d));
     }
+  }
+
+  /** A chaos shift's score for the win card, or null without a shift. */
+  private shiftText(): string | null {
+    const v = this.shiftNow;
+    const spec = this.quest.scenario?.shift;
+    if (!v || !spec) return null;
+    const service = spec.service.split('/').at(-1) ?? spec.service;
+    return this.t('ui.shift.result', { service, up: v.up, minutes: v.minutes, percent: Math.round((100 * v.up) / v.minutes), full: v.full, want: v.want });
   }
 
   /** The par line for a won run (core/par.ts), or null for a quest without a par. */
@@ -1038,6 +1061,14 @@ export class TerminalOverlay {
       list.append(...lines);
       this.heat.replaceChildren(el('p', 'nt-heatline', this.t('ui.terminal.heat_now', { percent: clampRisk(r.risk.percent) })), list);
     }
+    if (r.shift) {
+      const v = r.shift;
+      const service = this.quest.scenario?.shift?.service.split('/').at(-1) ?? '';
+      const clock = el('p', 'nt-heatline', v.over ? this.t('ui.shift.over', { minutes: v.minutes }) : this.t('ui.shift.clock', { minute: v.minute, minutes: v.minutes }));
+      const now = el('p', v.endpoints === 0 ? 'nt-shiftdown' : v.endpoints < v.want ? 'nt-shiftlow' : 'nt-shiftok', this.t('ui.shift.now', { service, endpoints: v.endpoints, want: v.want }));
+      const score = el('p', 'nt-note', this.t('ui.shift.score', { up: v.up, minute: v.minute }));
+      this.shiftBox.replaceChildren(clock, now, score);
+    }
     this.renderHints();
   }
 
@@ -1103,6 +1134,7 @@ export class TerminalOverlay {
     if (d.extra) parts.push(el('p', 'nt-extra', d.extra));
     if (d.par) parts.push(el('p', 'nt-par', d.par));
     if (d.star) parts.push(el('p', 'nt-star', d.star));
+    if (d.shift) parts.push(el('p', 'nt-par', d.shift));
     if (d.done) parts.push(el('p', 'nt-practicenote', this.t('ui.terminal.practice_offer')));
     // a quest with a challenge offers it on the done banner too (DESIGN.md, Challenge mode)
     const challenge = d.done === true && goalKey(this.quest) !== null;

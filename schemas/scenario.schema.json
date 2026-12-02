@@ -1115,6 +1115,48 @@
       },
       "description": "the Ansible project folder: ansible_group() reads its inventory"
     },
+    "shift": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "minutes", "incidents"],
+      "description": "a chaos shift (DESIGN.md, The chaos shift): incidents on the shift's clock (one minute per command); the score is how long the Service kept endpoints",
+      "properties": {
+        "service": { "type": "string", "pattern": "^service/[a-z0-9-]+/[a-z0-9-]+$" },
+        "minutes": { "type": "integer", "minimum": 3, "maximum": 60 },
+        "incidents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "at", "say"],
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/id" },
+              "at": { "type": "integer", "minimum": 1, "maximum": 60 },
+              "say": { "$ref": "common.schema.json#/$defs/localeKey" },
+              "node_down": { "type": "string", "pattern": "^worker-[0-9]+$" },
+              "deployment": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+              "status": { "enum": ["CrashLoopBackOff", "ImagePullBackOff", "Error"] },
+              "last_state": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["reason", "exit_code"],
+                "properties": { "reason": { "type": "string", "maxLength": 40 }, "exit_code": { "type": "integer", "minimum": 0, "maximum": 255 } }
+              },
+              "rollout": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["image", "cause"],
+                "properties": { "image": { "type": "string", "maxLength": 200 }, "cause": { "type": "string", "maxLength": 200 } }
+              },
+              "logs": { "$ref": "#/$defs/logLines" },
+              "until": { "$ref": "common.schema.json#/$defs/expr" }
+            }
+          }
+        }
+      }
+    },
     "par": {
       "type": "integer",
       "minimum": 1,
