@@ -57,6 +57,9 @@ export const PAD = {
   system: 48,
   gap: 8,
   margin: 12,
+  /** a screen corner's square that no button reaches into: Android floats its own buttons there,
+   *  such as the Game Dashboard's (index.html, --corner-clear; Mark's S23, 2 Dec 2026) */
+  corner: 56,
 } as const;
 
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -100,7 +103,8 @@ export function computeLayout(width: number, height: number, controls: boolean, 
       ...view,
       dpad: { x: safe.x + m, y: bottom - PAD.dpad, w: PAD.dpad, h: PAD.dpad },
       actions: { x: safe.x + safe.w - m - PAD.actions, y: bottom - PAD.actions, w: PAD.actions, h: PAD.actions },
-      system: { x: safe.x + safe.w - m - systemW, y: safe.y + m, w: systemW, h: PAD.system },
+      // the menu and Career Trail pair below the top-right corner's square, whatever the insets
+      system: { x: safe.x + safe.w - m - systemW, y: Math.max(safe.y + m, PAD.corner), w: systemW, h: PAD.system },
     };
   }
   // portrait: the controls take a band at the bottom, the view gets what is left

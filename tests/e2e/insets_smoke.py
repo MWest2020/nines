@@ -114,7 +114,9 @@ MEASURE = r"""
     const box = scroller(el);
     let v = r;
     if (box) {
-      const b = box.getBoundingClientRect();
+      // the part a list shows is its padding box (a strip inset by a border shows nothing there)
+      const o = box.getBoundingClientRect();
+      const b = { left: o.left + box.clientLeft, top: o.top + box.clientTop, right: o.left + box.clientLeft + box.clientWidth, bottom: o.top + box.clientTop + box.clientHeight };
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       if (cx < b.left || cx > b.right || cy < b.top || cy > b.bottom) continue;
       // the part the list shows

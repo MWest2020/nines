@@ -21,7 +21,11 @@ resize sent). After every turn:
   - the overlay's close control (the ✕, the editor's own keys, or the B button on the canvas screens)
     shows, lies inside the screen minus the system bars and is not covered at its centre;
   - every button of the overlay passes insets_smoke.py's checks (not under A or B, not in the bars,
-    not covered).
+    not covered);
+  - no key that can be tapped lies within 56 px of a corner of the screen (CORNERS): Android draws
+    its own floating buttons there, such as the Game Dashboard's (Mark's S23, 2 Dec 2026: the
+    editor's Esc sat under it). The plain world is checked the same way in both orientations, with
+    no system bar, the gesture bar and the 3-button navigation on either side.
 
 Then each is closed the normal way: the terminal by ✕ and "Leave? Your work is kept", and by the
 Android back button (window.ninesBack, what MainActivity calls); vim with Esc and :q!, nano with
@@ -79,6 +83,51 @@ CLOSER = r"""
 """
 
 
+# The keys a player can tap (on screen, not covered, the part a scrolling strip shows) that reach into
+# a square of `margin` px at a corner of the screen (index.html, --corner-clear). Called with
+# [margin, false] while a soft keyboard is up: the page then ends at the keyboard, mid-screen, so
+# only its top corners are the screen's.
+CORNER_CLEAR = 56
+CORNERS = r"""
+(arg) => {
+  const [margin, bottom] = Array.isArray(arg) ? arg : [arg, true];
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const problems = [];
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return false;
+    for (let e = el; e; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+    }
+    return true;
+  };
+  const corners = [[0, 0, 'top-left'], [vw - margin, 0, 'top-right'], ...(bottom ? [[0, vh - margin, 'bottom-left'], [vw - margin, vh - margin, 'bottom-right']] : [])];
+  for (const el of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, [role="button"]')) {
+    if (!visible(el)) continue;
+    const r = el.getBoundingClientRect();
+    let v = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    // a scrolling strip shows only part of what it holds: that part counts
+    for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (!/(auto|scroll|hidden)/.test(cs.overflowX + cs.overflowY)) continue;
+      const b = e.getBoundingClientRect();
+      const inner = { left: b.left + e.clientLeft, top: b.top + e.clientTop, right: b.left + e.clientLeft + e.clientWidth, bottom: b.top + e.clientTop + e.clientHeight };
+      v = { left: Math.max(v.left, inner.left), top: Math.max(v.top, inner.top), right: Math.min(v.right, inner.right), bottom: Math.min(v.bottom, inner.bottom) };
+    }
+    if (v.right - v.left < 1 || v.bottom - v.top < 1) continue;
+    const hit = document.elementFromPoint((v.left + v.right) / 2, (v.top + v.bottom) / 2);
+    if (!hit || (hit !== el && !el.contains(hit))) continue;
+    const name = (el.getAttribute('aria-label') || el.textContent || el.className).trim().replace(/\s+/g, ' ').slice(0, 30);
+    for (const [x, y, where] of corners)
+      if (v.left < x + margin - 0.5 && v.right > x + 0.5 && v.top < y + margin - 0.5 && v.bottom > y + 0.5)
+        problems.push(`"${name}" lies in the ${where} corner (${Math.round(v.left)},${Math.round(v.top)} ${Math.round(v.right)},${Math.round(v.bottom)} of ${vw}x${vh})`);
+  }
+  return problems;
+}
+"""
+
+
 def check(cond: bool, what: str) -> None:
     if not cond:
         raise AssertionError(what)
@@ -107,8 +156,13 @@ EDITOR_KEYS = r"""
     const r = el.getBoundingClientRect();
     if (r.width < 1 || getComputedStyle(el).visibility === 'hidden') continue;
     // a key a scrolling strip holds out of view is reached by scrolling it (insets_smoke.py's rule)
+    // (the part it shows is its padding box: a strip inset by a border never shows a key there)
     let box = null;
-    for (let e = el.parentElement; e && !box; e = e.parentElement) if (/(auto|scroll)/.test(getComputedStyle(e).overflowX)) box = e.getBoundingClientRect();
+    for (let e = el.parentElement; e && !box; e = e.parentElement) {
+      if (!/(auto|scroll)/.test(getComputedStyle(e).overflowX)) continue;
+      const b = e.getBoundingClientRect();
+      box = { left: b.left + e.clientLeft, right: b.left + e.clientLeft + e.clientWidth };
+    }
     if (box && (r.left + r.width / 2 < box.left || r.left + r.width / 2 > box.right)) continue;
     const name = (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 30);
     if (r.left < safe.left - 0.5 || r.top < safe.top - 0.5 || r.right > safe.right + 0.5 || r.bottom > safe.bottom + 0.5) problems.push(`"${name}" lies outside the screen or in the bars`);
@@ -135,7 +189,28 @@ def looks(page: Page, orient: str, label: str, closer: str, editor: str | None =
         problems += page.evaluate(EDITOR_KEYS, [editor, INSETS[orient]])
     else:
         problems += page.evaluate(I.MEASURE, INSETS[orient])["problems"]
+    problems += page.evaluate(CORNERS, CORNER_CLEAR)
     return [f"{label} ({orient}): {p}" for p in problems]
+
+
+def world(page: Page) -> None:
+    """The plain world: the touch controls keep out of the screen's corners too, in both
+    orientations with no system bar, the gesture bar and the 3-button navigation on either side."""
+    problems = []
+    sets = [(o, name, bars) for o in ("landscape", "portrait") for name, bars in I.BARS[o].items()]
+    sets.insert(1, ("landscape", "buttons on the left", {"left": 48, "right": 24}))
+    for orient, name, bars in sets:
+        w, h = I.SIZES[orient]
+        page.set_viewport_size({"width": w, "height": h})
+        css = ";".join(f"--safe-area-inset-{k}: {v}px" for k, v in bars.items())
+        page.evaluate(
+            "(css) => { document.documentElement.setAttribute('style', css); window.dispatchEvent(new Event('orientationchange')); window.dispatchEvent(new Event('resize')); }",
+            css,
+        )
+        page.wait_for_timeout(600)
+        problems += [f"world ({orient}, {name}): {p}" for p in page.evaluate(CORNERS, CORNER_CLEAR)]
+    turn(page, "portrait")
+    check(problems == [], "world: no control in a corner of the screen" + ("" if not problems else ":\n    " + "\n    ".join(problems)))
 
 
 def turns(page: Page, label: str, closer: str, shot: str | None = None, editor: str | None = None) -> None:
@@ -321,6 +396,7 @@ def main() -> None:
             browser = p.chromium.launch(executable_path=CHROME) if CHROME else p.chromium.launch()
             try:
                 page = I.open_page(browser, origin, outside, I.SIZES["portrait"], INSETS["portrait"])
+                world(page)
                 terminal(page)
                 kept(page)
                 editors(page)

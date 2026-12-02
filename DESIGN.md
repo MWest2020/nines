@@ -1565,6 +1565,11 @@ terminal, Transfer progress, a document, the supporter gate), the D-pad, A and B
 shop and the wardrobe draw on the canvas, which the layout keeps beside the controls.
 `tests/e2e/insets_smoke.py` checks it on a 360 x 780 phone.
 
+**Out of the corners** (Mark's S23, 2 Dec 2026: the editor's Esc sat under the floating button
+Android shows over games). On a touch screen no key that matters (Esc, Ctrl, ✕, Save, Close, A, B)
+sits within 56 px of a screen corner: the key strips start and end 56 px from the screen's edges
+and the close buttons move in from the right (ARCHITECTURE.md, Android, Corners).
+
 
 Touch devices get a D-pad, a round A button (use, talk, read) and a round B button (back), with
 the letters in the game's own pixel font: gold for A, paper for B, on the controls' shadow blue (Mark, 28 Nov
