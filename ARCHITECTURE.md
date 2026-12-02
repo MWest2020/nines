@@ -96,15 +96,16 @@ src/
     ctf.ts          the CTF board in Kraakwijk: its columns, squares (quests with ctf), taken ones, the score
     taxi.ts         the taxi between town stands: destinations, the fare, never past a shut gate;
                     lines (Ctrl+Cab, the night bus to Kraakwijk), each with its stops, fare and arrival
-    tester.ts       the hidden test route (docs/how-to/test-route.md): its switch outside the save,
-                    the list from content/tester.yaml (places to jump to, features to open as a
-                    practice run that changes no progress), its pages
+    tester.ts       the hidden test route (docs/how-to/test-route.md), test builds only (#68:
+                    NINES_TEST_ROUTE, TEST_ROUTE_BUILD): its switch outside the save, the list from
+                    content/tester.yaml (places to jump to, features to open as a practice run that
+                    changes no progress), its pages
     certs.ts        certificates (CK8A, CK8D, FCSA, FCE): a hands-on exam passed grants one; the
                     Certificates tab's view (DESIGN.md, Badges, certificates and the library)
     badges.ts       badges (called certificates until 30 Nov 2026): reading a study, granting a badge or
                     title when its quest is won, fitting a loaded save, the Badges screen's view
                     (DESIGN.md, Badges, certificates and the library)
-    paywall.ts      the supporter gate (built, switched off; flags in paywall.json): which towns are
+    paywall.ts      the supporter gate (on since 2 Dec 2026; flags in paywall.json): which towns are
                     behind it, who passes (early players, an unlock)
     unlock.ts       the save's supporter unlock and the web unlock code (Ed25519, checked offline)
     billing.ts      how the unlock is bought: the Billing interface, no store, a mock Play store, the
@@ -162,6 +163,8 @@ src/
                     Android app paused or inactive (Saves, When)
     paygate.ts      the supporter gate's browser side: billing per platform, the #unlock= link, the
                     start check of a code in the save, the notice; ui/PaygateOverlay.ts is its screen
+    billing-native.ts  Google Play Billing in the app (cordova-plugin-purchase): buy, restore,
+                    acknowledge, a slow payment that goes through later
   offline/sw.js     the service worker (hand-written; the build adds the file list and version)
 assets/           tilesets and sheets outside content (Kenney packs, own art), each in ASSETS.md;
                   store/icon-512.png for the Play listing
@@ -1082,7 +1085,18 @@ terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in
   `mayPassMediorGate` in `src/core/paywall.ts`, which passes `earlyPlayer` saves, and the pull
   request that switches it on sets `enabled` in `src/core/paywall.json`.
   It must not change `MIGRATIONS[4]` (a format-4 save opened later is still an early player's)
-  and must not reset the marker. Limits it must handle: the marker lives in `localStorage`, so a
+  and must not reset the marker. **What the switch-on did (2 Dec 2026):** `enabled: true` changes
+  neither; every save written while the gate was off says `earlyPlayer: true`, so every player
+  with a save keeps every town (`tests/core/paygate.test.ts`, "nobody who has a save today is
+  locked out"). A new game started on a device where an early player played is an early player
+  too: `core/persist.ts earlyProof` reads the stored save when it is unreadable or from a newer
+  version, `nines.save.unreadable.<n>` and `nines.save.before-import.<n>`, and takes a readable
+  pre-5 save or one that says `earlyPlayer: true` (an unreadable text that still says
+  `"earlyPlayer":true` counts) as proof; nothing else does. What it did not do: a Play-side proof
+  for a reinstall or a new phone (Google Play has no free entitlement for past installers without
+  a server of ours; Transfer progress before a reinstall keeps the marker), and imports stay
+  honoured as they are (a genuine early save shared with someone else carries the marker: the
+  web-honour level below). Limits it had to handle: the marker lives in `localStorage`, so a
   player could set it by hand (accepted for a game that is free today; there is no account to check
   against), and it is lost with the save: a reinstall, a new phone or cleared data (backup is off),
   and the recovered path, where an unreadable save starts a new game while the old one waits in
@@ -1199,7 +1213,7 @@ off, one flag to switch on, at the Medior border, a one-time supporter unlock (G
 the app, Stripe plus a signed code on the website), early players free, and a notice a week before.
 
 - **Flags** (`src/core/paywall.json`, read by `src/core/paywall.ts` and by the website's build):
-  `enabled` (false) is the gate, the one flag to switch it on; `announce` (false) is the notice,
+  `enabled` (true since 2 Dec 2026) is the gate; `announce` (false; skipped at the switch-on) is the notice,
   with `announceDate` (the day it goes on, `en` and `nl`); `price` (`€4.99`, the web price; the app
   shows Google Play's own) and `productId` (`supporter_unlock`). A test build may override the two
   flags with `NINES_PAYGATE=on|off` and `NINES_PAYGATE_ANNOUNCE=on|off`, and bring a throwaway
@@ -1229,12 +1243,17 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   purchase through the `Billing` interface (`src/core/billing.ts`). An early player or an unlocked
   save opening it from the menu sees a thank-you instead.
 - **Google Play Billing** (PLAY_STORE.md, In-app product): one non-consumable product,
-  `supporter_unlock`. This build has the interface and a mock (`mockStore`, tests only); the app
-  uses `noBilling` and shows "not available". The plugin, which adds `com.android.vending.BILLING`
-  to the manifest, comes with the pull request that switches the gate on. Its answers go through
-  `core/unlock.ts applyStoreAnswer`: owned writes `"play"` into the save; a definitive "not owned"
-  (a refund, a save brought from another account) takes `"play"` back and leaves a web code alone;
-  no answer (offline) changes nothing.
+  `supporter_unlock`, through `cordova-plugin-purchase` (`src/game/billing-native.ts`; its
+  JavaScript is put in by the native shell, never bundled, and it adds `com.android.vending.BILLING`
+  to the manifest). No receipt server: Play's own purchase record, read on the device, is the
+  answer, and a purchase is acknowledged on the device as soon as Play approves it. Its answers go
+  through `core/unlock.ts applyStoreAnswer`: owned writes `"play"` into the save; at start only
+  "owned" is taken (a store that has not loaded every purchase must never take a paid unlock out);
+  Restore purchase is the definitive answer, so "not owned" there (a refund, a save brought from
+  another account) takes `"play"` back and leaves a web code alone; no answer (offline) changes
+  nothing. A slow payment answers "pending"; `Billing.onOwned` writes the unlock when Play
+  approves it later, also while the gate screen is open. Tests use `mockStore` and a pretend
+  plugin (`tests/game/billing-native.test.ts`).
 - **The web unlock code** (`src/core/unlock.ts`), Bazibo's design with Nines' own domain and key:
   `NINES1.` + base64url(16-byte payload: version 1, product 1, issued day, 10-byte id) + `.` +
   base64url(Ed25519 signature over `nines-unlock-v1` || payload). Strict base64url (one spelling per
@@ -1263,8 +1282,9 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   it also counts devices per code the way Bazibo does (one POST after the offline check), that is
   the game's first request outside its origin: it needs Mark's approval (AGENTS.md, rule 3), the
   CSP's `connect-src`, the guards, the privacy page and Data safety changed in that pull request.
-  The gate screen's "Codes are sold on worldofnines.com" becomes true then; until the issuer is
-  live the gate must stay off.
+  Until it is live the website sells nothing: the gate screen's web text says so and points to
+  the Android app and Transfer progress (Mark switched the gate on without it, 2 Dec 2026; the web
+  shop is a question for him, issue labelled `waiting-on-mark`).
 - **The notice** (`announce`): one dialogue at the next start, once per device
   (`nines.notice.paygate` in `localStorage`, next to the save, never in it), telling an early player
   they stay free (in the app without the web price: Google Play shows its own); and a line under the site's header on every page (`web/build.mjs`). It shows only
@@ -1721,6 +1741,7 @@ Pinned exactly, each version published at least two weeks before it was added (c
 | @capacitor/cli, @capacitor/core | 8.6.0 | dev | `npx cap sync android`; core is what the CLI requires, the web code never imports it (Capacitor injects its bridge) |
 | qrcode-generator | 2.0.4 | runtime | draws the QR codes of Transfer progress (MIT, Kazuhiko Arase; no dependencies); its npm package has no licence file, so the text is in `tools/licenses/` for the notices; published 7 Aug 2025; Bazibo uses the same library |
 | jsqr | 1.4.0 | runtime, loaded only when the player scans or reads a picture | reads QR codes from camera frames and pictures where the browser has no BarcodeDetector (Apache-2.0, Cosmo Wolfe; no dependencies); the current release (2021); Bazibo uses it |
+| cordova-plugin-purchase | 13.20.0 | Android app only (its JavaScript is put in by the native shell; in `dependencies` so `cap sync` installs it and its MIT notice ships) | Google Play Billing for the supporter unlock, no receipt server (MIT, Jean-Christophe Hoelt; Billing Library 9.0.0); published 27 Oct 2026; Bazibo ships it on the same toolchain; its npm package has no licence file, so the text is in `tools/licenses/` |
 | fflate | 0.8.3 | runtime, loaded only without CompressionStream | the deflate fallback for Transfer progress (MIT; no dependencies); published 16 May 2026 |
 | playwright (Python) | 1.65.1 | e2e only (CI and by hand), never shipped or in package.json | the browser smoke tests in `tests/e2e/`, hash-pinned in `tests/e2e/requirements.txt` |
 | Pillow (Python) | 11.0.0 | by hand only (`uv run --with`), never shipped, not in package.json | encodes the website's screenshots as WebP in `tools/site/shots.py` |

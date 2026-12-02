@@ -1,26 +1,29 @@
 # Google Play
 
 App id (package name): `work.westerweel.nines` (Mark, 26 Nov 2026; `NINES_APP_ID` overrides it
-for a test build). **Free first, no paywall yet** (Mark, 28 Nov 2026: "oftewel kosteloos eerst",
-then "ja"): no price, no in-app purchases, no ads. Mark created the app in Play Console (30 Nov
+for a test build). **Free to download, with one in-app purchase** (Mark, 2 Dec 2026: "junior town
+zo leuk mogelijk maken en de full unlock er gewoon opzetten"): Junior Village is free; the rest of
+the world opens with a one-time supporter unlock (`supporter_unlock`, €4.99), no subscription, no
+ads; everyone who played before the switch-on stays free (In-app product, below). Before that:
+free first, no paywall (Mark, 28 Nov 2026: "oftewel kosteloos eerst"). Mark created the app in Play Console (30 Nov
 2026) and gave the agents' service account access. Since then **agents upload to internal testing
 only**, with the Play Developer API (Mark, 30 Nov 2026: internal testing is what he agreed to).
 Closed testing, open testing (beta, alpha), production and every submission for review stay
 Mark's: agents ask first and never touch those tracks.
 
-**A contribution will come** (Mark, 28 Nov 2026: "dat blijft het niet. vragen bijdrage voor
-doorontwikkeling"): free now, later parts ask a contribution for further development. The site
-says "Free for now".
+**The contribution** (Mark, 28 Nov 2026: "dat blijft het niet. vragen bijdrage voor
+doorontwikkeling"): the supporter unlock is that contribution. The site says "Junior Village is
+free" and explains the unlock in its questions.
 
-If a paywall comes later it will be an in-app purchase at the Medior gate, and it lets every
-early player through for free (DESIGN.md, Medior City; ARCHITECTURE.md, Saves; the save marks
-everyone who played before it). Two consequences for this page: an app published as free can never
-be switched to paid on Google Play, so a paywall must be an in-app purchase, not a price; and the
-pull request that adds it updates "Contains in-app purchases" and Data safety below.
+The paywall is an in-app purchase at the Medior gate, and it lets every early player through for
+free (DESIGN.md, Medior City; ARCHITECTURE.md, Saves; the save marks everyone who played before it).
+An app published as free can never be switched to paid on Google Play, so the app stays free to
+download and the unlock is an in-app product.
 
-**The supporter gate is built and switched off** (Mark, 29 Nov 2026, "klinkt goed"; In-app product,
-below): the first Play uploads stay as they are, free with no in-app purchases and no billing
-permission, until the pull request that switches it on.
+**The supporter gate is on** (built switched off on 29 Nov 2026, switched on 2 Dec 2026; In-app
+product, below). Version codes 4 to 7 were free with no in-app purchases and no billing permission;
+the first build with the gate on and the billing permission went to internal testing (Release,
+below). Production follows only after Mark's "ja, productie".
 
 ## Target API level
 
@@ -56,7 +59,7 @@ safety, not in the pitch (Mark, 28 Nov 2026).
 
 **Short description** (78 of 80): A pixel RPG for people who like terminals and want to keep their skills sharp.
 
-**Full description** (1830 of 4000):
+**Full description** (2129 of 4000):
 
 ```text
 For people who like terminals, and want (or need) to keep their skills sharp.
@@ -82,6 +85,8 @@ Between incidents come the conversations: a system-design interview at the white
 • Or go independent: skip the procedures, get paid more, get billed for the damage
 • Play in English or Dutch
 • Touch controls for phones, portrait and landscape, and full keyboard support
+
+Free to download. Junior Village is free; the rest of the world opens with a one-time supporter unlock (€4.99, or your local price on Google Play). No subscription, no ads. Everyone who played before the unlock existed keeps playing all of it for free.
 ```
 
 ### Nederlands (nl-NL)
@@ -90,7 +95,7 @@ Between incidents come the conversations: a system-design interview at the white
 
 **Korte beschrijving** (76 van 80): Pixel-RPG voor wie graag in de terminal zit en z'n skills scherp wil houden.
 
-**Volledige beschrijving** (1922 van 4000):
+**Volledige beschrijving** (2202 van 4000):
 
 ```text
 Voor wie graag in de terminal zit en z'n skills scherp wil (of moet) houden.
@@ -116,6 +121,8 @@ Tussen de storingen door komen de gesprekken: een system-design-interview aan he
 • Of word zzp'er: sla de procedures over, verdien meer, betaal zelf de schade
 • Speel in het Nederlands of het Engels
 • Aanraakbediening voor telefoons, staand en liggend, en volledige toetsenbordbediening
+
+Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met een eenmalige supporter-unlock (€ 4,99). Geen abonnement, geen advertenties. Wie al speelde voordat de unlock bestond, speelt alles gratis verder.
 ```
 
 ### Graphics
@@ -165,8 +172,8 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 | Government app | No |
 | Financial features | My app does not provide any financial features |
 | Health | My app does not have any health features |
-| Advertising ID | No, the app does not use an advertising ID (the manifest's only user permission is `CAMERA`; no `AD_ID`) |
-| Contains in-app purchases | No (for now; the switch-on of the supporter gate makes it Yes: In-app product, below) |
+| Advertising ID | No, the app does not use an advertising ID (the manifest's user permissions are `CAMERA`, `com.android.vending.BILLING` and `ACCESS_NETWORK_STATE`; no `AD_ID`) |
+| Contains in-app purchases | **Yes** (since the switch-on, 2 Dec 2026: the supporter unlock; In-app product, below) |
 | Contains ads | No |
 
 ### Data safety
@@ -176,14 +183,22 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
 - Why that is true: the save (progress, settings) is written to the WebView's `localStorage` inside
   the app's private storage and never leaves the device; Play counts data that is only processed on
   the device as not collected.
-- The app asks for **one Android permission, `android.permission.CAMERA`**, and nothing else; the
-  manifest removes `android.permission.INTERNET`, so the OS itself stops any network connection
-  (`aapt2 dump badging` lists CAMERA and AndroidX's app-internal
+- The app asks for **two Android permissions, `android.permission.CAMERA` and
+  `com.android.vending.BILLING`** (Google Play Billing, for the supporter unlock), plus the billing
+  library's network-state permission (below), and nothing else;
+  the manifest removes `android.permission.INTERNET`, so the OS itself stops any network connection
+  of the app (billing talks to the Play Store app on the device, which does the networking).
+  The Billing Library's own dependency (Google's datatransport) also brings
+  `android.permission.ACCESS_NETWORK_STATE` ("view network connections", a normal permission
+  granted at install: it can see whether the phone is online, it cannot connect); it is kept
+  because that library calls the connectivity service unguarded, and with INTERNET removed it
+  sends nothing. `aapt2 dump badging` lists CAMERA, BILLING, ACCESS_NETWORK_STATE and AndroidX's app-internal
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which is not a user permission; CI fails on anything
   else, and on a camera that is a required feature: `android.hardware.camera` is
-  `android:required="false"`, so phones without a camera can still install).
+  `android:required="false"`, so phones without a camera can still install.
 - No account, no login, no analytics, no advertising ID, no crash reporting SDK. The bundled
-  libraries (Capacitor's WebView shell, AndroidX, Kotlin, Cordova's framework) send nothing; their
+  libraries (Capacitor's WebView shell, AndroidX, Kotlin, Cordova's framework, Google Play Billing
+  through cordova-plugin-purchase) send nothing of their own; their
   licences are in the app under Open source licences.
 - Transfer progress (menu; ARCHITECTURE.md, Saves, Moving progress) does not change these answers:
   the player exports the save to a file they save themselves (Android's save-as screen), shows QR
@@ -207,8 +222,8 @@ Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken 
   the only place the camera is explained is the privacy page and, if Play ever asks, this section.
 - Backups: `android:allowBackup="false"`, and on Android 12+ the data extraction rules exclude
   everything from cloud backup and device-to-device transfer. Uninstalling removes the save.
-- The supporter unlock (In-app product, below) does not change these answers while it is switched
-  off: this build has no billing library and no billing permission. At the switch-on, see below.
+- The supporter unlock (In-app product, below) keeps these answers at **No data collected**: see
+  "Data safety at the switch-on" below.
 - Privacy policy: `site/privacy.html` (NL/EN), served at the Pages root and shown in the game's
   menu; it says what the camera does in both languages. `tests/store-docs.test.ts` checks its
   claims against the manifest (CAMERA and nothing else, the camera feature optional). Any network feature
@@ -232,7 +247,7 @@ answers for what the game contains today:
 | Crime, illegal acts (if asked) | Yes, mild and optional | A fixer offers side jobs: reading a fictional company's misplaced files for money. No violence, no real technique; the consequences are fines, probation and community service, and the game says plainly that it is illegal and points to responsible disclosure |
 | Users interact or communicate | No | |
 | Shares the user's location | No | |
-| Digital purchases | No | Until the supporter gate is switched on; then Yes (In-app product, below) |
+| Digital purchases | **Yes** | The supporter unlock, a one-time in-app purchase (since 2 Dec 2026; In-app product, below) |
 | Unrestricted internet access (browser) | No | The app has no network access at all |
 | User-generated content shared with others | No | |
 
@@ -337,7 +352,7 @@ app" list on the Dashboard)
     review of a first production release usually takes a few days; the app goes live when it
     passes, or when you press Publish if managed publishing is on.
 
-## In-app product: the supporter unlock (built, switched off)
+## In-app product: the supporter unlock (switched on 2 Dec 2026)
 
 **Mark's decision** (29 Nov 2026, "klinkt goed" on this proposal):
 
@@ -352,6 +367,12 @@ app" list on the Dashboard)
 - A week before it goes on there is a short in-game and site announcement. Build that as a second
   flag, also off.
 
+**Switched on** (Mark, 2 Dec 2026: "nah, ik denk junior town zo leuk mogelijk maken en de full
+unlock er gewoon opzetten"): `enabled: true` in `src/core/paywall.json`, with no countdown notice
+first ("gewoon opzetten"). Nobody who played before meets the gate: every save made while it was off
+holds `earlyPlayer: true` (ARCHITECTURE.md, Saves; `tests/core/paygate.test.ts`). The billing plugin
+(`cordova-plugin-purchase` 13.20.0) and its adapter (`src/game/billing-native.ts`) came with it.
+
 How it is built: ARCHITECTURE.md, Saves, The supporter gate. For this page:
 
 | What | Value |
@@ -362,6 +383,8 @@ How it is built: ARCHITECTURE.md, Saves, The supporter gate. For this page:
 | Description | Opens everything after Junior Village: Medior City, the career paths, the Kubernetes path and the Cloud branch, and every later town. Once, no subscription. / Opent alles na Junior Village: Medior City, de loopbaanpaden, het Kubernetes-pad en de cloudtak, en elke latere stad. Eenmalig, geen abonnement. |
 | Default price | EUR 4.99 (other countries: Play's converted prices) |
 | Who gets it free | every early player: the game never shows them the gate (no Play entitlement needed) |
+| Purchase option | `supporter-unlock`, a "buy" option, legacy-compatible, active |
+| Made by | `tools/store/play_product.py` (the monetization `onetimeproducts` API; EUR 4.99 in every euro country, the other countries Play's conversion of the same amount before tax, e.g. USD 4.49, GBP 4.09). Play refuses it until a bundle with the billing permission is on a track |
 
 **Payments policy** (https://support.google.com/googleplay/android-developer/answer/9858738). The
 app sells the unlock only through Google Play Billing and never leads a player to another way to
@@ -373,8 +396,7 @@ not mention web codes, Stripe or the web price either. `tests/core/paygate.test.
 notice; the screen's code field and web texts appear only for `billing.kind === 'code'`, which the
 app never gets (`src/game/paygate.ts billingFor`).
 
-**The billing plugin: decided for this pull request.** Interface and mock now; the plugin comes
-with the pull request that switches the gate on, so the first Play uploads stay clean. Adding any
+**The billing plugin** (chosen on 29 Nov 2026, added at the switch-on on 2 Dec 2026). Adding any
 Google Play Billing plugin merges `com.android.vending.BILLING` into the manifest (the Billing
 Library 9.0.0 manifest declares it, and nothing else: no `INTERNET`, because billing talks to the
 Play Store app, which does the networking; read from `billing-9.0.0.aar` on Google's Maven on 29 Nov
@@ -397,7 +419,10 @@ leaves the device to Mark or a third party. Re-read Google's Data safety guidanc
 history" at the switch-on and answer what is true then; if a receipt server is ever added, the
 answer becomes Yes.
 
-**The order of steps at the switch-on (Mark, in Play Console; agents prepare):**
+**The order of steps at the switch-on, as it went (2 Dec 2026).** Step 1, the notice a week before,
+was skipped on Mark's word ("gewoon opzetten"). Agents did 2, 4 and 5 (the product through the
+API), and 7 and 8 as far as this page and the listing go; what stays Mark's: 3 if Play asks, 6, the
+App content answers in Play Console (7), and production (9). The plan as it was written:
 
 1. A week before: an app version with `announce` on and `announceDate` set (paywall.json) goes
    through the normal release ("Release", below), together with the site; the notice tells players
@@ -439,7 +464,10 @@ build is unsigned and says so; with only some set, it stops. A signed build also
    higher than the last upload.
 2. Build the web game for that version code and copy it in:
    `npm ci && NINES_VERSION_CODE=<N> npm run build && npm run check:dist && npx cap sync android`
-   (with no `NINES_*` test variable set: the build refuses a test build into `dist/`). The menu
+   (with no `NINES_*` test variable set: the build refuses a test build into `dist/`; the one
+   exception is `NINES_TEST_ROUTE=on` for an internal-testing build with the hidden test route,
+   built with Gradle's `-PninesTestRoute` and **never promoted to production**:
+   docs/how-to/test-route.md). The menu
    shows "Nines <versionName> (<N>)" from it, and the signed build stops when the web files were
    built for another version code (`dist/version.json`).
 3. Build the signed AAB, one Gradle build at a time and memory-capped on the shared host:
@@ -471,7 +499,11 @@ for Play, with the early-player save, the licence notices and the privacy page; 
 3 (`nines-0.1.0-3-release-signed.aab`, 29 Nov 2026, save format 7; never uploaded), 4
 (`nines-0.1.0-4-release-signed.aab`, built from main after #55 with CAMERA and the
 wildEncounters flag; uploaded to internal testing on 30 Nov 2026, release "0.1.0 (4)", status
-completed). The next upload needs 5 or higher.
+completed), 5 to 7 (fixes; 7 went to production review on Mark's word). The first bundle with
+the supporter gate on and the billing permission is the next free code after the highest on any
+track (check the tracks first: another agent may have uploaded meanwhile), internal testing only,
+built without the test route so that the same bundle can go to production after Mark's "ja,
+productie".
 
 CI (`.github/workflows/ci.yml`, job `android`) builds a debug APK and an unsigned release AAB on
 every pull request and push to `main` and keeps both as workflow artifacts for 30 days. The CI

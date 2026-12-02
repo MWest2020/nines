@@ -488,6 +488,12 @@ The menu gets a "Supporter unlock" row while the gate is on. The notice (`announ
 in both languages) is one dialogue at the next start and a line under the site's header; it tells
 an early player they stay free.
 
+**Switched on** (Mark, 2 Dec 2026: "nah, ik denk junior town zo leuk mogelijk maken en de full
+unlock er gewoon opzetten"): `enabled` is on, without the notice a week before. Junior Village is
+free and should be as much fun as it can be; the rest of the world opens with the supporter unlock
+(€4.99 on Google Play). Everyone with a save from before stays free, also when a new game starts on
+a device where they played (ARCHITECTURE.md, Saves). The hidden test route is in test builds only.
+
 **The career coach.** Petra introduces the six paths and opens her screen: one path per page,
 its title and pitch, "Choose this path", and a confirmation that says the mentor waits in town,
 other paths stay open as side quests and a switch costs €300 later. After the choice she names
