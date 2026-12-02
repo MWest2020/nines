@@ -1,13 +1,17 @@
-// The supporter gate at the Medior border (Mark, 29 Nov 2026, "klinkt goed": built now, switched
-// off; DESIGN.md, Free first). With the gate off nothing changes for anyone: townOpen is the road
-// rule it always was. With it on, every town after Junior Village needs an early player or an
+// The supporter gate at the Medior border (Mark, 29 Nov 2026, "klinkt goed": built, switched off;
+// switched on 2 Dec 2026: "junior town zo leuk mogelijk maken en de full unlock er gewoon
+// opzetten"; DESIGN.md, Free first). With the gate off nothing changes for anyone: townOpen is the
+// road rule it always was. With it on, every town after Junior Village needs an early player or an
 // unlock, on foot, by taxi, on the Career Trail and at the career coach; the gate battle stays free.
+// Every save made before the switch-on is an early player's, so nobody who played before meets it.
 
 import { describe, expect, it, vi } from 'vitest';
 import { choosePath, gateWon, paywalled, roadOpen, townOpen, trail } from '../../src/core/game';
 import { ANNOUNCE_DATE, ANNOUNCE_DEFAULT, behindGate, gateAllows, mayPassMediorGate, PAYWALL_ANNOUNCED, PAYWALL_DEFAULT, PAYWALL_ENABLED, SUPPORTER_PRICE, SUPPORTER_PRODUCT_ID } from '../../src/core/paywall';
 import flags from '../../src/core/paywall.json';
-import { type GameState, newGame } from '../../src/core/save';
+import { earlyProof, memoryStorage, openSave, showsEarlyPlayer } from '../../src/core/persist';
+import { BACKUP_PREFIX, deserialize, type GameState, IMPORT_BACKUP_PREFIX, newGame, SAVE_KEY, SAVE_VERSION, serialize } from '../../src/core/save';
+import { openMaps } from '../../src/world/grid';
 import { destinations, rideTaxi, taxiStands } from '../../src/core/taxi';
 import { readMap } from '../../src/world/grid';
 import { billingFor, noticeLine } from '../../src/game/paygate';
@@ -19,12 +23,13 @@ const CODE = `NINES1.${'A'.repeat(22)}.${'A'.repeat(86)}`;
 const late = (extra: Partial<GameState> = {}): GameState => ({ ...newGame('en', 9, true), money: 100, quests: { 'rate-limiter-interview': 'done' }, ...extra });
 
 describe('the flags', () => {
-  it('the gate and its notice are off, as committed and in this build', () => {
-    expect(flags.enabled).toBe(false);
+  it('the gate is on, as committed and in this build; no countdown notice (Mark: "gewoon opzetten")', () => {
+    expect(flags.enabled).toBe(true);
     expect(flags.announce).toBe(false);
-    expect(PAYWALL_DEFAULT).toBe(false);
+    expect(PAYWALL_DEFAULT).toBe(true);
     expect(ANNOUNCE_DEFAULT).toBe(false);
-    expect(PAYWALL_ENABLED).toBe(false);
+    expect(PAYWALL_ENABLED).toBe(true);
+    // the notice only ever shows while the gate is still off
     expect(PAYWALL_ANNOUNCED).toBe(false);
   });
   it('one product, one price, and a date before the notice may go on', () => {
@@ -33,14 +38,15 @@ describe('the flags', () => {
     // the notice names the day the gate goes on, in both languages
     if (flags.announce) expect(ANNOUNCE_DATE.en !== '' && ANNOUNCE_DATE.nl !== '').toBe(true);
   });
-  it('with the gate off there is nothing to buy, in the app or on the web', () => {
-    expect(billingFor(true).kind).toBe('none');
-    expect(billingFor(false).kind).toBe('none');
-    expect(billingFor(true, true).kind).toBe('none'); // the Play plugin comes with the switch-on PR
+  it('with the gate on the app sells through Google Play and the website takes a code; off, nothing', () => {
+    // an app with the gate on and nothing to buy would stop every new player at Medior City
+    expect(billingFor(true).kind).toBe('store');
+    expect(billingFor(true, true).kind).toBe('store');
+    expect(billingFor(true)).toBe(billingFor(true)); // one adapter: the plugin is set up once
+    expect(billingFor(false).kind).toBe('code');
     expect(billingFor(false, true).kind).toBe('code');
-    // the switch-on must bring the Play plugin: an app with the gate on and nothing to buy would
-    // stop every new player at Medior City
-    if (flags.enabled) expect(billingFor(true).kind).toBe('store');
+    expect(billingFor(true, false).kind).toBe('none');
+    expect(billingFor(false, false).kind).toBe('none');
   });
   it('the notice never names the website price in the app', () => {
     for (const early of [true, false]) {
@@ -80,7 +86,6 @@ describe('with the gate off nothing changes', () => {
     for (const g of games) {
       for (const town of towns()) {
         expect(townOpen(g, content(), town, false)).toBe(roadOpen(g, content(), town));
-        expect(townOpen(g, content(), town)).toBe(roadOpen(g, content(), town));
         expect(paywalled(g, content(), town, false)).toBe(false);
         expect(gateAllows(g, content().roadmap.towns, town, false)).toBe(true);
       }
@@ -96,11 +101,20 @@ describe('with the gate off nothing changes', () => {
       const r = rideTaxi(g, content(), stands(), 'junior-village', 'medior-city', false);
       expect(r.ok).toBe(roadOpen(g, content(), 'medior'));
       if (!r.ok) expect(r.reason).toBe('closed');
+    }
+  });
+  it('the trail and the coach are as before (the same modules, loaded with the gate off)', async () => {
+    vi.resetModules();
+    vi.doMock('../../src/core/paywall', async (orig) => ({ ...(await orig<typeof import('../../src/core/paywall')>()), PAYWALL_ENABLED: false }));
+    const off = await import('../../src/core/game');
+    vi.doUnmock('../../src/core/paywall');
+    for (const g of games) {
       // the trail of an early player with no unlock equals the trail of anyone else with the same progress
       const plain = { ...g, earlyPlayer: true, unlock: null };
-      expect(trail(g, content())).toEqual(trail(plain, content()));
-      expect(choosePath(g, content(), 'sre').ok).toBe(choosePath(plain, content(), 'sre').ok);
+      expect(off.trail(g, content())).toEqual(off.trail(plain, content()));
+      expect(off.choosePath(g, content(), 'sre').ok).toBe(off.choosePath(plain, content(), 'sre').ok);
     }
+    vi.resetModules();
   });
 });
 
@@ -202,5 +216,94 @@ describe('a build with the gate on (NINES_PAYGATE=on): the Career Trail, the coa
     expect(store.paywalled('medior')).toBe(false);
     expect(store.rideTaxi('junior-village', 'medior-city').ok).toBe(true);
     expect(JSON.parse(st.data.get(save.SAVE_KEY)!).game).toMatchObject({ unlock: 'play', earlyPlayer: false, player: { map: 'medior-city' } });
+  });
+});
+
+describe('nobody who has a save today is locked out (the switch-on, 2 Dec 2026)', () => {
+  const rules = content();
+  const towns = rules.roadmap.towns.map((t) => t.id);
+  const worlds = () => rules.maps.map((m) => readMap(m.id, m.map));
+  /** every road won: the gate battles of Medior City and Senior Metropolis */
+  const allRoads = { 'rate-limiter-interview': 'done', 'ticket-booking-interview': 'done' } as const;
+
+  it('every save written while the gate was off holds earlyPlayer: true and keeps every town it had', () => {
+    // a game as the game started it until today, with any progress, written and read back
+    const progress: Record<string, 'done'>[] = [{}, { 'rate-limiter-interview': 'done' }, allRoads];
+    for (const quests of progress) {
+      for (const map of ['junior-village', 'medior-city', 'senior-metropolis']) {
+        const before = { ...newGame('nl', 11, false), money: 90, quests, player: { map, x: 3, y: 4, facing: 'up' as const } };
+        expect(before.earlyPlayer).toBe(true);
+        const out = deserialize(serialize(before), 'en');
+        expect(out.kind).toBe('ok');
+        if (out.kind !== 'ok') continue;
+        expect(out.game.earlyPlayer).toBe(true);
+        for (const town of towns) {
+          // the gate on changes nothing for it: the road decides, as before
+          expect(townOpen(out.game, rules, town)).toBe(roadOpen(out.game, rules, town));
+          expect(paywalled(out.game, rules, town)).toBe(false);
+        }
+        // the maps it may stand on at the next start are the ones it had without a gate
+        const reachable = openMaps(worlds(), (town) => townOpen(out.game, rules, town));
+        const noGate = openMaps(worlds(), (town) => roadOpen(out.game, rules, town));
+        expect([...reachable].sort()).toEqual([...noGate].sort());
+      }
+    }
+  });
+
+  it('every save from before format 5, from any version, is an early player and passes', () => {
+    for (let version = 1; version < 5; version++) {
+      const raw = JSON.stringify({ format: 'nines-save', version, game: { locale: 'en', money: 10, quests: allRoads, player: { map: 'medior-city', x: 3, y: 4, facing: 'up' } } });
+      const out = deserialize(raw, 'en');
+      expect(out.kind === 'ok' && out.game.earlyPlayer).toBe(true);
+      if (out.kind === 'ok') expect(townOpen(out.game, rules, 'medior')).toBe(true);
+    }
+  });
+
+  it('every save format since 5 keeps the marker it was written with', () => {
+    for (let version = 5; version <= SAVE_VERSION; version++) {
+      const game = { ...newGame('en', 2, false), quests: allRoads };
+      const out = deserialize(JSON.stringify({ format: 'nines-save', version, game }), 'en');
+      expect(out.kind === 'ok' && out.game.earlyPlayer).toBe(true);
+      if (out.kind === 'ok') expect(townOpen(out.game, rules, 'senior')).toBe(true);
+    }
+  });
+
+  it('opening the slot: a stored early save loads as one, and is written back as one', () => {
+    const st = memoryStorage({ [SAVE_KEY]: serialize({ ...newGame('en', 4, false), quests: allRoads }) });
+    const { game, slot } = openSave(st, 'en', 9);
+    expect(slot.status).toBe('loaded');
+    expect(game.earlyPlayer).toBe(true);
+    expect(slot.save(game)).toBe(true);
+    expect(JSON.parse(st.data.get(SAVE_KEY)!).game.earlyPlayer).toBe(true);
+  });
+
+  it('a new game on a device where an early player played is an early player too', () => {
+    const early = serialize(newGame('en', 4, false));
+    const late = serialize(newGame('en', 4, true));
+    // the save broke: it is kept as nines.save.unreadable.<n>, and the new game beside it stays early
+    const broken = `${early.slice(0, early.length - 20)}`;
+    expect(openSave(memoryStorage({ [SAVE_KEY]: broken }), 'en', 1).game.earlyPlayer).toBe(true);
+    // an older copy of an unreadable save, or the save an import replaced
+    for (const prefix of [BACKUP_PREFIX, IMPORT_BACKUP_PREFIX]) {
+      expect(openSave(memoryStorage({ [`${prefix}1`]: '{gone', [`${prefix}2`]: early }), 'en', 1).game.earlyPlayer).toBe(true);
+      expect(openSave(memoryStorage({ [`${prefix}1`]: late }), 'en', 1).game.earlyPlayer).toBe(false);
+    }
+    // a save from a newer version of the game (it plays on in memory beside it)
+    const newer = JSON.stringify({ format: 'nines-save', version: SAVE_VERSION + 1, game: { earlyPlayer: true } });
+    const n = openSave(memoryStorage({ [SAVE_KEY]: newer }), 'en', 1);
+    expect(n.slot.status).toBe('newer');
+    expect(n.game.earlyPlayer).toBe(true);
+    // a version-3 save that is somehow unreadable in shape still shows its age
+    expect(showsEarlyPlayer(JSON.stringify({ format: 'nines-save', version: 3, game: 'x' }))).toBe(true);
+  });
+
+  it('nothing else is proof: another key, a non-Nines text, a late save, storage that fails', () => {
+    expect(earlyProof(memoryStorage({ 'nines.tester': '1', other: '{"earlyPlayer":true}' }))).toBe(false);
+    expect(showsEarlyPlayer(JSON.stringify({ format: 'other', version: 2, game: { earlyPlayer: true } }))).toBe(false);
+    expect(showsEarlyPlayer(serialize(newGame('en', 1, true)))).toBe(false);
+    expect(showsEarlyPlayer('')).toBe(false);
+    expect(showsEarlyPlayer(null)).toBe(false);
+    const failing = { getItem: () => { throw new Error('blocked'); }, setItem: () => undefined };
+    expect(earlyProof(failing)).toBe(false);
   });
 });

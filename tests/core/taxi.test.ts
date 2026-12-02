@@ -8,7 +8,8 @@ import { readMap } from '../../src/world/grid';
 import { content } from '../helpers';
 
 const stands = () => taxiStands(content().maps.map((m) => readMap(m.id, m.map)));
-const gateWon = (money = 100) => ({ ...newGame('en', 2), money, quests: { 'rate-limiter-interview': 'done' as const } });
+// an early player (started before the supporter gate): this is about the road, not the gate (tests/core/paygate.test.ts)
+const gateWon = (money = 100) => ({ ...newGame('en', 2, false), money, quests: { 'rate-limiter-interview': 'done' as const } });
 
 describe('the taxi', () => {
   it('has a stand in Junior Village, Medior City and Senior Metropolis, each with a spawn point to arrive at', () => {
@@ -77,7 +78,7 @@ describe('the taxi', () => {
       ['medior-city', true],
     ]);
     // Noor's interview won but the Medior gate not (a hand-edited save): the road is still shut
-    const odd = { ...newGame('en', 2), money: 100, quests: { 'ticket-booking-interview': 'done' as const } };
+    const odd = { ...newGame('en', 2, false), money: 100, quests: { 'ticket-booking-interview': 'done' as const } };
     expect(rideTaxi(odd, content(), stands(), 'junior-village', 'senior-metropolis').ok).toBe(false);
   });
 });

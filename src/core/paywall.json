@@ -1,5 +1,5 @@
 {
-  "enabled": false,
+  "enabled": true,
   "announce": false,
   "announceDate": { "en": "", "nl": "" },
   "price": "€4.99",
