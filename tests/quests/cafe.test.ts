@@ -51,10 +51,10 @@ describe('the café Wi-Fi (captive-portal)', () => {
 });
 
 describe('the café', () => {
-  it('has the six meme regulars, Dewi and Tabitha in its room', () => {
+  it('has the six meme regulars, Dewi, Tabitha and Otto in its room', () => {
     const cafe = readMap('cafe-localhost', content().maps.find((m) => m.id === 'cafe-localhost')!.map);
     const here = [...content().npcs, ...content().quests.flatMap((q) => (q.npc ? [q.npc] : []))].filter((n) => n.spawn.map === 'cafe-localhost').map((n) => n.id).sort();
-    expect(here).toEqual(['ari', 'bert', 'cora', 'dewi', 'ilse', 'joep', 'max', 'tabitha']);
+    expect(here).toEqual(['ari', 'bert', 'cora', 'dewi', 'ilse', 'joep', 'max', 'otto', 'tabitha']);
     expect(cafe.objects.filter((o) => ['board', 'jukebox'].includes(o.type)).map((o) => o.type).sort()).toEqual(['board', 'jukebox']);
   });
   it('the cert hunter talks, and notices when the Wi-Fi is fixed', () => {

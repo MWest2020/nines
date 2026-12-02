@@ -1,0 +1,169 @@
+# case-00: Otto's laptop at the corner table in Café Localhost (DESIGN.md, The stroopwafel case).
+# Copies of the café's smart scale, its guest Wi-Fi, the Wi-Fi's device list, the till and this
+# morning's statements. What it teaches: a log answers one question (when, where, whose), grep
+# finds the line, and a device is not a person until a list says whose it is. The answer and why:
+# the tray went empty at 15:11:38; the only device that came to the counter's access point around
+# then was phone-a6f3 (15:10:47 to 15:12:30), and devices.csv says that is Ilse's. Dewi's phone was
+# on the counter all day on its charger (she was in the back), Joep came before the tray did, Bert
+# came after it was empty, and Max never left the window.
+schema: 1
+host: case-00
+user: otto
+home: /home/otto
+cwd: /home/otto/case
+par: 5  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
+challenge: {goal: challenge.goal}  # challenge mode (DESIGN.md, Challenge mode)
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 32G, base_used: 6G}
+dirs: [/tmp]
+case:
+  suspects: [Dewi, Max, Joep, Bert, Ilse, Cora, Ari, Tabitha]
+  culprit: Ilse
+  # it holds once the player has the time (scale.log), who was at the counter then (wifi.log) and
+  # whose device that was (devices.csv)
+  proven_when: 'opened("/home/otto/case/scale.log") && opened("/home/otto/case/wifi.log") && opened("/home/otto/case/devices.csv")'
+files:
+  /home/otto/case/README.txt: |
+    Case JV-1: the stroopwafel tray, Café Localhost, Junior Village
+    Reported yesterday at 15:20 by Dewi (barista).
+
+    What we know
+    - Yesterday at 14:45 Dewi put a tray of 24 stroopwafels on the end of
+      the counter, for the Thursday meetup at 16:00.
+    - The tray stands on the café's smart scale (scale-01). It logs every
+      change, and nobody ever reads it. Until now.
+    - At 15:20 the tray was empty. Not a crumb on it.
+
+    On this laptop (copies, for the case)
+      scale.log       the smart scale under the tray: time, what changed
+      wifi.log        the guest Wi-Fi: time, access point, join or leave, device
+      devices.csv     the devices on the guest Wi-Fi, and whose they are
+      till.csv        what the till sold yesterday afternoon (it takes phone
+                      payments by itself, self-service)
+      statements.txt  what everyone told me this morning
+
+    The access point ap-counter only reaches the counter. ap-tables covers
+    the tables, ap-window the seats by the window.
+
+    Dewi says it was Max: "he does everything ten times faster, eating too".
+    Maybe. Check it.
+
+    grep, sort, uniq, cut, head and wc work on this laptop (awk too).
+    When the files prove who it was: accuse <name>.
+  /home/otto/case/scale.log: |
+    14:30:00 scale-01 reading 0 g
+    14:35:00 scale-01 reading 0 g
+    14:40:00 scale-01 reading 0 g
+    14:45:12 scale-01 change +720 g: tray placed (24 stroopwafels)
+    14:50:00 scale-01 reading 720 g (24 stroopwafels)
+    14:52:31 scale-01 change -30 g (1 stroopwafel)
+    14:55:00 scale-01 reading 690 g (23 stroopwafels)
+    15:00:00 scale-01 reading 690 g (23 stroopwafels)
+    15:05:00 scale-01 reading 690 g (23 stroopwafels)
+    15:10:00 scale-01 reading 690 g (23 stroopwafels)
+    15:11:38 scale-01 change -690 g (23 stroopwafels)
+    15:11:40 scale-01 tray EMPTY
+    15:15:00 scale-01 reading 0 g (0 stroopwafels)
+    15:20:00 scale-01 reading 0 g (0 stroopwafels)
+    15:25:00 scale-01 reading 0 g (0 stroopwafels)
+    15:30:00 scale-01 reading 0 g (0 stroopwafels)
+  /home/otto/case/wifi.log: |
+    13:58:02 ap-counter join phone-0b17
+    14:05:31 ap-tables join laptop-3a90
+    14:05:33 ap-tables join phone-c4d2
+    14:12:09 ap-window join laptop-88e4
+    14:12:40 ap-window join phone-19d0
+    14:18:56 ap-tables join laptop-2f6c
+    14:22:15 ap-tables leave laptop-2f6c
+    14:22:15 ap-counter join laptop-2f6c
+    14:24:50 ap-counter leave laptop-2f6c
+    14:24:50 ap-tables join laptop-2f6c
+    14:31:27 ap-window join phone-a6f3
+    14:33:04 ap-tables join laptop-e7e7
+    14:40:18 ap-tables join tablet-4410
+    14:58:44 ap-tables join laptop-51be
+    15:10:47 ap-window leave phone-a6f3
+    15:10:47 ap-counter join phone-a6f3
+    15:12:30 ap-counter leave phone-a6f3
+    15:12:30 ap-window join phone-a6f3
+    15:16:09 ap-tables leave laptop-51be
+    15:16:09 ap-counter join laptop-51be
+    15:19:40 ap-counter leave laptop-51be
+    15:19:40 ap-tables join laptop-51be
+    15:34:02 ap-window leave phone-a6f3
+    15:47:10 ap-window leave laptop-88e4
+    15:47:12 ap-window leave phone-19d0
+  /home/otto/case/devices.csv: |
+    device,owner,note
+    phone-0b17,Dewi,staff phone: on its charger behind the counter
+    laptop-3a90,Cora,
+    phone-c4d2,Cora,
+    laptop-88e4,Max,
+    phone-19d0,Max,
+    laptop-2f6c,Joep,
+    phone-a6f3,Ilse,
+    laptop-e7e7,Ari,
+    tablet-4410,Tabitha,
+    laptop-51be,Bert,
+  /home/otto/case/till.csv: |
+    time,item,qty,price,paid
+    14:07,flat white,1,3.20,card
+    14:13,cola,2,5.00,card
+    14:19,tea,1,2.60,cash
+    14:33,oat flat white,1,3.60,phone (self-service)
+    14:41,tea,1,2.60,card
+    14:52,stroopwafel (quality control),1,0.00,staff
+    15:11,take-away box (large),1,0.50,phone (self-service)
+    15:17,flat white,1,3.20,card
+    15:44,cola,1,2.50,card
+  /home/otto/case/statements.txt: |
+    Statements, taken this morning by Otto (community officer, Junior Village)
+
+    Dewi, barista:
+      "Max. It's always Max. He does everything ten times faster, eating
+      too. I had one just before three; that's quality control. From five
+      past three I was in the back with the milk delivery. My phone stays
+      on its charger on the counter, always."
+
+    Max:
+      "I eat ten times faster, not ten times more. I sat at the window all
+      afternoon, shipping. Ask the Wi-Fi."
+
+    Joep:
+      "I went to the counter once, before the tray was even there, to ask
+      for a socket. My laptop works fine on battery. On my machine, anyway."
+
+    Bert:
+      "The Wi-Fi was slow at the tables, so at a quarter past three I went
+      to the counter to ask if the router wanted turning off and on again.
+      The tray was already empty. I thought that was the plan."
+
+    Ilse:
+      "Was I at the counter? It depends on what you call the counter."
+
+    Cora:
+      "I was studying for my fifteenth certificate. I saw nothing."
+
+    Ari:
+      "I was compiling my kernel. I use Arch, by the way."
+
+    Tabitha:
+      "I was reformatting a YAML file. Spaces. I saw nothing either."
+quick:
+  - "cat README.txt"
+  - "grep EMPTY scale.log"
+  - "grep ap-counter wifi.log"
+  - "cat devices.csv"
+  - "cat statements.txt"
+  - "accuse"
+objectives:
+  - {id: when, text: obj.when, done_when: 'opened("/home/otto/case/scale.log")'}
+  - {id: who, text: obj.who, done_when: 'opened("/home/otto/case/wifi.log") && opened("/home/otto/case/devices.csv")'}
+  - {id: accuse, text: obj.accuse, done_when: 'case_solved'}
+hints:
+  - {id: start, when: 'commands >= 2 && !opened("/home/otto/case/scale.log")', text: hint.when}
+  - {id: where, when: 'opened("/home/otto/case/scale.log") && !opened("/home/otto/case/wifi.log") && commands >= 4', text: hint.where}
+  - {id: whose, when: 'opened("/home/otto/case/wifi.log") && !opened("/home/otto/case/devices.csv") && commands >= 5', text: hint.whose}
+  - {id: holds, when: 'accusations >= 1 && !case_solved', text: hint.holds}
+events: []
