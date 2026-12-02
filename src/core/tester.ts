@@ -10,9 +10,11 @@
 //   - features: a quest opened as a practice run (nothing paid, no money or karma from its events,
 //     hints free) or an arcade game.
 //
-// Nothing on the route changes progress: no quest is started or finished, no gate opens, no money
-// moves. Only the player's position changes, as with any walk; a position behind a shut gate is put
-// back at the start by the world once the route is off again (WorldScene, a hand-edited save).
+// Nothing the route does itself changes progress: no quest is started or finished, no gate opens, no
+// money moves. Only the player's position changes, as with any walk (what the player then does in a
+// town reached that way is real play); a position behind a shut gate is put back at the start by the
+// world once the route is off again (WorldScene, a hand-edited save). Before the supporter gate is
+// ever switched on, the route must be kept to test builds (docs/how-to/test-route.md).
 
 import type { TesterSpec } from '../content/types';
 import type { KeyValueStorage } from './persist';

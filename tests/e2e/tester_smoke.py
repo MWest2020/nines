@@ -120,6 +120,9 @@ def main() -> int:
         g = (save(page) or {}).get("game", {})
         assert g.get("quests", {}) == {}, f"no quest started or finished: {g.get('quests')}"
         assert g.get("money", 0) == 0, f"no money moved: {g.get('money')}"
+        assert g.get("karma", 0) == 0 and g.get("flags", {}) == {} and g.get("dotfiles", {}) == {}, g
+        kept = page.evaluate("() => Object.keys(localStorage).filter(k => k.startsWith('nines.terminal.'))")
+        assert kept == [], f"a route run keeps no machine: {kept}"
         assert not errors, errors
         print("  the save's progress is untouched")
         browser.close()

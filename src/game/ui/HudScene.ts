@@ -11,7 +11,7 @@ import { VERSION_LABEL } from '../../core/version';
 import { LONG_PRESS_MS, setTester, testerEntries, testerOn, testerPage } from '../../core/tester';
 import { openBattle } from '../battle/open';
 import { openQuestTerminal } from '../terminal/wire';
-import { browserStorage } from '../storage';
+import { persistentStorage } from '../storage';
 import { TESTER_TRAVEL } from '../world/events';
 import type { Change } from '../store';
 import { DialogueBox, type Page } from './DialogueBox';
@@ -254,7 +254,7 @@ export class HudScene extends Phaser.Scene {
       // the supporter unlock (core/paywall.ts): only while the gate is on
       ...(PAYWALL_ENABLED ? [[t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())] as [string, () => void]] : []),
       // the hidden test route (src/core/tester.ts, docs/how-to/test-route.md): only while it is on
-      ...(testerOn(browserStorage()) ? [[t('ui.tester.title'), () => this.fromMenu(() => this.openTester(0))] as [string, () => void]] : []),
+      ...(this.testerIsOn() ? [[t('ui.tester.title'), () => this.fromMenu(() => this.openTester(0))] as [string, () => void]] : []),
       [t('ui.close'), () => this.closeMenu()],
     ];
     const note = store.slot.writable ? null : t('ui.save_off');
@@ -275,7 +275,7 @@ export class HudScene extends Phaser.Scene {
     const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, width, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
     // the build, small and grey on the title row, right-aligned (src/core/version.ts): which build is installed
     const version = ellipsize(VERSION_LABEL, width - 18 - measure(t('ui.menu.title')));
-    const versionText = pixelText(this, x + width - 6 - measure(version), y + 2, version, testerOn(browserStorage()) ? C.lilac : C.grey);
+    const versionText = pixelText(this, x + width - 6 - measure(version), y + 2, version, this.testerIsOn() ? C.lilac : C.grey);
     objects.push(versionText);
     // hold the version for a second: the test route on or off (src/core/tester.ts). A tap does nothing.
     this.longPress(versionText, () => this.toggleTester());
@@ -349,9 +349,15 @@ export class HudScene extends Phaser.Scene {
     target.once(Phaser.GameObjects.Events.DESTROY, cancel);
   }
 
+  private testerIsOn(): boolean {
+    const s = persistentStorage();
+    return s !== null && testerOn(s);
+  }
+
   private toggleTester(): void {
-    const on = !testerOn(browserStorage());
-    if (!setTester(browserStorage(), on)) return this.toast(this.ui.t('ui.tester.no_storage'), C.orange);
+    const s = persistentStorage();
+    const on = !this.testerIsOn();
+    if (!s || !setTester(s, on)) return this.toast(this.ui.t('ui.tester.no_storage'), C.orange);
     this.toast(this.ui.t(on ? 'ui.tester.on' : 'ui.tester.off'), on ? C.lilac : C.paper);
     this.refreshMenu(() => undefined);
   }
@@ -362,12 +368,14 @@ export class HudScene extends Phaser.Scene {
     const all = testerEntries(store.content.tester);
     const { items, more } = testerPage(all, page);
     const labels = [...items.map((e) => t(e.title)), ...(more ? [t('ui.tester.more')] : []), t('ui.tester.turn_off'), t('ui.close')];
-    const pick = await this.choose(labels);
+    // through the API: the list holds the world, so a key that picks a row never walks or uses
+    const pick = await this.ui.choose(labels);
     const entry = items[pick];
     if (!entry) {
       if (more && pick === items.length) return this.openTester(page + 1);
       if (pick === labels.length - 2) {
-        setTester(browserStorage(), false);
+        const s = persistentStorage();
+        if (s) setTester(s, false);
         this.toast(t('ui.tester.off'));
       }
       return;

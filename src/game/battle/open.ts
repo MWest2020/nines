@@ -138,7 +138,8 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
         return [...rewardLines(api, reward), ...(later ? [api.t('ui.battle.gate_later', later)] : [])];
       },
     });
-    attempts.set(entry.id, attemptsAfter(last));
+    // a test-route fight leaves the real one's hints and card order as they were
+    if (!opts.tester) attempts.set(entry.id, attemptsAfter(last));
   } finally {
     open = false;
     // a battle's end (won, lost or left): the save is written now (src/game/autosave.ts)

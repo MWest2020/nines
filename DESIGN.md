@@ -1084,7 +1084,8 @@ real people or companies.
 Mark, 2 Dec 2026: "laat maar weten per feature wat ik kan testen. (ik denk ook handig dan de weg
 ernaartoe vrij te hebben)". Holding the version number in the menu for a second turns on a hidden
 test route: the version turns lilac and the menu gains a row `Test route` with places to jump to
-and features to open at once, as a practice run that changes no progress. A tap on the version does
+and features to open at once, as a practice run that changes no progress (what the player then does
+in a town reached that way is real play). A tap on the version does
 nothing, so a player never finds it by accident. How to use it: docs/how-to/test-route.md.
 
 ### Taxi

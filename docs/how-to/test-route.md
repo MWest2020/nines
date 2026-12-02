@@ -19,18 +19,27 @@ Hold the version number again, or pick `Turn the test route off` in the route, t
 `Menu` → `Test route` lists, six to a page (`More...` turns the page):
 
 - `Go to: <place>`: jumps to that spot, also into a town whose gate you have not won yet.
-- `Play: <feature>`: opens that terminal quest, battle or arcade game at once.
+- `Practice run: <quest>` or `Play: <game>`: opens that terminal quest, battle or arcade game at once.
 
-## What it does not do
+## What it does and does not change
 
-- It never changes progress. A quest opened from the route is a **practice run**: it is not
+- The route itself changes no progress: no quest is started or finished, no gate opens. A quest opened from the route is a **practice run**: it is not
   started, a win pays nothing, its events move no money, karma or flags, hints are free, and the
   machine is not kept for later. A battle from the route records nothing. The arcade is the arcade
   (a best score counts, as always).
 - The switch is not in the save (`localStorage` key `nines.tester`), so a new game, an export or an
   import does not carry it. A private window that keeps no settings cannot turn it on.
+- What you do yourself after a jump is real play, as anywhere: buying in a shop, a taxi fare, a study
+  read and an exam taken in a town whose gate is still shut all count and stay in the save. Test
+  features from the route's own rows if you want the save left as it was.
 - If you turn it off while standing in a town whose gate is still shut, the next start puts you
   back in Junior Village, as for any save that stands behind a shut gate.
+
+## Before a paywall
+
+The route jumps past every gate, also the supporter gate (`src/core/paywall.ts`, switched off). Before
+that gate is ever switched on, the route must be limited to test builds (a build flag like
+`NINES_PAYGATE`) or respect the supporter gate; the paywall's own tests will need it then.
 
 ## For builders
 

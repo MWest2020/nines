@@ -1622,9 +1622,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         const q = quests.find((e) => e.id === x.quest);
         if (!q) err(f, `feature "${x.id}": no quest "${x.quest}"`);
         else if (!q.scenario && !q.battle) err(f, `feature "${x.id}": quest "${x.quest}" has neither a terminal nor a battle`);
-      } else if (x.arcade !== undefined) {
-        if (arcade && !arcade.games.some((g) => g.id === x.arcade)) err(f, `feature "${x.id}": no arcade game "${x.arcade}"`);
-      } else err(f, `feature "${x.id}" needs quest or arcade`);
+      } else if (x.arcade !== undefined && arcade && !arcade.games.some((g) => g.id === x.arcade)) err(f, `feature "${x.id}": no arcade game "${x.arcade}"`);
     }
   }
 
