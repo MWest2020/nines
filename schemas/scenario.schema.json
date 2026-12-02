@@ -413,7 +413,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 8,
-                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, €1.25)",
+                "description": "`Name: value` lines that must be filled in; number: the value must equal it (1.25, 1,25, \u20ac1.25)",
                 "items": {
                   "oneOf": [
                     {
@@ -1122,6 +1122,25 @@
         }
       },
       "description": "a whodunit: who may be accused (accuse <name>), who did it, and the condition (the files read) that makes the accusation hold"
+    },
+    "opsbot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "config",
+        "inbox"
+      ],
+      "description": "the ops bot (DESIGN.md, The ops bot): the opsbot command works on this machine. config: a file of key: value lines (tickets, tools, approval, channel); inbox: the folder of tickets it reads",
+      "properties": {
+        "config": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "inbox": {
+          "type": "string",
+          "pattern": "^/"
+        }
+      }
     }
   },
   "$defs": {

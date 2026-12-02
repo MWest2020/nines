@@ -249,6 +249,9 @@ export interface ScenarioSpec {
   ansible?: { dir: string };
   /** a whodunit (DESIGN.md, The tape case): the `accuse <name>` command works on this machine */
   case?: CaseSpec;
+  /** the ops bot (DESIGN.md, The ops bot): the `opsbot` command works on this machine; it reads the
+   *  tickets under `inbox` and its settings from `config` (a file of `key: value` lines) */
+  opsbot?: { config: string; inbox: string };
   /** the commands a good play types (DESIGN.md, Par): the win card shows the count against it and
    *  the save keeps the best. Never below a reference solution (tests/quests/par.test.ts
    *  plays it) */

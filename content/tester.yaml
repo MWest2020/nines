@@ -26,3 +26,4 @@ features:
   - {id: prompt-floor-4, title: tester.feature.prompt-floor-4, quest: prompt-floor-4}
   - {id: prompt-floor-5, title: tester.feature.prompt-floor-5, quest: prompt-floor-5}
   - {id: prompt-floor-6, title: tester.feature.prompt-floor-6, quest: prompt-floor-6}
+  - {id: ops-bot, title: tester.feature.ops-bot, quest: ops-bot}

@@ -112,6 +112,7 @@ export const USAGE: Record<string, string> = {
   wc: 'wc [-l] [-w] [-c] [file...]',
   awk: "awk [-F sep] [-v var=value] 'program' [file...]",
   accuse: 'accuse <name>',
+  opsbot: 'opsbot run | log | status',
   sort: 'sort [-r] [-n] [-h] [-u] [file...]',
   uniq: 'uniq [-c] [-d] [-u] [file]',
   find: 'find [path...] [-name pattern] [-iname pattern] [-type f|d] [-maxdepth N] [-size +N[kMG]]',
