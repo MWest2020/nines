@@ -1257,7 +1257,7 @@ function conflictMarker() {
 // coming, the high-score wall
 function exitZeroArcade() {
   const m = interior((x, y) => ((x + y) % 2 === 0 ? N(6) : N(7)), { to_map: 'senior-metropolis', to_point: 'arcade-exit' });
-  for (const x of [2, 4, 6]) m.put('detail', x, 2, N(37), true);
+  for (const x of [2, 4, 6, 12]) m.put('detail', x, 2, N(37), true);
   signAt(m, 'arcade-notice', 'detail', 8, 1, S(SIGNS.board), 'sign.arcade.notice');
   signAt(m, 'arcade-scores', 'detail', 11, 1, S(SIGNS.poster), 'sign.arcade.scores');
   m.put('detail', 2, 7, U(270), true); // a bench to wait on
@@ -1266,6 +1266,7 @@ function exitZeroArcade() {
   m.object('cabinet-reverse', 'arcade', 2, 2, { game: 'reverse' });
   m.object('cabinet-shell-sprint', 'arcade', 4, 2, { game: 'shell-sprint' });
   m.object('cabinet-one-liner', 'arcade', 6, 2, { game: 'one-liner' });
+  m.object('cabinet-boundary', 'arcade', 12, 2, { game: 'boundary' }); // by the high-score wall
   m.object('npc-1', 'spawn', 10, 5); // Roos, who keeps the high scores
   return m;
 }

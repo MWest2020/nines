@@ -212,6 +212,133 @@
                 }
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "title",
+              "intro",
+              "mode",
+              "levels"
+            ],
+            "description": "Boundary: train a tiny network to separate two colours (core/boundary.ts)",
+            "properties": {
+              "id": {
+                "$ref": "common.schema.json#/$defs/id"
+              },
+              "title": {
+                "$ref": "common.schema.json#/$defs/localeKey"
+              },
+              "intro": {
+                "$ref": "common.schema.json#/$defs/localeKey"
+              },
+              "mode": {
+                "const": "boundary"
+              },
+              "levels": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "data",
+                    "task",
+                    "budget",
+                    "target",
+                    "reference"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "common.schema.json#/$defs/id"
+                    },
+                    "data": {
+                      "enum": [
+                        "camps",
+                        "ring",
+                        "corners",
+                        "bands",
+                        "spiral"
+                      ]
+                    },
+                    "task": {
+                      "$ref": "common.schema.json#/$defs/localeKey"
+                    },
+                    "budget": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 8,
+                      "description": "the most hidden neurons allowed"
+                    },
+                    "target": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 0.69,
+                      "description": "the test loss to get under"
+                    },
+                    "reference": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "features",
+                        "neurons",
+                        "activation",
+                        "rate",
+                        "presses"
+                      ],
+                      "description": "settings that clear the level; the validator trains them",
+                      "properties": {
+                        "features": {
+                          "type": "array",
+                          "minItems": 1,
+                          "uniqueItems": true,
+                          "items": {
+                            "enum": [
+                              "x",
+                              "y",
+                              "x2",
+                              "y2",
+                              "xy",
+                              "r"
+                            ]
+                          }
+                        },
+                        "neurons": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 8
+                        },
+                        "activation": {
+                          "enum": [
+                            "tanh",
+                            "relu",
+                            "sigmoid"
+                          ]
+                        },
+                        "rate": {
+                          "enum": [
+                            0.01,
+                            0.03,
+                            0.1,
+                            0.3,
+                            1
+                          ]
+                        },
+                        "presses": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       }

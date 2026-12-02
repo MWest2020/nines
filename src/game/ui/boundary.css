@@ -1,0 +1,166 @@
+/* Boundary (src/game/ui/BoundaryOverlay.ts): the board as pixels and the settings beside it (below
+   it on a phone). Palette from DESIGN.md; fonts are the device's own; controls at least 48 px. */
+
+.nbd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: var(--inset-top, 0px) var(--inset-right, 0px) var(--inset-bottom, 0px) var(--inset-left, 0px);
+  background: rgba(16, 24, 32, 0.78);
+  font: 15px/1.4 ui-monospace, monospace;
+  color: #f8f0d8;
+  -webkit-text-size-adjust: 100%;
+}
+
+.nbd-overlay *,
+.nbd-overlay *::before,
+.nbd-overlay *::after {
+  box-sizing: border-box;
+}
+
+.nbd-window {
+  display: flex;
+  flex-direction: column;
+  width: min(860px, 100%);
+  max-width: 100%;
+  height: min(760px, 100%);
+  background: #101820;
+  border: 2px solid #a868a8;
+}
+
+.nbd-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid #f8d070;
+}
+
+.nbd-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  color: #f8d070;
+}
+
+.nbd-best {
+  color: #f8d070;
+  white-space: nowrap;
+}
+
+.nbd-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 12px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nbd-board {
+  flex: none;
+  width: min(360px, 100%);
+  aspect-ratio: 1;
+  height: auto;
+  image-rendering: pixelated;
+  border: 2px solid #485860;
+}
+
+.nbd-side {
+  flex: 1;
+  min-width: 0;
+}
+
+.nbd-status {
+  margin: 0 0 6px;
+  color: #788890;
+}
+
+.nbd-task {
+  margin: 0 0 8px;
+}
+
+.nbd-row {
+  margin: 0 0 8px;
+}
+
+.nbd-label {
+  display: block;
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #88b8e8;
+}
+
+.nbd-chips,
+.nbd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nbd-count {
+  min-width: 24px;
+  text-align: center;
+}
+
+.nbd-overlay button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  font: inherit;
+  color: #f8f0d8;
+  background: #283840;
+  border: 1px solid #485860;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.nbd-overlay button[aria-pressed='true'] {
+  color: #101820;
+  background: #f8d070;
+  border-color: #f8d070;
+}
+
+.nbd-overlay button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.nbd-overlay button.nbd-primary {
+  border-color: #f8d070;
+  color: #f8d070;
+}
+
+.nbd-overlay button:focus-visible {
+  outline: 2px solid #f8d070;
+  outline-offset: -2px;
+}
+
+.nbd-loss {
+  margin: 8px 0;
+  color: #e89858;
+}
+
+.nbd-loss.nbd-good,
+.nbd-cleared {
+  color: #88e090;
+}
+
+.nbd-cleared {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 640px) {
+  .nbd-body {
+    flex-direction: column;
+  }
+  .nbd-board {
+    width: 100%;
+  }
+}

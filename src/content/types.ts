@@ -515,8 +515,30 @@ export interface TypedGameSpec {
   puzzles: TypedPuzzleSpec[];
 }
 
-export type AnyArcadeGame = ArcadeGameSpec | TypedGameSpec;
+/** A level of Boundary (core/boundary.ts): a dataset, the hidden neurons it allows, the test loss
+ *  to get under, and settings that clear it (the validator trains them). */
+export interface BoundaryLevelSpec {
+  id: string;
+  data: 'camps' | 'ring' | 'corners' | 'bands' | 'spiral';
+  /** locale key: what the level asks, in words */
+  task: string;
+  budget: number;
+  target: number;
+  reference: { features: ('x' | 'y' | 'x2' | 'y2' | 'xy' | 'r')[]; neurons: number; activation: 'tanh' | 'relu' | 'sigmoid'; rate: number; presses: number };
+}
+
+/** Boundary: train a tiny network to separate two colours, level by level (DESIGN.md, The arcade). */
+export interface BoundaryGameSpec {
+  id: string;
+  title: string;
+  intro: string;
+  mode: 'boundary';
+  levels: BoundaryLevelSpec[];
+}
+
+export type AnyArcadeGame = ArcadeGameSpec | TypedGameSpec | BoundaryGameSpec;
 export const isTypedGame = (g: AnyArcadeGame): g is TypedGameSpec => 'puzzles' in g;
+export const isBoundaryGame = (g: AnyArcadeGame): g is BoundaryGameSpec => 'levels' in g;
 
 export interface ArcadeSpec {
   schema: 1;

@@ -300,6 +300,6 @@ describe('the cafés and the arcade', () => {
     }
     // three cabinets: Reverse, Shell Sprint and One-liner (DESIGN.md, The arcade)
     const cabinets = world('exit-0-arcade').objects.filter((o) => o.type === 'arcade');
-    expect(cabinets.map((c) => c.props.game)).toEqual(['reverse', 'shell-sprint', 'one-liner']);
+    expect(cabinets.map((c) => c.props.game)).toEqual(['reverse', 'shell-sprint', 'one-liner', 'boundary']);
   });
 });

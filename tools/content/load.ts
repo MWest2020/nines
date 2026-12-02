@@ -37,6 +37,7 @@ import {
   type ArcadeSpec,
   type TesterSpec,
   isTypedGame,
+  isBoundaryGame,
   type TypedGameSpec,
   type ShopSpec,
   type Distro,
@@ -59,6 +60,7 @@ import { grade } from '../../src/sim/check';
 import { createSession, expandScenario, scenarioStrings } from '../../src/sim/session';
 import { expectedLines, normalize as normalizeOutput, runOn, sameOutput, twinFiles } from '../../src/core/oneliner';
 import { createTranslator } from '../../src/core/i18n';
+import { attempt as boundaryAttempt } from '../../src/core/boundary';
 import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, hasPractice, MAX_ROUNDS, mainRounds, mayRunLong, startBattle } from '../../src/battle/engine';
@@ -574,6 +576,20 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       [g.title, g.intro].forEach((k) => needGlobal(f, k));
       if (isTypedGame(g)) {
         checkTypedGame(g);
+        continue;
+      }
+      if (isBoundaryGame(g)) {
+        // Boundary (core/boundary.ts): every level's reference settings are trained here and must
+        // clear the level within its budget, so no level is impossible
+        const ids = g.levels.map((l) => l.id);
+        for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `game "${g.id}": duplicate level "${id}"`);
+        for (const lv of g.levels) {
+          needGlobal(f, lv.task);
+          const r = lv.reference;
+          if (r.neurons > lv.budget) err(f, `game "${g.id}", level "${lv.id}": the reference uses ${r.neurons} neurons, over the budget of ${lv.budget}`);
+          const got = boundaryAttempt(lv, r, r.presses);
+          if (!got.cleared) err(f, `game "${g.id}", level "${lv.id}": the reference settings reach a test loss of ${got.test.toFixed(3)}, not under the target ${lv.target}`);
+        }
         continue;
       }
       if (g.cards.length < g.rounds) err(f, `game "${g.id}" deals ${g.rounds} cards a run but has ${g.cards.length}`);
