@@ -2,10 +2,10 @@
 # machine (scenario nodes, src/sim/ssh.ts) with a role for its account (porter, stoker, watcher,
 # clerk, signaller, lampist, keeper); the password of the next floor's account leaks somewhere on
 # this one, the way passwords leak in real life: shell history (floor 0), a base64 "Secret" manifest
-# (1), a debug log (2), an editor's backup of a cleaned config (3), credentials in a git remote URL
-# (4), a mount's credentials file (5). The quest is to climb to the lantern room with ssh. Every
-# floor's ~/floor.txt is a note from the last one on duty, never the answer. A practice range its
-# owners built to be broken into: legal, fictional, and the lantern room ends on the defence.
+# (1), a debug log (2), an editor's backup of a cleaned config (3), a ~/.netrc that git logs in
+# with (4), a mount's credentials file (5). The quest is to climb to the lantern room with ssh.
+# Every floor's ~/floor.txt is a note from the last one on duty, never the answer. A practice range
+# its owners built to be broken into: legal, fictional, and the lantern room ends on the defence.
 # Generated once from a script and then kept by hand.
 schema: 1
 host: floor0
@@ -118,9 +118,9 @@ nodes:
       /home/signaller/floor.txt: |
         A note from the last signaller:
         The beacon's code lives in git. I push without typing a password.
-        Git remembers how. Somewhere.
+        Git asks the old login file in my home. Which machine it pushes to is in the project.
 
-        What helped me up here: ls -a, cd, cat
+        What helped me up here: ls -a, cat
       /home/signaller/beacon/README.md: |
         # beacon
         Blinks the signal lamp in the pattern of the day.
@@ -134,10 +134,16 @@ nodes:
         	repositoryformatversion = 0
         	bare = false
         [remote "origin"]
-        	url = https://lampist:salt-beacon-66@git.lighthouse.example.test/beacon.git
+        	url = https://git.lighthouse.invalid/beacon.git
         	fetch = +refs/heads/*:refs/remotes/origin/*
         [branch "main"]
         	remote = origin
+      /home/signaller/.netrc:
+        content: |
+          machine git.lighthouse.invalid
+            login lampist
+            password salt-beacon-66
+        mode: "0644"
   floor5:
     distro: debian
     users:

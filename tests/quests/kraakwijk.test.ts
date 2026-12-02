@@ -120,10 +120,11 @@ describe('the Lighthouse', () => {
     expect(sh(s, 'cat /etc/lighthouse/keepers.conf.bak')).toContain('signaller_password = mist-compass-92');
     climb(s, 'signaller@floor4', 'mist-compass-92');
 
-    // floor 4: a password in a git remote URL
-    expect(sh(s, 'ls beacon')).not.toContain('.git');
-    expect(sh(s, 'ls -a beacon')).toContain('.git');
-    expect(sh(s, 'cat beacon/.git/config')).toContain('url = https://lampist:salt-beacon-66@git.lighthouse.example.test/beacon.git');
+    // floor 4: git logs in with a ~/.netrc that anyone on the machine can read
+    expect(sh(s, 'cat beacon/.git/config')).toContain('url = https://git.lighthouse.invalid/beacon.git');
+    expect(sh(s, 'ls')).not.toContain('.netrc');
+    expect(sh(s, 'ls -a')).toContain('.netrc');
+    expect(sh(s, 'cat .netrc')).toContain('password salt-beacon-66');
     climb(s, 'lampist@floor5', 'salt-beacon-66');
 
     // floor 5: the share's credentials file is readable by everyone

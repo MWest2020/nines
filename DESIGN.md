@@ -1376,7 +1376,7 @@ with the tools that helped them, never the answer:
 | 1 | a Kubernetes-style Secret, which is only base64 | `cat`, `base64 -d` |
 | 2 | a failed service whose debug log prints the password it used | `systemctl status`, `journalctl -u` |
 | 3 | a config cleaned of its password, and the editor's backup next to it | `ls -l`, `cat` |
-| 4 | a password in a git remote URL, in the project's `.git/config` | `ls -a`, `cat` |
+| 4 | a `~/.netrc` that git logs in with, readable by everyone; the project's `.git/config` names the machine | `ls -a`, `cat` |
 | 5 | a network share's credentials file, readable by everyone, named in `/etc/fstab` | `cat`, `ls -l` |
 | 6 | the lantern room: the defence | |
 
