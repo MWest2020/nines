@@ -1134,7 +1134,7 @@ export class TerminalOverlay {
       row.append(again);
     }
     if (challenge) {
-      const go = el('button', 'nt-btn nt-again nt-challengego', this.t('ui.challenge.button'));
+      const go = el('button', 'nt-btn nt-challengego', this.t('ui.challenge.button'));
       go.type = 'button';
       go.addEventListener('click', () => this.restart(true, true));
       row.append(go);

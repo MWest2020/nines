@@ -554,7 +554,8 @@
   gap: 8px;
 }
 
-.nt-btn.nt-again {
+.nt-btn.nt-again,
+.nt-btn.nt-challengego {
   color: var(--ice);
   border-color: var(--ice);
 }
