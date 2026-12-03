@@ -21,7 +21,8 @@ games:
       - {id: last-commit, task: arcade.card.last-commit, answer: "git show", decoys: ["git status", "git diff", "git stash"]}
       - {id: revert, task: arcade.card.revert, answer: "git revert a1b2c3d", decoys: ["git reset --hard HEAD~1", "git commit --amend", "git push --force"]}
       - {id: big-files, task: arcade.card.big-files, answer: "find / -size +1G", decoys: ["du -sh /", "df -h /", "ls -lh /"]}
-      - {id: preview, task: arcade.card.preview, answer: "terra plan", decoys: ["terra apply --yes", "terra state list", "terra import"]}
+      - {id: preview, task: arcade.card.preview, answer: "tofu plan", decoys: ["tofu apply -auto-approve", "tofu state list", "tofu init"]}
+      - {id: drift, task: arcade.card.drift, answer: "tofu plan -refresh-only", decoys: ["tofu plan", "tofu apply -refresh-only", "tofu state list"]}
       - {id: dns, task: arcade.card.dns, answer: "dig example.test", decoys: ["ip route", "ss -tn", "hostname"]}
       - {id: perms, task: arcade.card.perms, answer: "ls -l notes.txt", decoys: ["chmod 644 notes.txt", "cat notes.txt", "wc -c notes.txt"]}
 

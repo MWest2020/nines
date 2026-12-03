@@ -381,8 +381,8 @@
     "cloud": {
       "$ref": "#/$defs/cloud"
     },
-    "terra": {
-      "$ref": "#/$defs/terra"
+    "tofu": {
+      "$ref": "#/$defs/tofu"
     },
     "objectives": {
       "type": "array",
@@ -1486,14 +1486,14 @@
         }
       }
     },
-    "terra": {
+    "tofu": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "dir",
         "state"
       ],
-      "description": "the terra IaC tool: where its configuration lives and what its state holds (null: as the cloud has it; attributes: what it was at the last apply)",
+      "description": "OpenTofu (the tofu command, terraform its alias): where its *.tf configuration lives and what its state holds: resource address -> the cloud object it manages (a cloud id), or {id, was}: the attributes it had at the last apply",
       "properties": {
         "dir": {
           "$ref": "common.schema.json#/$defs/absPath"
@@ -1502,15 +1502,28 @@
           "type": "object",
           "maxProperties": 40,
           "propertyNames": {
-            "$ref": "#/$defs/cloudId"
+            "type": "string",
+            "pattern": "^nines_[a-z_]+\\.[A-Za-z_][A-Za-z0-9_-]*$"
           },
           "additionalProperties": {
             "oneOf": [
               {
-                "type": "null"
+                "$ref": "#/$defs/cloudId"
               },
               {
-                "$ref": "#/$defs/cloudAttrs"
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/cloudId"
+                  },
+                  "was": {
+                    "$ref": "#/$defs/cloudAttrs"
+                  }
+                }
               }
             ]
           }

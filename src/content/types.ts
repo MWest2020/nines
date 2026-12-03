@@ -140,12 +140,13 @@ export interface CloudSpec {
   budget?: number;
 }
 
-/** The IaC tool's side (src/sim/shell/terra.ts): where the code lives and what the state holds. */
-export interface TerraSpec {
-  /** the folder with the configuration (*.yaml with resources:) */
+/** OpenTofu's side (src/sim/shell/tofu.ts): where the code lives and what the state holds. */
+export interface TofuSpec {
+  /** the folder with the configuration (*.tf) */
   dir: string;
-  /** managed ids -> null (as the cloud has it) or the attributes it had at the last apply */
-  state: Record<string, Record<string, string | number | boolean | string[] | PolicyStatementSpec[]> | null>;
+  /** resource address (nines_vm.web_1) -> the cloud object it manages (vm/web-1), as the cloud has
+   *  it, or with `was`: the attributes it had at the last apply (before a console change) */
+  state: Record<string, string | { id: string; was?: Record<string, string | number | boolean | string[]> }>;
 }
 
 /** A login on the simulated machine (src/sim/base.ts Login). */
@@ -235,8 +236,8 @@ export interface ScenarioSpec {
   git?: { root: string; branch?: string; pipeline?: { file: string; validator: 'nines-ci' }; history?: GitCommitSpec[] };
   /** a simulated cloud account: the `cloud` command works on this machine */
   cloud?: CloudSpec;
-  /** the `terra` IaC tool works on this machine, against the cloud */
-  terra?: TerraSpec;
+  /** OpenTofu (`tofu`, and `terraform` as its alias) works on this machine, against the cloud */
+  tofu?: TofuSpec;
   /** `procedure`: a change ticket or review that an independent contractor may skip; `check`: a
    *  free-text file graded fairly, with a note in the objectives panel on what is still wrong
    *  (src/sim/check.ts). An objective has `done_when`, `check` or both (both must hold). */

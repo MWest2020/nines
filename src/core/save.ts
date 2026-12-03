@@ -185,6 +185,28 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   11: (game) => ({ ...game, stars: [] }),
 };
 
+/**
+ * Quests whose id changed, old -> new. A save keeps its progress under the new id: the quest's state,
+ * its hints, its par, its star and the one-off rewards keyed by it (`claimed`: "lesson/<id>",
+ * "service/<id>", "<id>/<event>"). Applied on every load, whatever the version, so it needs no format
+ * bump and runs again harmlessly: an id that is already new stays as it is.
+ * - terra-drift -> tofu-drift (3 Dec 2026, Mark: the real tool, OpenTofu, instead of our own terra).
+ */
+export const QUEST_RENAMES: Readonly<Record<string, string>> = { 'terra-drift': 'tofu-drift' };
+
+const renamed = (id: string): string => (Object.hasOwn(QUEST_RENAMES, id) ? QUEST_RENAMES[id]! : id);
+const renamedKey = (key: string): string => key.split('/').map(renamed).join('/');
+
+/** A record keyed by quest id with the old ids moved to the new ones (a value already under the new
+ *  id wins: it is the newer progress). */
+function renameKeys<T>(rec: Record<string, T>): Record<string, T> {
+  const out: Record<string, T> = {};
+  const put = (k: string, v: T) => Object.defineProperty(out, k, { value: v, writable: true, enumerable: true, configurable: true });
+  for (const [k, v] of Object.entries(rec)) if (renamed(k) === k) put(k, v);
+  for (const [k, v] of Object.entries(rec)) if (renamed(k) !== k && !Object.hasOwn(out, renamed(k))) put(renamed(k), v);
+  return out;
+}
+
 /** The dotfiles a save may carry, and how big each may be (a shell file the shell writes is at most
  *  1 MiB; a dotfile is far smaller, and a save stays small). */
 export const DOTFILES = ['.bashrc', '.zshrc', '.bash_aliases', '.profile', '.vimrc', '.nanorc'] as const;
@@ -286,6 +308,10 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
   const facing = ['up', 'down', 'left', 'right'].includes(player['facing'] as string)
     ? (player['facing'] as GameState['player']['facing'])
     : base.player.facing;
+  // quests that changed id keep their progress under the new id (QUEST_RENAMES)
+  const isRec = (v: unknown): v is Record<string, unknown> => isObj(v);
+  for (const k of ['quests', 'hints', 'par'] as const) if (isRec(game[k])) game = { ...game, [k]: renameKeys(game[k] as Record<string, unknown>) };
+  for (const k of ['stars', 'claimed'] as const) if (Array.isArray(game[k])) game = { ...game, [k]: (game[k] as unknown[]).map((x) => (typeof x === 'string' ? renamedKey(x) : x)) };
   return {
     kind: 'ok',
     game: {

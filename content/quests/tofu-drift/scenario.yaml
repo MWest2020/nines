@@ -1,0 +1,201 @@
+# ops-02, with the shop's production account and its OpenTofu code in ~/infra (a git repository;
+# the state lives in an http backend, not in git). What it teaches, at associate level: the IaC
+# workflow is init, write, plan, read the plan, apply; drift is what changed outside the code since
+# the state was written, and `tofu plan -refresh-only` is how you see it (a normal plan only shows
+# what applying the code would do); `tofu apply -refresh-only` writes it to the state and changes
+# nothing in the cloud. A console change you want to keep must be written into the code, or the next
+# apply reverts it (web-1 was resized during an incident: keep m-4); a console change you do not want
+# is reverted by applying the code (SSH open to the internet). A resource in the state but not in the
+# code is destroyed: Tom renamed the database's address and its name, so the plan destroys
+# nines_database.orders_db and creates an empty orders-database. The fix: put the old address and
+# name back, or keep the new address with name = "orders-db" and a moved block (real OpenTofu, and
+# here too). A resource the state does not know (Lotte's debug VM) is invisible to the plan; the
+# change goes through git like any code. Applying the plan blindly destroys orders-db: the trap.
+schema: 1
+host: ops-02
+user: dev
+home: /home/dev
+par: 7  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 40G, base_used: 9G}
+dirs: [/tmp]
+files:
+  /home/dev/handover.txt: |
+    From: Bram (cloud platform)
+    - Production (project shop-prod) is managed with OpenTofu. The code: ~/infra/main.tf, a git
+      repository; the state lives in the backend, not in git. Fresh checkout: tofu init first.
+      The rule here: change the code, tofu plan, read every line, then tofu apply.
+    - Last night, incident INC-311: checkout was slow and Lotte (on call) resized web-1 from s-2
+      to m-4 in the console. That stays: web-1 is m-4 from now on. The code doesn't know yet.
+    - During the same incident someone opened SSH on web-sg "to have a look":
+      tcp 22 from 0.0.0.0/0. That goes. We reach machines through the session gateway.
+    - Tom did a "small cleanup" of main.tf and I merged it this morning without running a plan.
+      Yes, I know.
+    - What was changed outside the code: tofu plan -refresh-only. When code, state and cloud
+      agree (tofu plan and tofu plan -refresh-only both say "No changes"), commit main.tf.
+  /home/dev/infra/main.tf: |
+    # shop-prod, managed with OpenTofu. Change this file, tofu plan, read it, then tofu apply.
+
+    terraform {
+      required_providers {
+        nines = {
+          source  = "nines/nines"
+          version = "~> 1.4"
+        }
+      }
+
+      backend "http" {
+        address = "https://state.ops.internal/shop-prod"
+      }
+    }
+
+    provider "nines" {
+      project = "shop-prod"
+    }
+
+    resource "nines_vpc" "shop" {
+      name = "shop-vpc"
+      cidr = "10.30.0.0/16"
+    }
+
+    resource "nines_subnet" "web_a" {
+      name   = "web-a"
+      vpc    = nines_vpc.shop.name
+      cidr   = "10.30.1.0/24"
+      public = true
+    }
+
+    resource "nines_subnet" "data_a" {
+      name   = "data-a"
+      vpc    = nines_vpc.shop.name
+      cidr   = "10.30.2.0/24"
+      public = false
+    }
+
+    resource "nines_security_group" "web" {
+      name = "web-sg"
+      vpc  = nines_vpc.shop.name
+      ingress = [
+        "tcp 443 from 0.0.0.0/0",
+        "tcp 80 from 0.0.0.0/0",
+      ]
+    }
+
+    resource "nines_security_group" "db" {
+      name    = "db-sg"
+      vpc     = nines_vpc.shop.name
+      ingress = ["tcp 5432 from sg/${nines_security_group.web.name}"]
+    }
+
+    resource "nines_vm" "web_1" {
+      name            = "web-1"
+      size            = "s-2"
+      subnet          = nines_subnet.web_a.name
+      security_groups = [nines_security_group.web.name]
+    }
+
+    resource "nines_vm" "web_2" {
+      name            = "web-2"
+      size            = "s-2"
+      subnet          = nines_subnet.web_a.name
+      security_groups = [nines_security_group.web.name]
+    }
+
+    # cleanup (Tom): consistent names, "database" instead of "db"
+    resource "nines_database" "orders_database" {
+      name            = "orders-database"
+      size            = "db-m"
+      subnet          = nines_subnet.data_a.name
+      security_groups = [nines_security_group.db.name]
+    }
+  /home/dev/infra/.terraform.lock.hcl: |
+    # This file is maintained automatically by "tofu init".
+    # Manual edits may be lost in future updates.
+
+    provider "registry.opentofu.org/nines/nines" {
+      version     = "1.4.0"
+      constraints = "~> 1.4"
+      hashes = [
+        "h1:TmluZXMgcHJvdmlkZXIsIGEgZ2FtZSBmaXh0dXJlLg==",
+      ]
+    }
+  /home/dev/infra/.gitignore: |
+    .terraform/
+    *.tfstate
+    *.tfstate.*
+    tfplan
+    *.tfplan
+  /home/dev/infra/README.md: |
+    # infra
+    OpenTofu code for shop-prod (terraform works the same here: one tool).
+    tofu init (once per checkout), tofu plan, tofu apply, tofu plan -refresh-only, tofu state list.
+git: {root: /home/dev/infra}
+cloud:
+  project: shop-prod
+  projects:
+    shop-prod: {region: nl-ams}
+  resources:
+    vpc/shop-vpc: {cidr: 10.30.0.0/16}
+    subnet/web-a: {vpc: shop-vpc, cidr: 10.30.1.0/24, public: true}
+    subnet/data-a: {vpc: shop-vpc, cidr: 10.30.2.0/24, public: false}
+    sg/web-sg: {vpc: shop-vpc, ingress: ["tcp 443 from 0.0.0.0/0", "tcp 80 from 0.0.0.0/0", "tcp 22 from 0.0.0.0/0"]}
+    sg/db-sg: {vpc: shop-vpc, ingress: ["tcp 5432 from sg/web-sg"]}
+    vm/web-1: {size: m-4, state: running, disk: 40G, subnet: web-a, security_groups: [web-sg], owner: platform}
+    vm/web-2: {size: s-2, state: running, disk: 40G, subnet: web-a, security_groups: [web-sg], owner: platform}
+    vm/debug-lotte: {size: s-1, state: running, disk: 20G, subnet: web-a, security_groups: [web-sg], owner: lotte}
+    db/orders-db: {size: db-m, state: running, storage: 200G, subnet: data-a, security_groups: [db-sg]}
+  audit:
+    - "@{-7d 14:02:11|%Y-%m-%d %H:%M:%S}  tofu       apply (8 resources, no changes)"
+    - "@{-1d 23:41:07|%Y-%m-%d %H:%M:%S}  lotte      resize vm/web-1 s-2 -> m-4 (INC-311)"
+    - "@{-1d 23:44:30|%Y-%m-%d %H:%M:%S}  lotte      create vm/debug-lotte (s-1)"
+    - "@{-1d 23:52:18|%Y-%m-%d %H:%M:%S}  lotte      allow sg/web-sg tcp 22 from 0.0.0.0/0"
+    - "@{-29m58s|%Y-%m-%d %H:%M:%S}  bram       merge \"infra: cleanup names (Tom)\""
+tofu:
+  dir: /home/dev/infra
+  state:
+    nines_vpc.shop: vpc/shop-vpc
+    nines_subnet.web_a: subnet/web-a
+    nines_subnet.data_a: subnet/data-a
+    nines_security_group.web: {id: sg/web-sg, was: {ingress: ["tcp 443 from 0.0.0.0/0", "tcp 80 from 0.0.0.0/0"]}}
+    nines_security_group.db: sg/db-sg
+    nines_vm.web_1: {id: vm/web-1, was: {size: s-2}}
+    nines_vm.web_2: vm/web-2
+    nines_database.orders_db: db/orders-db
+quick:
+  - "cat ~/handover.txt"
+  - "cd ~/infra"
+  - tofu init
+  - tofu plan
+  - tofu plan -refresh-only
+  - cloud audit
+  - "edit ~/infra/main.tf"
+  - git status
+objectives:
+  - {id: db, text: obj.db, done_when: 'cloud_exists("db/orders-db") && !cloud_destroyed("db/orders-db") && !cloud_exists("db/orders-database")'}
+  - {id: resize, text: obj.resize, done_when: 'cloud_value("vm/web-1", "size") == "m-4"'}
+  - {id: ssh, text: obj.ssh, done_when: '!cloud_open("sg/web-sg", 22, "0.0.0.0/0")'}
+  - {id: sync, text: obj.sync, done_when: 'tofu_pending == 0 && tofu_drift == 0'}
+  - {id: commit, text: obj.commit, done_when: 'commits >= 1 && git_clean', procedure: true}
+hints:
+  - {id: start, when: 'commands >= 3 && !ran("tofu plan")', text: hint.start}
+  - {id: read, when: 'ran("tofu plan") && !ran("tofu plan -refresh-only") && commands >= 6', text: hint.read}
+  - {id: rename, when: 'ran("tofu plan") && file_contains("/home/dev/infra/main.tf", "orders-database") && (fails >= 1 || commands >= 9)', text: hint.rename}
+  - {id: keep, when: 'ran("tofu plan -refresh-only") && !file_contains("/home/dev/infra/main.tf", "m-4") && commands >= 11', text: hint.keep}
+  - {id: apply, when: 'tofu_pending > 0 && !file_contains("/home/dev/infra/main.tf", "orders-database") && file_contains("/home/dev/infra/main.tf", "m-4") && commands >= 12', text: hint.apply}
+  - {id: state, when: 'tofu_pending == 0 && tofu_drift > 0 && commands >= 12', text: hint.state}
+  - {id: git, when: 'tofu_pending == 0 && tofu_drift == 0 && commits == 0 && commands >= 14', text: hint.git}
+events:
+  - id: db-destroyed
+    when: 'cloud_destroyed("db/orders-db")'
+    say: event.db_destroyed
+    money: -400
+    reset: true
+  - id: shrunk
+    when: 'cloud_value("vm/web-1", "size") == "s-2"'
+    say: event.shrunk
+    money: -100
+  - id: empty-db
+    when: 'cloud_exists("db/orders-database")'
+    say: event.empty_db
+    money: -50

@@ -39,6 +39,8 @@ export interface CmdResult {
   askNo?: true;
   /** what the tool says when the answer is no ("Operation aborted."); apt's "Abort." by default */
   abort?: string;
+  /** only this exact answer says yes (OpenTofu's "Only 'yes' will be accepted"); anything else is no */
+  askExact?: string;
   /** read this file into the shell (source, .), or start a shell that reads its rc file (zsh,
    *  bash): the session runs it (session.ts sourceInto) */
   source?: { path: string; shell?: 'bash' | 'zsh' };
@@ -124,7 +126,7 @@ export const USAGE: Record<string, string> = {
   history: 'history [N]',
   nginx: 'nginx -t | -T | -v | -s reload|stop|quit|reopen',
   cloud: 'cloud help | buckets|vms|dbs|sgs|vpcs|subnets|projects list | buckets set-acl <b> private|public-read | vms stop <vm> | sgs revoke <sg> --port <p> --from <cidr> | iam roles describe <r> | iam attach|detach <policy> --role <r> | iam can <role> <action> <resource> | bill | budgets set --monthly <euros> | audit [--project <p>]',
-  terra: 'terra plan | apply [--yes] | drift | state list | state show <kind/name> | import <kind/name>',
+  tofu: 'tofu init | validate | plan [-refresh-only] [-destroy] [-out=FILE] | apply [-auto-approve] [-refresh-only] [FILE] | destroy | import ADDR ID | state list|show|rm|mv | fmt | output | show | version',
   nano: 'nano <file>',
   vim: 'vim <file>',
   cp: 'cp [-r] [-v] <source...> <destination>',

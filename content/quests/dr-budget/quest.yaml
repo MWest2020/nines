@@ -11,7 +11,7 @@ stage: senior
 branch: cloud
 paths: [sre, platform, devops]
 roadmap_node: cloud-resilience
-requires: [terra-drift]
+requires: [tofu-drift]
 giver: margriet
 start: {map: senior-metropolis, object: npc-3}
 reward: {money: 650, xp: 80}

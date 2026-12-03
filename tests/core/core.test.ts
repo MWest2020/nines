@@ -51,6 +51,32 @@ describe('save', () => {
   });
 });
 
+describe('save: quests that changed id keep their progress', () => {
+  it('terra-drift is tofu-drift now (3 Dec 2026): state, hints, par, star and its one-off rewards move with it', () => {
+    const old = { ...newGame('en', 5), quests: { 'terra-drift': 'done', 'public-bucket': 'done' }, hints: { 'terra-drift': ['start', 'read'] }, par: { 'terra-drift': 7 }, stars: ['terra-drift'], claimed: ['terra-drift/shrunk', 'lesson/terra-drift', 'public-bucket/x'] };
+    // an old format moves its quests too (par and stars came later and start empty there)
+    const v1 = deserialize(JSON.stringify({ format: 'nines-save', version: 1, game: { quests: { 'terra-drift': 'active' } } }), 'en');
+    expect(v1.kind === 'ok' && v1.game.quests).toEqual({ 'tofu-drift': 'active' });
+    for (const version of [SAVE_VERSION]) {
+      const out = deserialize(JSON.stringify({ format: 'nines-save', version, game: old }), 'en');
+      expect(out.kind).toBe('ok');
+      if (out.kind !== 'ok') continue;
+      expect(out.game.quests).toEqual({ 'tofu-drift': 'done', 'public-bucket': 'done' });
+      expect(out.game.hints).toEqual({ 'tofu-drift': ['start', 'read'] });
+      expect(out.game.par).toEqual({ 'tofu-drift': 7 });
+      expect(out.game.stars).toEqual(['tofu-drift']);
+      expect(out.game.claimed).toEqual(['tofu-drift/shrunk', 'lesson/tofu-drift', 'public-bucket/x']);
+      // loading the result again changes nothing
+      expect(deserialize(serialize(out.game), 'en')).toEqual(out);
+    }
+  });
+  it('progress already under the new id wins over the old one', () => {
+    const g = { ...newGame('en', 5), quests: { 'terra-drift': 'active', 'tofu-drift': 'done' } };
+    const out = deserialize(JSON.stringify({ format: 'nines-save', version: SAVE_VERSION, game: g }), 'en');
+    expect(out.kind === 'ok' && out.game.quests).toEqual({ 'tofu-drift': 'done' });
+  });
+});
+
 describe('progress facts', () => {
   const quests = [
     { id: 'a', requires: [] },

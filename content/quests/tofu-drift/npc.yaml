@@ -6,7 +6,7 @@ name: npc.name
 tint: "#2860a0"
 spawn: {map: the-stack, slot: npc-5, facing: left}
 dialogue:
-  - when: 'quest("terra-drift") == "done"'
+  - when: 'quest("tofu-drift") == "done"'
     lines: [npc.after]
   - when: '!path_chosen'
     lines: [npc.coach]

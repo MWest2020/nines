@@ -1,5 +1,5 @@
 # Rackwerf's first assignment (DESIGN.md, Senior Metropolis, Companies): a tenant's database open to
-# the internet, fixed in the code (terra), plus a console change to revert. Needs the job.
+# the internet, fixed in the code (OpenTofu), plus a console change to revert. Needs the job.
 schema: 1
 id: tenant-firewall
 author: {name: "Nines team"}
