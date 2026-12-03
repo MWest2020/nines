@@ -400,7 +400,11 @@ state. Then, for each line the player types, `run(session, line)`:
 3. on an outage, records the event and resets the machine;
 4. evaluates, in order: the scenario's events (once each), its hints (the first newly true
    one, so hints trickle), and its objectives;
-5. returns `{out, exit, ui, events, hints, objectives, won, justWon}`.
+5. returns `{out, exit, ui, events, hints, objectives, score, won, justWon}`. `won`: every
+   counted objective is done; in a certificate's exam (scenario `exam`), the share of its tasks
+   done (`score`, a whole percentage rounded down) is at `PASS_MARK.exam` or above
+   (`src/core/pass.ts`, 75%; Mark, 3 Dec 2026), so the exam passes, and ends, as soon as the
+   player reaches the mark.
 
 `saveFile(session, path, content)` (the editor's Save) writes the file and runs step 4.
 
@@ -453,9 +457,15 @@ list of ids, and every type turns it into a quality from 0 to 1 (`src/battle/sco
 battle may set other maxima). An answer of quality q lowers Pressure by `round(stakes·q)`
 and Confidence by `round(cost·(1−q))`; both are clamped to `[0, max]`. Every round is played,
 so the player meets every question and its explanation, unless Confidence reaches 0, which
-loses at once. After the last round the battle is **won when Pressure is 0** and lost
-otherwise. Stakes may add up to more than the maximum, which leaves room for a slip: the battles
-in content add up to 120.
+loses at once. After the last round the battle is **won when Confidence is at the pass mark or
+above** and lost otherwise (Mark, 3 Dec 2026): 80% of full in every battle, 75% in an exam
+(`PASS_MARK` in `src/core/pass.ts`, the one place to change either). The score is Confidence as
+a whole percentage of full, rounded down (`battleScore` in engine.ts): the player's plate shows
+it, the pass mark is a tick on that plate's gauge, and the end screen says both ("Passed: 95%
+(needed: 80%)", `scoreLine` in screen.ts), so the number shown is the number checked. Pressure
+only shows how the argument went: a battle can be won with some left. (Until 3 Dec 2026 a
+battle was won only when Pressure reached 0, which in a battle whose stakes add up to exactly
+100 made any slip a loss, with 95 on the player's plate.)
 
 **Short fights and the long version** (Mark, 30 Nov 2026, #58). A battle plays at most
 `MAX_ROUNDS` (6) rounds, unless it is an exam or `boss: true` (the café's certificate-off):
@@ -736,7 +746,7 @@ distro?: debian                     # debian (apt, dpkg; the default), alpine (a
 # selinux?: {mode, fcontext, booleans}; firewall?: {services, ports, running}; disks?: {/dev/vdb: 2G}
 # network?: {eth0: {ipv4.method: auto, ...}}; nodes?: {node1: {distro, packages, files, services}}
 #   a node with users: {keeper1: {password, home?}} takes ssh logins, motd?: a quest locale key it shows after one
-# ansible?: {dir}; exam?: {minutes} (a certificate's hands-on exam: the overlay shows the clock)
+# ansible?: {dir}; exam?: {minutes} (a certificate's hands-on exam: the overlay shows the clock; passes at 75% of the tasks)
 # case?: {suspects, culprit, proven_when?} (a whodunit: accuse <name>; DESIGN.md, The tape case)
 # opsbot?: {config, inbox} (the ops bot: opsbot run|log|status; DESIGN.md, The ops bot)
 # browser?: {firefox: {https://numbers.invalid: {key: value}}} (localStorage per browser and origin: storage; DESIGN.md, Where did my save go?)

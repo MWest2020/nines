@@ -5,13 +5,16 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleRound, BattleSpec } from '../../src/content/types';
 import { questKey } from '../../src/content/types';
-import { answerRound, type BattleState, compileBattle, hasPractice, mainRounds, MAX_ROUNDS, mayRunLong, presentRound, retryBattle, startBattle } from '../../src/battle/engine';
+import { answerRound, battleScore, type BattleState, compileBattle, hasPractice, mainRounds, MAX_ROUNDS, mayRunLong, presentRound, retryBattle, startBattle } from '../../src/battle/engine';
 import { explanations, perfectAnswer, quality, worstAnswer } from '../../src/battle/score';
 import { shuffle } from '../../src/battle/seed';
 import { questState } from '../../src/core/progress';
 import { conversation } from '../../src/core/talk';
 import { newGame } from '../../src/core/save';
-import { content } from '../helpers';
+import { scoreLine } from '../../src/battle/screen';
+import { PASS_MARK } from '../../src/core/pass';
+import { content, t } from '../helpers';
+import { interpolate } from '../../src/core/i18n';
 
 /** A fresh save with these quest states. */
 const save = (quests: Record<string, 'active' | 'done'>) => ({ ...newGame('en'), quests });
@@ -332,6 +335,48 @@ describe('the battles in content', () => {
         expect(r.value >= best.min && (best.max === undefined || r.value < best.max), `${b.id}/${r.id}`).toBe(true);
         expect(quality(r, [best.id])).toBe(1);
       }
+    }
+  });
+});
+
+/** Every answer a player can give to a round: every pick, or every order of an order round. */
+function everyAnswer(r: BattleRound): string[][] {
+  if (r.type !== 'order') return allPicks(r);
+  const perms = (a: string[]): string[][] => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p])));
+  return perms(r.items.map((i) => i.id));
+}
+
+describe('the pass mark in the battles (src/core/pass.ts; Mark, 3 Dec 2026)', () => {
+  it('regression: Tabs vs spaces with one half-right question ends at 95% Confidence, and that is a pass', () => {
+    // Before: won only when the opponent's meter hit 0, so in a battle whose stakes add up to
+    // exactly 100 any slip lost, here with "95" on the player's plate.
+    const q = content().quests.find((x) => x.id === 'tabs-vs-spaces')!;
+    const b = compileBattle(q.id, q.battle!);
+    let s = startBattle(b);
+    while (s.status === 'active') {
+      const r = b.spec.rounds[s.round]!;
+      s = answerRound(b, s, r.id === 'ask' ? ['formatter', 'editor'] : perfectAnswer(r)).state;
+    }
+    expect([s.confidence, s.pressure, battleScore(b, s), b.need, s.status]).toEqual([95, 5, 95, 80, 'won']);
+    const line = scoreLine({ battle: b, state: s })!;
+    expect(t(line.key, line.vars)).toBe('Passed: 95% (needed: 80%)');
+    expect(interpolate(content().locales.nl[line.key]!, line.vars)).toBe('Gehaald: 95% (nodig: 80%)');
+  });
+  it('exams pass at the exam mark, every other battle at the quest mark', () => {
+    for (const b of battles()) expect(compileBattle(b.id, b.spec).need, b.id).toBe(b.spec.kind === 'exam' ? PASS_MARK.exam : PASS_MARK.quest);
+  });
+  it('one slip never loses with the plate at the pass mark or above, nor wins below it', () => {
+    // every answer to every round, the other rounds played perfectly, in every battle
+    for (const b of battles()) {
+      const c = compileBattle(b.id, b.spec);
+      c.spec.rounds.forEach((round, i) => {
+        for (const answer of everyAnswer(round)) {
+          let s = startBattle(c);
+          while (s.status === 'active') s = answerRound(c, s, s.round === i ? answer : perfectAnswer(c.spec.rounds[s.round]!)).state;
+          const passed = s.confidence > 0 && battleScore(c, s) >= c.need;
+          expect(s.status, `${b.id} ${round.id}: ${answer.join(',')} at ${battleScore(c, s)}%`).toBe(passed ? 'won' : 'lost');
+        }
+      });
     }
   });
 });

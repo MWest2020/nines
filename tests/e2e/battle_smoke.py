@@ -387,7 +387,7 @@ def play_friday(browser, origin: str, outside: list) -> list[str]:
     shots = [shot(page, "battle-end-lost.png")]
     page.keyboard.press("Enter")  # Try again
     page.wait_for_selector(".nb-answer [data-id]")
-    check(page.locator(".nb-my-meter .nb-value").inner_text() == "100", "confidence refilled")
+    check(page.locator(".nb-my-meter .nb-value").inner_text() == "100%", "confidence refilled")
     check("Hint" in side_text(page), "a hint shows on the second try")
     # the hint asks first: one AI token, and 20% off this quest's reward (DESIGN.md, AI tokens)
     if PHONE == "portrait":
@@ -578,7 +578,7 @@ def play_fight(browser, origin: str, outside: list) -> list[str]:
     press(page, "[data-action='retry']")
     page.wait_for_selector(".nb-answer [data-id]")
     page.emulate_media(reduced_motion="reduce")
-    check(page.locator(".nb-my-meter .nb-value").inner_text() == "100", "Confidence refilled for the retry")
+    check(page.locator(".nb-my-meter .nb-value").inner_text() == "100%", "Confidence refilled for the retry")
     crit = False
     n = 0
     while page.locator(".nb-answer [data-id]").count() > 0:

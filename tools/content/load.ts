@@ -1178,7 +1178,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         for (const [how, pick, want] of [['a perfect play', perfectAnswer, 'won'], ['the worst play', worstAnswer, 'lost']] as const) {
           let st = startBattle(c);
           for (let n = 0; n < rounds.length && st.status === 'active'; n++) st = answerRound(c, st, pick(rounds[st.round]!)).state;
-          if (st.status !== want) err(file, `${how}${version} ends ${st.status}; raise or lower the rounds' stakes (pressure ${c.max.pressure}, stakes add up to ${rounds.reduce((x, r) => x + r.stakes, 0)})`);
+          if (st.status !== want) err(file, `${how}${version} ends ${st.status}; raise or lower the rounds' costs (Confidence ${c.max.confidence}, costs add up to ${rounds.reduce((x, r) => x + (r.cost ?? r.stakes), 0)}; it is won at ${c.need}% of Confidence, src/core/pass.ts)`);
         }
       }
     } catch (e) {

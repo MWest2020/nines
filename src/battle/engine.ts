@@ -8,12 +8,16 @@
 //
 // Every round is played (so the player meets every question and its explanation), unless
 // Confidence hits 0, which loses at once. After the last round the battle is won when
-// Pressure is down to 0 and lost otherwise. Either way the player may retry at once, as often
-// as they like; nothing is taken away for losing.
+// Confidence is at the pass mark or above (src/core/pass.ts: 80% of full, 75% in an exam) and
+// lost otherwise; Pressure only shows how the argument went. The score is the Confidence
+// percentage the player's plate shows (battleScore), so what is shown is what is checked.
+// Either way the player may retry at once, as often as they like; nothing is taken away for
+// losing.
 
 import type { BattleRound, BattleSpec, Grade } from '../content/types';
 import { compile, type Compiled, type Env, test } from '../rules/expr';
 import { BATTLE_FACTS } from '../rules/registries';
+import { PASS_MARK, passes, percentOf } from '../core/pass';
 import { answerProblem, explanations, gradeOf, isCrit, perfectAnswer, pickCount, quality } from './score';
 import { shuffle } from './seed';
 
@@ -31,6 +35,9 @@ export const mayRunLong = (spec: BattleSpec): boolean => spec.kind === 'exam' ||
 
 /** The rounds of the first fight: every round not marked extra. */
 export const mainRounds = (spec: BattleSpec): BattleRound[] => spec.rounds.filter((r) => r.extra !== true);
+
+/** The battle's pass mark in percent of full Confidence: an exam's, or every other battle's. */
+export const passMarkOf = (spec: BattleSpec): number => (spec.kind === 'exam' ? PASS_MARK.exam : PASS_MARK.quest);
 
 /** Does the battle have a long version (rounds marked extra) to practise after a win? */
 export const hasPractice = (spec: BattleSpec): boolean => spec.rounds.some((r) => r.extra === true);
@@ -65,6 +72,8 @@ export interface CompiledBattle {
   /** the long version, with the extra rounds (after a win; no reward) */
   practice: boolean;
   max: { confidence: number; pressure: number };
+  /** the pass mark: the Confidence percentage (battleScore) a finished battle needs to be won */
+  need: number;
   hints: { id: string; round?: string; text: string; when: Compiled }[];
 }
 
@@ -124,6 +133,7 @@ export function compileBattle(id: string, spec: BattleSpec, opts: { practice?: b
       confidence: Math.round(confidence * grow((r) => r.cost ?? r.stakes)),
       pressure: Math.round(pressure * grow((r) => r.stakes)),
     },
+    need: passMarkOf(spec),
     hints: (spec.hints ?? []).map((h) => ({
       id: h.id,
       ...(h.round !== undefined ? { round: h.round } : {}),
@@ -153,6 +163,10 @@ export function startBattle(b: CompiledBattle, opts: { seed?: number; hintBoost?
 export function retryBattle(b: CompiledBattle, s: BattleState): BattleState {
   return { ...startBattle(b, { seed: s.seed, hintBoost: s.hintBoost }), attempt: s.attempt + 1, wins: s.wins };
 }
+
+/** The score: Confidence as a whole percentage of full, rounded down. The plate shows it, the
+ *  end screen says it beside the pass mark, and the last round's result is decided by it. */
+export const battleScore = (b: CompiledBattle, s: Pick<BattleState, 'confidence'>): number => percentOf(s.confidence, b.max.confidence);
 
 export const currentRound = (b: CompiledBattle, s: BattleState): BattleRound | null =>
   s.status === 'active' ? (b.spec.rounds[s.round] ?? null) : null;
@@ -215,7 +229,7 @@ export function answerRound(b: CompiledBattle, s: BattleState, ids: readonly str
   const confidence = clamp(s.confidence - Math.round(cost * (1 - q)), b.max.confidence);
   const next = s.round + 1;
   const last = next >= b.spec.rounds.length;
-  const status: BattleStatus = confidence === 0 ? 'lost' : last ? (pressure === 0 ? 'won' : 'lost') : 'active';
+  const status: BattleStatus = confidence === 0 ? 'lost' : last ? (passes(battleScore(b, { confidence }), b.need) ? 'won' : 'lost') : 'active';
 
   const state: BattleState = {
     ...s,
