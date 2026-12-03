@@ -112,6 +112,7 @@ const SOLUTIONS: Record<string, Step[]> = {
   ],
   'backup-tapes': ['grep mailslot tapes.log', 'awk \'$2 >= "22:50" && $2 <= "23:20"\' doors.log', "awk -F, '$1 == 3307 {print $2}' staff.csv", 'accuse Lennart Bos'],
   'stroopwafel-case': ['grep EMPTY scale.log', 'grep ap-counter wifi.log', 'grep phone-a6f3 devices.csv', 'accuse Ilse'],
+  'browser-save': ['cat numbers/js/save.js', 'storage get numbers.save -o numbers.invalid > /media/usb/numbers-save.json'],
 };
 
 /** Play the steps as typed: a save opens the editor first (one command), then saves. */
