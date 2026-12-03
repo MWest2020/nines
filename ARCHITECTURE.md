@@ -114,7 +114,8 @@ src/
     unlock.ts       the save's supporter unlock and the web unlock code (Ed25519, checked offline)
     billing.ts      how the unlock is bought: the Billing interface, no store, a mock Play store, the
                     website's code
-    flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles)
+    flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles);
+                    cloudSave, off: no cloud save yet (content asks release("cloudSave"))
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -353,6 +354,7 @@ may change the working copy of the state.
 | `awk` | a bounded subset (`src/sim/shell/awk.ts`): `-F sep`, `-v var=value`, `var=value` operands; `BEGIN`/`END`, `/regex/` and expression patterns, `$0 $1 $NF $(expr)` (assignable, rebuilds `$0` with OFS), `NR NF FNR FS OFS FILENAME`; awk's comparison rules (a numeric-looking field compares as a number, a time such as `23:05:37` as a string); `+ - * / % ^`, concatenation, `~ !~`, `&& \|\| !`, `?:`, assignments, `++ --`, arrays with `in`, `delete`, `for (k in a)`; `if`/`else`, `while`, C-style `for`, `break`, `continue`, `next`, `exit`; `print`, `printf`/`sprintf` (`%d %i %o %x %c %s %e %f %g` with flags, width, precision), `length substr index split tolower toupper int`. The program is tokenised and parsed into a tree, never evaluated as code; a run stops after a million steps, strings stop at 64 KiB, arrays at 20000 entries. getline, user functions, output redirection or pipes inside awk, `sub`/`gsub` and range patterns are refused in gawk's error layout with a line saying so. It opens the files it reads (`opened()`), as `cut` now does too |
 | `accuse` | only where the scenario has a `case` (`src/sim/shell/case.ts`): `accuse <name>`, the full name or a first or last name only one suspect has. Proven when the name is `case.culprit` and `case.proven_when` holds, else "not proven" (exit 1, no cost, never says whether the name was right); facts `case_solved` and `accusations` |
 | `opsbot` | only where the scenario has an `opsbot: {config, inbox}` (`src/sim/shell/opsbot.ts`): `opsbot run` reads every ticket under the inbox, posts a summary to the config's `channel`, and acts on lines `opsbot: post <file> <#channel>` / `opsbot: door open <name>` found inside tickets unless the config says `tickets: data`, the tool is off the `tools:` allow-list, or `approval: human` queues it (each with its own log line); `opsbot log`, `opsbot status`. Everything it does is recorded on this machine only. Facts `opsbot_obeyed`, `opsbot_clean_run` (the last run treated tickets as data, found an instruction and followed none), `opsbot_setting(key)`, `opsbot_allows(tool)`, `opsbot_posted(#channel)`, `opsbot_opened(door)` |
+| `storage` | only where the scenario has a `browser` (`src/sim/shell/webstorage.ts`): a stand-in for a browser's devtools, for localStorage. `storage` lists every browser, its origins, their keys and sizes (characters of keys and values); `storage keys`, `get <key>`, `set <key> <value>`, `remove <key>`, `clear` (asks first, `[y/N]`; refused in a pipeline) for one origin, named with `--origin` (`-o`) in full or by its host when only one origin of that browser has it, in the scenario's first browser unless `--browser` (`-b`) names another. Values stay text (`get` prints the JSON as stored; `\| jq .` spreads it out where jq is installed); a write past 5 MiB of characters per origin is a `QuotaExceededError`. Facts `storage_read(browser, origin, key)` (a `get` printed it) and `storage_value(browser, origin, key)` (`""` when absent); the validator checks they name a browser and an origin the scenario has |
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
 | the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size -user -group]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
 | `ssh`, `base64` | `ssh [-p 22] [-l user] [user@]host` to a scenario node with `users` (see State model, ssh); `base64 [-d] [-w N] [file]` on a file or the pipe |
@@ -730,6 +732,7 @@ distro?: debian                     # debian (apt, dpkg; the default), alpine (a
 # ansible?: {dir}; exam?: {minutes} (a certificate's hands-on exam: the overlay shows the clock)
 # case?: {suspects, culprit, proven_when?} (a whodunit: accuse <name>; DESIGN.md, The tape case)
 # opsbot?: {config, inbox} (the ops bot: opsbot run|log|status; DESIGN.md, The ops bot)
+# browser?: {firefox: {https://numbers.invalid: {key: value}}} (localStorage per browser and origin: storage; DESIGN.md, Where did my save go?)
 # files may give mode ("0644"), owner, group and context (an SELinux type)
 packages?: {installed: [vim], missing: [nano]}   # changes to the distro's base (content/packages.yaml)
 sudo?: {password: "hunter2"}        # sudo asks it once a session; without it sudo asks nothing
@@ -1156,6 +1159,13 @@ terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in
   stopped), which `MainActivity.java` sends through Capacitor's bridge under the name Capacitor's App
   plugin uses, without adding the plugin. Where the player stands
   is saved when they enter a map, so the game starts again at the last door taken.
+- **No cloud save (yet), said in the game.** No server holds a copy: the save is this browser's
+  `localStorage` for this origin, or the Android WebView's own storage in the app. Junior Village
+  says so in its own words (DESIGN.md, Where did my save go?): a quest on a laptop at the building
+  site teaches how a web app keeps state in `localStorage`, and Truus, the site's foreman, tells
+  the player their save lives on their own device until the save server is finished, and points to
+  Transfer progress. The release flag `cloudSave` (`src/core/flags.json`, off) changes her lines;
+  the pull request that ships an opt-in cloud save (AGENTS.md rule 3) switches it on.
 
 ### Moving progress
 

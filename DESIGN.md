@@ -565,7 +565,7 @@ locales: one sentence that says what "fixed" means, in NL and EN.
 - **Not kept.** A challenge is never kept between visits: leaving asks "Leave the challenge?" and
   the next visit starts a normal practice run. Par still counts on a challenge's win.
 - **Which quests.** Eight to start: Disk full, Service down, It's always DNS, CrashLoopBackOff,
-  Nobody home, Not ready, Killed at month end and Broken pipeline; since then The stroopwafel case. Never a certificate's exam (its clock is the test) or a hustle; the validator
+  Nobody home, Not ready, Killed at month end and Broken pipeline; since then The stroopwafel case and Where did my save go? Never a certificate's exam (its clock is the test) or a hustle; the validator
   refuses both. The test route has `Challenge: Disk full` / `Uitdaging: Disk full`.
 ### The chaos shift
 
@@ -660,6 +660,55 @@ Ilse carried the tray to the meetup, which had moved to the village office that 
 went to the meetup's chat); she says whether that counts as taking depends on who you ask. The done
 lines end on the lesson: a log nobody reads is not an alert (the scale now pings the counter), and a
 change goes where everyone sees it. Ilse has an after-line once the case is closed.
+
+### Where did my save go?
+
+Junior Village's first frontend quest and its building site (Mark, 3 Dec 2026: "we need a quest,
+perhaps the first one in nines, how local storage works and some frontend. to both [teach] swe and
+tell the user why there is no way to save (yet) and maybe have a construction site in junior town
+building the server for 'some game about numbers'"). Our own story, names and data.
+
+**The building site.** Between the office and the Homelab Store, a few steps from where a new game
+starts: dug-up ground behind a site fence, a half-built wall with a ladder against it (the
+scaffolding), a crate of server parts, a hoarding at the back and the site sign: "Going up here: the
+save server for a game about numbers. Ready: when it's ready. Until then, every save stays on its own
+device." All existing CC0 tiles; the lane along the office stays open, the way round the back.
+Truus, the foreman (a placeholder sprite tinted gold, a hi-vis vest), stands at the gate with the site
+laptop on a crate next to her. "A game about numbers" is a wink at Nines itself and the save server is
+its future cloud save; no real product is named, and the game's sites live under `.invalid` (RFC 2606: they can never resolve).
+
+**The quest** (`browser-save`, design branch, stone "Where a web app keeps its state"; requires
+nothing, so it is the nearest quest to the start). Truus plays the game about numbers at lunch on
+the site laptop: 41 levels in Firefox. The new site tablet says level 1, and so did Chromium on the
+same laptop. The game has no server yet (her crew is building it), so where is her save? On the laptop
+(`site-laptop`): a copy of the game's page (`numbers/index.html`) and its script (`numbers/js/save.js`:
+`localStorage.setItem('numbers.save', JSON.stringify(game))`, with comments on strings only, the quota
+and what empties it), and `storage`, a stand-in for a browser's devtools (ARCHITECTURE.md, Commands).
+The overview shows three saves under the same key: Firefox at `https://numbers.invalid` (level 41),
+Firefox at `https://beta.numbers.invalid` (level 3: another origin) and Chromium at
+`https://numbers.invalid` (level 1: another browser). The real one goes to the USB stick as
+`/media/usb/numbers-save.json`, which the tablet imports (the way Transfer progress works: you carry a
+copy over yourself). Par 5; challenge mode with the goal "Put Truus's real save, the one with 41
+levels, on the USB stick as numbers-save.json." Clearing the real save first (`storage clear`, which
+asks) loses it with no undo; Truus restores the laptop from this morning's disk image (an event with
+reset).
+
+**What it teaches.** localStorage is key/value strings (JSON goes in as text; an object would be
+stored as "[object Object]"), about 5 MB per origin, per origin (scheme, host and port), per browser,
+per device; a private window, another browser, another device or clearing site data finds it empty;
+nothing in it reaches a server by itself, which is the difference from a save server.
+
+**What it says about Nines, honestly and once.** The last done line: "Same for the game you're playing
+now, by the way: your progress lives on this device. Taking it to another one? Menu, Transfer
+progress. A cloud save is what this server is for. No date on the sign yet." After the quest, Truus
+says: "Until this server is finished, your save lives on your own device: in this browser, or in the
+app on your phone. Nobody else has a copy." and points to Transfer progress for a copy now and then.
+No promise of a date, and no promise beyond what AGENTS.md rule 3 already says (a network feature is
+opt-in).
+
+**When cloud saves come.** The release flag `cloudSave` (`src/core/flags.json`, off) makes Truus say
+the server is finished and that a cloud save is something you switch on yourself. The pull request that
+ships the opt-in cloud save switches it on and redraws the site and its sign (a finished building).
 
 ### Talking across a counter
 
