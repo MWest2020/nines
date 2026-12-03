@@ -17,6 +17,7 @@ places:
   - {id: grachtgarant, title: tester.place.grachtgarant, map: grachtgarant-lobby, point: entrance}
   - {id: prompt-tower, title: tester.place.prompt-tower, map: prompt-tower, point: entrance}
   - {id: ctf-board, title: tester.place.ctf-board, map: hackerspace, point: ctf-board-front}
+  - {id: library, title: tester.place.library, map: library, point: entrance}
   - {id: building-site, title: tester.place.building-site, map: junior-village, point: building-site}
 features:
   - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
@@ -35,6 +36,7 @@ features:
   - {id: ops-bot, title: tester.feature.ops-bot, quest: ops-bot}
   - {id: challenge-disk-full, title: tester.feature.challenge-disk-full, quest: disk-full, challenge: true}
   - {id: stroopwafel-case, title: tester.feature.stroopwafel-case, quest: stroopwafel-case}
+  - {id: first-commit, title: tester.feature.first-commit, quest: first-commit}
   - {id: chaos-shift, title: tester.feature.chaos-shift, quest: chaos-shift}
   - {id: one-liner-junior, title: tester.feature.one-liner-junior, arcade: one-liner-junior}
   - {id: browser-save, title: tester.feature.browser-save, quest: browser-save}

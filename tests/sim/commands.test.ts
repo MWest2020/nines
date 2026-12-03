@@ -371,6 +371,46 @@ describe('git', () => {
     expect(sh(s, 'git add /etc/app.conf')).toBe("fatal: '/etc/app.conf' is outside repository");
     expect(sh(s, 'git push')).toMatch(/^usage: git/);
   });
+  it('log --reverse and -n, and show, on the starting import and on a commit of ours', () => {
+    const s = fresh();
+    sh(s, 'cd repo');
+    expect(sh(s, 'git log --oneline')).toMatch(/^[0-9a-f]{7} \(HEAD -> main\) Initial import$/);
+    sh(s, 'rm README.md');
+    sh(s, 'git commit -am "drop the readme"');
+    const log = sh(s, 'git log --oneline').split('\n');
+    expect(log[0]).toMatch(/^[0-9a-f]{7} \(HEAD -> main\) drop the readme$/);
+    expect(sh(s, 'git log --oneline --reverse').split('\n')).toEqual([log[1], log[0]]);
+    expect(sh(s, 'git log --oneline --reverse -n 1')).toBe(log[0]);
+    expect(sh(s, 'git log --oneline -1')).toBe(log[0]);
+    expect(sh(s, 'git show').split('\n')).toEqual([expect.stringMatching(/^commit [0-9a-f]{40} \(HEAD -> main\)$/), 'Author: dev <dev@box>', expect.stringMatching(/^Date: {3}\w{3} \w{3} \d/), '', '    drop the readme']);
+    expect(sh(s, `git show ${log[1]!.slice(0, 7)}`)).toMatch(/\n {4}Initial import$/);
+    expect(run(s, 'git show nope').exit).toBe(128);
+    // git -C <dir> <command> counts as that command: ran("git log")
+    const home = fresh();
+    sh(home, 'git -C repo log --oneline');
+    expect(home.state.ran).toContain('git log');
+  });
+  it('a history from the scenario: its own hashes, authors and dates, oldest at the bottom', () => {
+    const s = session({
+      ...FIXTURE,
+      git: {
+        root: '/home/dev/repo',
+        history: [
+          { hash: 'a'.repeat(40), author: 'Ada <ada@example.org>', date: 'Mon Jan 3 09:00:00 2005 +0100', msg: 'first' },
+          { hash: 'b'.repeat(40), author: 'Bob <bob@example.org>', date: 'Tue Jan 4 10:30:00 2005 +0100', msg: 'second' },
+        ],
+      },
+    });
+    sh(s, 'cd repo');
+    expect(sh(s, 'git log --oneline')).toBe('bbbbbbb (HEAD -> main) second\naaaaaaa first');
+    expect(sh(s, 'git log --reverse -n 5').split('\n').slice(0, 5)).toEqual([`commit ${'a'.repeat(40)}`, 'Author: Ada <ada@example.org>', 'Date:   Mon Jan 3 09:00:00 2005 +0100', '', '    first']);
+    expect(sh(s, 'git show aaaa').split('\n')[0]).toBe(`commit ${'a'.repeat(40)}`);
+    // a commit of the player's own goes on top, in their name
+    saveFile(s, '/home/dev/repo/x.txt', 'x\n');
+    sh(s, 'git add x.txt');
+    sh(s, 'git commit -m third');
+    expect(sh(s, 'git log --oneline').split('\n').map((l) => l.slice(8))).toEqual(['(HEAD -> main) third', 'second', 'first']);
+  });
 });
 
 describe('the session', () => {

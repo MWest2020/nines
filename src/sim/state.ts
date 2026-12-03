@@ -100,7 +100,18 @@ export interface GitState {
   index: Record<string, string>;
   commits: number;
   /** what git log shows, oldest first: the import the scenario starts from, then each commit */
-  log: { hash: string; msg: string; at: number }[];
+  log: GitCommit[];
+}
+
+/** A commit in git log: a short hash and message, the machine's time; a commit from the scenario's
+ *  history (GitCommitSpec) also keeps its full hash, author and date as written. */
+export interface GitCommit {
+  hash: string;
+  msg: string;
+  at: number;
+  full?: string;
+  author?: string;
+  date?: string;
 }
 
 export type ShellName = 'bash' | 'zsh';
@@ -382,7 +393,12 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
       const sig = signature(node);
       if (sig !== undefined && isUnder(p, root) && p !== root) setOwn(head, p.slice(root === '/' ? 1 : root.length + 1), sig);
     }
-    git = { root, branch: spec.git.branch ?? 'main', head, index: { ...head }, commits: 0, log: [{ hash: gitHash(`${root}#import`), msg: 'Initial import', at: resolveSpec(clock, '-1d 06:00') ?? clock.now }] };
+    const history = spec.git.history ?? [];
+    const log: GitCommit[] =
+      history.length > 0
+        ? history.map((c) => ({ hash: c.hash.slice(0, 7), full: c.hash, msg: c.msg, author: c.author, date: c.date, at: clock.now }))
+        : [{ hash: gitHash(`${root}#import`), msg: 'Initial import', at: resolveSpec(clock, '-1d 06:00') ?? clock.now }];
+    git = { root, branch: spec.git.branch ?? 'main', head, index: { ...head }, commits: 0, log };
   }
 
   return {

@@ -1447,6 +1447,25 @@ the `cameo-2` slot for a guest again). A notice board says how it works.
   company and no date, so nothing goes stale.
 - The data is `content/library.yaml`, checked by its schema and the validator (ARCHITECTURE.md,
   Validation).
+- **The archive and the first commit** (Mark, 3 Dec 2026: "i like the git keeper stuff in the
+  library. this is also an excellent case to tell about linus"). Between the Git shelf and the
+  notice board: Hidde, who keeps the library's archive, a framed printout of the 1991 Linux
+  announcement on the wall (`sign.library.archive-plaque`), and the archive terminal
+  (`archive-01`, the quest `first-commit`). Hidde tells the story in short lines around a task, not
+  as a wall of text: the offer has 1991 (a student in Helsinki, "just a hobby, won't be big and
+  professional") and April 2005 (after a dispute, BitKeeper's maker announces the end of the
+  free-of-charge version the kernel used; Linus starts his own tool, and within days it keeps its own
+  history); the terminal has the exhibit, the log of git's own
+  first ten commits (7 and 8 April 2005; hashes, author, dates and subject lines exactly as the git
+  project's repository has them, none of the files or message bodies); the player reads it from the
+  start (`git log --reverse`, or to the bottom, or `git log --oneline | tail -1`) and writes the
+  first commit's short hash, `e83c516`, on the archive card. The done lines tell the rest: why git
+  is distributed (every clone holds the whole history, fast, everything named by a content hash,
+  checked from day two by fsck-cache), Junio Hamano as maintainer from July 2005, and the name joke.
+  Real people are named for their part in the history only, and say only what they are on record
+  as saying: the announcement's own words and the naming joke in close wording. The sources are listed in
+  its pull request. In Junior Village, so before the supporter gate. Par 4, challenge mode.
+  No badge: a badge is earned at an exam desk (AGENTS.md rule 1).
 
 **Later** (roadmap): a library in Medior City, Senior certificates in Senior Metropolis, and more
 shelves as the branches grow.

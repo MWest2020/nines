@@ -196,6 +196,22 @@ export interface RiskSpec {
   factors: { id: string; when: string; add: number; text: string }[];
 }
 
+/**
+ * A commit the repository already has when the terminal opens, oldest first (scenario
+ * `git.history`): the log of a real project, shown as git shows it. Without a history the
+ * repository starts from one "Initial import" commit.
+ */
+export interface GitCommitSpec {
+  /** the full 40-character hash; `git log --oneline` shows its first seven */
+  hash: string;
+  /** "Name <email>", as the Author: line prints it */
+  author: string;
+  /** as git log prints it, in the author's own zone: "Thu Apr 7 15:13:13 2005 -0700" */
+  date: string;
+  /** the subject line */
+  msg: string;
+}
+
 export interface ScenarioSpec {
   schema: 1;
   host: string;
@@ -216,7 +232,7 @@ export interface ScenarioSpec {
   deployments?: Record<string, DeploymentSpec>;
   /** manifests (files above) the cluster already runs at the start; kubectl apply -f adds more */
   cluster?: string[];
-  git?: { root: string; branch?: string; pipeline?: { file: string; validator: 'nines-ci' } };
+  git?: { root: string; branch?: string; pipeline?: { file: string; validator: 'nines-ci' }; history?: GitCommitSpec[] };
   /** a simulated cloud account: the `cloud` command works on this machine */
   cloud?: CloudSpec;
   /** the `terra` IaC tool works on this machine, against the cloud */
