@@ -2,6 +2,7 @@
   "enabled": true,
   "announce": false,
   "announceDate": { "en": "", "nl": "" },
-  "price": "€4.99",
+  "price": "€1",
+  "introPrice": true,
   "productId": "supporter_unlock"
 }

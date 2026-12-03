@@ -269,8 +269,8 @@ describe('the store and the billing adapters', () => {
     expect(await mockStore({ onBuy: 'cancelled' }).buy()).toEqual({ ok: false, reason: 'cancelled' });
     expect(await mockStore({ online: false }).start()).toEqual({ ok: false, reason: 'error' });
     expect(await noBilling.buy()).toEqual({ ok: false, reason: 'not-available' });
-    expect(await codeBilling('€4.99').buy()).toEqual({ ok: false, reason: 'external' });
-    expect(codeBilling('€4.99').price()).toBe('€4.99');
+    expect(await codeBilling('€1').buy()).toEqual({ ok: false, reason: 'external' });
+    expect(codeBilling('€1').price()).toBe('€1');
   });
 
   it('the deep link: taken from the fragment and removed at once; never in the app', () => {

@@ -491,8 +491,16 @@ an early player they stay free.
 **Switched on** (Mark, 2 Dec 2026: "nah, ik denk junior town zo leuk mogelijk maken en de full
 unlock er gewoon opzetten"): `enabled` is on, without the notice a week before. Junior Village is
 free and should be as much fun as it can be; the rest of the world opens with the supporter unlock
-(€4.99 on Google Play). Everyone with a save from before stays free, also when a new game starts on
-a device where they played (ARCHITECTURE.md, Saves). The hidden test route is in test builds only.
+(€4.99 on Google Play at first). Everyone with a save from before stays free, also when a new game
+starts on a device where they played (ARCHITECTURE.md, Saves). The hidden test route is in test
+builds only.
+
+**Introductory price** (Mark, 3 Dec 2026: "ik denk 1 euro is een betere prijs voorlopig. Bij
+unlocking vermelden dat het tijdelijk is"): the unlock costs €1 for now. The gate screen's price line
+says so, calmly and without a countdown: "Introductory price: €1 for now. Once, no subscription, no
+ads." / "Introductieprijs: tijdelijk €1. Eenmalig, geen abonnement, geen advertenties." The price in
+it is the store's own (in the app Google Play's localised price), so only the label is fixed: the
+`introPrice` flag in `paywall.json` (PLAY_STORE.md, Introductory price).
 
 **The career coach.** Petra introduces the six paths and opens her screen: one path per page,
 its title and pitch, "Choose this path", and a confirmation that says the mentor waits in town,

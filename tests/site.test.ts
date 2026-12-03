@@ -16,6 +16,7 @@ import { ttf, woff } from '../tools/site/pixel-font.mjs';
 // @ts-expect-error plain ES modules without types
 import { GLYPHS } from '../tools/store/draw-store.mjs';
 import { content, ROOT, session } from './helpers';
+import { SUPPORTER_PRICE } from '../src/core/paywall';
 
 type Step = { cmd: string; out: string[]; save?: { path: string; content: string } };
 type Scene = { quest: string; host: string; steps: Step[] };
@@ -146,17 +147,27 @@ describe('the supporter gate notice (src/core/paywall.json, announce)', () => {
       rmSync(out, { recursive: true, force: true });
     }
   };
-  const flags = { enabled: false, announce: true, announceDate: { en: '6 December 2026', nl: '6 december 2026' }, price: '€4.99', productId: 'supporter_unlock' };
+  const flags = { enabled: false, announce: true, announceDate: { en: '6 December 2026', nl: '6 december 2026' }, price: '€1', introPrice: true, productId: 'supporter_unlock' };
 
   it('is off today: no notice on the site', () => {
     expect(html().en).not.toContain('class="notice"');
   });
   it('a week before: a line on every page in both languages, with the date and the price', () => {
     const on = html(flags);
-    expect(on.en).toContain('From 6 December 2026, everything after Junior Village asks a one-time supporter unlock of €4.99');
-    expect(on.nl).toContain('Vanaf 6 december 2026 vraagt alles na Junior Village een eenmalige supporter-unlock van €4.99');
+    expect(on.en).toContain('From 6 December 2026, everything after Junior Village asks a one-time supporter unlock of €1');
+    expect(on.nl).toContain('Vanaf 6 december 2026 vraagt alles na Junior Village een eenmalige supporter-unlock van €1');
     // gone again once the gate itself is on, and refused without a date
     expect(html({ ...flags, enabled: true }).en).not.toContain('class="notice"');
     expect(() => html({ ...flags, announceDate: { en: '', nl: '' } })).toThrow(/announceDate/);
+  });
+});
+
+describe('the FAQ names the supporter price as the game has it (Mark, 3 Dec 2026: €1 for now)', () => {
+  it('both languages: the introductory price, €1, no other price', () => {
+    const free = (l: 'en' | 'nl') => (COPY[l].home.faq as [string, string][])[0]![1];
+    expect(SUPPORTER_PRICE).toBe('€1');
+    expect(free('en')).toContain('an introductory price of €1 for now');
+    expect(free('nl')).toContain('een tijdelijke introductieprijs van € 1');
+    for (const l of ['en', 'nl'] as const) expect(free(l)).not.toMatch(/4[.,]99/);
   });
 });

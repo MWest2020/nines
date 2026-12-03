@@ -7,7 +7,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { choosePath, gateWon, paywalled, roadOpen, townOpen, trail } from '../../src/core/game';
-import { ANNOUNCE_DATE, ANNOUNCE_DEFAULT, behindGate, gateAllows, mayPassMediorGate, PAYWALL_ANNOUNCED, PAYWALL_DEFAULT, PAYWALL_ENABLED, SUPPORTER_PRICE, SUPPORTER_PRODUCT_ID } from '../../src/core/paywall';
+import { ANNOUNCE_DATE, ANNOUNCE_DEFAULT, behindGate, gateAllows, mayPassMediorGate, PAYWALL_ANNOUNCED, PAYWALL_DEFAULT, PAYWALL_ENABLED, INTRO_PRICE, priceLine, SUPPORTER_PRICE, SUPPORTER_PRODUCT_ID } from '../../src/core/paywall';
 import flags from '../../src/core/paywall.json';
 import { earlyProof, memoryStorage, openSave, showsEarlyPlayer } from '../../src/core/persist';
 import { BACKUP_PREFIX, deserialize, type GameState, IMPORT_BACKUP_PREFIX, newGame, SAVE_KEY, SAVE_VERSION, serialize } from '../../src/core/save';
@@ -34,9 +34,37 @@ describe('the flags', () => {
   });
   it('one product, one price, and a date before the notice may go on', () => {
     expect(SUPPORTER_PRODUCT_ID).toBe('supporter_unlock');
-    expect(SUPPORTER_PRICE).toBe('€4.99');
+    // Mark, 3 Dec 2026: €1 for now, and the unlock screen says it is temporary
+    expect(SUPPORTER_PRICE).toBe('€1');
+    expect(flags.price).toBe('€1');
+    expect(INTRO_PRICE).toBe(true);
     // the notice names the day the gate goes on, in both languages
     if (flags.announce) expect(ANNOUNCE_DATE.en !== '' && ANNOUNCE_DATE.nl !== '').toBe(true);
+  });
+  it('the price line shows the price it is given (the store\'s own in the app) with the introductory label, never a fixed price', () => {
+    expect(priceLine('€1')).toEqual({ key: 'ui.paygate.price_intro', params: { price: '€1' } });
+    // Google Play's localised price, whatever it is: the label stays, the price follows the store
+    expect(priceLine('US$0.99')).toEqual({ key: 'ui.paygate.price_intro', params: { price: 'US$0.99' } });
+    expect(priceLine('€ 2,49')).toEqual({ key: 'ui.paygate.price_intro', params: { price: '€ 2,49' } });
+    // the store has not answered yet: the label, no price
+    expect(priceLine('')).toEqual({ key: 'ui.paygate.price_unknown_intro', params: {} });
+    // the label off: the plain lines again
+    expect(priceLine('€1', false)).toEqual({ key: 'ui.paygate.price', params: { price: '€1' } });
+    expect(priceLine('', false)).toEqual({ key: 'ui.paygate.price_unknown', params: {} });
+  });
+  it('the introductory lines are calm in both languages: the price, "for now", no countdown or date', () => {
+    const { locales } = content();
+    expect(locales.en['ui.paygate.price_intro']).toBe('Introductory price: {price} for now. Once, no subscription, no ads.');
+    expect(locales.nl['ui.paygate.price_intro']).toBe('Introductieprijs: tijdelijk {price}. Eenmalig, geen abonnement, geen advertenties.');
+    for (const l of ['en', 'nl'] as const) {
+      for (const k of ['ui.paygate.price_intro', 'ui.paygate.price_unknown_intro']) {
+        const text = locales[l][k]!;
+        expect(text).toMatch(/introduct/i);
+        expect(text).not.toMatch(/\d+\s*(day|dag|hour|uur)|until|tot en met|last chance|laatste kans|hurry|snel|!/i);
+        // the price comes from the store, never from the text
+        expect(text).not.toMatch(/€\s*\d/);
+      }
+    }
   });
   it('with the gate on the app sells through Google Play and the website takes a code; off, nothing', () => {
     // an app with the gate on and nothing to buy would stop every new player at Medior City

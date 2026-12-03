@@ -1235,8 +1235,10 @@ the app, Stripe plus a signed code on the website), early players free, and a no
 
 - **Flags** (`src/core/paywall.json`, read by `src/core/paywall.ts` and by the website's build):
   `enabled` (true since 2 Dec 2026) is the gate; `announce` (false; skipped at the switch-on) is the notice,
-  with `announceDate` (the day it goes on, `en` and `nl`); `price` (`€4.99`, the web price; the app
-  shows Google Play's own) and `productId` (`supporter_unlock`). A test build may override the two
+  with `announceDate` (the day it goes on, `en` and `nl`); `price` (`€1`, the web price; the app
+  shows Google Play's own), `introPrice` (true since 3 Dec 2026: the gate screen's price line says it
+  is an introductory price for now, `priceLine` in `paywall.ts`; whatever price it shows, the
+  store's or the web's) and `productId` (`supporter_unlock`). A test build may override the two
   flags with `NINES_PAYGATE=on|off` and `NINES_PAYGATE_ANNOUNCE=on|off`, and bring a throwaway
   public key with `NINES_UNLOCK_TEST_KEY` (only together with `NINES_PAYGATE`). `vite.config.ts`
   refuses a test key without a forced gate, and refuses any of the three when the build goes into

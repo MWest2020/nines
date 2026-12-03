@@ -3,8 +3,8 @@
 App id (package name): `work.westerweel.nines` (Mark, 26 Nov 2026; `NINES_APP_ID` overrides it
 for a test build). **Free to download, with one in-app purchase** (Mark, 2 Dec 2026: "junior town
 zo leuk mogelijk maken en de full unlock er gewoon opzetten"): Junior Village is free; the rest of
-the world opens with a one-time supporter unlock (`supporter_unlock`, €4.99), no subscription, no
-ads; everyone who played before the switch-on stays free (In-app product, below). Before that:
+the world opens with a one-time supporter unlock (`supporter_unlock`, €1 for now: an introductory
+price, Mark 3 Dec 2026; it was €4.99 at first), no subscription, no ads; everyone who played before the switch-on stays free (In-app product, below). Before that:
 free first, no paywall (Mark, 28 Nov 2026: "oftewel kosteloos eerst"). Mark created the app in Play Console (30 Nov
 2026) and gave the agents' service account access. Since then **agents upload to internal testing
 only**, with the Play Developer API (Mark, 30 Nov 2026: internal testing is what he agreed to).
@@ -86,7 +86,7 @@ Between incidents come the conversations: a system-design interview at the white
 • Play in English or Dutch
 • Touch controls for phones, portrait and landscape, and full keyboard support
 
-Free to download. Junior Village is free; the rest of the world opens with a one-time supporter unlock (€4.99, or your local price on Google Play). No subscription, no ads. Everyone who played before the unlock existed keeps playing all of it for free.
+Free to download. Junior Village is free; the rest of the world opens with a one-time supporter unlock (an introductory price of €1 for now, or your local price on Google Play). No subscription, no ads. Everyone who played before the unlock existed keeps playing all of it for free.
 ```
 
 ### Nederlands (nl-NL)
@@ -122,7 +122,7 @@ Tussen de storingen door komen de gesprekken: een system-design-interview aan he
 • Speel in het Nederlands of het Engels
 • Aanraakbediening voor telefoons, staand en liggend, en volledige toetsenbordbediening
 
-Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met een eenmalige supporter-unlock (€ 4,99). Geen abonnement, geen advertenties. Wie al speelde voordat de unlock bestond, speelt alles gratis verder.
+Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met een eenmalige supporter-unlock (voorlopig een introductieprijs van € 1, of je lokale prijs in Google Play). Geen abonnement, geen advertenties. Wie al speelde voordat de unlock bestond, speelt alles gratis verder.
 ```
 
 ### Graphics
@@ -360,7 +360,8 @@ app" list on the Dashboard)
 - Build the paygate now but leave it switched off, so that switching it on later is a single flag.
 - The gate sits at the Medior City border. Behind it is everything after Junior Village; the Career
   Trail, the terminal and Junior Village stay free.
-- A one-time "supporter unlock" of about €4.99. No subscription, no ads.
+- A one-time "supporter unlock" of about €4.99. No subscription, no ads. (Since 3 Dec 2026 €1, an
+  introductory price: see **Introductory price** below.)
 - In the app it goes through Google Play Billing; in the browser through Stripe plus an unlock code,
   like Bazibo.
 - Every early player (the `earlyPlayer` save marker) passes for free.
@@ -381,10 +382,21 @@ How it is built: ARCHITECTURE.md, Saves, The supporter gate. For this page:
 | Product ID | `supporter_unlock` (permanent in Play Console: an id can never be reused) |
 | Name | Supporter unlock / Supporter-unlock |
 | Description | Opens everything after Junior Village: Medior City, the career paths, the Kubernetes path and the Cloud branch, and every later town. Once, no subscription. / Opent alles na Junior Village: Medior City, de loopbaanpaden, het Kubernetes-pad en de cloudtak, en elke latere stad. Eenmalig, geen abonnement. |
-| Default price | EUR 4.99 (other countries: Play's converted prices) |
+| Default price | EUR 1.00 for now, an introductory price (other countries: Play's converted prices); EUR 4.99 until 3 Dec 2026 |
 | Who gets it free | every early player: the game never shows them the gate (no Play entitlement needed) |
 | Purchase option | `supporter-unlock`, a "buy" option, legacy-compatible, active |
-| Made by | `tools/store/play_product.py` (the monetization `onetimeproducts` API; EUR 4.99 in every euro country, the other countries Play's conversion of the same amount before tax, e.g. USD 4.49, GBP 4.09). Play refuses it until a bundle with the billing permission is on a track |
+| Made by | `tools/store/play_product.py` (the monetization `onetimeproducts` API; EUR 1.00 in every euro country, the other countries Play's conversion of the same amount before tax, read back on 3 Dec 2026 as USD 0.89, GBP 0.79, CHF 0.80; the price is `EUR_AMOUNT` at its top, `--read` reads the product back). Play refuses it until a bundle with the billing permission is on a track |
+
+**Introductory price** (Mark, 3 Dec 2026: "ik denk 1 euro is een betere prijs voorlopig. Bij unlocking
+vermelden dat het tijdelijk is"). The unlock costs EUR 1.00 for now, in every euro country (Play's
+conversion elsewhere), and the gate screen says so in one calm line next to the price: "Introductory
+price: €1 for now" / "Introductieprijs: tijdelijk €1". No countdown, no end date, no "last chance":
+"for now" is all it promises. In the app the price in that line is Google Play's own (the product
+details, `billing.price()`), so it stays right when the price changes; only the label is fixed, the
+`introPrice` flag in `src/core/paywall.json`. When the price changes for good: change `EUR_AMOUNT` in
+`tools/store/play_product.py` and run it, set `price` (the website's) and turn `introPrice` off in
+`paywall.json`, and change the full descriptions above and the site's FAQ (`web/copy.mjs`). An unlock
+bought at the introductory price stays bought.
 
 **Payments policy** (https://support.google.com/googleplay/android-developer/answer/9858738). The
 app sells the unlock only through Google Play Billing and never leads a player to another way to
@@ -492,6 +504,13 @@ build is unsigned and says so; with only some set, it stops. A signed build also
    the release notes, commit). Any other track, and any submission for review, is Mark's call: ask
    first. The first upload (version code 4, 30 Nov 2026) enrolled the app in Play App Signing with
    this upload key.
+   **The store listing is not part of an internal upload.** The listing (texts, icon, feature
+   graphics, screenshots) is the live store page for every track, production included: an edit
+   that carries it changes what everyone sees, whatever track its bundle goes to (3 Dec 2026: the
+   internal uploads of 8 and 9 put the gate's copy and new graphics on the live page while
+   production was still 7 without the gate). The upload script pushes it only with an explicit
+   `--listing` (off by default), and that goes with a production release, on Mark's word. Listing
+   changes wait in this file and in `store/` until then.
 
 Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded; do not
 upload it), 2 (`nines-0.1.0-2-release-signed.aab`, built from main after #35 merged: the first one
