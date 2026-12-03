@@ -23,15 +23,16 @@ files:
 
     ~/git is the log of git's own repository as it began: its first
     ten commits, made on @{abs:7 and 8 April 2005}. Hashes, author, dates and
-    messages are as the git project keeps them. The files of those
-    commits are not here; they live in the git project's repository.
-    The log is the exhibit.
+    subject lines are as the git project keeps them. The rest of each
+    message and the files of those commits are not here; they live in
+    the git project's repository. The log is the exhibit.
 
     Our archive card for it is still blank: ~/card.txt.
     Write the hash of git's very first commit on it. The short hash
     will do: its first seven characters.
 
-    git log and git show work in ~/git, and so do the usual text tools.
+    git log and git show (header and subject line) work in ~/git, and
+    so do the usual text tools.
   /home/reader/card.txt: |
     Junior Village library · archive card · exhibit 7
 

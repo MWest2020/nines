@@ -1404,8 +1404,9 @@ the `cameo-2` slot for a guest again). A notice board says how it works.
   announcement on the wall (`sign.library.archive-plaque`), and the archive terminal
   (`archive-01`, the quest `first-commit`). Hidde tells the story in short lines around a task, not
   as a wall of text: the offer has 1991 (a student in Helsinki, "just a hobby, won't be big and
-  professional") and April 2005 (the kernel's free-of-charge licence for BitKeeper withdrawn after a
-  dispute; Linus writes his own tool in days); the terminal has the exhibit, the log of git's own
+  professional") and April 2005 (after a dispute, BitKeeper's maker announces the end of the
+  free-of-charge version the kernel used; Linus starts his own tool, and within days it keeps its own
+  history); the terminal has the exhibit, the log of git's own
   first ten commits (7 and 8 April 2005; hashes, author, dates and subject lines exactly as the git
   project's repository has them, none of the files or message bodies); the player reads it from the
   start (`git log --reverse`, or to the bottom, or `git log --oneline | tail -1`) and writes the
