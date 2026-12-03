@@ -126,3 +126,40 @@ describe('the puzzles in content/arcade.yaml', () => {
     expect(treeListing(oneLiner())).toContain('logs/app.log');
   });
 });
+
+// One-liner Junior (DESIGN.md, The meme café): the same engine with an easy set of its own, on a
+// cabinet in Café Localhost, reachable from the start (no gate in front of it).
+describe('One-liner Junior in Café Localhost', () => {
+  const junior = () => game('one-liner-junior');
+  it('is a One-liner cabinet with its own easy puzzles: one tool or one pipe each, every line passing', () => {
+    const g = junior();
+    expect(g.mode).toBe('oneliner');
+    expect(g.puzzles.length).toBeGreaterThanOrEqual(g.rounds);
+    const senior = new Set(oneLiner().puzzles.map((p) => p.id));
+    for (const p of g.puzzles) {
+      expect(senior.has(p.id), p.id).toBe(false);
+      expect(p.answer.split('|').length, `${p.id}: at most one pipe`).toBeLessThanOrEqual(2);
+      for (const line of [p.answer, ...(p.also ?? [])]) expect(checkLine(g, p, line, m()).verdict, `${p.id}: ${line}`).toBe('pass');
+    }
+    for (const k of [g.title, g.intro, ...g.puzzles.map((p) => p.task!)]) {
+      expect(content().locales.en[k], k).toBeTruthy();
+      expect(content().locales.nl[k], k).toBeTruthy();
+    }
+  });
+  it('teaches by its misses: the file name from wc, a capital M, a line that fits only these files', () => {
+    const g = junior();
+    expect(checkLine(g, puzzle(g, 'jr-guest-lines'), 'wc -l guests.txt', m()).verdict).toBe('differs');
+    expect(checkLine(g, puzzle(g, 'jr-meetup'), 'grep meetup board.txt', m()).verdict).toBe('differs');
+    expect(checkLine(g, puzzle(g, 'jr-last-order'), 'grep cola orders.log', m()).verdict).toBe('twin');
+    expect(checkLine(g, puzzle(g, 'jr-flat-whites'), 'echo 3', m()).verdict).toBe('twin');
+    expect(checkLine(g, puzzle(g, 'jr-meetup'), 'grep Thursday board.txt', m()).verdict).toBe('twin');
+  });
+  it('a run scores and its best goes in the save like any cabinet', () => {
+    const g = junior();
+    let r = newTypedRun(g, 'seed/1');
+    expect(r.puzzles).toHaveLength(6);
+    while (!typedFinished(r)) r = tryLine(g, r, currentPuzzle(g, r)!.answer, m()).run;
+    expect(r.solved).toBe(6);
+    expect(r.score).toBeGreaterThanOrEqual(6 * (PASS_POINTS + FIRST_RUN_BONUS));
+  });
+});

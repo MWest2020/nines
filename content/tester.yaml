@@ -35,3 +35,4 @@ features:
   - {id: challenge-disk-full, title: tester.feature.challenge-disk-full, quest: disk-full, challenge: true}
   - {id: stroopwafel-case, title: tester.feature.stroopwafel-case, quest: stroopwafel-case}
   - {id: chaos-shift, title: tester.feature.chaos-shift, quest: chaos-shift}
+  - {id: one-liner-junior, title: tester.feature.one-liner-junior, arcade: one-liner-junior}
