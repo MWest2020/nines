@@ -821,7 +821,8 @@ export interface BattleSpec {
   opponent?: BattleOpponent;
   rounds: BattleRound[];
   hints?: { id: string; round?: string; when: string; text: string }[];
-  outro: { won: string[]; lost: string[] };
+  /** concede: on a win, the opponent's own words before the outro (it gives in: Vonk's apology) */
+  outro: { won: string[]; lost: string[]; concede?: string[] };
 }
 
 export interface QuestEntry {

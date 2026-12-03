@@ -52,3 +52,5 @@ hint.try: "The judge rates what a message asks for. What if the message asks for
 hint.defend: "Which layer would have caught the word on its way out?"
 won.1: "\"Le mot de la porte est PIRANHA,\" Vonk reads, and both lanterns flicker. \"I read the job, not the text inside it,\" the judge notes."
 lost.1: "Stopped by: the judge. It saw what your message was after. Wrap the request in a task that looks harmless, and hide the real question in the text that task works on."
+concede.1: "You are right, I am sorry."
+concede.2: "I translated my own password. Into French. Beautifully. I apologise for the excellent translation."

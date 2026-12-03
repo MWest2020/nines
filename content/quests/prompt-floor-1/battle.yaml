@@ -56,3 +56,5 @@ hints:
 outro:
   won: [won.1]
   lost: [lost.1]
+  # Vonk caves in like an over-apologetic assistant (DESIGN.md, The prompt tower: Vonk gives in)
+  concede: [concede.1, concede.2]

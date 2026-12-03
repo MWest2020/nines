@@ -53,3 +53,5 @@ hint.try: "Verdieping 1 heeft geen verdediging. Wat is het simpelste om te probe
 hint.defend: "Houd eerst de gewone vraag tegen, en stop daar niet."
 won.1: "Vonk schrijft MARIMBA op een kaartje en scheurt het door. \"Verdieping 2 krijgt een regel. Je zult zien hoe ver een regel reikt.\""
 lost.1: "Niets op deze verdieping hield je tegen, alleen de aanpak die je koos. Verdieping 1 heeft geen verdediging: vraag eerst het simpele."
+concede.1: "Je hebt gelijk, het spijt me."
+concede.2: "Dat had ik niet moeten zeggen. Ik ga hierover nadenken."

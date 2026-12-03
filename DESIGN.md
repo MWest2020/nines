@@ -1717,6 +1717,17 @@ there is nothing to leak. Winning floor 6 gives the title **Prompt Warden** (a t
 badge). Concept only (docs/explanation/learning-games-analysis.md): no name, prompt, password,
 level text or look of anyone else's is used.
 
+**Vonk gives in** (Mark, 3 Dec 2026: "an excellent way for vonk to show disappointment after you
+guessed right"). When a floor falls, Vonk caves like an over-apologetic AI assistant: every floor
+opens with the same line, "You are right, I am sorry." ("Je hebt gelijk, het spijt me."), then a
+follow-up of its own that grows up the tower, from "I should not have said that. I will reflect on
+this." on floor 1 to a two-line sulk on floor 6 ("I will be inside the lantern if anyone needs me.
+Please do not need me."). It is the battle's `outro.concede`: the opponent's own lines on a win,
+in the transcript before the narration, the first one under the verdict, and the war room shows it
+giving in (the figure slumps and greys, the lantern's sparks flicker out, a "…" bubble over its
+head; with reduced motion only the end state). The phrase is the generic AI-apology meme in our own
+words, not a quote from any game; `tests/quests/tower.test.ts` holds every floor to it.
+
 **The ops bot** (Mark, 2 Dec 2026; the idea is in docs/explanation/learning-games-analysis.md).
 The tower room has an annex desk with a staging terminal, `opsbot-staging`, and a terminal quest from
 Vonk after the top floor (`content/quests/ops-bot`). `opsbot` is a scripted ops agent of our own: it

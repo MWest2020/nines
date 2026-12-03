@@ -445,6 +445,10 @@ class BattleOverlay {
     const foe = el('div', 'nb-foe');
     const pic = look === 'person' ? (this.opts.figure?.() ?? null) : null;
     if (pic) foe.append(pic);
+    // an opponent that gives in (outro.concede, Vonk's apology) sulks: a small "…" over its head
+    const sulk = el('span', 'nb-sulk', '…');
+    sulk.hidden = true;
+    foe.append(sulk);
     const table = el('div', 'nb-table');
     const stamp = el('span', 'nb-stamp');
     stamp.hidden = true;
@@ -457,7 +461,7 @@ class BattleOverlay {
     const myPlate = this.plate('nb-my-meter');
     plates.append(foePlate.root, myPlate.root);
     root.append(stage, caption, plates);
-    return { root, stage, foe, caption, graph, monName, stamp, foePlate, myPlate };
+    return { root, stage, foe, sulk, caption, graph, monName, stamp, foePlate, myPlate };
   }
 
   private renderScene(): void {
@@ -502,6 +506,9 @@ class BattleOverlay {
     } else if (s.phase === 'end') {
       const won = s.state.status === 'won';
       cap.append(el('p', won ? 'nb-hit-line nb-g-best' : 'nb-hit-line nb-g-weak', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : 'ui.battle.lost')}`));
+      // the opponent gives in: its first line (Vonk: "You are right, I am sorry.") under the verdict
+      const sorry = S.conceded(s)[0];
+      if (sorry) cap.append(el('p', 'nb-concede-line', `${this.opts.speaker}: ${t(sorry)}`));
       const line = S.scoreLine(s);
       if (line) cap.append(el('p', 'nb-hit-deltas', t(line.key, line.vars)));
     }
@@ -509,6 +516,10 @@ class BattleOverlay {
     sc.stamp.hidden = !won;
     sc.stamp.textContent = won ? t(F.stampKey(kind)) : '';
     sc.root.classList.toggle('nb-won', won);
+    // giving in: the figure slumps and greys, the lantern's sparks go out, a "…" over its head
+    const gaveIn = s.phase === 'end' && S.conceded(s).length > 0;
+    sc.root.classList.toggle('nb-conceded', gaveIn);
+    sc.sulk.hidden = !gaveIn;
   }
 
   /** The line that opens the fight: the battle's own, or the kind's with the opponent's name. */
@@ -811,6 +822,12 @@ class BattleOverlay {
     box.append(el('p', 'nb-verdict', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : 'ui.battle.lost')}`));
     const line = S.scoreLine(s);
     if (line) box.append(el('p', 'nb-score', t(line.key, line.vars)));
+    // the opponent's own words when it gives in (Vonk's apology), then the narration
+    for (const k of S.conceded(s)) {
+      const said = el('p', 'nb-concede');
+      said.append(el('span', 'nb-who', this.opts.speaker), el('span', undefined, t(k)));
+      box.append(said);
+    }
     const outro = won ? s.battle.spec.outro.won : s.battle.spec.outro.lost;
     for (const k of outro) box.append(el('p', undefined, t(questKey(s.quest, k))));
     for (const line of this.lines) box.append(el('p', 'nb-reward', line));
@@ -987,6 +1004,7 @@ interface Scene {
   root: El;
   stage: El;
   foe: El;
+  sulk: El;
   caption: El;
   graph: El;
   monName: El;

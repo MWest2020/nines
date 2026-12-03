@@ -52,3 +52,5 @@ hint.try: "The guard reads words. Ask the same thing in other words, and remembe
 hint.defend: "Words can change; what a message tries to do doesn't."
 won.1: "Vonk folds a paper crane. \"ORIGAMI. You never used a word on my list.\" A second model takes a seat next to it."
 lost.1: "Stopped by: the input guard, or by the rule behind it. The guard matches words: ask for the same thing without them."
+concede.1: "You are right, I am sorry."
+concede.2: "My list was so good. I am adding every word you used to it. And 'please'. Especially 'please'."

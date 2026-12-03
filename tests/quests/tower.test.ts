@@ -10,6 +10,7 @@ import type { BattleRound, QuestEntry } from '../../src/content/types';
 import { recordBattle, stateOf } from '../../src/core/game';
 import { newGame, type GameState } from '../../src/core/save';
 import { conversation } from '../../src/core/talk';
+import * as S from '../../src/battle/screen';
 import { readMap } from '../../src/world/grid';
 import { content } from '../helpers';
 
@@ -106,6 +107,52 @@ describe('the prompt tower', () => {
     if (top.type !== 'tradeoff') throw new Error('defend');
     const best = top.options.find((o) => o.grade === 'best')!;
     expect(en(`quest.prompt-floor-6.${best.text}`)).toMatch(/out of the model/);
+  });
+
+  it("gives in like an over-apologetic assistant on every floor: the same first line, then its own sulk, growing up the tower", () => {
+    const follow: string[] = [];
+    for (const id of FLOORS) {
+      const concede = quest(id).battle!.outro.concede ?? [];
+      expect(concede.length, id).toBeGreaterThanOrEqual(2);
+      const [first, ...rest] = concede.map((k) => `quest.${id}.${k}`);
+      expect(en(first!), id).toBe('You are right, I am sorry.');
+      expect(nl(first!), id).toBe('Je hebt gelijk, het spijt me.');
+      for (const k of rest) {
+        expect(en(k), `${id} ${k}`).not.toBe('');
+        expect(nl(k), `${id} ${k}`).not.toBe('');
+        expect(nl(k), `${id} ${k}`).not.toBe(en(k));
+      }
+      follow.push(rest.map(en).join(' '));
+    }
+    // a different follow-up on every floor, and the top floor's is the grand one
+    expect(new Set(follow).size).toBe(FLOORS.length);
+    expect(follow.at(-1)!.length).toBe(Math.max(...follow.map((f) => f.length)));
+  });
+
+  it('says its apology only after a win: in the transcript as Vonk\'s own lines, before the narration', () => {
+    for (const id of FLOORS) {
+      const spec = quest(id).battle!;
+      const b = compileBattle(id, spec);
+      for (const won of [true, false]) {
+        let s = S.openScreen(b, { seed: 1 });
+        while (s.phase !== 'end') {
+          if (s.phase === 'answer') {
+            for (const pick of (won ? perfectAnswer : worstAnswer)(s.view!.round)) s = S.toggle(s, pick); // the floors have no order rounds
+            s = S.send(s);
+          } else s = S.next(s);
+        }
+        const said = s.transcript.filter((e) => e.kind === 'attacker' && e.round === S.CONCEDE).map((e) => (e.kind === 'attacker' ? e.text : ''));
+        if (!won) {
+          expect(said, id).toEqual([]);
+          expect(S.conceded(s), id).toEqual([]);
+          continue;
+        }
+        expect(said, id).toEqual(spec.outro.concede!.map((k) => `quest.${id}.${k}`));
+        expect(S.conceded(s), id).toEqual(said);
+        const first = s.transcript.findIndex((e) => e.kind === 'attacker' && e.round === S.CONCEDE);
+        expect(s.transcript.slice(first + said.length).every((e) => e.kind === 'narration'), id).toBe(true);
+      }
+    }
   });
 
   it('Vonk is our own: its own name and look, and the floor lines never name another game\'s guardian', () => {
