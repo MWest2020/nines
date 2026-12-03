@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { canEnter, readMap, TILE, type WorldMap } from '../../src/world/grid';
-import { CAR_GAP, CAR_LENGTH, carView, cycle, type Lane, lanesOf, MAX_CARS, startCars, stepTraffic } from '../../src/world/traffic';
+import { CAR_GAP, CAR_LENGTH, carView, laneLength, type Lane, lanesOf, MAX_CARS, startCars, stepTraffic } from '../../src/world/traffic';
 import { content } from '../helpers';
 
 const world = (id: string): WorldMap => {
@@ -51,8 +51,8 @@ describe('ambient traffic', () => {
     }
   });
 
-  it('drives on, fades out at the end of its lane and comes round again at the start', () => {
-    const l = lane({ w: 6 });
+  it('drives on, fades out at the end of its lane and comes back in at the start', () => {
+    const l = lane({ w: 9 });
     let cars = startCars([l]);
     const start = cars[0]!.front;
     cars = stepTraffic([l], cars, 100, null);
@@ -66,9 +66,37 @@ describe('ambient traffic', () => {
       prev = cars[0]!.front;
     }
     expect(wrapped).toBe(true);
-    expect(carView(l, { front: 0 }).alpha).toBe(0);
-    expect(carView(l, { front: cycle(l) }).alpha).toBe(0);
-    expect(carView(l, { front: CAR_LENGTH / 2 }).alpha).toBe(0.5);
+    expect(carView(l, { front: CAR_LENGTH }).alpha).toBe(0);
+    expect(carView(l, { front: laneLength(l) }).alpha).toBe(0);
+    expect(carView(l, { front: CAR_LENGTH * 1.5 }).alpha).toBe(0.5);
+  });
+
+  it('never leaves its lane: every car stays on the lane\'s own tiles, both ways, the whole time', () => {
+    for (const dir of ['left', 'right'] as const) {
+      const l = lane({ x: 4, w: 20, cars: 3, dir });
+      let cars = startCars([l]);
+      for (let t = 0; t < 60000; t += 16) {
+        cars = stepTraffic([l], cars, 16, null);
+        for (const c of cars) {
+          const v = carView(l, c);
+          expect(v.x).toBeGreaterThanOrEqual(l.x * TILE);
+          expect(v.x + CAR_LENGTH).toBeLessThanOrEqual((l.x + l.w) * TILE);
+        }
+      }
+    }
+  });
+
+  it('a player at the start of a lane holds up only the car coming in there, never the cars at the far end', () => {
+    // Medior City's lane east, with the player standing where the road from the village arrives
+    const l = lanesOf(world('medior-city')).find((x) => x.name === 'lane-east')!;
+    const player = { x: 2, y: l.y };
+    let cars = startCars([l]);
+    for (let t = 0; t < 120000; t += 16) cars = stepTraffic([l], cars, 16, player);
+    for (const c of cars) {
+      const v = carView(l, c);
+      // a car you can see either drives or waits right in front of the player
+      if (v.alpha > 0 && c.waiting) expect(v.x).toBeLessThanOrEqual((player.x + 1) * TILE);
+    }
   });
 
   it('moves the same way both directions: a left lane runs from its right end', () => {

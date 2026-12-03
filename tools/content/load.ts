@@ -48,7 +48,7 @@ import {
   type TiledTileLayer,
 } from '../../src/content/types';
 import { covers, FACINGS, GID_MASK, isFacing, isNpcSlot, isSolid, objectTile, openMaps, reachable, readMap, STEP, talksAcross, tileLayer, usableAt, type WorldMap } from '../../src/world/grid';
-import { MAX_CARS } from '../../src/world/traffic';
+import { LANE_BASE, MAX_CARS } from '../../src/world/traffic';
 import { doorGids, exitGids, HOST_NAME, hostList, RACK_ID, rackGids, signGids, tileStrings } from '../../src/world/signs';
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
@@ -837,7 +837,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         if (props.get('dir') !== 'left' && props.get('dir') !== 'right') err(file, `lane "${o.name}" needs dir: left or right`);
         if (!Number.isInteger(cars) || cars < 1 || cars > MAX_CARS) err(file, `lane "${o.name}": cars must be 1 to ${MAX_CARS}`);
         else if (o.height !== 16) err(file, `lane "${o.name}" is one row of tiles high`);
-        else if ((o.width ?? 0) / 16 < 3 * cars) err(file, `lane "${o.name}": ${cars} cars need a lane of at least ${3 * cars} tiles`);
+        else if ((o.width ?? 0) / 16 < LANE_BASE + 3 * cars) err(file, `lane "${o.name}": ${cars} cars need a lane of at least ${LANE_BASE + 3 * cars} tiles`);
       }
       // a taxi stand belongs to the town whose map this is, so the ride follows that town's gate
       if (o.type === 'taxi') {

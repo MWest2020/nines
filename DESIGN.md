@@ -1396,9 +1396,10 @@ the plain poster, drawn on the props layer so the wall stays behind them.
 **Traffic.** A few small cars of our own (`assets/sprites/cars.png`: five colours and a Ctrl+Cab on
 a fare) drive along lanes: Junior Village's main street both ways (three cars), Medior City's
 boulevard (four) and Senior Metropolis's boulevard and south street (five). They fade in where a
-lane starts and out where it ends, keep a gap, and **stop for the player**: a car waits while you
+lane starts and out where it ends (never leaving the lane's own tiles), keep a gap to the car ahead,
+come back in at the start once it is clear, and **stop for the player**: a car waits while you
 stand in front of it or in it, and never blocks you (cars are not in the walking grid, and a lane
-runs only over open road, never over a door or an NPC's spot). With `prefers-reduced-motion` there
+runs only over open road, never over a door or an NPC's spot, at least six tiles plus three per car). With `prefers-reduced-motion` there
 is no traffic. A handful of sprites per town keeps phones smooth (`src/world/traffic.ts`).
 
 **Every parked taxi takes you somewhere.** A parked taxi (a `cab` over its car: the orange cabs that
@@ -1406,7 +1407,7 @@ were parked in Medior City and Senior Metropolis, and four more Ctrl+Cabs, two i
 and one in each city) opens the same ride as the town's stand: the same destinations, the same fare
 and free ride, the same gate and the same supporter gate, so a parked taxi never opens a road the
 stand does not (the validator wants a stand on its map; `tests/core/taxi.test.ts` and
-`tests/core/paygate.test.ts` compare every cab with its stand). Its driver is Wim, Fenna's colleague,
+`tests/core/paygate.test.ts` compare every cab with its stand). Its driver is Kasper, Fenna's colleague,
 with his own four greetings. Moving cars are only cars.
 
 ### Badges, certificates and the library
