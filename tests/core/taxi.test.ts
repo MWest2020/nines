@@ -2,7 +2,8 @@
 // the player is short, both directions, and the stands in the real maps.
 
 import { describe, expect, it } from 'vitest';
-import { destinations, fareFor, rideTaxi, TAXI_ARRIVAL, TAXI_FARE, taxiStands } from '../../src/core/taxi';
+import { cabStand, destinations, fareFor, parkedCabs, rideTaxi, TAXI_ARRIVAL, TAXI_FARE, taxiStands } from '../../src/core/taxi';
+import { usableAt } from '../../src/world/grid';
 import { newGame } from '../../src/core/save';
 import { readMap } from '../../src/world/grid';
 import { content } from '../helpers';
@@ -80,5 +81,52 @@ describe('the taxi', () => {
     // Noor's interview won but the Medior gate not (a hand-edited save): the road is still shut
     const odd = { ...newGame('en', 2, false), money: 100, quests: { 'ticket-booking-interview': 'done' as const } };
     expect(rideTaxi(odd, content(), stands(), 'junior-village', 'senior-metropolis').ok).toBe(false);
+  });
+});
+
+// Mark, 3 Dec 2026: "every taxi standing still should be able to transport you"
+describe('parked taxis', () => {
+  const worlds = () => content().maps.map((m) => readMap(m.id, m.map));
+  const cabs = () => parkedCabs(worlds());
+  it('stand in every town with a taxi stand: a few in each, and none where there is no stand', () => {
+    const per = (map: string) => cabs().filter((c) => c.map === map).length;
+    expect(per('junior-village')).toBeGreaterThanOrEqual(2);
+    expect(per('medior-city')).toBeGreaterThanOrEqual(3);
+    expect(per('senior-metropolis')).toBeGreaterThanOrEqual(3);
+    for (const c of cabs()) expect(cabStand(stands(), c), c.name).toBeDefined();
+    expect(cabStand(stands(), { map: 'kraakwijk' })).toBeUndefined();
+  });
+  it('are used like the stand: facing either tile of the car opens it, and every orange cab on a town street is one', () => {
+    for (const w of worlds()) {
+      for (const o of w.objects.filter((x) => x.type === 'cab')) {
+        expect([o.w, o.h], o.name).toEqual([2, 1]);
+        for (const x of [o.x, o.x + 1]) expect(usableAt(w, x, o.y)?.name, `${w.id} ${o.name}`).toBe(o.name);
+      }
+    }
+    // the orange taxis parked in the towns (Kenney's cab, tiles 420 and 421) all take you somewhere
+    for (const entry of content().maps.filter((m) => stands().some((s) => s.map === m.id))) {
+      const w = readMap(entry.id, entry.map);
+      const urban = entry.map.tilesets.find((t) => t.name === 'kenney-rpg-urban')!.firstgid;
+      const detail = entry.map.layers.find((l) => l.name === 'detail' && l.type === 'tilelayer') as { data: number[] };
+      detail.data.forEach((gid, i) => {
+        if (gid !== urban + 420) return;
+        const x = i % entry.map.width;
+        const y = Math.floor(i / entry.map.width);
+        expect(usableAt(w, x, y)?.type, `${entry.id} (${x},${y})`).toBe('cab');
+      });
+    }
+  });
+  it('ride exactly like their stand: the same places, the gate, the fare, free when short', () => {
+    const early = { ...newGame('en'), money: 100 };
+    for (const c of cabs()) {
+      const from = cabStand(stands(), c)!;
+      for (const g of [early, gateWon(100), gateWon(3)]) {
+        expect(destinations(g, content(), stands(), c.map), c.name).toEqual(destinations(g, content(), stands(), from.map));
+      }
+    }
+    // a parked taxi in Junior Village before the interview: no ride to Medior City
+    const jv = cabs().find((c) => c.map === 'junior-village')!;
+    expect(rideTaxi(early, content(), stands(), jv.map, 'medior-city')).toMatchObject({ ok: false, reason: 'closed', game: early });
+    expect(rideTaxi(gateWon(100), content(), stands(), jv.map, 'medior-city')).toMatchObject({ ok: true, fare: TAXI_FARE });
   });
 });

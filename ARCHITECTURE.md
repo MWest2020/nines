@@ -865,6 +865,11 @@ Maps (`content/maps/<id>.json`, schema `map`) are checked too:
   without one), and the map has that line's arrival spawn (`taxi-stand`, `night-bus-stop`); a door with `town` is a gate,
   shut until the road to that town is open, and names a town of `roadmap.yaml`; spawns and doors on open ground; a
   door leads to a spawn point of a map that exists; exactly one map has `player-start`;
+- parked taxis and lanes (DESIGN.md, A livelier world): a `cab` is a rectangle over a parked car's
+  solid tiles, with no properties, on a map with a Ctrl+Cab stand (it rides like that stand,
+  `core/taxi.ts parkedCabs`), usable from a reachable tile; a `lane` is one row of open road
+  (`dir` left or right, `cars` 1 to 4, at least three tiles per car), never over a door, an NPC
+  slot or another lane, so only the player can stand in a car's way;
 - against the content: every NPC's `spawn.slot` is a spawn point of its map; a quest's
   `start.object` exists (a `terminal` for a terminal quest, a `battle` or the giver's spawn for
   a battle); every terminal and battle object starts exactly one quest, except that a spare
@@ -1364,7 +1369,11 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   starts (`type: battle`), doors (`type: door`, properties `to_map`, `to_point`), the shop
   counters (`type: shop`, property `shop`; the Homelab Store's inside) signs (`type: sign`, a rectangle over the
   sign's tiles: `text` and `title`, or `rack` and `hosts`), a mirror (`wardrobe`), the meme board
-  (`board`), the jukebox (`jukebox`) and taxi stands (`taxi`, property `town`). Tilesets are embedded in the map
+  (`board`), the jukebox (`jukebox`), taxi stands (`taxi`, property `town`), parked taxis (`cab`,
+  a rectangle over the car) and lanes of ambient traffic (`lane`, `dir` and `cars`;
+  `src/world/traffic.ts`, pure and tested: cars fade in and out at a lane's ends, keep a gap and
+  stop for the player's tile; WorldScene draws them from `assets/sprites/cars.png` and draws none
+  with `prefers-reduced-motion`; they are not in the walking grid). Tilesets are embedded in the map
   JSON. Grid movement on 16 px tiles, four directions: a tap turns, holding walks, one tile per
   250 ms; NPCs block their tile. Keyboard: arrows or WASD, Enter or Space to use or talk, Escape
   to close. Stepping onto a door fades to its map. The rack LEDs blink by swapping two tiles.

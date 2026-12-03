@@ -1361,6 +1361,54 @@ Medior City to Kraakwijk is the second line (Kraakwijk, below): a ride stays on 
 line has its fare, its arrival point (`taxi-stand`, `night-bus-stop`) and its driver's lines
 (`src/core/taxi.ts LINES`).
 
+### A livelier world
+
+Mark, 3 Dec 2026: "overall... the world is still a bit empty. poster with descriptions, moving cars,
+every taxi standing still should be able to transport you". Junior Village first (it is free), then
+Medior City and Senior Metropolis.
+
+**Posters.** Seventeen posters on the walls, eight of them in Junior Village: our own jokes, lore and
+quest hints, read like any sign (face it and press A, or tap it): a title and a text in English and
+Dutch (`sign.poster.<id>.title` and `.text`), never a price. Six poster designs of our own in the
+sign sheet (a café flyer, a job ad, a meetup, a CTF night, a building site, a tear-off flyer) beside
+the plain poster, drawn on the props layer so the wall stays behind them.
+
+| Town | Where | What it says (EN, short) |
+| ---- | ----- | ------------------------ |
+| Junior Village | the data centre | server room rules: label the cable first |
+| Junior Village | the office | job ad: junior engineer who likes reading logs |
+| Junior Village | the office | CTF night every Thursday at Kabelgoot, Sanne hosts |
+| Junior Village | the building site's fence | the save server for a game about numbers; Truus knows where your save is |
+| Junior Village | the Homelab Store | Repair Café on Saturdays, Henk |
+| Junior Village | next to Café Localhost | stroopwafels at 15:00, the Thursday meetup; count them |
+| Junior Village | a lamp post by the on-call corner | lost: one rubber duck |
+| Junior Village | the library | talk: git log --reverse, Hidde and Ans |
+| Medior City | the Career Office | open day, Petra until five |
+| Medior City | The Stack | talk: it's always DNS, except the cache |
+| Medior City | the Grachtgarant tower | job ad: insuring servers, no Friday deploys |
+| Medior City | the Byte Bakery | sourdough with rollback |
+| Senior Metropolis | Conflict Marker | open mic: your worst merge, ours or theirs |
+| Senior Metropolis | Uilenwacht SOC | night owls wanted, Hanna asks about logs |
+| Senior Metropolis | Kernel Koffie | espresso without memory leaks |
+| Senior Metropolis | the Exit 0 Arcade | high scores never reset |
+| Senior Metropolis | the prompt tower | testers wanted, ask Vonk |
+
+**Traffic.** A few small cars of our own (`assets/sprites/cars.png`: five colours and a Ctrl+Cab on
+a fare) drive along lanes: Junior Village's main street both ways (three cars), Medior City's
+boulevard (four) and Senior Metropolis's boulevard and south street (five). They fade in where a
+lane starts and out where it ends, keep a gap, and **stop for the player**: a car waits while you
+stand in front of it or in it, and never blocks you (cars are not in the walking grid, and a lane
+runs only over open road, never over a door or an NPC's spot). With `prefers-reduced-motion` there
+is no traffic. A handful of sprites per town keeps phones smooth (`src/world/traffic.ts`).
+
+**Every parked taxi takes you somewhere.** A parked taxi (a `cab` over its car: the orange cabs that
+were parked in Medior City and Senior Metropolis, and four more Ctrl+Cabs, two in Junior Village
+and one in each city) opens the same ride as the town's stand: the same destinations, the same fare
+and free ride, the same gate and the same supporter gate, so a parked taxi never opens a road the
+stand does not (the validator wants a stand on its map; `tests/core/taxi.test.ts` and
+`tests/core/paygate.test.ts` compare every cab with its stand). Its driver is Wim, Fenna's colleague,
+with his own four greetings. Moving cars are only cars.
+
 ### Badges, certificates and the library
 
 Mark, 28 Nov 2026 (https://github.com/MWest2020/nines/issues/46): "can we do some certificates in

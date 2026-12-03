@@ -12,7 +12,7 @@ import flags from '../../src/core/paywall.json';
 import { earlyProof, memoryStorage, openSave, showsEarlyPlayer } from '../../src/core/persist';
 import { BACKUP_PREFIX, deserialize, type GameState, IMPORT_BACKUP_PREFIX, newGame, SAVE_KEY, SAVE_VERSION, serialize } from '../../src/core/save';
 import { openMaps } from '../../src/world/grid';
-import { destinations, rideTaxi, taxiStands } from '../../src/core/taxi';
+import { cabStand, destinations, parkedCabs, rideTaxi, taxiStands } from '../../src/core/taxi';
 import { readMap } from '../../src/world/grid';
 import { billingFor, noticeLine } from '../../src/game/paygate';
 import { content } from '../helpers';
@@ -187,6 +187,21 @@ describe('with the gate on', () => {
     for (const pass of [late({ earlyPlayer: true }), late({ unlock: 'play' })]) {
       expect(rideTaxi(pass, content(), stands(), 'junior-village', 'medior-city', true).ok).toBe(true);
     }
+  });
+  it('a parked taxi is no way round it either: it rides like the stand on its map (Mark, 3 Dec 2026)', () => {
+    const cabs = parkedCabs(content().maps.map((m) => readMap(m.id, m.map)));
+    expect(cabs.length).toBeGreaterThan(0);
+    for (const g of [late(), late({ quests: {} }), late({ earlyPlayer: true }), late({ unlock: 'play' })]) {
+      for (const c of cabs) {
+        const from = cabStand(stands(), c)!;
+        expect(destinations(g, content(), stands(), c.map, true), c.name).toEqual(destinations(g, content(), stands(), from.map, true));
+      }
+    }
+    for (const c of cabs.filter((x) => x.map === 'junior-village')) {
+      expect(rideTaxi(late(), content(), stands(), c.map, 'medior-city', true)).toMatchObject({ ok: false, reason: 'paywall' });
+      expect(rideTaxi(late({ unlock: 'play' }), content(), stands(), c.map, 'medior-city', true).ok).toBe(true);
+    }
+    for (const c of cabs.filter((x) => x.map === 'medior-city')) expect(rideTaxi(late(), content(), stands(), c.map, 'junior-village', true).ok).toBe(true);
   });
   it("every later town is behind it too: Senior Metropolis with Noor's gate won", () => {
     const rules = content();

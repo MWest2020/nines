@@ -655,6 +655,23 @@ describe('the validator checks drip, shops, the café and taxis', () => {
     // a stop that is no longer on the night bus is a second taxi stand on the map
     expect(errorsAfterMap('medior-city', (m) => (obj(m, 'night-bus').properties = (obj(m, 'night-bus').properties as Json[]).filter((p) => p.name !== 'line')))).toMatch(/one taxi stand per map/);
   });
+  it('a parked taxi covers its car and rides like the stand, so it needs a Ctrl+Cab stand on its map', () => {
+    const objects = (m: Json) => (m.layers as Json[]).find((l) => l.name === 'objects')!.objects as Json[];
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'cab-boulevard').y -= 16))).toMatch(/cab "cab-boulevard": the tile \(22,15\) is no car/);
+    expect(errorsAfterMap('medior-city', (m) => (obj(m, 'cab-boulevard').properties = [{ name: 'town', type: 'string', value: 'senior' }]))).toMatch(/object "cab-boulevard" \(cab\) may not have the property "town"/);
+    // without the stand, a parked taxi would be a way round the stand's rules
+    expect(errorsAfterMap('junior-village', (m) => objects(m).splice(objects(m).findIndex((o) => o.name === 'taxi'), 1))).toMatch(/a parked taxi \(cab\) rides like the map's Ctrl\+Cab stand, and this map has none/);
+  });
+  it('a lane of traffic is one row of open road, off doors and NPC slots, with a direction and a few cars', () => {
+    const prop = (o: Json, name: string) => (o.properties as Json[]).find((p) => p.name === name)!;
+    expect(errorsAfterMap('junior-village', (m) => (prop(obj(m, 'lane-east'), 'dir').value = 'up'))).toMatch(/lane "lane-east" needs dir: left or right/);
+    expect(errorsAfterMap('junior-village', (m) => (prop(obj(m, 'lane-east'), 'cars').value = '9'))).toMatch(/lane "lane-east": cars must be 1 to 4/);
+    expect(errorsAfterMap('junior-village', (m) => (obj(m, 'lane-east').height = 32))).toMatch(/lane "lane-east" is one row of tiles high/);
+    expect(errorsAfterMap('junior-village', (m) => (obj(m, 'lane-west').y += 16))).toMatch(/lane "lane-west" crosses another lane/);
+    expect(errorsAfterMap('junior-village', (m) => (obj(m, 'lane-west').x -= 16))).toMatch(/runs over the NPC slot "npc-7" at \(15,14\)/);
+    expect(errorsAfterMap('junior-village', (m) => (obj(m, 'lane-west').y += 32))).toMatch(/lane "lane-west" runs over the solid tile/);
+    expect(errorsAfterMap('medior-city', (m) => ((obj(m, 'lane-east').x = 0), (obj(m, 'lane-east').width += 16)))).toMatch(/runs over the door "back-to-village-2"/);
+  });
   it('a specialty town: from a career town, open_when a progress condition, and no way in while it is shut', () => {
     const road = "  - {id: kraakwijk, stage: medior, title: town.kraakwijk, map: kraakwijk, from: medior, open_when: 'career_path(\"ethical\") || has_badge(\"threat-spotter\")'}";
     const roadmap = (fn: (s: string) => string) => errorsAfter('roadmap.yaml', (s) => {

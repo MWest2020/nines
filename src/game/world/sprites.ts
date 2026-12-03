@@ -15,6 +15,10 @@ import hairUrl from '../../../assets/sprites/drip/hair.png?url';
 import faceUrl from '../../../assets/sprites/drip/face.png?url';
 import accessoryUrl from '../../../assets/sprites/drip/accessory.png?url';
 import sealsUrl from '../../../assets/sprites/badges.png?url';
+import carsUrl from '../../../assets/sprites/cars.png?url';
+
+/** Ambient traffic (src/world/traffic.ts): one 32 x 16 car per frame, nose to the right. */
+export const CARS_KEY = 'sprite:cars';
 
 /** The badges (assets/sprites/badges.png): one SEAL x SEAL frame per badge. */
 export const SEALS_KEY = 'certs:seals';
@@ -57,6 +61,7 @@ export function preloadSprites(scene: Phaser.Scene, content: ContentBundle): voi
   scene.load.image(PLACEHOLDER_KEY, placeholderUrl);
   // the certificates' seals (DESIGN.md, Certificates and the library), one 24 x 24 frame each
   scene.load.spritesheet(SEALS_KEY, sealsUrl, { frameWidth: SEAL, frameHeight: SEAL });
+  scene.load.spritesheet(CARS_KEY, carsUrl, { frameWidth: 32, frameHeight: 16 });
   for (const n of allNpcs(content)) {
     if (n.spriteUrl) scene.load.spritesheet(n.textureKey, n.spriteUrl, { frameWidth: n.frame, frameHeight: n.frame });
   }
