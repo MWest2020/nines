@@ -338,6 +338,43 @@
               ]
             }
           }
+        },
+        "history": {
+          "type": "array",
+          "description": "commits the repository already has, oldest first (git log shows them as written); without it the repository starts from one Initial import",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "hash",
+              "author",
+              "date",
+              "msg"
+            ],
+            "properties": {
+              "hash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "author": {
+                "type": "string",
+                "pattern": "^[^<>\\n]{1,60} <[^<>\\s]{1,80}>$"
+              },
+              "date": {
+                "type": "string",
+                "description": "an absolute date, so marked @{abs:...} in content (the fixed-date check)",
+                "pattern": "^(@\\{abs:)?(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [1-9][0-9]? [0-2][0-9]:[0-5][0-9]:[0-5][0-9] [0-9]{4} [+-][0-9]{4}\\}?$"
+              },
+              "msg": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[^\\n]+$"
+              }
+            }
+          }
         }
       }
     },

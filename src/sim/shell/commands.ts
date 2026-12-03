@@ -15,7 +15,7 @@ import { validateNinesCi } from '../ci';
 import { gitChanges, pipelineFile } from '../facts';
 import { basename, dirname, isUnder, join, relativeTo } from '../path';
 import { formatHuman, kblocks } from '../size';
-import { gitHash, signature, type SimState, writeFile } from '../state';
+import { type GitCommit, gitHash, signature, type SimState, writeFile } from '../state';
 import { isDir, listDir, mountFor, mountUsed, move, remove, sizeOf, subtree } from '../vfs';
 import { BASIC_COMMANDS, makeWhich } from './basic';
 import { cloud } from './cloud';
@@ -590,6 +590,17 @@ export function diffLines(path: string, before: string, after: string): string[]
 
 const sizeOnly = (sig: string | undefined): boolean => sig === undefined || sig.startsWith('\u0000');
 
+/** A commit as git log and git show print it: hash, author, date, the message indented. */
+function commitHeader(ctx: Ctx, c: GitCommit, head: string): string[] {
+  return [
+    `commit ${c.full ?? `${c.hash}${'0'.repeat(33)}`}${head}`,
+    `Author: ${c.author ?? `${ctx.s.user} <${ctx.s.user}@${ctx.s.host}>`}`,
+    `Date:   ${c.date ?? timeOf(ctx.s, '%a %b %e %H:%M:%S %Y %z', c.at).replace(/  +/, ' ')}`,
+    '',
+    `    ${c.msg}`,
+  ];
+}
+
 const git: Command = (ctx, argsIn) => {
   let args = argsIn;
   // git -C <dir> runs as if started in <dir>
@@ -616,19 +627,26 @@ const git: Command = (ctx, argsIn) => {
   const [sub, ...subArgs] = args;
   switch (sub) {
     case 'log': {
-      const r = flags(ctx, 'git', subArgs, { value: 'n', long: { oneline: 'bool', 'no-pager': 'bool', stat: 'bool' } });
+      const r = flags(ctx, 'git', subArgs, { value: 'n', long: { oneline: 'bool', 'no-pager': 'bool', stat: 'bool', reverse: 'bool' } });
       if (isResult(r)) return r;
       const n = typeof r.f['n'] === 'string' ? Number(r.f['n']) : Infinity;
-      const shown = [...g.log].reverse().slice(0, Number.isFinite(n) ? n : undefined);
-      if (r.f['oneline']) return ok(shown.map((c, i) => `${c.hash}${i === 0 ? ` (HEAD -> ${g.branch})` : ''} ${c.msg}`));
-      return ok(shown.flatMap((c, i) => [
-        `commit ${c.hash}${'0'.repeat(33)}${i === 0 ? ` (HEAD -> ${g.branch})` : ''}`,
-        `Author: ${ctx.s.user} <${ctx.s.user}@${ctx.s.host}>`,
-        `Date:   ${timeOf(ctx.s, '%a %b %e %H:%M:%S %Y %z', c.at).replace(/  +/, ' ')}`,
-        '',
-        `    ${c.msg}`,
-        '',
-      ]), { pager: true });
+      // newest first; as in git, -n picks the commits before --reverse turns them round
+      const picked = [...g.log].reverse().slice(0, Number.isFinite(n) ? n : undefined);
+      const shown = r.f['reverse'] ? picked.reverse() : picked;
+      const tip = g.log[g.log.length - 1];
+      const head = (c: GitCommit) => (c === tip ? ` (HEAD -> ${g.branch})` : '');
+      if (r.f['oneline']) return ok(shown.map((c) => `${c.hash}${head(c)} ${c.msg}`));
+      return ok(shown.flatMap((c) => [...commitHeader(ctx, c, head(c)), '']), { pager: true });
+    }
+    case 'show': {
+      const r = flags(ctx, 'git', subArgs, { bool: 's', long: { 'no-patch': 'bool', stat: 'bool' } });
+      if (isResult(r)) return r;
+      const rev = r.rest[0] ?? 'HEAD';
+      const tip = g.log[g.log.length - 1];
+      const found = rev === 'HEAD' ? tip : rev.length >= 4 && /^[0-9a-f]+$/i.test(rev) ? g.log.find((c) => (c.full ?? c.hash).startsWith(rev.toLowerCase())) : undefined;
+      if (!found) return fail([`fatal: ambiguous argument '${rev}': unknown revision or path not in the working tree.`], 128);
+      // the message only: this machine keeps a commit's log, not its patch
+      return ok(commitHeader(ctx, found, found === tip ? ` (HEAD -> ${g.branch})` : ''));
     }
     case 'diff': {
       const r = flags(ctx, 'git', subArgs, { long: { staged: 'bool', cached: 'bool', stat: 'bool', 'name-only': 'bool' } });
