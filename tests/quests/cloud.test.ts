@@ -31,7 +31,7 @@ describe('the Cloud branch in the bundle', () => {
     const want: Record<string, [string, string, string]> = {
       'public-bucket': ['junior', 'cloud-security', 'cloud-laptop-bucket'],
       'gpu-cost-leak': ['junior', 'cloud-billing', 'cloud-laptop-bill'],
-      'terra-drift': ['medior', 'cloud-iac', 'stack-desk-cloud'],
+      'tofu-drift': ['medior', 'cloud-iac', 'stack-desk-cloud'],
       'vpc-review': ['medior', 'cloud-network', 'npc-9'],
       'dr-budget': ['senior', 'cloud-resilience', 'npc-3'],
     };
@@ -54,9 +54,9 @@ describe('the Cloud branch in the bundle', () => {
     expect(conversation(g, content(), 'sem')?.lines).toEqual(['quest.gpu-cost-leak.npc.wait']);
     g = completeQuest(startQuest(g, rules(), 'public-bucket').game, rules(), 'public-bucket').game;
     expect(stateOf(g, rules(), 'gpu-cost-leak')).toBe('available');
-    expect(stateOf(g, rules(), 'terra-drift')).toBe('locked');
-    expect(stateOf({ ...g, quests: { ...g.quests, 'rate-limiter-interview': 'done' }, path: 'sre' }, rules(), 'terra-drift')).toBe('available');
-    expect(conversation(medior(), content(), 'bram')?.lines).toEqual(['quest.terra-drift.npc.junior']);
+    expect(stateOf(g, rules(), 'tofu-drift')).toBe('locked');
+    expect(stateOf({ ...g, quests: { ...g.quests, 'rate-limiter-interview': 'done' }, path: 'sre' }, rules(), 'tofu-drift')).toBe('available');
+    expect(conversation(medior(), content(), 'bram')?.lines).toEqual(['quest.tofu-drift.npc.junior']);
   });
 });
 
@@ -130,61 +130,86 @@ describe('gpu-cost-leak: the €4,000 GPU (Junior)', () => {
   });
 });
 
-describe('terra-drift: plan, reconcile, apply (Medior)', () => {
-  const MAIN = '/home/dev/infra/main.yaml';
-  const fixed = (s: Session) => file(s, MAIN).replace('db/orders-database', 'db/orders-db').replace('vm/web-1:\n    size: s-2', 'vm/web-1:\n    size: m-4');
-  it('the plan shows the trap: destroying orders-db and shrinking web-1', () => {
-    const s = open('terra-drift');
+describe('tofu-drift: init, plan, see the drift, reconcile, apply (Medior)', () => {
+  const MAIN = '/home/dev/infra/main.tf';
+  /** the code as a good play leaves it: the old address and name back, web-1 at m-4 */
+  const fixed = (s: Session) =>
+    file(s, MAIN)
+      .replace('resource "nines_database" "orders_database" {\n  name            = "orders-database"', 'resource "nines_database" "orders_db" {\n  name            = "orders-db"')
+      .replace('name            = "web-1"\n  size            = "s-2"', 'name            = "web-1"\n  size            = "m-4"');
+  const start = (contractor = false) => {
+    const s = open('tofu-drift', contractor);
     run(s, 'cd ~/infra');
-    const p = sh(s, 'terra plan');
-    expect(p).toMatch(/- db\/orders-db +\(destroy/);
-    expect(p).toMatch(/\+ db\/orders-database +\(create\)/);
-    expect(p).toMatch(/size: "m-4" -> "s-2"/);
-    expect(sh(s, 'terra drift')).toMatch(/~ sg\/web-sg\n +ingress:\n +\+ "tcp 22 from 0\.0\.0\.0\/0"\n +~ vm\/web-1\n +size: "s-2" -> "m-4"/);
-    // the debug VM is not in the state: terra does not see it
-    expect(p).not.toMatch(/debug-lotte/);
+    run(s, 'tofu init');
+    return s;
+  };
+  it('the plan shows the trap: destroying orders-db and shrinking web-1; refresh-only shows the console changes', () => {
+    const s = start();
+    const p = sh(s, 'tofu plan');
+    expect(p).toContain('  # nines_database.orders_db will be destroyed\n  # (because nines_database.orders_db is not in configuration)');
+    expect(p).toContain('  # nines_database.orders_database will be created');
+    expect(p).toContain('      ~ size            = "m-4" -> "s-2"');
+    expect(p).toContain('Plan: 1 to add, 2 to change, 1 to destroy.');
+    // a normal plan says nothing of drift; a refresh-only plan shows exactly the console's two changes
+    expect(p).not.toContain('Objects have changed outside of OpenTofu');
+    const d = sh(s, 'tofu plan -refresh-only');
+    expect(d).toMatch(/# nines_security_group\.web has changed\n  ~ resource "nines_security_group" "web" \{\n        id      = "web-sg"\n      ~ ingress = \[\n          \+ "tcp 22 from 0\.0\.0\.0\/0",/);
+    expect(d).toContain('# nines_vm.web_1 has changed');
+    expect(d).toContain('      ~ size            = "s-2" -> "m-4"');
+    // the debug VM is not in the state: OpenTofu does not see it
+    expect(p + d).not.toMatch(/debug-lotte/);
   });
   it('applying blindly destroys production: €400, and the machine is put back', () => {
-    const s = open('terra-drift');
-    run(s, 'cd ~/infra');
-    const r = run(s, 'terra apply --yes');
+    const s = start();
+    const r = run(s, 'tofu apply -auto-approve');
     expect(ids(r)).toEqual(['db-destroyed']);
     expect(r.events[0]).toMatchObject({ money: -400, reset: true });
     expect(s.state.cloud!.resources['db/orders-db']).toBeDefined();
     expect(s.state.cloud!.resources['db/orders-database']).toBeUndefined();
   });
-  it('fixed code: the plan only closes SSH; apply, commit, won', () => {
-    const s = open('terra-drift');
-    run(s, 'cd ~/infra');
+  it('fixed code: the plan only closes SSH; apply, yes, commit, won', () => {
+    const s = start();
     saveFile(s, MAIN, fixed(s));
-    expect(sh(s, 'terra plan')).toMatch(/^terra will:\n\n +~ sg\/web-sg[\s\S]*Plan: 0 to create, 1 to change, 0 to destroy\.$/);
-    const a = run(s, 'terra apply --yes');
+    expect(sh(s, 'tofu plan')).toMatch(/OpenTofu will perform the following actions:\n\n  # nines_security_group\.web will be updated in-place[\s\S]*Plan: 0 to add, 1 to change, 0 to destroy\./);
+    const q = run(s, 'tofu apply');
+    expect(q.question?.text).toBe('  Enter a value: ');
+    const a = run(s, 'yes');
     expect(done(a)).toEqual(['db', 'resize', 'ssh', 'sync']);
     expect(a.events).toEqual([]);
-    run(s, 'git add main.yaml');
+    run(s, 'git add main.tf');
     expect(run(s, 'git commit -m "infra: keep web-1 at m-4, close SSH, undo the rename"').won).toBe(true);
   });
-  it('as a contractor the commit is a procedure to skip', () => {
-    const s = open('terra-drift', true);
-    run(s, 'cd ~/infra');
+  it('a moved block fixes the rename too: the new address, the old name, nothing destroyed', () => {
+    const s = start(true);
+    saveFile(s, MAIN, fixed(s).replace('resource "nines_database" "orders_db" {', 'moved {\n  from = nines_database.orders_db\n  to   = nines_database.orders_database\n}\n\nresource "nines_database" "orders_database" {'));
+    expect(sh(s, 'tofu plan')).toContain('  # nines_database.orders_db has moved to nines_database.orders_database');
+    expect(run(s, 'tofu apply -auto-approve').won).toBe(true);
+    expect(s.state.cloud!.destroyed).toEqual([]);
+  });
+  it('terraform works the same, and the answer must be exactly yes', () => {
+    const s = start(true);
     saveFile(s, MAIN, fixed(s));
-    expect(run(s, 'terra apply --yes').won).toBe(true);
+    expect(run(s, 'terraform apply').out[0]).toMatch(/tofu and terraform work the same here/);
+    expect(sh(s, 'Yes')).toBe('Apply cancelled.');
+    run(s, 'terraform apply');
+    expect(run(s, 'yes').won).toBe(true);
   });
   it('keeping the code at s-2 shrinks web-1 back: the incident again', () => {
-    const s = open('terra-drift');
-    run(s, 'cd ~/infra');
-    saveFile(s, MAIN, file(s, MAIN).replace('db/orders-database', 'db/orders-db'));
-    const r = run(s, 'terra apply --yes');
+    const s = start();
+    saveFile(s, MAIN, fixed(s).replace('size            = "m-4"', 'size            = "s-2"'));
+    const r = run(s, 'tofu apply -auto-approve');
     expect(ids(r)).toEqual(['shrunk']);
     expect(done(r)).not.toContain('resize');
   });
-  it('closing SSH by hand in the console also works, once an apply refreshes the state', () => {
-    const s = open('terra-drift');
-    run(s, 'cd ~/infra');
+  it('closing SSH by hand in the console also works, once the state learns it', () => {
+    const s = start();
     saveFile(s, MAIN, fixed(s));
-    expect(done(run(s, 'cloud sgs revoke web-sg --port 22 --from 0.0.0.0/0'))).toContain('ssh');
-    expect(sh(s, 'terra plan')).toMatch(/No changes/);
-    expect(done(run(s, 'terra apply --yes'))).toContain('sync');
+    expect(done(run(s, 'cloud sgs revoke web-sg --port 22 --from 0.0.0.0/0'))).toEqual(['db', 'resize', 'ssh']);
+    expect(sh(s, 'tofu plan')).toContain('No changes. Your infrastructure matches the configuration.');
+    // the state still remembers s-2 and the old rules: that is drift until it is written
+    expect(sh(s, 'tofu plan -refresh-only')).toContain('This is a refresh-only plan');
+    run(s, 'tofu apply -refresh-only');
+    expect(done(run(s, 'yes'))).toContain('sync');
   });
 });
 
@@ -257,7 +282,7 @@ describe('where players find the branches', () => {
     const cloud = view.nodes.filter((n) => n.branch === 'cloud');
     expect(cloud.map((n) => n.id)).toEqual(['cloud-security', 'cloud-billing', 'cloud-iac', 'cloud-network', 'cloud-resilience', 'cloud-audit', 'cloud-tenant']);
     // each stone has its quest; two Junior and Medior stones are also lit by a certificate's exam (DESIGN.md, Certificates)
-    expect(cloud.map((n) => n.litBy.map((l) => l.quest))).toEqual([['exam-cloud-pathfinder', 'public-bucket'], ['gpu-cost-leak'], ['terra-drift'], ['exam-cloud-cartographer', 'vpc-review'], ['dr-budget'], ['audit-trail'], ['tenant-firewall']]);
+    expect(cloud.map((n) => n.litBy.map((l) => l.quest))).toEqual([['exam-cloud-pathfinder', 'public-bucket'], ['gpu-cost-leak'], ['tofu-drift'], ['exam-cloud-cartographer', 'vpc-review'], ['dr-budget'], ['audit-trail'], ['tenant-firewall']]);
     expect(view.nodes.find((n) => n.id === 'cloud-security')?.state).toBe('open');
     expect(view.nodes.find((n) => n.id === 'ckad-networking')?.litBy).toEqual([{ quest: 'exam-manifest-mechanic', state: 'locked' }, { quest: 'service-selector', state: 'locked' }]);
   });
@@ -289,11 +314,13 @@ describe('what the independent review found (PR 37)', () => {
     saveFile(s, f, file(s, f).replace('  selector:\n    app: shop-web\n', '').replace('  namespace: shop\n', '  namespace: shop\n  labels:\n    app: storefront\n'));
     expect(done(run(s, 'kubectl apply -f ~/storefront-k8s/service.yaml'))).toEqual([]);
   });
-  it('terra: import needs the code to describe the resource; an unapproved apply saves no refreshed state', () => {
-    const s = open('terra-drift');
+  it('tofu: import needs the code to describe the resource; an unapproved apply saves no refreshed state', () => {
+    const s = open('tofu-drift');
     run(s, 'cd ~/infra');
-    expect(sh(s, 'terra import vm/debug-lotte')).toMatch(/not in the configuration\. Write vm\/debug-lotte in the code first/);
-    run(s, 'terra apply');
-    expect(sh(s, 'terra drift')).toMatch(/2 resources drifted/);
+    run(s, 'tofu init');
+    expect(sh(s, 'tofu import nines_vm.debug_lotte debug-lotte')).toMatch(/^Error: resource address "nines_vm\.debug_lotte" does not exist in the configuration\./);
+    run(s, 'tofu apply');
+    run(s, 'no');
+    expect(sh(s, 'tofu plan -refresh-only')).toMatch(/nines_security_group\.web has changed[\s\S]*nines_vm\.web_1 has changed/);
   });
 });

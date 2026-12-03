@@ -57,7 +57,13 @@ const SOLUTIONS: Record<string, Step[]> = {
     append('/home/dev/incident.log', 'customer-exports was public-read since yesterday 16:02; set it to private, export-job now only has exports-write.\n'),
   ],
   'gpu-cost-leak': ['cloud vms stop gpu-train-7 --project ml-sandbox', 'cloud budgets set --monthly 150'],
-  'terra-drift': ['cd ~/infra', swap('/home/dev/infra/main.yaml', ['db/orders-database', 'db/orders-db'], ['vm/web-1:\n    size: s-2', 'vm/web-1:\n    size: m-4']), 'terra apply --yes', 'git commit -am "infra"'],
+  'tofu-drift': [
+    'cd ~/infra',
+    'tofu init',
+    swap('/home/dev/infra/main.tf', ['"orders_database" {\n  name            = "orders-database"', '"orders_db" {\n  name            = "orders-db"'], ['"web-1"\n  size            = "s-2"', '"web-1"\n  size            = "m-4"']),
+    'tofu apply -auto-approve',
+    'git commit -am "infra"',
+  ],
   'badge-audit': ['grep CAGE /var/log/acs/doors.log', edit('/home/ops/audit/finding.txt', () => '# Door log review, Data centre MX\nBadge: 5120\nDoor: CAGE-B\nTime: 14:09\nNext step: suspend the badge and ask Kroket Cloud who had it\n')],
   'login-ratelimit': [
     swap(
@@ -67,7 +73,7 @@ const SOLUTIONS: Record<string, Step[]> = {
     ),
     'nginx -s reload',
   ],
-  'tenant-firewall': ['cd ~/t-418', swap('/home/dev/t-418/main.yaml', ['- "tcp 5432 from 0.0.0.0/0"', '- "tcp 5432 from sg/t418-app"']), 'terra apply --yes', 'git commit -am "t-418"'],
+  'tenant-firewall': ['cd ~/t-418', 'tofu init', swap('/home/dev/t-418/main.tf', ['"tcp 5432 from 0.0.0.0/0"', '"tcp 5432 from sg/t418-app"']), 'tofu apply -auto-approve', 'git commit -am "t-418"'],
   'audit-trail': [
     'cloud iam attach audit-append --role payments-api',
     'cloud iam attach exports-write --role payments-api',

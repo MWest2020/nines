@@ -1,11 +1,13 @@
 # The Cloud branch in Medior City (DESIGN.md, Cloud branch): infrastructure as code and drift.
 # Associate level: AWS SAA-C03 "Design Resilient Architectures" and HashiCorp Terraform Associate
 # (004) objectives "Core Terraform workflow", "Terraform state management" and "Maintain
-# infrastructure with Terraform", in our own tool and our own words. The code says one thing, the
-# console was clicked another, and a colleague's "rename" would destroy the production database.
-# Bram stands in The Stack (npc-5); his desk (stack-desk-cloud) is the terminal.
+# infrastructure with Terraform", with the real tool: OpenTofu (`tofu`, and `terraform` as its
+# alias), the open-source fork of Terraform, on our own fictional provider. The code says one
+# thing, the console was clicked another, and a colleague's "rename" would destroy the production
+# database. Bram stands in The Stack (npc-5); his desk (stack-desk-cloud) is the terminal. Until
+# 3 Dec 2026 this quest was terra-drift, on a tool of our own; src/core/save.ts maps the old id.
 schema: 1
-id: terra-drift
+id: tofu-drift
 author: {name: "Nines team"}
 title: title
 summary: summary

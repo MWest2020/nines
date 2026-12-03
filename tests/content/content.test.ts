@@ -121,12 +121,17 @@ describe('the validator rejects broken content', () => {
   it('paths in conditions must be normalised', () => {
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('disk_usage("/var")', 'disk_usage("/var/")'))).toMatch(/normalised/);
   });
-  it('the cloud and terra: catalogue sizes, rules, references, and facts only where there is a cloud', () => {
-    const sc = 'quests/terra-drift/scenario.yaml';
+  it('the cloud and OpenTofu: catalogue sizes, rules, references, a configuration that loads, and facts only where there is a cloud', () => {
+    const sc = 'quests/tofu-drift/scenario.yaml';
     expect(errorsAfter(sc, (s) => s.replace('vm/web-2: {size: s-2,', 'vm/web-2: {size: xl,'))).toMatch(/cloud vm\/web-2: size must be a vm size of the catalogue/);
     expect(errorsAfter(sc, (s) => s.replace('"tcp 5432 from sg/web-sg"]}', '"tcp 5432 from anywhere please"]}'))).toMatch(/is not a rule/);
     expect(errorsAfter(sc, (s) => s.replace('security_groups: [db-sg]}', 'security_groups: [nope-sg]}'))).toMatch(/cloud db\/orders-db: no sg\/nope-sg/);
-    expect(errorsAfter(sc, (s) => s.replace('    vm/web-2: null\n', '    vm/web-9: null\n'))).toMatch(/terra\.state vm\/web-9 is not in the cloud/);
+    expect(errorsAfter(sc, (s) => s.replace('    nines_vm.web_2: vm/web-2\n', '    nines_vm.web_2: vm/web-9\n'))).toMatch(/tofu\.state nines_vm\.web_2: vm\/web-9 is not in the cloud/);
+    expect(errorsAfter(sc, (s) => s.replace('    nines_vm.web_2: vm/web-2\n', '    nines_vm.web_2: db/orders-db\n'))).toMatch(/tofu\.state nines_vm\.web_2: db\/orders-db is not a nines_vm/);
+    // the configuration must load as OpenTofu loads it: a syntax error, an unknown argument
+    expect(errorsAfter(sc, (s) => s.replace('      size            = "s-2"\n      subnet          = nines_subnet.web_a.name', '      size            = "s-2"\n      subnet          = nines_subnet.web_a.name,'))).toMatch(/tofu: main\.tf line \d+: Unexpected comma after argument/);
+    expect(errorsAfter(sc, (s) => s.replace('      cidr = "10.30.0.0/16"', '      cidrs = "10.30.0.0/16"'))).toMatch(/tofu: main\.tf line \d+: Unsupported argument: An argument named "cidrs" is not expected here\. Did you mean "cidr"\?/);
+    expect(errorsAfter(sc, (s) => s.replace("done_when: 'tofu_pending == 0 && tofu_drift == 0'", "done_when: 'tofu_pending == 0 && tofu_drift == 0 && terra_drift == 0'"))).toMatch(/terra_drift/);
     expect(errorsAfter(sc, (s) => s.replace("cloud_exists(\"db/orders-db\")", "cloud_exists(\"orders-db\")"))).toMatch(/name a cloud resource as kind\/name/);
     expect(errorsAfter('quests/public-bucket/scenario.yaml', (s) => s.replace('cloud_can("role/export-job", "bucket.write"', 'cloud_can("role/nobody", "bucket.write"'))).toMatch(/no such role in this scenario's cloud/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace(/^objectives:\n/m, 'objectives:\n  - {id: c, text: obj.var, done_when: \'cloud_exists("vm/x")\'}\n'))).toMatch(/this scenario has no cloud/);
@@ -761,7 +766,7 @@ describe('the validator: Senior Metropolis, its companies and the arcade (DESIGN
     expect(errorsAfterMap('exit-0-arcade', (m) => ((obj(m, 'cabinet-shell-sprint').properties as Json[])[0]!.value = 'pong'))).toMatch(/arcade cabinet "cabinet-shell-sprint" needs the property game: a game of arcade.yaml/);
     expect(errorsAfter('arcade.yaml', (s) => s.replace('answer: "df -h", decoys: ["du -sh"', 'answer: "df -h", decoys: ["df -h"'))).toMatch(/card "disk": the answer and its decoys must all differ/);
     expect(errorsAfter('arcade.yaml', (s) => s.replace('answer: "dig example.test"', 'answer: "curl https://example.test"'))).toMatch(/which the scan of dist\/ refuses/);
-    expect(errorsAfter('arcade.yaml', (s) => s.replace('rounds: 8', 'rounds: 20'))).toMatch(/deals 20 cards a run but has 16/);
+    expect(errorsAfter('arcade.yaml', (s) => s.replace('rounds: 8', 'rounds: 20'))).toMatch(/deals 20 cards a run but has 17/);
     expect(errorsAfter('arcade.yaml', (s) => s.replace('task: arcade.card.dns', 'task: arcade.card.dnss'))).toMatch(/unknown locale key "arcade\.card\.dnss"/);
   });
   it('One-liner and Reverse: every answer runs and prints what the puzzle expects, the other lines agree on the tree and the twin, and the twin changes the output', () => {

@@ -4,7 +4,8 @@
 import type { BrowserSpec, PackageCatalog, PodStatus, ScenarioSpec } from '../content/types';
 import { setOwn } from '../rules/own';
 import { BASE_DIRS, baseFiles, baseLogins, type Login } from './base';
-import { type CloudState, createCloud, createTerra, type TerraState } from './cloud';
+import { type CloudState, createCloud } from './cloud';
+import { createTofu, type TofuState } from './tofu/engine';
 import { manifestId, objectKey } from './manifest';
 import { EMPTY_CATALOG, initialPackages, type PkgState } from './pkg';
 import { FIXED_CLOCK, resolveSpec, type SimClock } from './time';
@@ -169,8 +170,8 @@ export interface SimState {
   logins: Login[];
   /** the simulated cloud account (the `cloud` command), or null on a machine without one */
   cloud: CloudState | null;
-  /** what the IaC tool manages (the `terra` command), or null */
-  terra: TerraState | null;
+  /** what OpenTofu manages (the `tofu` command, src/sim/shell/tofu.ts), or null */
+  tofu: TofuState | null;
   /** processes the player killed (by pid), so ps stops listing them */
   killed: number[];
   /** the lines the player typed, for history */
@@ -445,7 +446,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     kubeEdit: null,
     logins: baseLogins(spec, flags, clock),
     cloud,
-    terra: spec.terra ? createTerra({ ...spec.terra, dir: normalize(spec.terra.dir) }, cloud) : null,
+    tofu: spec.tofu ? createTofu({ ...spec.tofu, dir: normalize(spec.tofu.dir) }, cloud) : null,
     killed: [],
     history: [],
     unknown: [],

@@ -496,6 +496,8 @@ export interface Pending {
   /** a confirm whose default is no (dnf's [y/N]), and what the tool says on no */
   no?: true;
   abort?: string;
+  /** a confirm that only this exact answer approves (OpenTofu's "yes") */
+  exact?: string;
   steps: Step[];
   /** the pipeline to run again once answered (sudo, confirm) or to skip (su, a refusal) */
   step: number;
@@ -618,7 +620,8 @@ export function answer(session: Session, rawText: string): RunResult {
   const work = structuredClone(session.state);
   const out: string[] = [];
   if (p.kind === 'confirm') {
-    if ((text.trim() === '' && !p.no) || /^y(es)?$/i.test(text.trim())) return finish(session, work, out, execute(session, work, p.steps, p.step, { confirmed: true, again: true }), false);
+    const yes = p.exact !== undefined ? text.replace(/\s+$/, '') === p.exact : (text.trim() === '' && !p.no) || /^y(es)?$/i.test(text.trim());
+    if (yes) return finish(session, work, out, execute(session, work, p.steps, p.step, { confirmed: true, again: true }), false);
     out.push(p.abort ?? 'Abort.');
     work.lastExit = 1;
     return finish(session, work, out, execute(session, work, p.steps, p.step + 1, {}), false);
@@ -735,7 +738,7 @@ function executeSteps(session: Session, work: SimState, steps: Step[], from: num
       return res;
     }
     if (r.ask) {
-      res.pending = { kind: r.ask.kind, steps, step: k, tries: 0, prompt: r.ask.prompt, ...(r.ask.no ? { no: true as const } : {}), ...(r.ask.abort ? { abort: r.ask.abort } : {}), ...(r.ask.ssh ? { ssh: r.ask.ssh } : {}) };
+      res.pending = { kind: r.ask.kind, steps, step: k, tries: 0, prompt: r.ask.prompt, ...(r.ask.no ? { no: true as const } : {}), ...(r.ask.abort ? { abort: r.ask.abort } : {}), ...(r.ask.exact !== undefined ? { exact: r.ask.exact } : {}), ...(r.ask.ssh ? { ssh: r.ask.ssh } : {}) };
       return res;
     }
     work.lastExit = r.exit;
@@ -751,7 +754,7 @@ interface PipeResult {
   failed: boolean;
   ui?: Ui;
   outage: boolean;
-  ask?: { kind: Pending['kind']; prompt: string; no?: true; abort?: string; ssh?: { user: string; host: string } };
+  ask?: { kind: Pending['kind']; prompt: string; no?: true; abort?: string; exact?: string; ssh?: { user: string; host: string } };
 }
 
 const ASSIGN = /^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/;
@@ -1050,9 +1053,16 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
       const record = (x: string) => {
         if (!work.ran.includes(x)) work.ran.push(x);
       };
+      // `terraform` is `tofu` here, so ran("tofu plan") counts either (src/sim/shell/tofu.ts)
+      const as = name === 'terraform' ? 'tofu' : name;
       record(name);
-      const sub = subcommandOf(name, args.slice(1));
-      if (sub) record(`${name} ${sub}`);
+      if (as !== name) record(as);
+      const sub = subcommandOf(as, args.slice(1));
+      if (sub) {
+        record(`${as} ${sub}`);
+        // the refresh-only mode is the point of a drift check: ran("tofu plan -refresh-only")
+        if (as === 'tofu' && args.slice(1).some((a) => a === '-refresh-only' || a === '--refresh-only' || a === '-refresh-only=true')) record(`${as} ${sub} -refresh-only`);
+      }
 
       // NAME=value before a command: for that command only
       const saved = assigns.map((m) => [m[1]!, own(work.vars, m[1]!), work.exported.includes(m[1]!)] as const);
@@ -1079,7 +1089,7 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
     if (r.ui) ui = { ...ui, ...r.ui };
     if (r.ask) {
       append(out, r.out);
-      return { out, exit: 0, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'confirm', prompt: r.ask, ...(r.askNo ? { no: true as const } : {}), ...(r.abort ? { abort: r.abort } : {}) } };
+      return { out, exit: 0, failed, ...(ui ? { ui } : {}), outage: false, ask: { kind: 'confirm', prompt: r.ask, ...(r.askNo ? { no: true as const } : {}), ...(r.abort ? { abort: r.abort } : {}), ...(r.askExact !== undefined ? { exact: r.askExact } : {}) } };
     }
     exit = r.exit;
     const isErr = r.fail ?? r.exit !== 0;

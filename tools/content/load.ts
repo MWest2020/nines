@@ -54,6 +54,8 @@ import { has, own } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
 import { NODES } from '../../src/sim/shell/kubectl';
 import { parseRule, SIZES } from '../../src/sim/cloud';
+import { loadConfig as loadTofuConfig } from '../../src/sim/tofu/config';
+import { TYPE_OF_KIND } from '../../src/sim/tofu/schema';
 import { BATTLE_FACTS, PROGRESS_FACTS, SCENARIO_FACTS } from '../../src/rules/registries';
 import { normalize } from '../../src/sim/path';
 import { manifestId } from '../../src/sim/manifest';
@@ -1390,11 +1392,20 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (kind === 'policy' && !Array.isArray(raw['statements'])) err(sFile, `cloud ${rid}: a policy needs statements`);
         }
       }
-      if (scenario.terra) {
-        if (!scenario.cloud) err(sFile, 'terra needs a cloud to work against');
-        if (normalize(scenario.terra.dir) !== scenario.terra.dir) err(sFile, `terra.dir "${scenario.terra.dir}" is not normalised`);
-        if (!Object.keys(scenario.files ?? {}).some((f) => dirnameOf(f) === scenario.terra!.dir && /\.ya?ml$/.test(f))) err(sFile, `terra.dir ${scenario.terra.dir} holds no .yaml configuration under files`);
-        for (const rid of Object.keys(scenario.terra.state)) if (!cloudIds.includes(rid)) err(sFile, `terra.state ${rid} is not in the cloud`);
+      if (scenario.tofu) {
+        const tofu = scenario.tofu;
+        if (!scenario.cloud) err(sFile, 'tofu needs a cloud to work against');
+        if (normalize(tofu.dir) !== tofu.dir) err(sFile, `tofu.dir "${tofu.dir}" is not normalised`);
+        const tf = Object.fromEntries(Object.entries(scenario.files ?? {}).filter(([f]) => dirnameOf(f) === tofu.dir && f.endsWith('.tf')).map(([f, text]) => [f.slice(tofu.dir.length + 1), typeof text === 'string' ? text : '']));
+        if (Object.keys(tf).length === 0) err(sFile, `tofu.dir ${tofu.dir} holds no .tf configuration under files`);
+        // the configuration must load as OpenTofu would load it: content never ships a broken module
+        for (const d of loadTofuConfig(tf).diags) err(sFile, `tofu: ${d.file ?? ''}${d.line ? ` line ${d.line}` : ''}: ${d.summary}${d.sim ? ` (${d.sim}: not simulated)` : `: ${d.detail}`}`);
+        for (const [addr, v] of Object.entries(tofu.state)) {
+          const rid = typeof v === 'string' ? v : v.id;
+          if (!cloudIds.includes(rid)) err(sFile, `tofu.state ${addr}: ${rid} is not in the cloud`);
+          const type = addr.slice(0, addr.indexOf('.'));
+          if (TYPE_OF_KIND[rid.split('/')[0] as keyof typeof TYPE_OF_KIND] !== type) err(sFile, `tofu.state ${addr}: ${rid} is not a ${type}`);
+        }
       }
       // names used in conditions must exist in this scenario
       const allExprs = [
@@ -1443,11 +1454,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (name === 'ran' && !has(COMMANDS, arg.split(' ')[0] ?? '')) return `not a command of this terminal`;
           if (name === 'installed' && !packages?.packages[arg]?.[scenario.distro ?? 'debian']) return `no such package on ${scenario.distro ?? 'debian'} (content/packages.yaml)`;
           if ((name === 'applied_value' || name === 'applied_contains' || name === 'applied_quantity' || name === 'endpoints') && !/^[a-z]+\/[a-z0-9-]+\/[a-z0-9][a-z0-9.-]*$/.test(arg)) return `name an object as kind/namespace/name, e.g. configmap/shop/shop-api-config`;
-          if (name.startsWith('cloud_') || name.startsWith('terra_')) {
+          if (name.startsWith('cloud_') || name.startsWith('tofu_')) {
             if (!scenario.cloud) return `this scenario has no cloud`;
-            if (name.startsWith('terra_') && !scenario.terra) return `this scenario has no terra`;
+            if (name.startsWith('tofu_') && !scenario.tofu) return `this scenario has no tofu`;
           }
-          // a resource the scenario starts with, or one the player may create (a policy) or terra may (in the configuration)
+          // a resource the scenario starts with, or one the player may create (a policy) or OpenTofu may (in the configuration)
           if ((name === 'cloud_value' || name === 'cloud_open') && !cloudIds.includes(arg) && !/^[a-z]+\/[a-z0-9-]+$/.test(arg)) return `name a resource as kind/name`;
           if (name === 'cloud_attached' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
           if (name === 'cloud_can' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
@@ -1528,8 +1539,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
       // the cloud's variables (no argument to check above) need a cloud too
       for (const src of allExprs) {
-        if (!scenario.cloud && /\b(cloud_bill|cloud_budget|terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no cloud`);
-        else if (!scenario.terra && /\b(terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no terra`);
+        if (!scenario.cloud && /\b(cloud_bill|cloud_budget|tofu_pending|tofu_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no cloud`);
+        else if (!scenario.tofu && /\b(tofu_pending|tofu_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no tofu`);
       }
       // the machine must make sense: nothing below a file, home and cwd are directories
       const filePaths = new Set(Object.keys(scenario.files ?? {}));

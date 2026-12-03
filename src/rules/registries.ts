@@ -25,10 +25,10 @@ export const SCENARIO_FACTS: Registry = {
     cloud_bill: { args: [], returns: 'number' },
     /** the monthly budget in euros, 0 when none is set */
     cloud_budget: { args: [], returns: 'number' },
-    /** changes `terra plan` would make for the scenario's configuration now; -1 when it does not load */
-    terra_pending: { args: [], returns: 'number' },
-    /** managed resources changed outside terra since the last apply (terra drift) */
-    terra_drift: { args: [], returns: 'number' },
+    /** changes `tofu plan` would make for the scenario's configuration now; -1 when it does not load */
+    tofu_pending: { args: [], returns: 'number' },
+    /** managed objects changed outside OpenTofu since the state was last written (what `tofu plan -refresh-only` shows) */
+    tofu_drift: { args: [], returns: 'number' },
     /** SELinux's mode now: enforcing, permissive or disabled (disabled on a machine without it) */
     selinux: { args: [], returns: 'string', values: ['enforcing', 'permissive', 'disabled'] },
     /** the CTF square's flag (scenario ctf.flag) was handed in with flag submit */

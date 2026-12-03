@@ -6,10 +6,11 @@ import type { ScenarioSpec } from '../content/types';
 import type { Env } from '../rules/expr';
 import { has, own, setOwn } from '../rules/own';
 import { validateNinesCi } from './ci';
-import { billTotal, can, isOpen, valueOf, drift } from './cloud';
+import { billTotal, can, isOpen, valueOf } from './cloud';
 import { manifestQuantity, manifestValue } from './manifest';
 import { endpointCount } from './shell/kubectl';
-import { planFor } from './shell/terra';
+import { pendingFor } from './shell/tofu';
+import { driftCount } from './tofu/engine';
 import { nginxTest } from './shell/nginx';
 import { isUnder, join } from './path';
 import { signature, type SimState } from './state';
@@ -24,6 +25,33 @@ import { readKey } from './shell/webstorage';
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
   if (!spec.git?.pipeline || !s.git) return null;
   return join(s.git.root, spec.git.pipeline.file);
+}
+
+/** Is a path (relative to the repository) ignored by the repository's .gitignore? The patterns a
+ *  checkout of IaC code uses: `name/` (a directory anywhere), `*.ext`, `name`, a leading `/`
+ *  anchoring at the root, and `#` comments. A tracked file is never ignored (git's rule). */
+export function gitIgnored(s: SimState, rel: string): boolean {
+  const g = s.git;
+  if (!g || has(g.index, rel)) return false;
+  const n = s.fs[g.root === '/' ? '/.gitignore' : `${g.root}/.gitignore`];
+  if (n?.type !== 'file' || !n.content) return false;
+  const parts = rel.split('/');
+  for (const raw of n.content.split('\n')) {
+    let p = raw.trim();
+    if (p === '' || p.startsWith('#') || p.startsWith('!')) continue;
+    const dirOnly = p.endsWith('/');
+    if (dirOnly) p = p.slice(0, -1);
+    const anchored = p.startsWith('/');
+    if (anchored) p = p.slice(1);
+    const glob = new RegExp(`^${p.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')}$`);
+    if (p.includes('/') || anchored) {
+      // a path pattern: the path itself, or a directory above it
+      for (let i = 1; i <= parts.length; i++) if (glob.test(parts.slice(0, i).join('/')) && (!dirOnly || i < parts.length)) return true;
+      continue;
+    }
+    for (let i = 0; i < parts.length; i++) if (glob.test(parts[i]!) && (!dirOnly || i < parts.length - 1)) return true;
+  }
+  return false;
 }
 
 export function gitChanges(s: SimState) {
@@ -43,7 +71,7 @@ export function gitChanges(s: SimState) {
     if (own(g.head, p) !== own(g.index, p)) staged.push(p);
   }
   for (const p of Object.keys(g.index)) if (own(work, p) !== own(g.index, p)) unstaged.push(p);
-  for (const p of Object.keys(work)) if (!has(g.index, p)) untracked.push(p);
+  for (const p of Object.keys(work)) if (!has(g.index, p) && !gitIgnored(s, p)) untracked.push(p);
   return { staged: staged.sort(), unstaged: unstaged.sort(), untracked: untracked.sort() };
 }
 
@@ -80,10 +108,10 @@ export function scenarioEnv(src: FactSource): Env {
         return c ? Math.floor(billTotal(c)) : 0;
       },
       cloud_budget: () => s().cloud?.budget?.monthly ?? 0,
-      terra_pending: () => planFor(s())?.length ?? -1,
-      terra_drift: () => {
+      tofu_pending: () => pendingFor(s()),
+      tofu_drift: () => {
         const st = s();
-        return st.cloud && st.terra ? drift(st.cloud, st.terra).length : 0;
+        return st.cloud && st.tofu ? driftCount(st.cloud, st.tofu) : 0;
       },
       selinux: () => s().selinux?.mode ?? 'disabled',
       // the machine the player is logged in to now: the scenario's host, or a node after ssh

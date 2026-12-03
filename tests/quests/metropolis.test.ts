@@ -203,25 +203,29 @@ describe('Stuiverstroom: an audit trail nobody can erase (cloud IAM)', () => {
   });
 });
 
-describe('Rackwerf: a tenant\'s open database (terra)', () => {
-  const MAIN = '/home/dev/t-418/main.yaml';
+describe('Rackwerf: a tenant\'s open database (OpenTofu)', () => {
+  const MAIN = '/home/dev/t-418/main.tf';
   it('is played: the rule fixed in the code, the console change reverted by apply, then committed', () => {
     const s = open('tenant-firewall');
     run(s, 'cd ~/t-418');
-    expect(run(s, 'terra drift').exit).toBe(0);
-    saveFile(s, MAIN, file(s, MAIN).replace('- "tcp 5432 from 0.0.0.0/0"', '- "tcp 5432 from sg/t418-app"'));
-    run(s, 'terra plan');
-    let r = run(s, 'terra apply --yes');
+    expect(run(s, 'tofu init').exit).toBe(0);
+    // the console's SSH rule is drift: a refresh-only plan shows it
+    expect(run(s, 'tofu plan -refresh-only').out.join('\n')).toMatch(/# nines_security_group\.app has changed[\s\S]*\+ "tcp 22 from 0\.0\.0\.0\/0"/);
+    saveFile(s, MAIN, file(s, MAIN).replace('"tcp 5432 from 0.0.0.0/0"', '"tcp 5432 from sg/${nines_security_group.app.name}"'));
+    expect(run(s, 'tofu plan').out.join('\n')).toContain('Plan: 0 to add, 2 to change, 0 to destroy.');
+    run(s, 'tofu apply');
+    let r = run(s, 'yes');
     expect(done(r)).toEqual(['db', 'ssh', 'sync']);
-    run(s, 'git add main.yaml');
+    run(s, 'git add main.tf');
     r = run(s, 'git commit -m "t-418: database only from the app servers"');
     expect(r.won).toBe(true);
   });
   it('closing 443 darkens the shop', () => {
     const s = open('tenant-firewall');
     run(s, 'cd ~/t-418');
-    saveFile(s, MAIN, file(s, MAIN).replace('- "tcp 443 from 0.0.0.0/0"', '- "tcp 443 from 10.60.0.0/16"'));
-    expect(ids(run(s, 'terra apply --yes'))).toContain('dark');
+    run(s, 'tofu init');
+    saveFile(s, MAIN, file(s, MAIN).replace('ingress = ["tcp 443 from 0.0.0.0/0"]', 'ingress = ["tcp 443 from 10.60.0.0/16"]'));
+    expect(ids(run(s, 'tofu apply -auto-approve'))).toContain('dark');
   });
 });
 

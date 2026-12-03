@@ -28,7 +28,8 @@ const SUBCOMMANDS: Record<string, string[]> = {
   git: ['add', 'commit', 'status'],
   kubectl: ['get', 'logs', 'rollout'],
   cloud: ['audit', 'bill', 'buckets', 'budgets', 'config', 'dbs', 'iam', 'projects', 'regions', 'sgs', 'sizes', 'subnets', 'vms', 'vpcs'],
-  terra: ['apply', 'drift', 'import', 'plan', 'state'],
+  tofu: ['apply', 'destroy', 'fmt', 'import', 'init', 'output', 'plan', 'refresh', 'show', 'state', 'validate', 'version'],
+  terraform: ['apply', 'destroy', 'fmt', 'import', 'init', 'output', 'plan', 'refresh', 'show', 'state', 'validate', 'version'],
   apt: ['autoremove', 'install', 'list', 'purge', 'remove', 'search', 'show', 'update', 'upgrade'],
   'apt-get': ['autoremove', 'install', 'purge', 'remove', 'update', 'upgrade'],
   apk: ['add', 'del', 'info', 'search', 'update', 'upgrade'],
@@ -123,9 +124,10 @@ function candidates(s: SimState, before: readonly string[], word: string, catalo
     if (args[1] === 'iam' && (args[2] === 'roles' || args[2] === 'policies') && args.length === 3) return words(['describe', 'list', ...(args[2] === 'policies' ? ['create'] : [])], word);
     if (args[1] === 'iam' && args.length === 4 && args[3] === 'describe') return words(Object.values(s.cloud.resources).filter((r) => r.kind === (args[2] === 'roles' ? 'role' : 'policy')).map((r) => r.name).sort(), word);
   }
-  if (cmd === 'terra' && s.terra && args[1] === 'state' && args.length === 2) return words(['list', 'show'], word);
-  if (cmd === 'terra' && s.terra && ((args[1] === 'state' && args[2] === 'show' && args.length === 3) || (args[1] === 'import' && args.length === 2))) {
-    return words((args[1] === 'import' ? Object.keys(s.cloud?.resources ?? {}) : Object.keys(s.terra.managed)).sort(), word);
+  if ((cmd === 'tofu' || cmd === 'terraform') && s.tofu) {
+    if (args[1] === 'state' && args.length === 2) return words(['list', 'mv', 'rm', 'show'], word);
+    if (args[1] === 'state' && (args[2] === 'show' || args[2] === 'rm' || args[2] === 'mv') && args.length === 3) return words(Object.keys(s.tofu.resources).sort(), word);
+    if ((args[1] === 'plan' || args[1] === 'apply') && word.startsWith('-')) return words(['-auto-approve', '-destroy', '-refresh-only', '-refresh=false'].filter((f) => args[1] === 'apply' || f !== '-auto-approve'), word);
   }
   return pathCandidates(s, word);
 }

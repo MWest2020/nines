@@ -774,7 +774,7 @@ function theStack() {
   m.object('stack-rack-portal', 'terminal', 17, 8, { host: 'portal-01' }); // Grachtgarant's portal, colocated
   m.object('cameo-desk-1', 'terminal', 3, 3, { host: 'dev-01' }); // a spare desk for a terminal cameo
   m.object('npc-5', 'spawn', 11, 5); // Bram, cloud platform engineer
-  m.object('stack-desk-cloud', 'terminal', 10, 4, { host: 'ops-02' }); // Bram's console and the terra code
+  m.object('stack-desk-cloud', 'terminal', 10, 4, { host: 'ops-02' }); // Bram's console and the OpenTofu code
   m.object('stack-jump-billing', 'terminal', 10, 8, { host: 'jump-04' }); // billing's report worker
   m.object('stack-desk-platform', 'terminal', 5, 9, { host: 'jump-03' }); // the platform team's desk
   return m;

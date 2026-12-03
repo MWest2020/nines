@@ -1,5 +1,5 @@
 // The simulated cloud (DESIGN.md, Cloud branch): a small, provider-agnostic account that the
-// `cloud` command reads and changes and that the `terra` IaC tool plans and applies against.
+// `cloud` command reads and changes and that OpenTofu (`tofu`, src/sim/tofu/) plans and applies against.
 // Our own names and syntax, never a real provider's. Pure and plain JSON, like the rest of
 // SimState: no clock, no randomness, no network.
 //
@@ -9,7 +9,7 @@
 // computed from the catalogue below; IAM is default deny, an allow grants, an explicit deny
 // always wins.
 
-import type { CloudSpec, PolicyStatementSpec, TerraSpec } from '../content/types';
+import type { CloudSpec, PolicyStatementSpec } from '../content/types';
 import { has, own, setOwn } from '../rules/own';
 import { parseSize } from './size';
 
@@ -69,12 +69,6 @@ export interface CloudState {
   destroyed: string[];
 }
 
-/** What terra knows: the resources it manages, as they were at the last apply (or import). */
-export interface TerraState {
-  dir: string;
-  managed: Record<string, CloudResource>;
-}
-
 // ------------------------------------------------------------------ the catalogue
 
 /** Machine sizes and their on-demand price per hour, in euros. */
@@ -127,7 +121,7 @@ function statementsOf(raw: unknown): Statement[] {
   return out;
 }
 
-/** A resource from its id and the attributes content (or a terra configuration) gives it. */
+/** A resource from its id and the attributes content (or an OpenTofu configuration) gives it. */
 export function buildResource(id: string, raw: Record<string, SpecValue>, project: string, projectRegion: string): CloudResource | null {
   const k = splitId(id);
   if (!k) return null;
@@ -163,28 +157,6 @@ export function createCloud(spec: CloudSpec): CloudState {
     audit: [...(spec.audit ?? [])],
     destroyed: [],
   };
-}
-
-/** terra's state at the start: each managed resource as the cloud has it, with the scenario's
- *  overrides (what it was at the last apply, before someone clicked in the console). */
-export function createTerra(spec: TerraSpec, cloud: CloudState | null): TerraState {
-  const managed: Record<string, CloudResource> = {};
-  for (const [id, overrides] of Object.entries(spec.state)) {
-    const cur = cloud ? own(cloud.resources, id) : undefined;
-    const base = cur ? structuredClone(cur) : buildResource(id, {}, cloud?.project ?? 'default', 'nl-ams');
-    if (!base) continue;
-    if (overrides) {
-      const patch = buildResource(id, overrides, base.project, base.region)!;
-      for (const [k, v] of Object.entries(overrides)) {
-        if (k === 'statements') base.statements = patch.statements;
-        else if (LIST_ATTRS[base.kind].includes(k)) setOwn(base.lists, k, own(patch.lists, k) ?? []);
-        else if (k === 'project' || k === 'region') base[k] = String(v);
-        else setOwn(base.attrs, k, own(patch.attrs, k) ?? '');
-      }
-    }
-    setOwn(managed, id, base);
-  }
-  return { dir: spec.dir, managed };
 }
 
 // ------------------------------------------------------------------ questions about it
@@ -283,140 +255,4 @@ export function isOpen(c: CloudState, sg: string, port: number, source: string):
   });
 }
 
-// ------------------------------------------------------------------ terra: configuration, plan, drift
-
-export interface TerraConfig {
-  project: string;
-  region: string;
-  /** id -> the attributes the code sets (only these are compared) */
-  resources: Record<string, Record<string, SpecValue>>;
-  files: string[];
-}
-
-export type PlanAction =
-  | { op: 'create'; id: string; exists: boolean }
-  | { op: 'update'; id: string; changes: Change[] }
-  | { op: 'replace'; id: string; changes: Change[] }
-  | { op: 'destroy'; id: string };
-
-export interface Change {
-  key: string;
-  from: string | string[];
-  to: string | string[];
-}
-
-const sameSet = (a: string[], b: string[]): boolean => a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n');
-
-/** What the code sets that differs from the resource as it is. */
-export function changesFor(want: Record<string, SpecValue>, have: CloudResource): Change[] {
-  const out: Change[] = [];
-  for (const [key, value] of Object.entries(want)) {
-    if (key === 'project') continue;
-    if (key === 'statements') {
-      const w = statementsOf(value);
-      if (JSON.stringify(w) !== JSON.stringify(have.statements)) out.push({ key, from: have.statements.map(stmtText), to: w.map(stmtText) });
-      continue;
-    }
-    if (LIST_ATTRS[have.kind].includes(key)) {
-      const w = Array.isArray(value) ? value.map(String) : [String(value)];
-      const h = own(have.lists, key) ?? [];
-      if (!sameSet(w, h)) out.push({ key, from: h, to: w });
-      continue;
-    }
-    const w = String(value);
-    const h = valueOf(have, key);
-    if (w !== h) out.push({ key, from: h, to: w });
-  }
-  return out;
-}
-
 export const stmtText = (s: Statement): string => `${s.effect} ${s.actions.join(',')} on ${s.resources.join(',')}`;
-
-/** The plan: what apply would do to make the cloud look like the code, for what terra manages. */
-export function plan(c: CloudState, t: TerraState, cfg: TerraConfig): PlanAction[] {
-  const out: PlanAction[] = [];
-  for (const id of Object.keys(cfg.resources).sort()) {
-    const want = own(cfg.resources, id)!;
-    const have = own(c.resources, id);
-    if (!have) {
-      out.push({ op: 'create', id, exists: false });
-      continue;
-    }
-    if (!has(t.managed, id)) {
-      // the code has it, the state does not, the cloud does: apply would try to create it again
-      out.push({ op: 'create', id, exists: true });
-      continue;
-    }
-    const changes = changesFor(want, have);
-    if (changes.length === 0) continue;
-    const replace = changes.some((ch) => REPLACE_ATTRS[have.kind].includes(ch.key));
-    out.push({ op: replace ? 'replace' : 'update', id, changes });
-  }
-  for (const id of Object.keys(t.managed).sort()) {
-    if (!has(cfg.resources, id) && has(c.resources, id)) out.push({ op: 'destroy', id });
-  }
-  return out;
-}
-
-/** Drift: managed resources whose real attributes no longer match the state (changed outside terra). */
-export function drift(c: CloudState, t: TerraState): { id: string; gone: boolean; changes: Change[] }[] {
-  const out: { id: string; gone: boolean; changes: Change[] }[] = [];
-  for (const [id, was] of Object.entries(t.managed).sort(([a], [b]) => a.localeCompare(b))) {
-    const now = own(c.resources, id);
-    if (!now) {
-      out.push({ id, gone: true, changes: [] });
-      continue;
-    }
-    const changes: Change[] = [];
-    for (const key of new Set([...Object.keys(was.attrs), ...Object.keys(now.attrs)])) {
-      const a = own(was.attrs, key) ?? '';
-      const b = own(now.attrs, key) ?? '';
-      if (a !== b) changes.push({ key, from: a, to: b });
-    }
-    for (const key of LIST_ATTRS[was.kind]) {
-      const a = own(was.lists, key) ?? [];
-      const b = own(now.lists, key) ?? [];
-      if (!sameSet(a, b)) changes.push({ key, from: a, to: b });
-    }
-    if (JSON.stringify(was.statements) !== JSON.stringify(now.statements)) changes.push({ key: 'statements', from: was.statements.map(stmtText), to: now.statements.map(stmtText) });
-    if (changes.length > 0) out.push({ id, gone: false, changes });
-  }
-  return out;
-}
-
-/** A resource the code describes, with the code's defaults: what create makes. */
-export function fromConfig(cfg: TerraConfig, id: string, c: CloudState): CloudResource | null {
-  const raw = own(cfg.resources, id);
-  if (!raw) return null;
-  const project = typeof raw['project'] === 'string' ? raw['project'] : cfg.project;
-  return buildResource(id, raw, project, typeof raw['region'] === 'string' ? raw['region'] : own(c.projects, project)?.region ?? cfg.region);
-}
-
-/** Apply one action to the cloud and the state. */
-export function applyAction(c: CloudState, t: TerraState, cfg: TerraConfig, a: PlanAction): void {
-  if (a.op === 'destroy') {
-    delete c.resources[a.id];
-    delete t.managed[a.id];
-    if (!c.destroyed.includes(a.id)) c.destroyed.push(a.id);
-    return;
-  }
-  if (a.op === 'create' || a.op === 'replace') {
-    if (a.op === 'replace' && !c.destroyed.includes(a.id)) c.destroyed.push(a.id);
-    const r = fromConfig(cfg, a.id, c);
-    if (!r) return;
-    setOwn(c.resources, a.id, r);
-    setOwn(t.managed, a.id, structuredClone(r));
-    return;
-  }
-  const have = own(c.resources, a.id);
-  if (!have) return;
-  const want = own(cfg.resources, a.id) ?? {};
-  const patch = buildResource(a.id, want, have.project, have.region)!;
-  for (const ch of a.changes) {
-    if (ch.key === 'statements') have.statements = patch.statements;
-    else if (LIST_ATTRS[have.kind].includes(ch.key)) setOwn(have.lists, ch.key, own(patch.lists, ch.key) ?? []);
-    else if (ch.key === 'region') have.region = patch.region;
-    else setOwn(have.attrs, ch.key, own(patch.attrs, ch.key) ?? '');
-  }
-  setOwn(t.managed, a.id, structuredClone(have));
-}

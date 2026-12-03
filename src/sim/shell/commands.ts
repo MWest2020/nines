@@ -12,7 +12,7 @@ import { safeRegExp } from '../regex';
 import { test } from '../../rules/expr';
 import { has, own, setOwn } from '../../rules/own';
 import { validateNinesCi } from '../ci';
-import { gitChanges, pipelineFile } from '../facts';
+import { gitChanges, gitIgnored, pipelineFile } from '../facts';
 import { basename, dirname, isUnder, join, relativeTo } from '../path';
 import { formatHuman, kblocks } from '../size';
 import { type GitCommit, gitHash, signature, type SimState, writeFile } from '../state';
@@ -22,7 +22,7 @@ import { cloud } from './cloud';
 import { kubectl } from './kubectl';
 import { nginx, nginxConfigText, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
-import { terra } from './terra';
+import { terraform, tofu } from './tofu';
 import { CODEC_COMMANDS } from './codec';
 import { CTF_COMMANDS } from './ctf';
 import { EXTRA_COMMANDS } from './extras';
@@ -743,7 +743,8 @@ const git: Command = (ctx, argsIn) => {
           return fail([ctx.t('sh.git_pathspec', { path: r.rest[i] ?? rel })], 128);
         }
         for (const k of known) delete g.index[k];
-        for (const k of work) setOwn(g.index, relativeTo(k, g.root), signature(ctx.s.fs[k])!);
+        // git add skips what .gitignore ignores (unless named outright; then git refuses, quietly here)
+        for (const k of work) if (!gitIgnored(ctx.s, relativeTo(k, g.root))) setOwn(g.index, relativeTo(k, g.root), signature(ctx.s.fs[k])!);
       }
       return ok();
     }
@@ -796,7 +797,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -809,13 +810,13 @@ export const HELP_MORE = [
 /** nginx is a command only where nginx is installed. */
 export const hasNginx = (s: SimState): boolean => s.fs['/etc/nginx/nginx.conf'] !== undefined || has(s.services, 'nginx');
 
-/** Commands only some machines have: nginx where it is installed, cloud and terra where the
- *  scenario has a cloud account (and terra a configuration), accuse where it has a case, storage
- *  where it has a browser. */
+/** Commands only some machines have: nginx where it is installed, cloud and tofu (and its alias
+ *  terraform) where the scenario has a cloud account (and tofu a configuration), accuse where it has
+ *  a case, storage where it has a browser. */
 export function installed(s: SimState, name: string): boolean {
   if (name === 'nginx') return hasNginx(s);
   if (name === 'cloud') return s.cloud !== null;
-  if (name === 'terra') return s.terra !== null && s.cloud !== null;
+  if (name === 'tofu' || name === 'terraform') return s.tofu !== null && s.cloud !== null;
   if (name === 'accuse') return s.case !== null;
   if (name === 'opsbot') return s.opsbot !== null;
   if (name === 'storage') return s.browser !== null;
@@ -846,7 +847,7 @@ const man: Command = (ctx, args) => {
   return ok([`${name.toUpperCase()}(1)`, '', 'NAME', `       ${name} - ${ctx.t(`help.${name}`)}`, '', 'SYNOPSIS', `       ${usage}`, '', ctx.t('sh.man_note')]);
 };
 
-const ALIASES: Record<string, string> = { vi: 'vim', view: 'vim', printenv: 'env', killall: 'pkill', 'apt-get': 'apt', 'apt-cache': 'apt', yum: 'dnf', '.': 'source', '[': 'test' };
+const ALIASES: Record<string, string> = { terraform: 'tofu', vi: 'vim', view: 'vim', printenv: 'env', killall: 'pkill', 'apt-get': 'apt', 'apt-cache': 'apt', yum: 'dnf', '.': 'source', '[': 'test' };
 
 export const COMMANDS: Record<string, Command> = {
   help,
@@ -870,7 +871,8 @@ export const COMMANDS: Record<string, Command> = {
   journalctl,
   kubectl,
   cloud,
-  terra,
+  tofu,
+  terraform,
   nginx,
   git,
   man,
@@ -896,11 +898,11 @@ export const COMMANDS: Record<string, Command> = {
 };
 useCommands(COMMANDS);
 
-/** A command this machine has: nginx, cloud and terra where the scenario sets them up, and a
+/** A command this machine has: nginx, cloud and tofu where the scenario sets them up, and a
  *  command a package provides only where that package is installed (src/sim/pkg.ts). */
 export function commandAvailable(catalog: PackageCatalog, s: SimState, name: string): boolean {
   if (!has(COMMANDS, name)) return false;
-  // nginx where it is configured, cloud and terra where the scenario has a cloud
+  // nginx where it is configured, cloud and tofu where the scenario has a cloud
   if (!installed(s, name)) return false;
   return commandInstalled(catalog, s, name);
 }
@@ -910,4 +912,4 @@ COMMANDS['type'] = makeType((ctx, name) => commandAvailable(ctx.catalog, ctx.s, 
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
 // nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'terra', 'nginx']);
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx']);

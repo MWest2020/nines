@@ -1,12 +1,10 @@
-// The simulated cloud (src/sim/cloud.ts), the `cloud` and `terra` commands (src/sim/shell/cloud.ts,
-// terra.ts) and the facts content asks about them (src/sim/facts.ts): the model on its own first,
-// then the commands on a small account, then the facts through a session.
+// The simulated cloud (src/sim/cloud.ts), the `cloud` command (src/sim/shell/cloud.ts) and the facts
+// content asks about it (src/sim/facts.ts): the model on its own first, then the command on a small
+// account, then the facts through a session. OpenTofu (`tofu`) has its own tests: tests/sim/tofu.test.ts.
 
 import { describe, expect, it } from 'vitest';
 import type { ScenarioSpec } from '../../src/content/types';
-import {
-  applyAction, billTotal, buildResource, can, createCloud, createTerra, drift, HOURS_PER_MONTH, isOpen, parseRule, plan, SIZES, type TerraConfig,
-} from '../../src/sim/cloud';
+import { billTotal, buildResource, can, createCloud, HOURS_PER_MONTH, isOpen, parseRule, SIZES } from '../../src/sim/cloud';
 import { complete } from '../../src/terminal/complete';
 import { run, saveFile } from '../../src/sim/session';
 import { FIXTURE, session, sh, t } from '../helpers';
@@ -30,14 +28,31 @@ const ACCOUNT: ScenarioSpec['cloud'] = {
   audit: ['2026-11-27 10:00:00  ann        set-acl bucket/exports public-read'],
 };
 
+const INFRA_TF = `provider "nines" {
+  project = "prod"
+}
+
+resource "nines_vm" "web_1" {
+  name = "web-1"
+  size = "s-2"
+}
+
+resource "nines_security_group" "web" {
+  name    = "web-sg"
+  ingress = ["tcp 443 from 0.0.0.0/0"]
+}
+
+resource "nines_bucket" "new" {
+  name = "new"
+  acl  = "private"
+}
+`;
+
 const SPEC: ScenarioSpec = {
   ...FIXTURE,
   cloud: ACCOUNT,
-  files: {
-    ...FIXTURE.files,
-    '/home/dev/infra/main.yaml': 'project: prod\nresources:\n  vm/web-1:\n    size: s-2\n  sg/web-sg:\n    ingress: ["tcp 443 from 0.0.0.0/0"]\n  bucket/new:\n    acl: private\n',
-  },
-  terra: { dir: '/home/dev/infra', state: { 'vm/web-1': { size: 's-1' }, 'sg/web-sg': null, 'db/main': null } },
+  files: { ...FIXTURE.files, '/home/dev/infra/main.tf': INFRA_TF },
+  tofu: { dir: '/home/dev/infra', state: { 'nines_vm.web_1': { id: 'vm/web-1', was: { size: 's-1' } }, 'nines_security_group.web': 'sg/web-sg', 'nines_database.main': 'db/main' } },
 };
 
 describe('the cloud model', () => {
@@ -68,33 +83,6 @@ describe('the cloud model', () => {
     expect(parseRule('tcp 70000 from 0.0.0.0/0')).toBeNull();
     expect(parseRule('tcp 5432 from sg/app')).toMatchObject({ from: 5432, to: 5432, source: 'sg/app' });
   });
-  it('terra: create, change, replace, destroy, and refuses to create what exists unmanaged', () => {
-    const c = createCloud(ACCOUNT!);
-    const t0 = createTerra({ dir: '/x', state: { 'vm/web-1': null, 'db/main': null, 'sg/web-sg': null } }, c);
-    const cfg: TerraConfig = {
-      project: 'prod', region: 'nl-ams', files: ['main.yaml'],
-      resources: { 'vm/web-1': { size: 'm-4', subnet: 'web-b' }, 'sg/web-sg': { ingress: ['tcp 443 from 0.0.0.0/0'] }, 'bucket/assets': { acl: 'private' }, 'bucket/fresh': {} },
-    };
-    const p = plan(c, t0, cfg);
-    expect(p.map((a) => `${a.op} ${a.id}`)).toEqual(['create bucket/assets', 'create bucket/fresh', 'update sg/web-sg', 'replace vm/web-1', 'destroy db/main']);
-    expect(p.find((a) => a.id === 'bucket/assets')).toMatchObject({ exists: true });
-    for (const a of p.filter((x) => !(x.op === 'create' && x.exists))) applyAction(c, t0, cfg, a);
-    expect(c.resources['db/main']).toBeUndefined();
-    expect(c.destroyed).toEqual(['vm/web-1', 'db/main']);
-    expect(c.resources['vm/web-1']!.attrs).toMatchObject({ size: 'm-4', subnet: 'web-b', state: 'running' });
-    expect(c.resources['bucket/fresh']!.attrs['acl']).toBe('private');
-    expect(plan(c, t0, cfg).map((a) => a.op)).toEqual(['create']); // only the unmanaged bucket/assets is left
-  });
-  it('terra: drift is the state against the real cloud, from the scenario\'s overrides', () => {
-    const c = createCloud(ACCOUNT!);
-    const t0 = createTerra({ dir: '/x', state: { 'vm/web-1': { size: 's-1' }, 'sg/web-sg': { ingress: ['tcp 443 from 0.0.0.0/0'] } } }, c);
-    expect(drift(c, t0)).toEqual([
-      { id: 'sg/web-sg', gone: false, changes: [{ key: 'ingress', from: ['tcp 443 from 0.0.0.0/0'], to: ['tcp 443 from 0.0.0.0/0', 'tcp 22 from 0.0.0.0/0', 'tcp 1024-2048 from 10.0.0.0/16'] }] },
-      { id: 'vm/web-1', gone: false, changes: [{ key: 'size', from: 's-1', to: 's-2' }] },
-    ]);
-    delete c.resources['vm/web-1'];
-    expect(drift(c, t0)[1]).toMatchObject({ id: 'vm/web-1', gone: true });
-  });
   it('builds resources with a provider\'s defaults and ignores what it does not know', () => {
     expect(buildResource('vm/x', {}, 'p', 'nl-ams')!.attrs['state']).toBe('running');
     expect(buildResource('bucket/x', {}, 'p', 'nl-ams')!.attrs['acl']).toBe('private');
@@ -107,7 +95,8 @@ describe('the cloud command', () => {
   it('exists only where the scenario has a cloud, like nginx', () => {
     const plain = session(FIXTURE);
     expect(run(plain, 'cloud bill').exit).toBe(127);
-    expect(run(plain, 'terra plan').exit).toBe(127);
+    expect(run(plain, 'tofu plan').exit).toBe(127);
+    expect(run(plain, 'terraform plan').exit).toBe(127);
     expect(sh(plain, 'help')).not.toMatch(/\bcloud\b/);
     const s = session(SPEC);
     expect(sh(s, 'help')).toMatch(/cloud/);
@@ -186,60 +175,8 @@ describe('the cloud command', () => {
     expect(complete(s.state, 'cloud buc', 9).line).toBe('cloud buckets ');
     expect(complete(s.state, 'cloud buckets set', 17).line).toBe('cloud buckets set-acl ');
     expect(complete(s.state, 'cloud buckets set-acl ex', 24).line).toBe('cloud buckets set-acl exports ');
-    expect(complete(s.state, 'terra st', 8).line).toBe('terra state ');
+    expect(complete(s.state, 'tofu st', 7).line).toBe('tofu state ');
     expect(complete(session(FIXTURE).state, 'clo', 3).options).toEqual([]);
-  });
-});
-
-describe('the terra command', () => {
-  const infra = (s: ReturnType<typeof session>) => run(s, 'cd ~/infra');
-  it('needs a configuration in the working directory, and says where it is', () => {
-    const s = session(SPEC);
-    expect(sh(s, 'terra plan')).toMatch(/no terra configuration in \/home\/dev[\s\S]*\/home\/dev\/infra/);
-  });
-  it('plan shows creates, changes and destroys in our own words; apply without --yes only shows them', () => {
-    const s = session(SPEC);
-    infra(s);
-    const p = sh(s, 'terra plan');
-    expect(p).toMatch(/\+ bucket\/new +\(create\)/);
-    expect(p).toMatch(/~ sg\/web-sg +\(change in place\)\n +ingress:\n +- "tcp 22 from 0\.0\.0\.0\/0"\n +- "tcp 1024-2048 from 10\.0\.0\.0\/16"/);
-    expect(p).toMatch(/- db\/main +\(destroy: in the state, not in the code\)/);
-    expect(p).toMatch(/Plan: 1 to create, 1 to change, 1 to destroy\./);
-    const fails = s.state.counters.fails;
-    expect(sh(s, 'terra apply')).toMatch(/run terra apply --yes/);
-    expect(s.state.counters.fails).toBe(fails);
-    expect(s.state.cloud!.resources['db/main']).toBeDefined();
-  });
-  it('drift shows console changes since the last apply; apply refreshes the state first', () => {
-    const s = session(SPEC);
-    infra(s);
-    expect(sh(s, 'terra drift')).toMatch(/~ vm\/web-1\n +size: "s-1" -> "s-2"/);
-    // the code says s-2 like the cloud, so web-1 is not in the plan, but it drifted from the state
-    expect(sh(s, 'terra plan')).not.toMatch(/vm\/web-1/);
-    expect(sh(s, 'terra apply --yes')).toMatch(/db\/main: destroyed[\s\S]*Applied: 1 created, 1 changed, 1 destroyed\./);
-    expect(sh(s, 'terra drift')).toMatch(/No drift/);
-    expect(sh(s, 'terra plan')).toMatch(/No changes/);
-    expect(sh(s, 'terra state list')).toBe('bucket/new\nsg/web-sg\nvm/web-1');
-    expect(sh(s, 'cloud audit')).toMatch(/terra +destroy db\/main/);
-  });
-  it('reports configuration errors with the file and line, and refuses a create that would clash', () => {
-    const s = session(SPEC);
-    infra(s);
-    saveFile(s, '/home/dev/infra/main.yaml', 'resources:\n  vm/web-1:\n    size: s-2\n  rocket/x: {}\n');
-    expect(sh(s, 'terra plan')).toMatch(/"rocket\/x" is not a resource/);
-    saveFile(s, '/home/dev/infra/main.yaml', 'resources:\n  vm/web-1:\n   size: [\n');
-    expect(sh(s, 'terra plan')).toMatch(/Error: main\.yaml line \d+/);
-    saveFile(s, '/home/dev/infra/main.yaml', 'resources:\n  vm/web-1: {size: s-2}\n  sg/web-sg: {}\n  db/main: {}\n  bucket/assets: {acl: private}\n');
-    expect(sh(s, 'terra apply --yes')).toMatch(/bucket\/assets already exists in the cloud and terra does not manage it\. Nothing was changed\.\nBring it under terra first: terra import bucket\/assets/);
-    expect(sh(s, 'terra import bucket/assets')).toMatch(/Imported bucket\/assets/);
-    expect(sh(s, 'terra plan')).toMatch(/~ bucket\/assets +\(change in place\)\n +acl: "public-read" -> "private"/);
-    expect(sh(s, 'terra import bucket/assets')).toMatch(/already managed/);
-    expect(sh(s, 'terra import vm/nope')).toMatch(/does not exist in the cloud/);
-  });
-  it('state show prints what terra last saw', () => {
-    const s = session(SPEC);
-    expect(sh(s, 'terra state show vm/web-1')).toMatch(/size: s-1/);
-    expect(sh(s, 'terra state show vm/nope')).toMatch(/is not in the state/);
   });
 });
 
@@ -251,7 +188,7 @@ describe('the cloud facts', () => {
       { id: 'least', text: 'o', done_when: '!cloud_can("role/job", "vm.delete", "vm/web-1")' },
       { id: 'ssh', text: 'o', done_when: '!cloud_open("sg/web-sg", 22, "0.0.0.0/0")' },
       { id: 'bill', text: 'o', done_when: 'cloud_bill < 200 && cloud_budget > 0' },
-      { id: 'sync', text: 'o', done_when: 'terra_pending == 0 && terra_drift == 0' },
+      { id: 'sync', text: 'o', done_when: 'tofu_pending == 0 && tofu_drift == 0' },
       { id: 'db', text: 'o', done_when: 'cloud_exists("db/main") && !cloud_destroyed("db/main")' },
     ],
     hints: [],
@@ -267,16 +204,17 @@ describe('the cloud facts', () => {
     run(s, 'cloud vms stop gpu-1 --project lab');
     expect(done(run(s, 'cloud budgets set --monthly 150'))).toContain('bill');
     run(s, 'cd ~/infra');
-    const r = run(s, 'terra apply --yes');
+    run(s, 'tofu init');
+    const r = run(s, 'tofu apply -auto-approve');
     expect(done(r)).toContain('sync');
     expect(done(r)).not.toContain('db');
   });
-  it('terra_pending is -1 while the configuration does not load', () => {
-    const s = session({ ...spec, objectives: [{ id: 'broken', text: 'o', done_when: 'terra_pending == -1' }] });
-    expect(saveFile(s, '/home/dev/infra/main.yaml', 'resources: [\n').objectives[0]!.done).toBe(true);
+  it('tofu_pending is -1 while the configuration does not load', () => {
+    const s = session({ ...spec, objectives: [{ id: 'broken', text: 'o', done_when: 'tofu_pending == -1' }] });
+    expect(saveFile(s, '/home/dev/infra/main.tf', 'resource "nines_vm" "x" {\n').objectives[0]!.done).toBe(true);
   });
   it('need a cloud: the validator refuses them elsewhere (tests/content), and they are false without one', () => {
-    const s = session({ ...FIXTURE, objectives: [{ id: 'x', text: 'o', done_when: 'cloud_exists("vm/x") || cloud_bill > 0 || terra_drift > 0' }] });
+    const s = session({ ...FIXTURE, objectives: [{ id: 'x', text: 'o', done_when: 'cloud_exists("vm/x") || cloud_bill > 0 || tofu_drift > 0' }] });
     expect(run(s, 'pwd').objectives[0]!.done).toBe(false);
     expect(t('help.cloud')).not.toBe('help.cloud');
   });
