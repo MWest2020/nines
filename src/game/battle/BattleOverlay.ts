@@ -263,6 +263,8 @@ class BattleOverlay {
         case 'encounter':
           // read by screen readers, and shown where the war room has no caption (landscape phones)
           this.log.append(el('p', 'nb-enc-line', this.encounter()));
+          // what wins: the pass mark, said once at the start of every try
+          this.log.append(el('p', 'nb-narr nb-pass-rule', t('ui.battle.pass_rule', { need: this.s.battle.need })));
           break;
         case 'narration':
           this.log.append(el('p', 'nb-narr', t(e.text)));
@@ -391,20 +393,30 @@ class BattleOverlay {
     const gauge = el('div', 'nb-gauge');
     gauge.setAttribute('aria-hidden', 'true');
     const fill = el('div', 'nb-fill');
-    gauge.append(fill);
+    // the pass mark on the player's gauge (src/core/pass.ts); hidden on the opponent's
+    const mark = el('i', 'nb-passmark');
+    mark.hidden = true;
+    gauge.append(fill, mark);
     root.append(head, gauge);
-    return { root, who, label, value, fill };
+    return { root, who, label, value, fill, mark };
   }
 
-  private setPlate(p: Plate, who: string, label: string, value: number, max: number, tone: string): void {
+  /** A plate's meter. `pass`: the player's, written as the score in percent with the pass mark. */
+  private setPlate(p: Plate, who: string, label: string, value: number, max: number, tone: string, pass?: { score: number; need: number }): void {
     p.root.setAttribute('aria-label', `${who}: ${label}`);
     p.root.setAttribute('aria-valuemax', String(max));
     p.root.setAttribute('aria-valuenow', String(value));
     p.who.textContent = who;
     p.label.textContent = label;
-    p.value.textContent = String(value);
+    p.value.textContent = pass ? `${pass.score}%` : String(value);
+    if (pass) p.root.setAttribute('aria-valuetext', this.t('ui.battle.score_now', pass));
     p.fill.className = `nb-fill ${tone}`;
     p.fill.style.width = `${max > 0 ? Math.round((value / max) * 100) : 0}%`;
+    p.mark.hidden = !pass;
+    if (pass) {
+      p.mark.style.left = `${pass.need}%`;
+      p.mark.title = this.t('ui.battle.pass_mark', { need: pass.need });
+    }
   }
 
   // ---- the war room
@@ -454,7 +466,7 @@ class BattleOverlay {
     const max = s.battle.max;
     const name = this.foeName();
     this.setPlate(sc.foePlate, name, this.hpLabel(), s.state.pressure, max.pressure, 'nb-them');
-    this.setPlate(sc.myPlate, t('ui.battle.you'), t('ui.battle.confidence'), s.state.confidence, max.confidence, `nb-${S.confidenceTone(s.state.confidence, max.confidence)}`);
+    this.setPlate(sc.myPlate, t('ui.battle.you'), t('ui.battle.confidence'), s.state.confidence, max.confidence, `nb-${S.confidenceTone(s.state.confidence, max.confidence)}`, S.scoreOf(s));
     sc.monName.textContent = name;
 
     // the incident's monitor draws the opponent's meter after every answer of this try
@@ -489,6 +501,8 @@ class BattleOverlay {
     } else if (s.phase === 'end') {
       const won = s.state.status === 'won';
       cap.append(el('p', won ? 'nb-hit-line nb-g-best' : 'nb-hit-line nb-g-weak', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : 'ui.battle.lost')}`));
+      const line = S.scoreLine(s);
+      if (line) cap.append(el('p', 'nb-hit-deltas', t(line.key, line.vars)));
     }
     const won = s.phase === 'end' && s.state.status === 'won';
     sc.stamp.hidden = !won;
@@ -794,6 +808,8 @@ class BattleOverlay {
     this.end.replaceChildren();
     const box = el('div', won ? 'nb-won' : 'nb-lost');
     box.append(el('p', 'nb-verdict', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : 'ui.battle.lost')}`));
+    const line = S.scoreLine(s);
+    if (line) box.append(el('p', 'nb-score', t(line.key, line.vars)));
     const outro = won ? s.battle.spec.outro.won : s.battle.spec.outro.lost;
     for (const k of outro) box.append(el('p', undefined, t(questKey(s.quest, k))));
     for (const line of this.lines) box.append(el('p', 'nb-reward', line));
@@ -962,6 +978,8 @@ interface Plate {
   label: El;
   value: El;
   fill: El;
+  /** the pass mark's tick on the gauge (the player's plate only) */
+  mark: El;
 }
 
 interface Scene {

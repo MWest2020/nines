@@ -1391,6 +1391,10 @@ sheet (`~/exam.txt`) and generous time. Every task is an objective checked by **
 the commands typed: `UUID=` or `/dev/mapper/...` in fstab, `chmod 2770` or `g+s`, `kubectl create` or
 a manifest all count; a shortcut that only looks right does not (SELinux set to permissive, a `chcon`
 label without a `semanage` rule, a mount without an fstab line, a firewall rule only at runtime).
+The exam **passes at 75% of the tasks** (Mark, 3 Dec 2026: "certifications 70% goed is gehaald. maybe
+75%"; `PASS_MARK.exam` in `src/core/pass.ts`), like a real one, and ends as soon as the player gets
+there: the terminal says the pass mark at the start, and the done card the score ("Passed: 85% (needed:
+75%)"). One missed task still passes in every exam; half of them never does.
 When the clock runs out, the attempt ends and nothing else is lost; passing grants the certificate (the
 save's `certs`), Medior's top reward (€500, 60 XP) and a Career Trail stone. The exams are the Career
 Office's four laptops in Medior City, beside Gerrit's exam desk, under a notice that says which desk is
@@ -1809,6 +1813,12 @@ the whiteboard. Our battles take that shape.
   fight, on two plates under the war room (The fight, below). The player's is **Confidence**. The attacker's is **Pressure**, labelled by kind:
   **Doubt** for the interviewer, **Impact** for the incident, **Pressure** for the product
   manager. A good answer lowers it; a weak one costs Confidence.
+- **Passing (Mark, 3 Dec 2026: "quests mogen gehaald worden met 80 confidence score of hoger").**
+  After the last question a battle is won when Confidence is at **80%** of full or above; a badge
+  exam at **75%** (`PASS_MARK` in `src/core/pass.ts`). The player's plate shows Confidence in
+  percent with a tick at the pass mark, the transcript says the rule when the fight starts, and the
+  end screen says the score beside it: "Passed: 95% (needed: 80%)", "Niet gehaald: 70% (nodig:
+  80%)". The opponent's meter need not reach 0.
 - **Answers.** Cards that span the width under the transcript, picked by tap or click and
   sent with one Send button. An order round shows the cards as a list with ↑/↓ handles
   (dragging works too). No command menu, no cursor triangle, no letters on buttons.

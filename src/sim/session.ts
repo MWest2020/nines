@@ -4,6 +4,7 @@
 
 import { shiftView, tick, type ShiftView } from './chaos';
 import type { Translate } from '../core/i18n';
+import { PASS_MARK, passes, percentOf } from '../core/pass';
 import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
 import { type Compiled, compile, test } from '../rules/expr';
 import { has, own, setOwn } from '../rules/own';
@@ -52,8 +53,12 @@ export interface RunResult {
   risk?: Risk;
   /** a chaos shift's clock and score (scenario `shift`, src/sim/chaos.ts); absent without one */
   shift?: ShiftView;
+  /** a certificate's hands-on exam (scenario `exam`): the share of its tasks done, rounded down,
+   *  and the pass mark (src/core/pass.ts); absent outside an exam */
+  score?: { percent: number; need: number };
+  /** every counted objective is done, or in an exam the score meets the pass mark */
   won: boolean;
-  /** true only on the step that completed the last objective */
+  /** true only on the step that won (completed the last objective, or reached an exam's mark) */
   justWon: boolean;
   /** the terminal now waits on a question: the next line goes to answer() */
   question?: Question;
@@ -381,13 +386,17 @@ function settle(session: Session, work: SimState, out: string[], exit: number, u
       ...(!done && graded?.note && graded.changed ? { note: graded.note } : {}),
     };
   });
-  const won = objectives.every((o) => o.done || o.skipped);
+  // a certificate's exam passes at its pass mark of the tasks, like a real one (Mark, 3 Dec 2026);
+  // every other quest wants each counted objective done
+  const counted = objectives.filter((o) => !o.skipped);
+  const score = session.spec.exam ? { percent: percentOf(counted.filter((o) => o.done).length, counted.length), need: PASS_MARK.exam } : undefined;
+  const won = score ? passes(score.percent, score.need) : objectives.every((o) => o.done || o.skipped);
   const justWon = won && !session.won;
   session.won ||= won;
   session.state = work;
   const risk = riskIn(session, work);
   const shift = shiftView({ s: work, spec: session.spec });
-  return { out, exit, ...(ui ? { ui } : {}), events, hints, objectives, won, justWon, ...(risk ? { risk } : {}), ...(shift ? { shift } : {}) };
+  return { out, exit, ...(ui ? { ui } : {}), events, hints, objectives, ...(score ? { score } : {}), won, justWon, ...(risk ? { risk } : {}), ...(shift ? { shift } : {}) };
 }
 
 /** Grade a check's file; `changed`: the player has written it (a note before that would nag). */

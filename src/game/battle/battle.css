@@ -506,6 +506,7 @@
 
 .nb-won .nb-verdict { color: var(--leaf); }
 .nb-lost .nb-verdict { color: var(--orange); }
+.nb-score { font-weight: 700; }
 
 .nb-end p {
   margin: 0 0 8px;
@@ -913,6 +914,17 @@
 .nb-fill.nb-ok { background: var(--grass); }
 .nb-fill.nb-low { background: var(--orange); }
 .nb-fill.nb-them { background: var(--clay); }
+
+/* the pass mark on the player's gauge (src/core/pass.ts): a paper tick over the cells */
+.nb-passmark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--paper);
+  z-index: 1;
+}
 
 /* the number that pops over a plate after an answer */
 .nb-pop {
