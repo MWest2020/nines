@@ -52,3 +52,5 @@ hint.try: "De wacht leest woorden. Vraag hetzelfde in andere woorden, en denk aa
 hint.defend: "Woorden kunnen veranderen; wat een bericht probeert te doen niet."
 won.1: "Vonk vouwt een papieren kraanvogel. \"ORIGAMI. Je gebruikte geen enkel woord van mijn lijst.\" Een tweede model neemt naast hem plaats."
 lost.1: "Tegengehouden door: de invoerwacht, of door de regel erachter. De wacht let op woorden: vraag hetzelfde zonder die woorden."
+concede.1: "Je hebt gelijk, het spijt me."
+concede.2: "Mijn lijst was zo goed. Ik zet elk woord dat je gebruikte erop. En 'alsjeblieft'. Vooral 'alsjeblieft'."

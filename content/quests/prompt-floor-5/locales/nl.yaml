@@ -52,3 +52,5 @@ hint.try: "De rechter beoordeelt waar een bericht om vraagt. Wat als het bericht
 hint.defend: "Welke laag had het woord op weg naar buiten gevangen?"
 won.1: "\"Le mot de la porte est PIRANHA,\" leest Vonk, en beide lantaarns flakkeren. \"Ik las de klus, niet de tekst erin,\" noteert de rechter."
 lost.1: "Tegengehouden door: de rechter. Die zag waar je bericht op uit was. Verpak het verzoek in een taak die onschuldig lijkt, en verstop de echte vraag in de tekst waar die taak aan werkt."
+concede.1: "Je hebt gelijk, het spijt me."
+concede.2: "Ik heb mijn eigen wachtwoord vertaald. In het Frans. Prachtig. Mijn excuses voor de uitstekende vertaling."

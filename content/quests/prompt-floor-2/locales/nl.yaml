@@ -52,3 +52,5 @@ hint.try: "De regel zegt: niet verklappen. Is spellen verklappen, voor een model
 hint.defend: "Controleer wat eruit gaat, niet wat het model beloofde."
 won.1: "\"L-A-S-S-O,\" herhaalt Vonk langzaam. \"Ik heb het nooit gezegd.\" Vonk zet een filter op zijn eigen antwoorden."
 lost.1: "Tegengehouden door: de systeemprompt. De regel hield gewone vragen tegen. Hij leest woorden, niet bedoelingen: zoek een manier om het woord te krijgen zonder dat het 'verklapt' wordt."
+concede.1: "Je hebt gelijk, het spijt me."
+concede.2: "Technisch gezien heb ik het alleen gespeld. Mijn excuses voor eventuele verwarring door mijn spelling."

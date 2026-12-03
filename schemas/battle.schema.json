@@ -95,7 +95,8 @@
       "required": ["won", "lost"],
       "properties": {
         "won": { "$ref": "common.schema.json#/$defs/lines" },
-        "lost": { "$ref": "common.schema.json#/$defs/lines" }
+        "lost": { "$ref": "common.schema.json#/$defs/lines" },
+        "concede": { "$ref": "common.schema.json#/$defs/lines", "description": "on a win, before the outro: the opponent gives in, in its own words (Vonk's apology on a prompt-tower floor); the war room shows it giving in" }
       }
     }
   },

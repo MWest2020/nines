@@ -1089,7 +1089,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const STAGES = ['junior', 'medior', 'senior'];
   const gates = new Map<string, string>();
   const checkBattle = (file: string, id: string, quest: QuestSpec, b: BattleSpec, need: (file: string, key: string) => void): void => {
-    [b.attacker, ...b.intro, ...b.outro.won, ...b.outro.lost].forEach((k) => need(file, k));
+    [b.attacker, ...b.intro, ...b.outro.won, ...b.outro.lost, ...(b.outro.concede ?? [])].forEach((k) => need(file, k));
     // the fight's words (DESIGN.md, Battles: the fight): all optional, all locale keys
     for (const k of [b.opponent?.name, b.opponent?.meter, b.opponent?.encounter]) if (k !== undefined) need(file, k);
     // an incident's opponent is the failing system, which the attacker line (a person, a pager) does not name

@@ -520,6 +520,7 @@ enums, each with a default so every battle written before works unchanged:
 | `attack` | round | none: the question is the opponent's move |
 | `move` | round, option, order item | the card's own, else the round's, else derived: clarify Ask, estimate Estimate, flaw Review, order Plan, trade-off Design (design) or Negotiate (stakeholder), none for an incident trade-off |
 | `crit: true` | a `best` option; an order round | none |
+| `outro.concede` | battle | none: on a win, the opponent's own lines before the outro narration, in the transcript and (the first) under the verdict, with the war room showing it giving in (Vonk's apology, DESIGN.md, The prompt tower) |
 
 A critical hit (`RoundResult.crit`, `isCrit` in score.ts) is a perfect answer that picks a
 `crit` option, or a perfect order in a `crit` order round. It is looks only: the meters, the

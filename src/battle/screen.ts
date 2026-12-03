@@ -205,6 +205,18 @@ export function send(s: Screen): Screen {
   };
 }
 
+/** The round id of the opponent's lines when it gives in (an `attacker` entry after the last note). */
+export const CONCEDE = 'concede';
+
+/**
+ * What the opponent says when it gives in, as full locale keys: the battle's `outro.concede`
+ * (Vonk's apology on a prompt-tower floor), on a won battle at the end only; [] otherwise.
+ */
+export function conceded(s: Pick<Screen, 'battle' | 'quest' | 'state'>): string[] {
+  if (s.state.status !== 'won') return [];
+  return (s.battle.spec.outro.concede ?? []).map((k) => questKey(s.quest, k));
+}
+
 /** The battle is over (after the answer that ended it is sent). */
 export const finished = (s: Screen): boolean => s.state.status !== 'active';
 
@@ -212,13 +224,20 @@ export const finished = (s: Screen): boolean => s.state.status !== 'active';
 export function next(s: Screen): Screen {
   if (s.phase !== 'review') return s;
   if (finished(s)) {
-    const outro = s.state.status === 'won' ? s.battle.spec.outro.won : s.battle.spec.outro.lost;
+    const won = s.state.status === 'won';
+    const outro = won ? s.battle.spec.outro.won : s.battle.spec.outro.lost;
+    // a win: the opponent gives in first, in its own words (Vonk's apology), then the narration
+    const concede = won ? conceded(s) : [];
     return {
       ...s,
       phase: 'end',
       view: null,
       selection: [],
-      transcript: [...s.transcript, ...outro.map((k) => ({ kind: 'narration' as const, text: questKey(s.quest, k) }))],
+      transcript: [
+        ...s.transcript,
+        ...concede.map((text) => ({ kind: 'attacker' as const, text, round: CONCEDE })),
+        ...outro.map((k) => ({ kind: 'narration' as const, text: questKey(s.quest, k) })),
+      ],
     };
   }
   const view = presentRound(s.battle, s.state);

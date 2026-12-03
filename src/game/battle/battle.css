@@ -800,6 +800,75 @@
   animation: nb-stamp 240ms ease-out 1;
 }
 
+/* giving in (outro.concede: Vonk's apology after a cleared floor). The figure slumps a little and
+   loses its colour, the lantern's sparks flicker and go out, and a "…" bubble hangs over its head.
+   With reduced motion it is the same end state, without the flicker or the slump's movement. */
+.nb-sulk {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%);
+  padding: 0 6px 2px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font: 800 14px/1 var(--mono);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  animation: nb-sulk-in 600ms steps(3, end) 300ms 1 both;
+}
+
+.nb-sulk::after {
+  content: '';
+  position: absolute;
+  left: 40%;
+  top: 100%;
+  border: 4px solid transparent;
+  border-top-color: var(--ink);
+}
+
+.nb-conceded .nb-foe canvas {
+  filter: saturate(0.35) brightness(0.85);
+  transform: translateY(3px) rotate(-3deg);
+  transform-origin: 50% 100%;
+  transition: filter 700ms ease-out, transform 700ms ease-out;
+}
+
+.nb-conceded .nb-prop-guardian::after {
+  background: var(--slate);
+  border-color: var(--shadow);
+  animation: nb-lantern-out 900ms steps(1, end) 1;
+}
+
+.nb-conceded .nb-prop-guardian i {
+  opacity: 0.35;
+  transition: opacity 700ms ease-out;
+}
+
+.nb-concede-line {
+  margin-top: 2px !important;
+  color: var(--ice);
+  font: italic 14px/1.35 var(--sans);
+}
+
+.nb-concede .nb-who {
+  display: inline;
+  margin-right: 6px;
+}
+
+@keyframes nb-sulk-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* the sparks: lit, out, lit, out for good */
+@keyframes nb-lantern-out {
+  0% { background: var(--gold); }
+  25% { background: var(--slate); }
+  50% { background: var(--orange); }
+  75% { background: var(--slate); }
+}
+
 .nb-caption {
   grid-area: caption;
   min-width: 0;
