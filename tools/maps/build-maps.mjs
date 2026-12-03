@@ -835,6 +835,12 @@ function library() {
   m.object('npc-2', 'spawn', 12, 6, { facing: 'down' });
   m.put('detail', 13, 2, IN(16), true); // plants
   m.put('detail', 13, 8, IN(17), true);
+  // the archive by the Git shelf (the first commit): a framed printout of the 1991 post on the wall,
+  // the archive terminal on a table under it, and Hidde, who keeps the archive, beside the board
+  signAt(m, 'archive-plaque', 'detail', 5, 1, S(SIGNS.poster), 'sign.library.archive-plaque');
+  table(m, 6, 2, { laptop: true, chair: false });
+  m.object('archive-terminal', 'terminal', 6, 2, { host: 'archive-01' });
+  m.object('npc-3', 'spawn', 8, 2, { facing: 'down' }); // Hidde, keeper of the archive
   return m;
 }
 
