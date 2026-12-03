@@ -467,7 +467,8 @@ promise more durably (ARCHITECTURE.md, Saves, lists what it must handle).
 - Build the paygate now but leave it switched off, so that switching it on later is a single flag.
 - The gate sits at the Medior City border. Behind it is everything after Junior Village; the Career
   Trail, the terminal and Junior Village stay free.
-- A one-time "supporter unlock" of about €4.99. No subscription, no ads.
+- A one-time "supporter unlock" of about €4.99. No subscription, no ads. (Since 3 Dec 2026 €1, an
+  introductory price: see Introductory price below.)
 - In the app it goes through Google Play Billing; in the browser through Stripe plus an unlock code,
   like Bazibo.
 - Every early player (the `earlyPlayer` save marker) passes for free.

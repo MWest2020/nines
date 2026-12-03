@@ -71,7 +71,10 @@ def read_back(m) -> int:
     """Read the product as Play has it now: its state and prices. Fails (1) when a euro country is
     not at EUR_PRICE or the option is not active."""
     got = m.onetimeproducts().get(packageName=PKG, productId=PRODUCT).execute()
-    opt = next(o for o in got["purchaseOptions"] if o["purchaseOptionId"] == OPTION)
+    opt = next((o for o in got.get("purchaseOptions", []) if o["purchaseOptionId"] == OPTION), None)
+    if opt is None:
+        print(f"NOT AS DEFINED: no purchase option {OPTION}", file=sys.stderr)
+        return 1
     configs = opt["regionalPricingAndAvailabilityConfigs"]
     euro = {c["regionCode"]: money(c["price"]) for c in configs if c["price"]["currencyCode"] == "EUR"}
     others = {c["regionCode"]: money(c["price"]) for c in configs if c["regionCode"] in ("US", "GB", "CH", "SE", "PL", "IN", "JP")}

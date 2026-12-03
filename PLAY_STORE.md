@@ -86,7 +86,7 @@ Between incidents come the conversations: a system-design interview at the white
 • Play in English or Dutch
 • Touch controls for phones, portrait and landscape, and full keyboard support
 
-Free to download. Junior Village is free; the rest of the world opens with a one-time supporter unlock (an introductory price of €1 for now, or your local price on Google Play). No subscription, no ads. Everyone who played before the unlock existed keeps playing all of it for free.
+Free to download. Junior Village is free; the rest of the world opens with a one-time supporter unlock, an in-app purchase. No subscription, no ads. Everyone who played before the unlock existed keeps playing all of it for free.
 ```
 
 ### Nederlands (nl-NL)
@@ -122,7 +122,7 @@ Tussen de storingen door komen de gesprekken: een system-design-interview aan he
 • Speel in het Nederlands of het Engels
 • Aanraakbediening voor telefoons, staand en liggend, en volledige toetsenbordbediening
 
-Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met een eenmalige supporter-unlock (voorlopig een introductieprijs van € 1, of je lokale prijs in Google Play). Geen abonnement, geen advertenties. Wie al speelde voordat de unlock bestond, speelt alles gratis verder.
+Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met een eenmalige supporter-unlock, een in-app-aankoop. Geen abonnement, geen advertenties. Wie al speelde voordat de unlock bestond, speelt alles gratis verder.
 ```
 
 ### Graphics
@@ -395,8 +395,12 @@ price: €1 for now" / "Introductieprijs: tijdelijk €1". No countdown, no end 
 details, `billing.price()`), so it stays right when the price changes; only the label is fixed, the
 `introPrice` flag in `src/core/paywall.json`. When the price changes for good: change `EUR_AMOUNT` in
 `tools/store/play_product.py` and run it, set `price` (the website's) and turn `introPrice` off in
-`paywall.json`, and change the full descriptions above and the site's FAQ (`web/copy.mjs`). An unlock
-bought at the introductory price stays bought.
+`paywall.json`, and change the site's FAQ (`web/copy.mjs`). An unlock bought at the introductory
+price stays bought. The store listing names no price and no "introductory" claim, on purpose: Play's
+metadata policy (https://support.google.com/googleplay/android-developer/answer/9898842) treats
+time-limited price claims as promotional and misleading metadata once they go stale, and Play
+already shows "In-app purchases" and the local price itself. The same goes for the product's own
+title and description in `play_product.py`: no price in them.
 
 **Payments policy** (https://support.google.com/googleplay/android-developer/answer/9858738). The
 app sells the unlock only through Google Play Billing and never leads a player to another way to
@@ -508,8 +512,9 @@ build is unsigned and says so; with only some set, it stops. A signed build also
    graphics, screenshots) is the live store page for every track, production included: an edit
    that carries it changes what everyone sees, whatever track its bundle goes to (3 Dec 2026: the
    internal uploads of 8 and 9 put the gate's copy and new graphics on the live page while
-   production was still 7 without the gate). The upload script pushes it only with an explicit
-   `--listing` (off by default), and that goes with a production release, on Mark's word. Listing
+   production was still 7 without the gate). The upload script (the agents' own,
+   `~/.local/state/experiments/nines_play_internal.py` on the agent host, not in this repository)
+   pushes it only with an explicit `--listing` (off by default), and that goes with a production release, on Mark's word. Listing
    changes wait in this file and in `store/` until then.
 
 Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded; do not
