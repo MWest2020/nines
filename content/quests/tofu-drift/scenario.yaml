@@ -46,7 +46,7 @@ files:
       }
 
       backend "http" {
-        address = "https://state.ops.internal/shop-prod"
+        address = "https://state.ops.invalid/shop-prod"
       }
     }
 

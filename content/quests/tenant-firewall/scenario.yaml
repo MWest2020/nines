@@ -32,7 +32,7 @@ files:
       }
 
       backend "http" {
-        address = "https://state.rackwerf.internal/t-418"
+        address = "https://state.rackwerf.invalid/t-418"
       }
     }
 
