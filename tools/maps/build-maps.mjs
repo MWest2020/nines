@@ -11,8 +11,9 @@
 //   tiles whose tile has the property collides: true), plus one object layer "objects" with
 //   named objects: spawn points (player-start, npc-n, cameo-n, gate-<town>, door arrivals),
 //   terminals and battles (named as a quest's start.object), doors (to_map, to_point), shops (shop),
-//   wardrobes (a mirror), the meme board, the jukebox, taxi stands (town; arrival: taxi-stand) and
-//   signs (rectangles over sign art: text, title, or rack and hosts for a server rack).
+//   wardrobes (a mirror), the meme board, the jukebox, taxi stands (town; arrival: taxi-stand),
+//   signs (rectangles over sign art: text, title, or rack and hosts for a server rack), parked taxis
+//   (cab: a rectangle over the car) and lanes of ambient traffic (lane: one row, dir, cars).
 //
 // Signs and doors (DESIGN.md, Signs and doors; the validator enforces both):
 //   every sign tile (src/world/signs.ts) lies inside a sign object whose text is in the locales;
@@ -116,6 +117,10 @@ function mapBuilder(width, height) {
   };
   m.object = (name, type, x, y, properties = {}) => {
     m.objects.push({ name, type, x, y, properties });
+  };
+  /** A rectangle over whole tiles of any type (a parked taxi, a lane). */
+  m.area = (name, type, x, y, w, h, properties = {}) => {
+    m.objects.push({ name, type, x, y, w, h, properties });
   };
   /** A sign: a rectangle of tiles; facing any solid tile in it and pressing use reads it. */
   m.sign = (name, x, y, w, h, properties) => {
@@ -430,6 +435,21 @@ function juniorVillage() {
   m.object('taxi-stand', 'spawn', 35, 15, { facing: 'down' });
   m.object('library-door', 'door', 17, 32, { to_map: 'library', to_point: 'entrance' });
   m.object('library-exit', 'spawn', 17, 33, { facing: 'down' });
+
+  // a livelier village (DESIGN.md, A livelier world): posters on the walls, two more Ctrl+Cabs
+  // parked (each rides like the stand), and cars on the main street that stop for you
+  poster(m, 'jv-rules', 10, 12, 'poster'); // the data centre
+  poster(m, 'jv-hiring', 13, 12, 'hiring'); // the office
+  poster(m, 'jv-ctf', 19, 12, 'ctf');
+  poster(m, 'jv-site', 24, 10, 'site'); // on the building site's fence
+  poster(m, 'jv-repair', 26, 12, 'poster'); // the Homelab Store
+  poster(m, 'jv-cafe', 33, 12, 'cafe'); // next door to the café
+  poster(m, 'jv-duck', 31, 17, 'tearoff'); // on a lamp post by the on-call corner
+  poster(m, 'jv-library', 15, 32, 'meetup'); // the library
+  parkedCab(m, 'cab-west', 3, 16, 'ctrl'); // where the main street begins
+  parkedCab(m, 'cab-library', 30, 34, 'ctrl'); // on the library lane
+  lane(m, 'lane-east', 0, 37, 15, 'right', 2);
+  lane(m, 'lane-west', 16, 36, 14, 'left', 1);
   return m;
 }
 
@@ -508,6 +528,34 @@ function taxi(m, x, y) {
   m.put('detail', x + 1, y, U(421), true);
 }
 
+/**
+ * A parked taxi that takes you somewhere (Mark, 3 Dec 2026: "every taxi standing still should be
+ * able to transport you"): the car, and a cab object over it that rides like the map's Ctrl+Cab
+ * stand (src/core/taxi.ts parkedCabs). `look` is 'kenney' (the orange cab) or 'ctrl' (Ctrl+Cab's gold).
+ */
+function parkedCab(m, name, x, y, look = 'kenney') {
+  if (look === 'ctrl') {
+    m.put('detail', x, y, N(16), true);
+    m.put('detail', x + 1, y, N(17), true);
+  } else taxi(m, x, y);
+  m.area(name, 'cab', x, y, 2, 1);
+}
+
+/** A lane of ambient traffic (src/world/traffic.ts): one row of road from x0 to x1, cars driving `dir`. */
+function lane(m, name, x0, x1, y, dir, cars) {
+  m.area(name, 'lane', x0, y, x1 - x0 + 1, 1, { dir, cars: String(cars) });
+}
+
+/**
+ * A poster on a wall (DESIGN.md, A livelier world): its art on the props layer over the wall, so
+ * the wall stays, and a sign that says what it says (sign.poster.<id>.title and .text). `art` is a
+ * poster of tools/art/signs.mjs POSTERS, or 'poster' for the plain one.
+ */
+function poster(m, id, x, y, art) {
+  m.put('props', x, y, S(art === 'poster' ? SIGNS.poster : SIGNS.posters[art]), true);
+  m.sign(`poster-${id}`, x, y, 1, 1, { title: `sign.poster.${id}.title`, text: `sign.poster.${id}.text` });
+}
+
 /** The night bus (DESIGN.md, Kraakwijk): Kenney's green van, two tiles long. */
 function nightBus(m, x, y) {
   m.put('detail', x, y, U(453), true);
@@ -542,8 +590,8 @@ function mediorCity() {
   for (const x of [33, 34]) for (let y = 14; y <= 16; y++) m.put('ground', x, y, U(432));
   m.fill('ground', 1, 13, W - 2, 1, SIDEWALK[7]);
   m.fill('ground', 1, 17, W - 2, 1, SIDEWALK[1]);
-  taxi(m, 22, 16);
-  taxi(m, 37, 14);
+  parkedCab(m, 'cab-boulevard', 22, 16); // parked taxis: each rides like the stand
+  parkedCab(m, 'cab-bakery', 37, 14);
   m.put('detail', 8, 16, U(426), true); // a van, nose first
   // the road east to Senior Metropolis is closed until Noor's interview: the barriers across the
   // boulevard are the gate (doors with town: senior), drawn on the props layer, which the world
@@ -640,7 +688,8 @@ function mediorCity() {
     m.put('ground', x + 1, 20, U(438));
   }
   signAt(m, 'car-park-sign', 'detail', 25, 20, U(442), 'sign.city.parking'); // P
-  taxi(m, 28, 20);
+  parkedCab(m, 'cab-car-park', 28, 20);
+  parkedCab(m, 'cab-car-park-2', 30, 20, 'ctrl');
   m.put('detail', 34, 20, U(427), true); // a van, from behind
   m.put('detail', 33, 23, U(282), true); // the pay station
   m.put('props', 33, 23, N(5));
@@ -706,6 +755,14 @@ function mediorCity() {
   m.object('gate-senior', 'spawn', W - 2, 13, { facing: 'down' });
   m.object('metropolis-road-exit', 'spawn', W - 2, 15, { facing: 'left' });
   for (const y of [14, 15, 16]) m.object(`road-to-metropolis-${y - 13}`, 'door', W - 1, y, { to_map: 'senior-metropolis', to_point: 'city-road', town: 'senior' });
+
+  // a livelier city (DESIGN.md, A livelier world): posters on the north side, cars on the boulevard
+  poster(m, 'mc-career', 10, 10, 'poster'); // the Career Office
+  poster(m, 'mc-dns', 22, 10, 'meetup'); // The Stack
+  poster(m, 'mc-grachtgarant', 31, 10, 'hiring'); // the Grachtgarant tower
+  poster(m, 'mc-bakery', 40, 10, 'cafe'); // the Byte Bakery
+  lane(m, 'lane-east', 1, 42, 15, 'right', 3);
+  lane(m, 'lane-west', 24, 42, 16, 'left', 1);
   return m;
 }
 
@@ -1058,8 +1115,9 @@ function seniorMetropolis() {
   m.put('detail', 23, 12, U(280), true); // bin
   m.put('detail', 38, 12, U(301), true); // planter
   signAt(m, 'districts', 'detail', 24, 13, TT(83), 'sign.metropolis.districts'); // a signpost at the crossing
-  taxi(m, 10, 16); // parked cars
-  taxi(m, 36, 14);
+  parkedCab(m, 'cab-boulevard', 10, 16); // parked taxis: each rides like the stand
+  parkedCab(m, 'cab-hosting-park', 36, 14);
+  parkedCab(m, 'cab-south', 12, 29, 'ctrl'); // on the south street
   m.put('detail', 41, 16, U(426), true); // a van
   // the taxi stand, where the road from Medior City comes in (DESIGN.md, Taxi)
   m.put('detail', 5, 14, N(16), true);
@@ -1151,6 +1209,15 @@ function seniorMetropolis() {
   m.object('tower-door', 'door', 42, 37, { to_map: 'prompt-tower', to_point: 'entrance' });
   m.object('npc-2', 'spawn', 11, 34, { facing: 'left' }); // Joris, at his whiteboard in the park
   m.object('npc-3', 'spawn', 9, 12); // Margriet, the CFO, in front of Stuiverstroom
+
+  // a livelier city (DESIGN.md, A livelier world): posters on the fronts, cars on two streets
+  poster(m, 'sm-conflict', 15, 11, 'meetup'); // Conflict Marker
+  poster(m, 'sm-soc', 10, 27, 'hiring'); // Uilenwacht SOC
+  poster(m, 'sm-koffie', 15, 27, 'cafe'); // Kernel Koffie
+  poster(m, 'sm-arcade', 35, 27, 'poster'); // the Exit 0 Arcade
+  poster(m, 'sm-tower', 40, 37, 'site'); // the prompt tower, still being tested
+  lane(m, 'lane-east', 1, 50, 15, 'right', 3);
+  lane(m, 'lane-west', 1, 50, 30, 'left', 2);
   return m;
 }
 

@@ -25,7 +25,7 @@ export interface WorldObject {
   /** the tile it stands on; for a sign, the top-left tile of its rectangle */
   x: number;
   y: number;
-  /** tiles covered: 1 x 1, except a sign, which covers a rectangle of tiles */
+  /** tiles covered: 1 x 1, except a sign, a parked taxi or a lane, which cover a rectangle of tiles */
   w: number;
   h: number;
   props: Record<string, string>;
@@ -60,12 +60,16 @@ export function objectTile(o: Pick<TiledObject, 'x' | 'y' | 'width' | 'height'>)
   return { x: Math.floor((o.x + (o.width ?? 0) / 2) / TILE), y: Math.floor((o.y + (o.height ?? 0) / 2) / TILE) };
 }
 
+/** Objects drawn as a rectangle over whole tiles: a sign, a parked taxi (its car), a lane of road. */
+const AREAS: ReadonlySet<string> = new Set(['sign', 'cab', 'lane']);
+
 /**
  * The tiles an object covers. A sign is a rectangle over its tiles (a name plate several tiles
- * wide, a rack two high); every other object is the one tile under its centre.
+ * wide, a rack two high), and so are a parked taxi (its car, two tiles long) and a lane of road;
+ * every other object is the one tile under its centre.
  */
 export function objectArea(o: Pick<TiledObject, 'type' | 'x' | 'y' | 'width' | 'height'>): { x: number; y: number; w: number; h: number } {
-  if (o.type === 'sign' && (o.width ?? 0) > 0 && (o.height ?? 0) > 0) {
+  if (AREAS.has(o.type) && (o.width ?? 0) > 0 && (o.height ?? 0) > 0) {
     const x = Math.floor(o.x / TILE);
     const y = Math.floor(o.y / TILE);
     return { x, y, w: Math.max(1, Math.ceil((o.x + o.width!) / TILE) - x), h: Math.max(1, Math.ceil((o.y + o.height!) / TILE) - y) };
@@ -148,12 +152,12 @@ export function objectsAt(w: WorldMap, x: number, y: number): WorldObject[] {
 
 /**
  * What using the tile at (x, y) does: a terminal, battle, shop, mirror (wardrobe), meme board, jukebox,
- * taxi stand, study desk, bookcase or magazine table there first, else a sign that
+ * taxi stand, parked taxi, study desk, bookcase or magazine table there first, else a sign that
  * covers it. A sign is read only from a solid tile (a plate, a board, a rack), never from a floor
  * or a door you could step on.
  */
 /** Objects that do something when used; a sign is read only when nothing of these is on the tile. */
-const USED: ReadonlySet<string> = new Set(['terminal', 'battle', 'shop', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines', 'arcade', 'ctf']);
+const USED: ReadonlySet<string> = new Set(['terminal', 'battle', 'shop', 'wardrobe', 'board', 'jukebox', 'taxi', 'study', 'bookcase', 'magazines', 'arcade', 'ctf', 'cab']);
 
 export function usableAt(w: WorldMap, x: number, y: number): WorldObject | undefined {
   const here = objectsAt(w, x, y);

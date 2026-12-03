@@ -627,6 +627,57 @@ export function drawSigns(layout = signLayout()) {
   rect(img, ox + 4, oy + 2, 8, 3, P.clay);
   for (const y of [7, 9, 11]) rect(img, ox + 5, oy + y, y === 11 ? 4 : 6, 1, P.grey);
 
+  // the street posters (DESIGN.md, A livelier world): a sheet each, its picture says what it is about
+  const sheet = (i, paper, head) => {
+    [ox, oy] = at(i);
+    rect(img, ox + 3, oy + 1, 10, 14, P.ink);
+    rect(img, ox + 4, oy + 2, 8, 12, paper);
+    if (head) rect(img, ox + 4, oy + 2, 8, 2, head);
+  };
+  // a café flyer: a stroopwafel and its grid, a line of text
+  sheet(layout.posters.cafe, P.paper, P.orange);
+  rect(img, ox + 5, oy + 5, 6, 5, P.wood);
+  for (const x of [6, 8]) rect(img, ox + x, oy + 6, 1, 3, P.bark);
+  rect(img, ox + 5, oy + 7, 6, 1, P.bark);
+  rect(img, ox + 5, oy + 11, 6, 1, P.grey);
+  // a job ad: a plus in the header, a laptop, a line
+  sheet(layout.posters.hiring, P.paper, P.sky);
+  set(img, ox + 7, oy + 2, P.paper);
+  rect(img, ox + 6, oy + 3, 3, 1, P.paper);
+  rect(img, ox + 5, oy + 6, 6, 4, P.slate);
+  rect(img, ox + 6, oy + 7, 4, 2, P.phosphor);
+  rect(img, ox + 4, oy + 10, 8, 1, P.ink);
+  rect(img, ox + 5, oy + 12, 5, 1, P.grey);
+  // a meetup: two speech bubbles on lilac
+  sheet(layout.posters.meetup, P.lilac, P.plum);
+  rect(img, ox + 5, oy + 5, 5, 3, P.paper);
+  set(img, ox + 6, oy + 8, P.paper);
+  rect(img, ox + 7, oy + 9, 4, 3, P.ice);
+  set(img, ox + 10, oy + 12, P.ice);
+  // a CTF night: a flag on a dark sheet
+  sheet(layout.posters.ctf, P.night, P.ink);
+  rect(img, ox + 6, oy + 4, 1, 9, P.mist);
+  rect(img, ox + 7, oy + 4, 4, 3, P.phosphor);
+  rect(img, ox + 8, oy + 5, 1, 1, P.screen);
+  rect(img, ox + 5, oy + 13, 6, 1, P.slate);
+  // a building site: hazard stripes top and bottom, a crane hook
+  sheet(layout.posters.site, P.gold);
+  for (let x = 4; x < 12; x++) if (x % 2 === 0) {
+    rect(img, ox + x, oy + 2, 1, 2, P.ink);
+    rect(img, ox + x, oy + 12, 1, 2, P.ink);
+  }
+  rect(img, ox + 7, oy + 5, 1, 4, P.ink);
+  rect(img, ox + 6, oy + 9, 3, 1, P.ink);
+  set(img, ox + 6, oy + 8, P.ink);
+  // a tear-off flyer: a duck, and the tabs at the bottom, one already taken
+  sheet(layout.posters.tearoff, P.paper);
+  rect(img, ox + 6, oy + 4, 3, 2, P.gold);
+  rect(img, ox + 5, oy + 6, 6, 3, P.gold);
+  set(img, ox + 9, oy + 5, P.orange);
+  set(img, ox + 7, oy + 4, P.ink);
+  for (const x of [4, 6, 10]) rect(img, ox + x, oy + 11, 1, 3, P.grey);
+  rect(img, ox + 8, oy + 11, 2, 3, P.ink); // the gap of a tab someone took
+
   for (const [label, i] of Object.entries(layout.racks)) {
     [ox, oy] = at(i);
     drawRackLabel(img, ox, oy, label);
@@ -800,6 +851,55 @@ export function drawSeals() {
   return img;
 }
 
+// ---- ambient traffic (DESIGN.md, A livelier world): small cars seen from the side, 32 x 16 each,
+// nose to the right (the game mirrors them for the other way). Own work, in the palette.
+export const CARS_FILE = 'assets/sprites/cars.png';
+/** Body, shade and window colours per car, left to right in the sheet; the last is Ctrl+Cab, on a fare. */
+export const CARS = [
+  { body: P.clay, shade: P.brick, shape: 'hatch' },
+  { body: P.sky, shade: P.water, shape: 'sedan' },
+  { body: P.leaf, shade: P.forest, shape: 'hatch' },
+  { body: P.lilac, shade: P.plum, shape: 'sedan' },
+  { body: P.mist, shade: P.grey, shape: 'van' },
+  { body: P.gold, shade: P.sand, shape: 'cab' },
+];
+
+export function drawCars() {
+  const img = image(32 * CARS.length, 16);
+  CARS.forEach((car, n) => {
+    const ox = n * 32;
+    const r = (x, y, w, h, c) => rect(img, ox + x, y, w, h, c);
+    // the cabin: a van is tall and boxy, a hatchback slopes at the back, a sedan has a boot
+    if (car.shape === 'van') {
+      r(3, 2, 24, 6, P.ink);
+      r(4, 3, 22, 5, car.body);
+      r(19, 3, 6, 3, P.night); // the windscreen side
+      r(8, 3, 9, 3, P.night);
+    } else {
+      const [x0, w] = car.shape === 'hatch' ? [5, 18] : [8, 15];
+      r(x0, 3, w, 5, P.ink);
+      r(x0 + 1, 4, w - 2, 4, car.body);
+      r(x0 + 2, 4, Math.floor((w - 5) / 2), 3, P.night); // windows
+      r(x0 + 3 + Math.floor((w - 5) / 2), 4, Math.ceil((w - 5) / 2), 3, P.night);
+    }
+    if (car.shape === 'cab') {
+      r(13, 1, 5, 2, P.ink); // the roof light, off: on a fare
+      r(14, 1, 3, 1, P.slate);
+    }
+    r(1, 7, 30, 6, P.ink); // the body
+    r(2, 8, 28, 4, car.body);
+    r(2, 11, 28, 1, car.shade);
+    if (car.shape === 'cab') for (let k = 0; k < 7; k++) r(3 + k * 4, 9, 2, 1, P.ink); // the checker stripe
+    r(4, 12, 6, 4, P.ink); // wheels
+    r(22, 12, 6, 4, P.ink);
+    r(6, 13, 2, 2, P.grey);
+    r(24, 13, 2, 2, P.grey);
+    r(29, 9, 2, 1, P.gold); // headlight at the nose, tail light at the back
+    r(1, 9, 1, 1, P.brick);
+  });
+  return img;
+}
+
 export function allArt() {
   const out = Object.values(CHARACTERS).map((c) => [c.file, drawCharacter(c)]);
   for (const file of Object.values(BOARDS)) out.push([file, drawBoard()]);
@@ -808,6 +908,7 @@ export function allArt() {
   out.push([TILES_FILE, drawTiles()]);
   out.push([SIGNS_FILE, drawSigns()]);
   out.push([SEALS_FILE, drawSeals()]);
+  out.push([CARS_FILE, drawCars()]);
   out.push(...drawIcons());
   return out;
 }

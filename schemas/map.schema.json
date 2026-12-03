@@ -239,9 +239,11 @@
             "bookcase",
             "magazines",
             "arcade",
-            "ctf"
+            "ctf",
+            "cab",
+            "lane"
           ],
-          "description": "spawn: a named point (player-start, npc-n, cameo-n, gate-<town>, where a door arrives, taxi-stand where a taxi arrives); terminal: opens a terminal quest's machine; battle: starts a battle quest; door: walks to another map; shop: a shop counter (property shop: a shop of shop.yaml, default homelab); sign: a rectangle over sign art that the player reads (text and title, or rack and hosts for a server rack); wardrobe: a mirror that opens the wardrobe; board: the meme board; jukebox: the jukebox; taxi: a taxi stand (property town: the town it stands in); study: a study desk where a badge's study is read (property badge: a badge of badges.yaml); bookcase: a bookcase of further reading (property shelf: a shelf of library.yaml); magazines: the library's magazine table; arcade: an arcade cabinet (property game: a game of arcade.yaml); ctf: the CTF board in Kraakwijk, where its squares (quests with ctf) start"
+          "description": "spawn: a named point (player-start, npc-n, cameo-n, gate-<town>, where a door arrives, taxi-stand where a taxi arrives); terminal: opens a terminal quest's machine; battle: starts a battle quest; door: walks to another map; shop: a shop counter (property shop: a shop of shop.yaml, default homelab); sign: a rectangle over sign art that the player reads (text and title, or rack and hosts for a server rack); wardrobe: a mirror that opens the wardrobe; board: the meme board; jukebox: the jukebox; taxi: a taxi stand (property town: the town it stands in); study: a study desk where a badge's study is read (property badge: a badge of badges.yaml); bookcase: a bookcase of further reading (property shelf: a shelf of library.yaml); magazines: the library's magazine table; arcade: an arcade cabinet (property game: a game of arcade.yaml); ctf: the CTF board in Kraakwijk, where its squares (quests with ctf) start; cab: a parked taxi, a rectangle over its car, that rides like the map's taxi stand of its line (property line, default Ctrl+Cab); lane: a row of road tiles that ambient cars drive along, never blocking anyone (properties dir: left or right, cars: how many, 1 to 4)"
         },
         "x": {
           "type": "number",
@@ -295,9 +297,11 @@
                   "shop",
                   "badge",
                   "shelf",
-                  "game"
+                  "game",
+                  "dir",
+                  "cars"
                 ],
-                "description": "town on a door: the door is a gate, closed until the road to that town is open (its gate battle won); town on a taxi stand: the town it stands in; line on a taxi stand: the line it serves (src/core/taxi.ts LINES; Ctrl+Cab without one, night-bus for the night bus to Kraakwijk). host (terminals): the machine's host name, the scenario's host. text, title (signs): locale keys of what it says and its name. rack, hosts (signs over a server rack): the rack id <site>-<row><n> and the hosts in it, comma-separated (DESIGN.md, Racks and hosts). shop (shop objects): which shop of shop.yaml the counter opens. badge (study desks): the badge studied there (badges.yaml). shelf (bookcases): the shelf of library.yaml it holds. game (arcade cabinets): the game of arcade.yaml it plays"
+                "description": "town on a door: the door is a gate, closed until the road to that town is open (its gate battle won); town on a taxi stand: the town it stands in; line on a taxi stand: the line it serves (src/core/taxi.ts LINES; Ctrl+Cab without one, night-bus for the night bus to Kraakwijk). host (terminals): the machine's host name, the scenario's host. text, title (signs): locale keys of what it says and its name. rack, hosts (signs over a server rack): the rack id <site>-<row><n> and the hosts in it, comma-separated (DESIGN.md, Racks and hosts). shop (shop objects): which shop of shop.yaml the counter opens. badge (study desks): the badge studied there (badges.yaml). shelf (bookcases): the shelf of library.yaml it holds. game (arcade cabinets): the game of arcade.yaml it plays. dir, cars (lanes): the way the ambient cars drive (left or right) and how many (1 to 4)"
               },
               "type": {
                 "const": "string"

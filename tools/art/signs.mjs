@@ -5,7 +5,8 @@
 // pixel font (src/game/ui/glyphs.json), so a plate says exactly what the dialogue box says.
 //
 // Layout, 8 tiles per row:
-//   0 notice board  1 poster  2..17 rack labels A1..A8, B1..B8
+//   0 notice board  1 poster  2..17 rack labels A1..A8, B1..B8  18..23 six more posters for the
+//   streets (a café flyer, a job ad, a meetup, a CTF night, a building site, a tear-off flyer)
 //   then every facade plate in English (`width` tiles each, left to right), padded to a full row,
 //   then the same plates in Dutch at the same offsets. An English plate tile carries the tile
 //   property `nl` with the id of its Dutch twin; WorldScene swaps them when the game speaks Dutch.
@@ -26,6 +27,9 @@ export const FACADES = ['server-room', 'office', 'homelab-store', 'career-office
   'stuiverstroom', 'rackwerf', 'datacenter-mx', 'soc', 'kernel-koffie', 'conflictmarker', 'arcade', 'prompt-tower',
   // Kraakwijk (DESIGN.md, Kraakwijk)
   'lighthouse', 'hackerspace'];
+
+/** Street posters (DESIGN.md, A livelier world), after the rack labels: art only, the words are in the locales. */
+export const POSTERS = ['cafe', 'hiring', 'meetup', 'ctf', 'site', 'tearoff'];
 
 /** Rack labels: <row><rack>, rows A and B, eight racks each (DESIGN.md, Racks and hosts). */
 export const RACK_LABELS = ['A', 'B'].flatMap((row) => Array.from({ length: 8 }, (_, i) => `${row}${i + 1}`));
@@ -92,5 +96,8 @@ export function signLayout(locales = readLocales()) {
   const block = Math.ceil(at / SIGN_COLUMNS) * SIGN_COLUMNS;
   for (const f of Object.values(facades)) f.nl = f.en + block;
   const tilecount = start + 2 * block;
-  return { board: 0, poster: 1, racks, facades, tilecount, columns: SIGN_COLUMNS, rows: tilecount / SIGN_COLUMNS };
+  // the six posters fill the rest of the rack labels' row, so the sheet keeps its size
+  const posters = Object.fromEntries(POSTERS.map((p, i) => [p, first + i]));
+  if (first + POSTERS.length > start) throw new Error('the posters do not fit in the row after the rack labels');
+  return { board: 0, poster: 1, racks, posters, facades, tilecount, columns: SIGN_COLUMNS, rows: tilecount / SIGN_COLUMNS };
 }

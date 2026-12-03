@@ -69,6 +69,8 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
       // the arcade's cabinet (DESIGN.md, Senior Metropolis)
       if (e.kind === 'arcade' && e.props['game']) return api.openArcade(e.props['game']);
       if (e.kind === 'taxi') return rideTaxi(api, e);
+      // a parked taxi (core/taxi.ts parkedCabs): Ctrl+Cab's stand on this map, another driver
+      if (e.kind === 'cab') return rideTaxi(api, e, true);
       // the CTF board (DESIGN.md, Kraakwijk): pick a square, its machine opens
       if (e.kind === 'ctf') {
         // back to the board after each square, until the player closes it
@@ -95,17 +97,18 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
   /**
    * A taxi stand (core/taxi.ts, DESIGN.md, Taxi): the driver's line, then where to; a town whose
    * road is shut is refused with the gate's reason. The fare is paid (or waived when the player is
-   * short), then the world fades to the other town's stand.
+   * short), then the world fades to the other town's stand. A parked taxi rides the same way as
+   * Ctrl+Cab's stand on its map, with its own driver's name and greeting.
    */
-  async function rideTaxi(api: GameApi, e: UseEvent): Promise<void> {
+  async function rideTaxi(api: GameApi, e: UseEvent, parked = false): Promise<void> {
     const { store, t } = api;
-    // the stand's line (core/taxi.ts): Ctrl+Cab, or the night bus to Kraakwijk
-    const line = lineOf(e.props);
+    // the stand's line (core/taxi.ts): Ctrl+Cab, or the night bus to Kraakwijk; a parked taxi is Ctrl+Cab's
+    const line = parked ? TAXI_LINE : lineOf(e.props);
     const spec = LINES[line] ?? LINES[TAXI_LINE]!;
     const say = `ui.${spec.say}`;
-    const driver = `${say}.driver`;
+    const driver = parked ? `${say}.cab.driver` : `${say}.driver`;
     const town = (id: string) => t(store.content.roadmap.towns.find((x) => x.id === id)?.title ?? id);
-    await api.showDialogue([{ speaker: driver, text: `${say}.hello.${1 + (store.game.ticks % 4)}` }]);
+    await api.showDialogue([{ speaker: driver, text: `${say}${parked ? '.cab' : ''}.hello.${1 + (store.game.ticks % 4)}` }]);
     const all = destinations(store.game, store.content, store.taxiStands(line), e.map);
     const open = all.filter((d) => d.open);
     const shut = all.find((d) => !d.open);
