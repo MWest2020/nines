@@ -10,6 +10,7 @@
 import type { Billing, BillingReason } from '../../core/billing';
 import { codeMessage } from '../../core/billing';
 import type { Translate } from '../../core/i18n';
+import { priceLine } from '../../core/paywall';
 import { MAX_INPUT } from '../../core/unlock';
 import { pushBack } from '../back';
 import type { GameStore } from '../store';
@@ -65,7 +66,6 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
       msg.classList.toggle('bad', bad);
     };
 
-    const price = billing.price() || '';
     const passes = (): 'early' | 'unlocked' | null => (store.game.earlyPlayer ? 'early' : store.game.unlock !== null ? 'unlocked' : null);
 
     const gets = el('ul', 'pg-gets');
@@ -86,12 +86,17 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
         body.append(msg);
         return;
       }
+      // the store's own price (Google Play's, localised, from the product details) or the website's,
+      // read at every render, not once at opening; the introductory label next to it is the only
+      // fixed part (core/paywall.ts INTRO_PRICE)
+      const price = billing.price() || '';
+      const line = priceLine(price);
       body.append(
         el('p', 'pg-lead', t('ui.paygate.lead')),
         el('h3', 'pg-sub', t('ui.paygate.gets')),
         gets,
         el('p', 'pg-free', t('ui.paygate.free')),
-        el('p', 'pg-price', price ? t('ui.paygate.price', { price }) : t('ui.paygate.price_unknown')),
+        el('p', 'pg-price', t(line.key, line.params)),
         el('p', 'pg-early', t('ui.paygate.early')),
       );
       if (billing.kind === 'code') {

@@ -141,7 +141,7 @@ def main() -> None:
                     page.keyboard.press("Enter")
                 check(gate_open(page), "Ctrl+Cab sends a player without the unlock to the gate screen")
                 text = page.locator(".pg-root").inner_text()
-                check("€4.99" in text and "No subscription, no ads." in text, "the screen says the price, once, no subscription")
+                check("Introductory price: €1 for now." in text and "no subscription, no ads." in text, "the screen says the price, that it is an introductory price for now, once, no subscription")
                 check("Early players pass for free" in text, "the screen says early players pass for free")
                 check("Junior Village, the Career Trail and the terminal stay free" in text, "the screen says what stays free")
                 check(page.locator(".pg-code").count() == 1 and page.locator(".pg-buy").count() == 0, "the web has the code field and no Buy button")

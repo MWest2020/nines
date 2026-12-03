@@ -51,7 +51,7 @@ export const noBilling: Billing = {
  * game/billing-native.ts): it owns the product when told so, and a buy makes it owned (or pending, or
  * cancelled, as asked). Never used by the game itself.
  */
-export function mockStore({ owned = false, price = '€4.99', onBuy = 'owned' as 'owned' | 'pending' | 'cancelled' | 'error', online = true } = {}): Billing & { owned: boolean } {
+export function mockStore({ owned = false, price = '€1', onBuy = 'owned' as 'owned' | 'pending' | 'cancelled' | 'error', online = true } = {}): Billing & { owned: boolean } {
   const state = { owned };
   return {
     kind: 'store',

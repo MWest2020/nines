@@ -14,7 +14,7 @@ function fakePlugin(opts: { owned?: boolean; order?: 'owned' | 'pending' | 'canc
   type Tx = { finish(): void };
   const cb: { approved?: (t: Tx) => void; finished?: (t: Tx) => void; receipt?: (r: unknown) => void } = {};
   const offer = { id: 'buy' };
-  const product = { getOffer: () => offer, pricing: { price: '€ 4,99' } };
+  const product = { getOffer: () => offer, pricing: { price: '€ 1,00' } };
   const when = {
     approved(f: (t: Tx) => void) {
       cb.approved = f;
@@ -93,7 +93,7 @@ describe('Google Play Billing (cordova-plugin-purchase)', () => {
     expect(st.registered).toEqual([{ id: 'supporter_unlock', type: 'non consumable', platform: 'android-playstore' }]);
     expect(st.initialized).toBe(1);
     expect(st.listeners).toBe(1);
-    expect(b.price()).toBe('€ 4,99');
+    expect(b.price()).toBe('€ 1,00');
   });
 
   it('start says owned when Play holds the purchase', async () => {
