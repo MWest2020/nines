@@ -627,7 +627,8 @@ const git: Command = (ctx, argsIn) => {
   const [sub, ...subArgs] = args;
   switch (sub) {
     case 'log': {
-      const r = flags(ctx, 'git', subArgs, { value: 'n', long: { oneline: 'bool', 'no-pager': 'bool', stat: 'bool', reverse: 'bool' } });
+      // git log -3 is git log -n 3
+      const r = flags(ctx, 'git', subArgs.flatMap((a) => (/^-\d+$/.test(a) ? ['-n', a.slice(1)] : [a])), { value: 'n', long: { oneline: 'bool', 'no-pager': 'bool', stat: 'bool', reverse: 'bool' } });
       if (isResult(r)) return r;
       const n = typeof r.f['n'] === 'string' ? Number(r.f['n']) : Infinity;
       // newest first; as in git, -n picks the commits before --reverse turns them round

@@ -381,6 +381,7 @@ describe('git', () => {
     expect(log[0]).toMatch(/^[0-9a-f]{7} \(HEAD -> main\) drop the readme$/);
     expect(sh(s, 'git log --oneline --reverse').split('\n')).toEqual([log[1], log[0]]);
     expect(sh(s, 'git log --oneline --reverse -n 1')).toBe(log[0]);
+    expect(sh(s, 'git log --oneline -1')).toBe(log[0]);
     expect(sh(s, 'git show').split('\n')).toEqual([expect.stringMatching(/^commit [0-9a-f]{40} \(HEAD -> main\)$/), 'Author: dev <dev@box>', expect.stringMatching(/^Date: {3}\w{3} \w{3} \d/), '', '    drop the readme']);
     expect(sh(s, `git show ${log[1]!.slice(0, 7)}`)).toMatch(/\n {4}Initial import$/);
     expect(run(s, 'git show nope').exit).toBe(128);

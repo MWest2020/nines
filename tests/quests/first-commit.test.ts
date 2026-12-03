@@ -71,6 +71,8 @@ describe('first-commit: where git came from, at the library archive', () => {
     // as in git: the newest one, not the oldest
     expect(sh(s, 'git log --reverse -n 1 --oneline')).toBe('9426167 (HEAD -> main) Add "-lz" to link line to get in zlib.');
     expect(sh(s, 'git log --oneline | tail -1')).toBe('e83c516 Initial revision of "git", the information manager from hell');
+    expect(sh(s, 'git log --reverse --oneline | head -1')).toMatch(/^e83c516 /);
+    expect(sh(s, 'git log -2 --oneline').split('\n')).toEqual(oneline.slice(0, 2));
   });
 
   it('git show takes a short hash, a full one or nothing; an unknown one is refused', () => {
