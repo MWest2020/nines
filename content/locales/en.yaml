@@ -1050,6 +1050,7 @@ title.prompt-warden.where: "Climb the prompt tower in Senior Metropolis's park, 
 sign.library.label: "Library"
 sign.library.text: "Library and study hall. Further reading per topic, magazines by the window, and the study desks for the village's badges."
 sign.library.board: "Study hall: read a study at a desk, then ask Willemijn for its exam. Library: one bookcase per topic, magazines on the table. Talk quietly; the servers are louder anyway."
+sign.library.archive-plaque: "A framed printout above the archive terminal: \"I'm doing a (free) operating system (just a hobby, won't be big and professional like gnu) for 386(486) AT clones.\" Linus Torvalds, in the newsgroup comp.os.minix, 25 August 1991. Underneath, in pen: and then he wrote git. Ask Hidde."
 sign.village.library-signpost: "Library and study hall: past the park, on the lane to the south. Badges, further reading, magazines."
 shelf.linux: "Linux"
 shelf.networking: "Networking"

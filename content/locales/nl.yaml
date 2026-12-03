@@ -1048,6 +1048,7 @@ title.prompt-warden.where: "Beklim de prompttoren in het park van de Seniormetro
 sign.library.label: "Bibliotheek"
 sign.library.text: "Bibliotheek en studiezaal. Verder lezen per onderwerp, tijdschriften bij het raam, en de studietafels voor de badges van het dorp."
 sign.library.board: "Studiezaal: lees een studie aan een tafel en vraag Willemijn dan om het examen. Bibliotheek: één boekenkast per onderwerp, tijdschriften op de tafel. Praat zacht; de servers zijn toch harder."
+sign.library.archive-plaque: "Een ingelijste uitdraai boven de archiefterminal: \"I'm doing a (free) operating system (just a hobby, won't be big and professional like gnu) for 386(486) AT clones.\" Linus Torvalds, in de nieuwsgroep comp.os.minix, 25 augustus 1991. Eronder, met pen: en daarna schreef hij git. Vraag het Hidde."
 sign.village.library-signpost: "Bibliotheek en studiezaal: voorbij het park, aan het laantje in het zuiden. Badges, verder lezen, tijdschriften."
 shelf.linux: "Linux"
 shelf.networking: "Netwerken"

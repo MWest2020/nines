@@ -1,0 +1,73 @@
+# archive-01: the archive terminal in Junior Village's library (DESIGN.md, Badges, certificates and
+# the library). ~/git is an exhibit: the log of git's own first ten commits, 7 and 8 April 2005, with
+# their hashes, author, dates (in the author's own zone, -0700) and subject lines exactly as the git
+# project's repository has them (github.com/git/git, checked on 3 Dec 2026). Subject lines only: no
+# message bodies and none of the files of those commits, which stay in the git project under the
+# GPL. What it teaches: git log shows the newest commit first; a history is read from the start with
+# git log --reverse (or by reading to the bottom, or git log --oneline | tail -1); a short hash is
+# the first seven characters of the full one, and git show takes it. The answer: e83c516.
+schema: 1
+host: archive-01
+user: reader
+home: /home/reader
+cwd: /home/reader
+par: 4  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
+challenge: {goal: challenge.goal}  # challenge mode (DESIGN.md, Challenge mode)
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 16G, base_used: 3G}
+dirs: [/tmp]
+files:
+  /home/reader/README.txt: |
+    Junior Village library, the archive. Exhibit 7: where git came from.
+
+    ~/git is the log of git's own repository as it began: its first
+    ten commits, made on @{abs:7 and 8 April 2005}. Hashes, author, dates and
+    messages are as the git project keeps them. The files of those
+    commits are not here; they live in the git project's repository.
+    The log is the exhibit.
+
+    Our archive card for it is still blank: ~/card.txt.
+    Write the hash of git's very first commit on it. The short hash
+    will do: its first seven characters.
+
+    git log and git show work in ~/git, and so do the usual text tools.
+  /home/reader/card.txt: |
+    Junior Village library · archive card · exhibit 7
+
+    Title:        git, its first two days (@{abs:7 and 8 April 2005})
+    Started by:   Linus Torvalds, April 2005
+    Maintainer:   Junio Hamano, since July 2005
+    First commit (short hash):
+  /home/reader/git/EXHIBIT.txt: |
+    An exhibit of the Junior Village library: the log of git's first
+    ten commits, as the git project's repository keeps it.
+    Read it with git log.
+git:
+  root: /home/reader/git
+  history:
+    - {hash: e83c5163316f89bfbde7d9ab23ca2e25604af290, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Thu Apr 7 15:13:13 2005 -0700}", msg: "Initial revision of \"git\", the information manager from hell"}
+    - {hash: 8bc9a0c769ac1df7820f2dbf8f7b7d64835e3c68, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Thu Apr 7 15:16:10 2005 -0700}", msg: "Add copyright notices."}
+    - {hash: e497ea2a9b6c378f01d092c210af20cbee762475, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Thu Apr 7 21:03:28 2005 -0700}", msg: "Make read-tree actually unpack the whole tree."}
+    - {hash: bf0c6e839c692142784caf07b523cd69442e57a5, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Fri Apr 8 09:16:38 2005 -0700}", msg: "Make \"cat-file\" output the file contents to stdout."}
+    - {hash: 19b2860cba5742ab31fd682b80fefefac19be141, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Fri Apr 8 09:59:28 2005 -0700}", msg: "Use \"-Wall -O2\" for the compiler to get more warnings."}
+    - {hash: 24778e335a6450e34257a311d0bf4a12bdb3006c, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Fri Apr 8 14:42:29 2005 -0700}", msg: "Factor out \"read_sha1_file\" into mapping/inflating/unmapping."}
+    - {hash: 2ade9340262cb87163b5c5c270268175ff3b3c15, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Fri Apr 8 15:01:15 2005 -0700}", msg: "Add \"check_sha1_signature()\" helper function"}
+    - {hash: 20222118ae4cbd0a7ba91a7012574cd2f91101ec, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Fri Apr 8 15:02:42 2005 -0700}", msg: "Add first cut at \"fsck-cache\" that validates the SHA1 object store."}
+    - {hash: 7660a188dfd0c5e52884790bebf5637d24f990d4, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Fri Apr 8 15:04:51 2005 -0700}", msg: "Add new fsck-cache to Makefile."}
+    - {hash: 94261677654d493f6a6219c78aae986a146f92d4, author: "Linus Torvalds <torvalds@ppc970.osdl.org>", date: "@{abs:Fri Apr 8 15:31:19 2005 -0700}", msg: "Add \"-lz\" to link line to get in zlib."}
+quick:
+  - "cat README.txt"
+  - "cd git"
+  - "git log --oneline"
+  - "git log --reverse"
+  - "cat ~/card.txt"
+objectives:
+  - {id: log, text: obj.log, done_when: 'ran("git log")'}
+  - {id: card, text: obj.card, done_when: 'file_contains("/home/reader/card.txt", "e83c516")'}
+hints:
+  - {id: start, when: 'commands >= 2 && !ran("git log")', text: hint.start}
+  - {id: newest, when: 'file_contains("/home/reader/card.txt", "9426167")', text: hint.newest}
+  - {id: first, when: 'ran("git log") && commands >= 4 && !file_contains("/home/reader/card.txt", "e83c516")', text: hint.first}
+  - {id: write, when: 'ran("git log") && commands >= 7 && !file_contains("/home/reader/card.txt", "e83c516")', text: hint.write}
+events: []

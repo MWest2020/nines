@@ -1,0 +1,24 @@
+# The first commit (DESIGN.md, Badges, certificates and the library: the archive terminal): Hidde,
+# who keeps the library's archive, tells where git came from, and the exhibit on his terminal is
+# the log of git's own first ten commits, as the git project's repository has them (checked on
+# 3 Dec 2026; the pull request lists the sources). The player turns the log round (git log
+# --reverse, or reads to the bottom) and writes the very first commit's hash on the archive card.
+# Real people are named for their part in the history only, and nobody is given words they did not
+# write or say: the 1991 announcement and the naming joke are as sourced, the rest is ours.
+schema: 1
+id: first-commit
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: git
+paths: [swe, devops, platform]
+roadmap_node: git-basics
+requires: []
+giver: hidde
+start: {map: library, object: archive-terminal}
+reward: {money: 40, xp: 15}
+dialogue:
+  offer: [offer.1, offer.2, offer.3, offer.4]
+  active: [active.1]
+  done: [done.1, done.2, done.3]
