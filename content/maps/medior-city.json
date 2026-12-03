@@ -71,7 +71,7 @@
 503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,222,
 502,0,0,192,0,0,0,0,0,303,0,0,192,0,0,0,0,0,0,0,0,0,271,0,0,0,192,0,0,0,302,0,0,0,0,0,0,0,192,0,0,0,0,502,
 503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
-503,0,0,0,502,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,0,0,0,0,0,443,0,0,421,422,0,0,0,0,428,0,0,0,0,0,0,0,0,503,
+503,0,0,0,502,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,0,0,0,0,0,443,0,0,421,422,1121,1122,0,0,428,0,0,0,0,0,0,0,0,503,
 502,0,0,0,0,0,626,702,0,0,0,0,0,0,0,0,626,701,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,503,
 503,0,0,0,0,0,0,0,0,0,0,271,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,329,330,330,330,330,333,0,502,
 503,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,283,0,0,0,1128,388,0,1124,0,0,503,
@@ -107,7 +107,7 @@
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,1182,1183,1184,1185,1186,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1196,1197,1198,1199,1200,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1187,1188,1189,1190,0,0,0,0,0,0,1191,1192,1193,1194,1195,0,0,0,0,0,0,0,0,0,0,0,0,0,
-0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,1146,0,0,0,0,0,0,0,0,0,0,0,1165,0,0,0,0,0,0,0,0,1164,0,0,0,0,0,0,0,0,1163,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
@@ -209,7 +209,7 @@
 1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,
 1105,0,0,1105,0,0,0,0,0,1105,0,0,1105,0,0,0,0,0,0,0,0,0,1105,0,0,0,1105,0,0,0,1105,0,0,0,0,0,0,0,1105,0,0,0,0,1105,
 1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,1105,1105,1105,1105,1105,0,1105,
-1105,0,0,0,1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,0,0,0,0,0,1105,0,0,1105,1105,0,0,0,0,1105,0,1105,1105,1105,1105,1105,1105,0,1105,
+1105,0,0,0,1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,0,0,0,0,0,1105,0,0,1105,1105,1105,1105,0,0,1105,0,1105,1105,1105,1105,1105,1105,0,1105,
 1105,0,0,0,0,0,1105,1105,0,0,0,0,0,0,0,0,1105,1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,1105,1105,1105,1105,1105,0,1105,
 1105,0,0,0,0,0,0,0,0,0,0,1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,1105,1105,1105,1105,1105,0,1105,
 1105,0,0,0,0,0,0,0,0,1105,1105,1105,1105,1105,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1105,0,0,1105,1105,1105,1105,1105,1105,0,1105,
@@ -241,6 +241,30 @@
     {
      "height": 16,
      "id": 1,
+     "name": "cab-boulevard",
+     "properties": [],
+     "rotation": 0,
+     "type": "cab",
+     "visible": true,
+     "width": 32,
+     "x": 352,
+     "y": 256
+    },
+    {
+     "height": 16,
+     "id": 2,
+     "name": "cab-bakery",
+     "properties": [],
+     "rotation": 0,
+     "type": "cab",
+     "visible": true,
+     "width": 32,
+     "x": 592,
+     "y": 224
+    },
+    {
+     "height": 16,
+     "id": 3,
      "name": "metropolis-sign",
      "properties": [
       {
@@ -258,7 +282,7 @@
     },
     {
      "height": 48,
-     "id": 2,
+     "id": 4,
      "name": "sign-career-office",
      "properties": [
       {
@@ -281,7 +305,7 @@
     },
     {
      "height": 32,
-     "id": 3,
+     "id": 5,
      "name": "sign-the-stack",
      "properties": [
       {
@@ -304,7 +328,7 @@
     },
     {
      "height": 32,
-     "id": 4,
+     "id": 6,
      "name": "sign-grachtgarant",
      "properties": [
       {
@@ -327,7 +351,7 @@
     },
     {
      "height": 48,
-     "id": 5,
+     "id": 7,
      "name": "sign-bakery",
      "properties": [
       {
@@ -350,7 +374,7 @@
     },
     {
      "height": 16,
-     "id": 6,
+     "id": 8,
      "name": "bus-stop",
      "properties": [
       {
@@ -368,7 +392,7 @@
     },
     {
      "height": 16,
-     "id": 7,
+     "id": 9,
      "name": "hugo-whiteboard",
      "properties": [
       {
@@ -386,7 +410,7 @@
     },
     {
      "height": 16,
-     "id": 8,
+     "id": 10,
      "name": "car-park-sign",
      "properties": [
       {
@@ -403,8 +427,32 @@
      "y": 320
     },
     {
+     "height": 16,
+     "id": 11,
+     "name": "cab-car-park",
+     "properties": [],
+     "rotation": 0,
+     "type": "cab",
+     "visible": true,
+     "width": 32,
+     "x": 448,
+     "y": 320
+    },
+    {
+     "height": 16,
+     "id": 12,
+     "name": "cab-car-park-2",
+     "properties": [],
+     "rotation": 0,
+     "type": "cab",
+     "visible": true,
+     "width": 32,
+     "x": 480,
+     "y": 320
+    },
+    {
      "height": 0,
-     "id": 9,
+     "id": 13,
      "name": "village-road",
      "point": true,
      "properties": [
@@ -423,7 +471,7 @@
     },
     {
      "height": 0,
-     "id": 10,
+     "id": 14,
      "name": "back-to-village-1",
      "point": true,
      "properties": [
@@ -447,7 +495,7 @@
     },
     {
      "height": 0,
-     "id": 11,
+     "id": 15,
      "name": "back-to-village-2",
      "point": true,
      "properties": [
@@ -471,7 +519,7 @@
     },
     {
      "height": 0,
-     "id": 12,
+     "id": 16,
      "name": "stack-exit",
      "point": true,
      "properties": [
@@ -490,7 +538,7 @@
     },
     {
      "height": 0,
-     "id": 13,
+     "id": 17,
      "name": "stack-door",
      "point": true,
      "properties": [
@@ -514,7 +562,7 @@
     },
     {
      "height": 0,
-     "id": 14,
+     "id": 18,
      "name": "career-exit",
      "point": true,
      "properties": [
@@ -533,7 +581,7 @@
     },
     {
      "height": 0,
-     "id": 15,
+     "id": 19,
      "name": "career-door-1",
      "point": true,
      "properties": [
@@ -557,7 +605,7 @@
     },
     {
      "height": 0,
-     "id": 16,
+     "id": 20,
      "name": "career-door-2",
      "point": true,
      "properties": [
@@ -581,7 +629,7 @@
     },
     {
      "height": 0,
-     "id": 17,
+     "id": 21,
      "name": "grachtgarant-exit",
      "point": true,
      "properties": [
@@ -600,7 +648,7 @@
     },
     {
      "height": 0,
-     "id": 18,
+     "id": 22,
      "name": "grachtgarant-door-1",
      "point": true,
      "properties": [
@@ -624,7 +672,7 @@
     },
     {
      "height": 0,
-     "id": 19,
+     "id": 23,
      "name": "grachtgarant-door-2",
      "point": true,
      "properties": [
@@ -648,7 +696,7 @@
     },
     {
      "height": 0,
-     "id": 20,
+     "id": 24,
      "name": "bakery-exit",
      "point": true,
      "properties": [
@@ -667,7 +715,7 @@
     },
     {
      "height": 0,
-     "id": 21,
+     "id": 25,
      "name": "bakery-door",
      "point": true,
      "properties": [
@@ -691,7 +739,7 @@
     },
     {
      "height": 0,
-     "id": 22,
+     "id": 26,
      "name": "npc-1",
      "point": true,
      "rotation": 0,
@@ -703,7 +751,7 @@
     },
     {
      "height": 0,
-     "id": 23,
+     "id": 27,
      "name": "npc-2",
      "point": true,
      "rotation": 0,
@@ -715,7 +763,7 @@
     },
     {
      "height": 0,
-     "id": 24,
+     "id": 28,
      "name": "npc-3",
      "point": true,
      "rotation": 0,
@@ -727,7 +775,7 @@
     },
     {
      "height": 0,
-     "id": 25,
+     "id": 29,
      "name": "npc-4",
      "point": true,
      "rotation": 0,
@@ -739,7 +787,7 @@
     },
     {
      "height": 0,
-     "id": 26,
+     "id": 30,
      "name": "npc-5",
      "point": true,
      "rotation": 0,
@@ -751,7 +799,7 @@
     },
     {
      "height": 0,
-     "id": 27,
+     "id": 31,
      "name": "npc-6",
      "point": true,
      "rotation": 0,
@@ -763,7 +811,7 @@
     },
     {
      "height": 0,
-     "id": 28,
+     "id": 32,
      "name": "npc-7",
      "point": true,
      "rotation": 0,
@@ -775,7 +823,7 @@
     },
     {
      "height": 0,
-     "id": 29,
+     "id": 33,
      "name": "cameo-1",
      "point": true,
      "rotation": 0,
@@ -787,7 +835,7 @@
     },
     {
      "height": 0,
-     "id": 30,
+     "id": 34,
      "name": "cameo-2",
      "point": true,
      "rotation": 0,
@@ -799,7 +847,7 @@
     },
     {
      "height": 0,
-     "id": 31,
+     "id": 35,
      "name": "npc-8",
      "point": true,
      "rotation": 0,
@@ -811,7 +859,7 @@
     },
     {
      "height": 0,
-     "id": 32,
+     "id": 36,
      "name": "npc-9",
      "point": true,
      "rotation": 0,
@@ -823,7 +871,7 @@
     },
     {
      "height": 0,
-     "id": 33,
+     "id": 37,
      "name": "garage-pay-station",
      "point": true,
      "properties": [
@@ -842,7 +890,7 @@
     },
     {
      "height": 0,
-     "id": 34,
+     "id": 38,
      "name": "swag-shop",
      "point": true,
      "properties": [
@@ -861,7 +909,7 @@
     },
     {
      "height": 0,
-     "id": 35,
+     "id": 39,
      "name": "swag-mirror",
      "point": true,
      "rotation": 0,
@@ -873,7 +921,7 @@
     },
     {
      "height": 0,
-     "id": 36,
+     "id": 40,
      "name": "taxi",
      "point": true,
      "properties": [
@@ -892,7 +940,7 @@
     },
     {
      "height": 0,
-     "id": 37,
+     "id": 41,
      "name": "taxi-stand",
      "point": true,
      "properties": [
@@ -911,7 +959,7 @@
     },
     {
      "height": 0,
-     "id": 38,
+     "id": 42,
      "name": "night-bus",
      "point": true,
      "properties": [
@@ -935,7 +983,7 @@
     },
     {
      "height": 0,
-     "id": 39,
+     "id": 43,
      "name": "night-bus-stop",
      "point": true,
      "properties": [
@@ -954,7 +1002,7 @@
     },
     {
      "height": 0,
-     "id": 40,
+     "id": 44,
      "name": "gate-senior",
      "point": true,
      "properties": [
@@ -973,7 +1021,7 @@
     },
     {
      "height": 0,
-     "id": 41,
+     "id": 45,
      "name": "metropolis-road-exit",
      "point": true,
      "properties": [
@@ -992,7 +1040,7 @@
     },
     {
      "height": 0,
-     "id": 42,
+     "id": 46,
      "name": "road-to-metropolis-1",
      "point": true,
      "properties": [
@@ -1021,7 +1069,7 @@
     },
     {
      "height": 0,
-     "id": 43,
+     "id": 47,
      "name": "road-to-metropolis-2",
      "point": true,
      "properties": [
@@ -1050,7 +1098,7 @@
     },
     {
      "height": 0,
-     "id": 44,
+     "id": 48,
      "name": "road-to-metropolis-3",
      "point": true,
      "properties": [
@@ -1076,6 +1124,144 @@
      "width": 0,
      "x": 696,
      "y": 264
+    },
+    {
+     "height": 16,
+     "id": 49,
+     "name": "poster-mc-career",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.poster.mc-career.title"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.poster.mc-career.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 160,
+     "y": 160
+    },
+    {
+     "height": 16,
+     "id": 50,
+     "name": "poster-mc-dns",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.poster.mc-dns.title"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.poster.mc-dns.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 352,
+     "y": 160
+    },
+    {
+     "height": 16,
+     "id": 51,
+     "name": "poster-mc-grachtgarant",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.poster.mc-grachtgarant.title"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.poster.mc-grachtgarant.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 496,
+     "y": 160
+    },
+    {
+     "height": 16,
+     "id": 52,
+     "name": "poster-mc-bakery",
+     "properties": [
+      {
+       "name": "title",
+       "type": "string",
+       "value": "sign.poster.mc-bakery.title"
+      },
+      {
+       "name": "text",
+       "type": "string",
+       "value": "sign.poster.mc-bakery.text"
+      }
+     ],
+     "rotation": 0,
+     "type": "sign",
+     "visible": true,
+     "width": 16,
+     "x": 640,
+     "y": 160
+    },
+    {
+     "height": 16,
+     "id": 53,
+     "name": "lane-east",
+     "properties": [
+      {
+       "name": "dir",
+       "type": "string",
+       "value": "right"
+      },
+      {
+       "name": "cars",
+       "type": "string",
+       "value": "3"
+      }
+     ],
+     "rotation": 0,
+     "type": "lane",
+     "visible": true,
+     "width": 672,
+     "x": 16,
+     "y": 240
+    },
+    {
+     "height": 16,
+     "id": 54,
+     "name": "lane-west",
+     "properties": [
+      {
+       "name": "dir",
+       "type": "string",
+       "value": "left"
+      },
+      {
+       "name": "cars",
+       "type": "string",
+       "value": "1"
+      }
+     ],
+     "rotation": 0,
+     "type": "lane",
+     "visible": true,
+     "width": 304,
+     "x": 384,
+     "y": 256
     }
    ],
    "opacity": 1,
@@ -1086,7 +1272,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 45,
+ "nextobjectid": 55,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

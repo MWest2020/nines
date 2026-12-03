@@ -37,6 +37,27 @@ export const LINES: Readonly<Record<string, { fare: number; arrival: string; say
 /** The line a stand object is on. */
 export const lineOf = (props: Readonly<Record<string, string>>): string => (Object.prototype.hasOwnProperty.call(props, 'line') ? props['line']! : TAXI_LINE);
 
+/**
+ * Parked taxis (Mark, 3 Dec 2026: "every taxi standing still should be able to transport you"): a
+ * map object of type `cab` over a parked car, always Ctrl+Cab's. It is no stand of its own: it rides
+ * exactly like Ctrl+Cab's stand on the same map (the same destinations, the same gate, the same
+ * supporter gate, the same fare), so it opens no road the stand does not. The validator refuses a
+ * cab on a map without a stand. Its driver is another of Ctrl+Cab's (`ui.taxi.cab.driver`,
+ * `ui.taxi.cab.hello.1` to 4).
+ */
+export interface ParkedCab {
+  map: string;
+  name: string;
+}
+
+/** Every parked taxi in the maps, in map order. */
+export function parkedCabs(worlds: readonly Pick<WorldMap, 'id' | 'objects'>[]): ParkedCab[] {
+  return worlds.flatMap((w) => w.objects.filter((o) => o.type === 'cab').map((o) => ({ map: w.id, name: o.name })));
+}
+
+/** The stand a parked taxi rides from: Ctrl+Cab's stand on its own map (from taxiStands), or undefined. */
+export const cabStand = (stands: readonly TaxiStand[], cab: Pick<ParkedCab, 'map'>): TaxiStand | undefined => stands.find((s) => s.map === cab.map);
+
 export interface TaxiStand {
   map: string;
   town: string;

@@ -4,6 +4,9 @@
 // along the shortest path, a tap on an NPC or a thing you can use walks up to it and uses it. A
 // sign (a name plate, a board, a rack) is read the same way (DESIGN.md, Signs and doors); name
 // plates show their Dutch art when the game speaks Dutch.
+//
+// Ambient traffic (src/world/traffic.ts, DESIGN.md, A livelier world): a few cars drive along each
+// map's lanes and stop for the player; they never block anyone. With reduced motion there are none.
 
 import Phaser from 'phaser';
 import content from 'virtual:nines-content';
@@ -39,6 +42,7 @@ import {
   type WorldObject,
 } from '../world/grid';
 import { dutchTiles } from '../world/signs';
+import { type Car, carView, lanesOf, type Lane, startCars, stepTraffic } from '../world/traffic';
 import { type GameApi, getGameApi } from './api';
 import { PAD_EVENTS, padState } from './touch/pad';
 import { BAND, VIEW } from './ui/theme';
@@ -47,7 +51,7 @@ import { isUsable, TESTER_TRAVEL, WORLD_EVENTS, type EnterEvent, type PaygateEve
 import { PlaceholderDialogue } from './world/PlaceholderDialogue';
 import { testerOn } from '../core/tester';
 import { persistentStorage } from './storage';
-import { allNpcs, type NpcEntry, PLAYER_KEY, standFrame, tilesetKey, walkAnim } from './world/sprites';
+import { allNpcs, CARS_KEY, type NpcEntry, PLAYER_KEY, standFrame, tilesetKey, walkAnim } from './world/sprites';
 
 /** The test route is on (src/core/tester.ts); off where the browser keeps no settings. */
 const testerIsOn = (): boolean => {
@@ -94,6 +98,10 @@ export class WorldScene extends Phaser.Scene {
   /** the pointer went down while the world was free (so a tap that closed a dialogue is not a walk) */
   private tapStarted = false;
   private dialogue: PlaceholderDialogue | null = null;
+  /** ambient traffic: the map's lanes, the cars on them and their sprites (same order as cars) */
+  private lanes: Lane[] = [];
+  private cars: Car[] = [];
+  private carSprites: Phaser.GameObjects.Image[] = [];
   /** strings, progress and the busy flag come from the one live game (src/game/api.ts) */
   private api!: GameApi;
   private keys!: {
@@ -118,6 +126,9 @@ export class WorldScene extends Phaser.Scene {
     this.routeEnd = null;
     this.tapStarted = false;
     this.bumped = null;
+    this.lanes = [];
+    this.cars = [];
+    this.carSprites = [];
   }
 
   create(): void {
@@ -146,6 +157,7 @@ export class WorldScene extends Phaser.Scene {
     this.game.events.on(TESTER_TRAVEL, onTesterTravel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(TESTER_TRAVEL, onTesterTravel));
     this.placeNpcs();
+    this.placeTraffic();
     this.placePlayer();
     this.bindKeys();
     this.bindTouch();
@@ -238,6 +250,27 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Cars on the map's lanes; none with reduced motion, or where the car sheet did not load. */
+  private placeTraffic(): void {
+    const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (still || !this.textures.exists(CARS_KEY)) return;
+    this.lanes = lanesOf(this.world);
+    this.cars = startCars(this.lanes);
+    this.carSprites = this.cars.map((car) => {
+      const lane = this.lanes[car.lane]!;
+      // drawn on its lane's row like a person standing there; the player, placed after, stays in front
+      return this.add.image(0, 0, CARS_KEY, car.look).setOrigin(0, 0).setDepth(10 + lane.y);
+    });
+    this.drawTraffic();
+  }
+
+  private drawTraffic(): void {
+    this.cars.forEach((car, i) => {
+      const v = carView(this.lanes[car.lane]!, car);
+      this.carSprites[i]?.setPosition(v.x, v.y).setFlipX(v.flip).setAlpha(v.alpha);
+    });
+  }
+
   private placePlayer(): void {
     const s = this.start;
     let x: number | undefined;
@@ -319,8 +352,8 @@ export class WorldScene extends Phaser.Scene {
     this.route = [];
     this.routeEnd = null;
     if (x === p.x && y === p.y) return;
-    if (thing?.type === 'sign') {
-      // a sign: stand where one of its solid tiles can be read, face it and read it
+    if (thing?.type === 'sign' || thing?.type === 'cab') {
+      // a sign or a parked taxi: stand where one of its solid tiles can be used, face it and use it
       const a = approachArea(this.world, p, thing, occupied, doors);
       if (!a) return;
       this.route = a.path;
@@ -382,7 +415,12 @@ export class WorldScene extends Phaser.Scene {
     a.sprite.setFrame(standFrame(facing));
   }
 
-  override update(time: number): void {
+  override update(time: number, delta: number): void {
+    if (this.cars.length > 0) {
+      // the cars drive on whatever the player does, and stop for the player's tile
+      this.cars = stepTraffic(this.lanes, this.cars, delta, this.player ? { x: this.player.x, y: this.player.y } : null);
+      this.drawTraffic();
+    }
     if (this.moving || this.waiting()) return;
     const dir = this.heldDirection();
     if (dir) {

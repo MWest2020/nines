@@ -48,6 +48,7 @@ import {
   type TiledTileLayer,
 } from '../../src/content/types';
 import { covers, FACINGS, GID_MASK, isFacing, isNpcSlot, isSolid, objectTile, openMaps, reachable, readMap, STEP, talksAcross, tileLayer, usableAt, type WorldMap } from '../../src/world/grid';
+import { LANE_BASE, MAX_CARS } from '../../src/world/traffic';
 import { doorGids, exitGids, HOST_NAME, hostList, RACK_ID, rackGids, signGids, tileStrings } from '../../src/world/signs';
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
@@ -789,7 +790,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
                         ? ['shelf']
                         : o.type === 'arcade'
                           ? ['game']
-                          : []; // battle, wardrobe (a mirror), board (the meme board), jukebox, magazines: no properties
+                          : o.type === 'lane'
+                            ? ['dir', 'cars']
+                            : []; // battle, wardrobe (a mirror), board (the meme board), jukebox, magazines, cab (a parked taxi): no properties
       for (const k of props.keys()) if (!allowed.includes(k)) err(file, `object "${o.name}" (${o.type}) may not have the property "${k}"`);
       if (props.has('facing') && !isFacing(props.get('facing'))) err(file, `object "${o.name}": facing must be up, down, left or right`);
       if (o.type === 'door' && (!props.has('to_map') || !props.has('to_point'))) err(file, `door "${o.name}" needs the properties to_map and to_point`);
@@ -822,6 +825,20 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (o.type === 'bookcase' && (typeof props.get('shelf') !== 'string' || (library && !library.shelves.some((x) => x.id === props.get('shelf'))))) err(file, `bookcase "${o.name}" needs the property shelf: a shelf of library.yaml`);
       if (o.type === 'arcade' && (typeof props.get('game') !== 'string' || (arcade && !arcade.games.some((x) => x.id === props.get('game'))))) err(file, `arcade cabinet "${o.name}" needs the property game: a game of arcade.yaml`);
       if (o.type === 'shop' && props.has('shop') && shop && !shop.shops.some((x) => x.id === props.get('shop'))) err(file, `shop "${o.name}": no shop "${String(props.get('shop'))}" in shop.yaml`);
+      // a parked taxi and a lane are rectangles on whole tiles; a lane is one row, with a direction
+      // and a few cars (DESIGN.md, A livelier world; src/world/traffic.ts)
+      if (o.type === 'cab' || o.type === 'lane') {
+        const whole = (n: number | undefined) => n !== undefined && n > 0 && n % 16 === 0;
+        if (!whole(o.width) || !whole(o.height) || o.x % 16 !== 0 || o.y % 16 !== 0) err(file, `${o.type} "${o.name}" must be a rectangle on whole tiles (x, y, width and height multiples of 16)`);
+        else if ((o.x + o.width!) / 16 > map.width || (o.y + o.height!) / 16 > map.height) err(file, `${o.type} "${o.name}" reaches outside the map`);
+      }
+      if (o.type === 'lane') {
+        const cars = Number(props.get('cars') ?? '1');
+        if (props.get('dir') !== 'left' && props.get('dir') !== 'right') err(file, `lane "${o.name}" needs dir: left or right`);
+        if (!Number.isInteger(cars) || cars < 1 || cars > MAX_CARS) err(file, `lane "${o.name}": cars must be 1 to ${MAX_CARS}`);
+        else if (o.height !== 16) err(file, `lane "${o.name}" is one row of tiles high`);
+        else if ((o.width ?? 0) / 16 < LANE_BASE + 3 * cars) err(file, `lane "${o.name}": ${cars} cars need a lane of at least ${LANE_BASE + 3 * cars} tiles`);
+      }
       // a taxi stand belongs to the town whose map this is, so the ride follows that town's gate
       if (o.type === 'taxi') {
         const town = (roadmap?.towns ?? []).find((t) => t.id === props.get('town'));
@@ -847,6 +864,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const arrival = LINES[line]?.arrival;
       if (arrival !== undefined && !objects.some((o) => o.name === arrival && o.type === 'spawn')) err(file, `a map with a ${line === TAXI_LINE ? 'taxi stand' : `stop of line ${line}`} needs the spawn point "${arrival}", where a ride arrives`);
     }
+    // a parked taxi rides like Ctrl+Cab's stand on its map (core/taxi.ts parkedCabs), so it needs one
+    if (objects.some((o) => o.type === 'cab') && !taxis.some((o) => lineOfObject(o) === TAXI_LINE && (o.properties ?? []).some((x) => x.name === 'town'))) {
+      err(file, "a parked taxi (cab) rides like the map's Ctrl+Cab stand, and this map has none");
+    }
     if (errors.length === before) {
       maps.push({ id, map });
       worlds.set(id, readMap(id, map));
@@ -856,6 +877,24 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // doors lead to a spawn point in a map that exists; spawn points and doors stand on open ground
   for (const [id, w] of worlds) {
     const file = join(mapsDir, `${id}.json`);
+    // a parked taxi stands on its car (solid tiles); a lane runs over open road, never over a door
+    // or a person's spot, and lanes don't cross (src/world/traffic.ts: only the player stops a car)
+    const laneTiles = new Set<string>();
+    for (const o of w.objects) {
+      if (o.type !== 'cab' && o.type !== 'lane') continue;
+      for (let y = o.y; y < o.y + o.h; y++) {
+        for (let x = o.x; x < o.x + o.w; x++) {
+          const solid = isSolid(w, x, y);
+          if (o.type === 'cab' && !solid) err(file, `cab "${o.name}": the tile (${x},${y}) is no car (a parked taxi covers its car's solid tiles)`);
+          if (o.type !== 'lane') continue;
+          if (solid) err(file, `lane "${o.name}" runs over the solid tile (${x},${y})`);
+          const there = w.objects.find((p) => p !== o && p.x === x && p.y === y && (p.type === 'door' || isNpcSlot(p.name)));
+          if (there) err(file, `lane "${o.name}" runs over ${there.type === 'door' ? 'the door' : 'the NPC slot'} "${there.name}" at (${x},${y}): cars stop only for the player`);
+          if (laneTiles.has(`${x},${y}`)) err(file, `lane "${o.name}" crosses another lane at (${x},${y})`);
+          laneTiles.add(`${x},${y}`);
+        }
+      }
+    }
     for (const o of w.objects) {
       const open = !w.solid[o.y * w.width + o.x];
       if ((o.type === 'spawn' || o.type === 'door') && !open) err(file, `${o.type} "${o.name}" stands on a collision tile`);
@@ -1718,6 +1757,14 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (next(x, y) && usableAt(w, x, y)?.name === o.name) ok = true;
         const named = o.props.rack !== undefined && w.objects.some((t) => t.type === 'terminal' && covers(o, t.x, t.y));
         if (!ok && !named) err(file, `sign "${o.name}" at (${o.x},${o.y}) cannot be read: no solid tile of it that reads it is next to a tile the player can walk to`);
+        continue;
+      }
+      if (o.type === 'lane') continue; // decoration: its tiles are open road (checked above)
+      if (o.type === 'cab') {
+        // a parked taxi is used by facing one of its tiles from a tile the player can walk to
+        let usable = false;
+        for (let y = o.y; y < o.y + o.h; y++) for (let x = o.x; x < o.x + o.w; x++) if (next(x, y) && usableAt(w, x, y)?.name === o.name) usable = true;
+        if (!usable) err(file, `cab "${o.name}" at (${o.x},${o.y}) cannot be used: no tile of it is next to a tile the player can walk to`);
         continue;
       }
       if (isNpcSlot(o.name)) {

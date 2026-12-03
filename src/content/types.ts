@@ -927,7 +927,7 @@ export const npcKey = (npcId: string, key: string): string => `npc.${npcId}.${ke
 // ---- maps (schemas/map.schema.json): Tiled maps saved as JSON, tilesets embedded
 
 export type TileLayerName = 'ground' | 'detail' | 'props' | 'above' | 'collision';
-export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi' | 'study' | 'bookcase' | 'magazines' | 'arcade' | 'ctf';
+export type MapObjectType = 'spawn' | 'terminal' | 'battle' | 'door' | 'shop' | 'sign' | 'wardrobe' | 'board' | 'jukebox' | 'taxi' | 'study' | 'bookcase' | 'magazines' | 'arcade' | 'ctf' | 'cab' | 'lane';
 
 export interface TiledProperty {
   name: string;
