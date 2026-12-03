@@ -411,7 +411,8 @@ class BattleOverlay {
     p.value.textContent = pass ? `${pass.score}%` : String(value);
     if (pass) p.root.setAttribute('aria-valuetext', this.t('ui.battle.score_now', pass));
     p.fill.className = `nb-fill ${tone}`;
-    p.fill.style.width = `${max > 0 ? Math.round((value / max) * 100) : 0}%`;
+    // the player's fill is the score itself, so it never reaches the tick on a failing number
+    p.fill.style.width = `${pass ? pass.score : max > 0 ? Math.round((value / max) * 100) : 0}%`;
     p.mark.hidden = !pass;
     if (pass) {
       p.mark.style.left = `${pass.need}%`;

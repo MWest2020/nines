@@ -331,11 +331,13 @@ export class TerminalOverlay {
     // a certificate's hands-on exam has a clock (scenario exam.minutes): generous, and when it runs
     // out the attempt ends with nothing else lost (DESIGN.md, Badges, certificates and the library)
     const exam = scenario.exam;
+    let examEnds: number | null = null;
     if (exam && !host.practice) {
       this.examTag = el('span', 'nt-tag nt-clock');
       head.append(this.examTag);
-      // a kept attempt keeps its deadline: the clock ran on while the player was away (#58)
-      this.startExamClock(kept?.examEnds ?? Date.now() + exam.minutes * 60_000);
+      // a kept attempt keeps its deadline: the clock ran on while the player was away (#58); it
+      // starts once the machine is back (below), so a clock that ran out says the score with it
+      examEnds = kept?.examEnds ?? Date.now() + exam.minutes * 60_000;
     }
     this.objToggle = el('button', 'nt-objtoggle');
     this.objToggle.type = 'button';
@@ -489,6 +491,8 @@ export class TerminalOverlay {
     this.practicing = host.practice === true;
     if (kept) this.resume(kept);
     else this.greet();
+    // an attempt that reached the pass mark while kept is passed by now: no clock for it
+    if (examEnds !== null && !this.won) this.startExamClock(examEnds);
     // The Android back button: Esc in the editor (a changed buffer asks twice), Stay while
     // "Leave?" is asked, else ✕.
     this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
