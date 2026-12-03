@@ -406,7 +406,7 @@ same coach (https://github.com/MWest2020/nines/issues/24, default 2).
 | parking-garage | terminal (hustle), Medior | ethical, systems |
 | public-bucket | terminal (cloud), Junior | devops, platform, sre, ethical |
 | gpu-cost-leak | terminal (cloud), Junior | devops, platform, sre |
-| terra-drift | terminal (cloud, IaC), Medior | devops, platform, sre |
+| tofu-drift | terminal (cloud, IaC with OpenTofu), Medior | devops, platform, sre |
 | vpc-review | battle (design, cloud), Medior | systems, platform, devops, ethical |
 | dr-budget | battle (stakeholder, cloud), Senior | sre, platform, devops |
 | service-selector, oom-killed | terminal (Kubernetes, CKAD), Medior | platform, sre, devops |
@@ -415,7 +415,7 @@ same coach (https://github.com/MWest2020/nines/issues/24, default 2).
 | cert-off | battle (stakeholder), Junior: the local boss, Cora | sre, devops, systems, platform, swe |
 | stuiverstroom-interview, rackwerf-interview | battle (design), Senior: a company's hiring interview | swe, sre; systems, platform, sre |
 | login-ratelimit, audit-trail | terminal (nginx; cloud IAM), Senior: Stuiverstroom's assignments | sre, systems, ethical, devops; devops, platform, ethical, sre |
-| tenant-firewall, badge-audit | terminal (terra; a door log), Senior: Rackwerf's assignments | platform, devops, systems; ethical, systems, sre |
+| tenant-firewall, badge-audit | terminal (OpenTofu; a door log), Senior: Rackwerf's assignments | platform, devops, systems; ethical, systems, sre |
 | soc-cve, soc-ddos, soc-stuffing | battle (incident), Senior: the SOC shift | sre, ethical, systems |
 | dc-tailgate | battle (incident), Senior: data-centre security | ethical, systems, sre |
 | mentor-pim, mentor-lieke | battle (stakeholder; design), Senior: training others | all six |
@@ -941,7 +941,9 @@ branches are.
 
 **Sources** (read 28 Nov 2026). We follow the published domains of the well-known entry and
 associate certifications and never copy exam questions, dumps or official text; every question in
-the game is our own, and no real provider's name, CLI or logo appears in it.
+the game is our own, and no real cloud provider's name, CLI or logo appears in it. The IaC tool is
+the exception that proves the rule (Mark, 3 Dec 2026, below): OpenTofu is real and open source, and
+the game teaches it as it is; only the cloud it manages, and so its provider, is ours.
 
 - AWS Certified Cloud Practitioner (CLF-C02): https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html. Cloud Concepts 24%, Security and Compliance 30%, Cloud Technology and Services 34%, Billing, Pricing, and Support 12%.
 - AWS Certified Solutions Architect Associate (SAA-C03): https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html. Design Secure Architectures 30%, Design Resilient Architectures 26%, Design High-Performing Architectures 24%, Design Cost-Optimized Architectures 20%.
@@ -957,7 +959,7 @@ beyond.
 | ----- | ---- | ----- | ------- |
 | Junior | `cloud-security` "Public by accident" | *The bucket that went public* (`public-bucket`, Priya) | CLF-C02 Security and Compliance (shared responsibility, least privilege, access management); AZ-900 identity, access and security; CDL Trust and security |
 | Junior | `cloud-billing` "Every hour is billed" | *The €4,000 GPU nobody remembers* (`gpu-cost-leak`, Sem) | CLF-C02 Billing, Pricing, and Support; AZ-900 cost management (factors, budgets, tags); CDL Scaling with operations |
-| Medior | `cloud-iac` "The code is the truth" | *Drift* (`terra-drift`, Bram) | Terraform Associate core workflow, state management, maintain infrastructure; AZ-900 infrastructure as code; SAA-C03 Design Resilient Architectures |
+| Medior | `cloud-iac` "The code is the truth" | *Drift* (`tofu-drift`, Bram) | Terraform Associate core workflow, state management, maintain infrastructure (with OpenTofu, its open-source fork); AZ-900 infrastructure as code; SAA-C03 Design Resilient Architectures |
 | Medior | `cloud-network` "Subnets and security groups" | *Network review* (`vpc-review`, Selin, battle) | SAA-C03 Design Secure Architectures (network security); AZ-900 virtual networking, public and private endpoints |
 | Senior | `cloud-resilience` "Recovery you can afford" | *Zero downtime, 30% cheaper* (`dr-budget`, Margriet the CFO, battle) | SAA-C03 Design Resilient and Design Cost-Optimized Architectures |
 
@@ -975,11 +977,16 @@ another project, so the GPU VM an intern started on the 1st for "a quick test" o
 `--project ml-sandbox`. Stop it (its disk is still billed) or delete it, never the app, and set a
 budget alert (at most €300, or it never fires). *Drift*: last night's on-call resized `web-1` to
 m-4 in the console (keep it: write it into the code) and opened SSH to the world (revert it: apply
-the code); this morning's "cleanup" renamed `db/orders-db` to `db/orders-database` in the code. In
-terra the name in the code is the name in the cloud (real tools can move a resource to a new
-address with a moved block or a state move, and Bram says so), so the plan destroys production's
-database and creates an empty one: applying blindly costs €400 and resets. Plan, read, reconcile, apply, commit (a
-contractor may skip the commit). Lotte's debug VM is not in the state, so terra never sees it.
+the code); this morning's "cleanup" renamed the database's address and name in the code
+(`nines_database.orders_db` "orders-db" became `orders_database` "orders-database"). To OpenTofu a
+new address with a new name is a new object, so the plan destroys production's database and creates
+an empty one: applying blindly costs €400 and resets. The fix is the old address and name back, or
+the new address with the old name and a `moved` block (real OpenTofu; Bram says both). The literal
+play: `tofu init`, `tofu plan` (the trap), `tofu plan -refresh-only` (the two console changes: a
+normal plan does not show drift), fix the code, `tofu plan`, `tofu apply` and `yes` (or
+`-auto-approve`), then commit (a contractor may skip the commit). Closing SSH in the console instead
+also works, once `tofu apply -refresh-only` writes the cloud into the state. Lotte's debug VM is not
+in the state, so OpenTofu never sees it; `tofu import` would need it in the code first.
 *Network review*: what to ask first, tiers in public and private subnets, a database rule that
 names the app's security group instead of 0.0.0.0/0, stateful security groups against stateless
 network ACLs, the usable addresses of a /26 (59 with 5 reserved), NAT for private machines, the
@@ -1001,16 +1008,45 @@ VM still pays for its disk); budgets with an alert percentage; the activity log 
 half of every cost leak. Regions are our own (`nl-ams`, `de-fra`, ...). The model is pure and plain
 JSON (ARCHITECTURE.md, The terminal simulator).
 
-**The IaC tool** (`terra`, ours). It reads every `*.yaml` file with a `resources:` map in the
-working directory: `kind/name` keys whose attributes are the only ones it compares. `terra plan`
-shows `+` create, `~` change in place, `-/+` replace (a VM's subnet, a database's subnet or
-engine) and `-` destroy (in the state, not in the code), with a count line; `terra apply` first
-refreshes the state from the real cloud, then shows the plan and, with `--yes` (a real tool would
-ask you to type yes; this terminal cannot ask), applies it, refusing to create what already exists
-unmanaged (`terra import` first, which like real tools needs the resource in the code); an
-apply that is not confirmed saves nothing, not even the refreshed state; `terra drift` compares the state with the real cloud, like a
-refresh-only plan; `terra state list|show`. YAML rather than an HCL look-alike: the parser is
-already in the bundle for the pipeline quest, and players meet YAML everywhere else.
+**The IaC tool: OpenTofu** (Mark, 3 Dec 2026: "is tofu 1 op 1? en in het echt is er geen terraform
+drift? so i dont like it"). Until then the game had `terra`, a tool of our own with a `terra drift`
+command that no real tool has; it taught something that does not exist. Now the terminal has `tofu`,
+OpenTofu (the MPL-2.0 fork of Terraform 1.5 under the Linux Foundation, whose CLI and language match
+Terraform's for everything Nines teaches), and `terraform` as the same command: the output says
+OpenTofu either way, and the first `terraform` of a session prints one line, "tofu and terraform work
+the same here; OpenTofu is the open-source fork of Terraform". Only real commands and flags, with
+OpenTofu's own output, checked against OpenTofu 1.13's source:
+
+- `tofu init` (the http backend and the provider; a fresh checkout needs it before anything else,
+  and every other command says so in OpenTofu's words), `tofu validate`, `tofu fmt [-check]`.
+- `tofu plan`: refresh lines, the symbol legend, `+` create, `~` update in place, `-/+` replace (with
+  `# forces replacement` on the argument: a name, a subnet, a database's engine), `-` destroy
+  (`# (because ... is not in configuration)`), `Plan: X to add, Y to change, Z to destroy.`, and the
+  `-out` note. `-target`, `-var`, `-refresh=false`, `-destroy` and `-out=FILE` work as they do.
+- **Drift is `tofu plan -refresh-only`**: it shows every managed object that changed outside OpenTofu
+  ("Note: Objects have changed outside of OpenTofu"), and `tofu apply -refresh-only` writes it to the
+  state without touching the cloud. A normal plan only mentions drift that a changing resource reads,
+  as OpenTofu does, so the habit the game teaches is the real one.
+- `tofu apply` shows the plan and asks "Do you want to perform these actions?"; only `yes` approves,
+  anything else is "Apply cancelled." (`-auto-approve` skips the question; a saved plan file applies
+  without one, and a stale one is refused). An approved or trivial apply writes the refreshed state.
+- `tofu destroy`, `tofu import ADDR ID` (the resource must be in the code first), `tofu state
+  list|show|rm|mv`, `moved` blocks, `lifecycle` (`prevent_destroy`, `ignore_changes`,
+  `create_before_destroy`), `tofu output`, `tofu show`, `tofu refresh`, `tofu version`.
+
+The configuration is HCL in `*.tf` files, parsed by our own small parser (src/sim/tofu/hcl.ts):
+blocks and arguments, strings with `${...}`, numbers, bools, lists, objects, references
+(`nines_vm.web_1.name`, `var.x`, `local.y`), `variable`, `locals`, `output`, `terraform` (with
+`required_providers` and `backend`) and `provider`. Errors are framed and worded as OpenTofu frames
+them (`│ Error: Unsupported argument`, the file, the line, "Did you mean"). What real OpenTofu has
+and Nines does not simulate (data sources, modules, count and for_each, functions, operators,
+heredocs) is never reported as invalid: the terminal says, in the player's language, that it does
+not simulate it. The cloud is fictional, so the provider is too: `nines/nines`, with resource types
+`nines_vm`, `nines_database`, `nines_bucket`, `nines_vpc`, `nines_subnet`, `nines_security_group`,
+`nines_iam_role` and `nines_iam_policy`, and its own validation messages. The state lives in the
+backend, not in git; `.terraform/` is ignored by the repository's `.gitignore` (the terminal's git
+reads one), and the lock file is committed. Saves made before the change keep their progress: the
+quest `terra-drift` is `tofu-drift` now, mapped on load (src/core/save.ts, QUEST_RENAMES).
 
 **The Career Trail keeps six rows.** Cloud needed a row in Junior Village and in Medior City, both
 already at six. Rather than shrink the rows or scroll, two branches now share a row with the
@@ -1517,7 +1553,7 @@ the company goes into the save's `jobs` (format 9), a toast says so, and the Bad
 | Company | What it does | Interview (Anouk / Kees) | Job title | Assignments |
 | ------- | ------------ | ------------------------ | --------- | ----------- |
 | Stuiverstroom | payments: card payments, payouts, one ledger | a payments API: idempotency keys, a double-entry ledger, record then call then reconcile, signed at-least-once webhooks | Senior Payments Engineer | 1. limit the logins at the edge (nginx: the real client behind the load balancer, `limit_req_zone`, `limit_req`, 429, reload not restart); 2. an audit trail nobody can erase (cloud IAM: narrow policies, an explicit deny, the auditors read) |
-| Rackwerf | hosting, colocation, managed clusters, Data centre MX | placing tenants: failure domains, anti-affinity, a power budget that survives a feed (15 servers, not 30), requests and limits on shared clusters, rack-by-rack maintenance | Senior Infrastructure Engineer | 1. a tenant's open database (terra: a rule whose source is a security group, the console's SSH rule reverted by apply, commit); 2. read the door log (data-centre security: the badge that opened cage B after it had left); 3. the chaos shift (the NOC desk's evening shift: a lost node, an OOM kill, a bad release; The chaos shift) |
+| Rackwerf | hosting, colocation, managed clusters, Data centre MX | placing tenants: failure domains, anti-affinity, a power budget that survives a feed (15 servers, not 30), requests and limits on shared clusters, rack-by-rack maintenance | Senior Infrastructure Engineer | 1. a tenant's open database (OpenTofu: a rule whose source is a security group, the console's SSH rule seen with `tofu plan -refresh-only` and reverted by apply, commit); 2. read the door log (data-centre security: the badge that opened cage B after it had left); 3. the chaos shift (the NOC desk's evening shift: a lost node, an OOM kill, a bad release; The chaos shift) |
 
 **Training others.** Pim, a junior in Kernel Koffie, is stuck on a flaky test: the battle is the
 mentoring (ask what they tried, an open question about what differs, let Pim write the fix, make

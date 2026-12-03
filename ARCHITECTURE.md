@@ -35,7 +35,7 @@ src/
     path.ts, size.ts  path and size helpers
     ci.ts           the "nines-ci" pipeline validator
     cloud.ts        the simulated cloud account: resources, the catalogue and the bill, IAM,
-                    security-group rules, and terra's plan, drift and apply
+                    security-group rules
     facts.ts        SCENARIO_FACTS implemented over SimState
     check.ts        fair grading of free text (an objective's `check`), with a note on what is wrong
     unknown.ts      the dev-only list of commands players typed that no machine has
@@ -53,8 +53,15 @@ src/
                     fire after their minute (a node down, a Deployment broken until a rollout
                     heals it), each minute samples the Service's endpoints for the score
     shell/cloud.ts  `cloud`, our own provider-agnostic cloud CLI, on SimState.cloud
-    shell/terra.ts  `terra`, our own IaC tool: reads *.yaml in the working directory, plan, apply,
-                    drift, state, import (only what the code describes)
+    shell/tofu.ts   `tofu` (and `terraform`, the same command): OpenTofu's CLI, init, plan
+                    (-refresh-only for drift), apply with its "yes", import, state, fmt, validate
+    tofu/hcl.ts     a small HCL parser (*.tf) with HCL's own error summaries, and the ╷│╵ frame
+    tofu/config.ts  the root module: blocks and arguments checked as OpenTofu checks them,
+                    variables, locals, references and outputs evaluated
+    tofu/engine.ts  OpenTofu's model: state by address, refresh and drift, the plan, apply
+    tofu/render.ts  plans, drift, state and outputs as OpenTofu prints them
+    tofu/schema.ts  the fictional provider nines/nines: one resource type per cloud kind
+    tofu/fmt.ts     `tofu fmt`'s layout
     session.ts      run a line, save a file, evaluate events, hints, objectives
     shell/pkgcmds.ts  apt, apt-get, apt-cache and dpkg (Debian-like), apk (Alpine-like)
     shell/dnf.ts    dnf and yum (one tool) and rpm's queries on an enterprise-Linux-like machine (rhel)
@@ -231,7 +238,7 @@ The terminal is not a shell. It is a small simulator of one machine per quest, d
 | Logins | `logins: {id, user, tty, from, login, pid, self, active, logout?, relogin?}[]` | From the scenario's `sessions`, or the player's own default shell (`you`). `who`, `w`, `last` read them; `logout`, `kill <pid>` and `pkill -u/-t` end them. A `relogin` session is a kiosk: logging out of it logs straight back in, anonymously, and the shell stays. `session_active(id)` reads it. Processes for `ps` are derived: init, cron, sshd, one per running service (nginx as master and worker), one shell per login; killing a service's process fails the service. |
 | Rollouts | `rollouts: Record<deployment, {replicas, revisions: {rs, cause}[]}>`, `kubeEdit` | `kubectl scale` sets replicas (and adds or removes pods), each rollout adds a revision (`rollout history`, `undo`). `kubectl edit` writes the object to a temporary file in `/tmp`, opens the editor and remembers it in `kubeEdit`; saving applies that file to the object (kind and name may not change), cancelling removes it. |
 | Cloud | `cloud: {project, projects, resources, budget, audit, destroyed} \| null` | From the scenario's `cloud` (DESIGN.md, Cloud branch). A resource is `kind/name` (bucket, vm, db, vpc, subnet, sg, role, policy) with a project, a region, scalar `attrs` (acl, size, state, cidr...), string `lists` (an sg's `ingress` rules, a role's `policies`, a VM's `security_groups`) and a policy's `statements`. The bill comes from a fixed catalogue (sizes and €/hour, 730 hours a month, disks and buckets per GB); IAM is default deny, an explicit deny wins; `destroyed` remembers every id deleted or replaced, so a database recreated empty still counts as lost. Changes go into `audit` with the fake clock. |
-| Terra | `terra: {dir, managed} \| null` | From the scenario's `terra`: the configuration folder and the state, each managed resource as it was at the last apply (the scenario may give older attributes than the cloud has: that is drift). Plan compares only the attributes the code writes; apply refreshes the state, then creates, changes, replaces (destroy, then create, so `destroyed` records it) and destroys. |
+| OpenTofu | `tofu: {dir, resources, outputs, serial, plans, aliasNoted} \| null` | From the scenario's `tofu` (DESIGN.md, Cloud branch, The IaC tool): the configuration folder and the state, resource address (`nines_vm.web_1`) to the object as OpenTofu last saw it (the scenario may give older attributes than the cloud has: that is drift), the output values, a serial every write bumps (a plan saved with `-out` at an older serial is stale), the saved plans by path, and whether `terraform`'s one-time note was shown. Refresh reads each object from the cloud; the plan compares only the arguments the code sets; apply destroys, then creates and updates (a replacement is destroy then create, so `destroyed` records it) and writes the refreshed state. `tofu init` writes `.terraform/` and the lock file into the folder; the commands that need it check for `.terraform/`. |
 | Packages | `pkg: {distro, installed, auto, updated}` | `src/sim/pkg.ts`. The distro is the scenario's `distro` (`debian`, the default, `alpine`, or `rhel`: enterprise-Linux-like, with dnf, yum and rpm). A fresh machine has the catalogue's essential packages, its distro's `base` and the scenario's `packages.installed`, minus `packages.missing`. A command that a package on this distro provides exists only while one such package is installed; every other command is part of every machine. Installing adds the package's size to the mount that holds `/usr` (and checks room on `/var/cache/apt/archives` first); `auto` holds the dependencies apt pulled in, for `autoremove`. `installed("vim")` reads it. Practice again and an outage give the machine back without what was installed. |
 | Shell | `vars`, `exported`, `lastExit`, `rootShell`, `sudoOk`, `shell`, `loginShell`, `aliases`, `functions`, `shells`, `argv` | Shell variables (`NAME=value`; `export` makes `env` show them), `$?`, a root shell from `sudo -i`/`sudo su` (`exit` goes back to the player's own), and whether sudo has had its password this session (`sudo -k` forgets). The player's own shell (DESIGN.md, Your own shell; `src/sim/shell/rc.ts`): the shell typed into (bash, or zsh once installed), the login shell chsh set, aliases and functions from `~/.bashrc`, `~/.zshrc` or typed, shells started over this one (`zsh` in bash; `exit` goes back), and `$1`... while a function runs. |
 | Administration | `fs` nodes' `mode`, `owner`, `group`, `acl`, `context`; `selinux`, `firewall`, `network`, `lvm`, `nodes`, `cordoned` | `src/sim/admin.ts`, `shell/storage.ts`, `ansible.ts` (DESIGN.md, Certificates: hands-on exams). Modes and owners default to 644/755 and root (a home's user under /home), the SELinux type to what the policy gives the path; SELinux, firewalld and NetworkManager are there by default on `distro: rhel`. `nodes` are whole machines (SimStates) an Ansible control node manages. |
@@ -336,8 +343,8 @@ may change the working copy of the state.
 | `nginx` | only where nginx is installed: `-t` (OK, or `[emerg]` with file:line), `-T` (the test and every file it read), `-v`, `-V`, `-s reload\|stop\|quit\|reopen`; includes and globs relative to `/etc/nginx`, `types`/`map` blocks as data, a list of known directives |
 | `kubectl` | `get pods\|deploy\|svc\|ep\|cm\|ns\|events\|rs\|nodes\|all [name] [-n ns \| -A] [-o wide\|yaml\|name] [-l app=x] [--show-labels]`, several kinds at once (`get svc,ep`), `describe pod\|deploy\|svc\|cm\|node`, `logs [-f] pod\|deployment/x [--tail N]`, `apply -f file\|dir`, `rollout restart\|status\|history\|undo` (status does not wait), `scale --replicas=N`, `edit` (the built-in editor), `delete pod` (its Deployment makes a new one, which starts like any fresh pod; also `delete cm\|svc`), `top pods\|nodes` (simulated), `version`, `config current-context` |
 | `cloud` | only where the scenario has a `cloud`: `projects\|regions\|sizes list`, `config get\|set project`, `buckets list\|describe\|set-acl\|delete`, `vms list\|describe\|start\|stop\|delete\|resize --size`, `dbs list\|describe\|delete`, `vpcs\|subnets list`, `sgs list\|describe\|allow\|revoke --port --from [--proto]`, `iam roles\|policies list\|describe`, `iam policies create --allow\|--deny --on`, `iam attach\|detach --role`, `iam can <role> <action> <resource>` (a DENIED answer is not a failed attempt), `bill`, `budgets show\|set --monthly [--alert]`, `audit [-n]`; `--project`, `--all-projects`; `cloud help` |
-| `terra` | only with a `cloud` and a `terra`: `plan`, `apply [--yes]` (without it: the plan and a note, not a failed attempt), `drift`, `state list\|show <id>`, `import <id>`, `version`; errors name the file and line |
-| `git` | `status`, `add <paths> \| . \| -A`, `commit -m msg [-a]`, `log [--oneline] [--reverse] [-n N]` (as in git, `-n` picks the newest N before `--reverse` turns them round), `show [<commit>]` (a short or full hash, or HEAD; the header and message, no patch), `diff [--staged] [--name-only]`, `restore [--staged]`, `branch`, `-C <dir>`; outside the repository it names where the repository is |
+| `tofu`, `terraform` | only with a `cloud` and a `tofu` (one tool: `terraform` prints what `tofu` prints, after a one-time note): `init`, `validate`, `plan [-refresh-only] [-destroy] [-refresh=false] [-target=ADDR] [-var k=v] [-out=FILE]`, `apply [-auto-approve] [-refresh-only] [-target] [-var] [FILE]` (asks "Do you want to perform these actions?" through the terminal's question; only `yes` approves; a pipe can answer), `destroy`, `refresh`, `import ADDR ID`, `state list\|show\|rm\|mv`, `fmt [-check] [-list=false]`, `output [-raw] [NAME]`, `show`, `version`, `-chdir=DIR`; OpenTofu's own output and diagnostics. `ran("tofu plan")` counts `terraform plan` too, and `ran("tofu plan -refresh-only")` the refresh-only mode |
+| `git` | `status`, `add <paths> \| . \| -A`, `commit -m msg [-a]`, `log [--oneline] [--reverse] [-n N]` (as in git, `-n` picks the newest N before `--reverse` turns them round), `show [<commit>]` (a short or full hash, or HEAD; the header and message, no patch), `diff [--staged] [--name-only]`, `restore [--staged]`, `branch`, `-C <dir>`; outside the repository it names where the repository is; the repository's `.gitignore` hides untracked files it matches (`dir/`, `*.ext`, `name`, `/anchored`; a tracked file is never ignored) from `status` and `add` |
 | `edit` | opens the friendly built-in editor (a UI action); saving calls `saveFile` |
 | `vim`, `vi`, `view` | where vim is installed (`vi` is busybox's on Alpine): the vim emulation (`src/terminal/vim.ts`): normal, insert and command-line modes; `i a I A o O`, Esc, `h j k l` and arrows, `w b e`, `0 ^ $`, `gg G` with counts, `x`, `dd yy cc`, `d`/`y`/`c` with `w b e $ 0`, `D C`, `p P`, `u` and Ctrl-R, `J`, `r`, `/` `?` `n N` (vim's magic patterns: `( ) | + ?` literal, `\(` `\|` `\+` operators, `\<` `\>`); `:w`, `:w name`, `:q`, `:q!`, `:wq`, `:x`, `ZZ`, `ZQ`, `:N`, `:set number`/`nonumber`/`expandtab`, `:s` and `:%s`; the mode in the status line. A first-timer who cannot get out (three tries: Esc three times in a row, Ctrl-C, `:q` on a changed buffer, `:wq` typed in insert mode) gets a hint; leaving vim with a command the first time earns "Escaped vim" (a save flag, `achievement.escaped_vim`) |
 | `nano` | the nano emulation (`src/terminal/nano.ts`): arrows, Home/End, ^O (with its file name prompt), ^S, ^X (Save modified buffer? Y/N/^C), ^W (repeats on an empty answer), ^K/^U, ^C, ^G, and F2/F3/F6 (a desktop browser closes the tab on Ctrl-W, so the page asks before leaving while an editor is open); the title bar and the two-line shortcut bar (buttons on a phone) |
@@ -617,7 +624,7 @@ with the state they read:
 | `cloud_attached(role, policy)` | boolean: the role has that policy attached |
 | `cloud_open(sg, port, source)` | boolean: the security group lets TCP to that port in from exactly that CIDR or `sg/name` |
 | `cloud_bill`, `cloud_budget` | numbers: the monthly run rate in euros (rounded down), the budget (0 = none) |
-| `terra_pending`, `terra_drift` | numbers: actions `terra plan` would take for the scenario's configuration (-1 when it does not load); managed resources drifted from the state |
+| `tofu_pending`, `tofu_drift` | numbers: actions `tofu plan` would take for the scenario's configuration (-1 when it does not load; needs no `tofu init`); managed objects drifted from the state (what `tofu plan -refresh-only` shows) |
 | `pipeline_valid` | boolean, the pipeline file in the working tree validates |
 | `pipeline_status` | `none` \| `passed` \| `failed`, the last CI run |
 | `nginx_config_ok` | boolean: `nginx -t` passes (false without an nginx config) |
@@ -751,7 +758,7 @@ deployments:
 cluster?: [/home/dev/shop-k8s/configmap.yaml]   # manifests whose objects the cluster runs at the start
 #   a deployment may also give last_state: {reason: OOMKilled, exit_code: 137} and usage: {cpu, memory} (kubectl top)
 cloud?: {project, projects: {p: {region}}, resources: {"vm/web-1": {size: s-2, state: running, ...}}, audit?, budget?}
-terra?: {dir: /home/dev/infra, state: {"vm/web-1": null | {size: s-1}}}   # what terra manages; attributes = as at the last apply
+tofu?: {dir: /home/dev/infra, state: {"nines_vm.web_1": "vm/web-1" | {id: vm/web-1, was: {size: s-1}}}}   # what OpenTofu manages; was = as at the last apply
 git: {root: /home/dev/shop, pipeline: {file: .nines-ci.yml, validator: nines-ci}}
 objectives: [{id, text, done_when?, check?, procedure?}]   # all true = quest complete; a contractor skips procedures
 #   check: {file, fields?: [Name | {name, number}], choice?: {field, scale, accept, wrong?}, mentions?: [{any, missing}]}
@@ -801,12 +808,13 @@ file and then what a schema cannot express:
 - every condition parses and type-checks against the right registry; name arguments must be
   quoted literals and must exist: `service`, `pods_running` and `restarted` in that scenario,
   `flag` among that scenario's `set_flag`s, `ran` among the terminal's commands, `quest`,
-  `has_item` and `xp` among the quests, shop items and branches; `cloud_*` and `terra_*` only in a
-  scenario with a cloud (and terra), naming resources as `kind/name` and roles the cloud has;
+  `has_item` and `xp` among the quests, shop items and branches; `cloud_*` and `tofu_*` only in a
+  scenario with a cloud (and tofu), naming resources as `kind/name` and roles the cloud has;
 - the cloud makes sense: projects exist, VM and database sizes are in the catalogue, states and
   ACLs are known values, security-group rules parse, roles name policies and machines name
-  security groups that exist; terra's folder holds a `.yaml` file and its state names resources
-  the cloud has; a roadmap branch's `row` names a branch that has a row of its own;
+  security groups that exist; tofu's folder holds `.tf` configuration that loads without an error
+  (the same parser and checks the terminal uses), and its state maps addresses to objects of the
+  right kind that the cloud has; a roadmap branch's `row` names a branch that has a row of its own;
 - no string holds a control character (no ANSI or OSC escape sequences can reach xterm.js);
 - every locale key a file uses exists in English and Dutch, both languages have the same keys
   and the same `{placeholders}`, and a folder has no unused keys;
@@ -982,10 +990,10 @@ sub-path included) keeps working with the network off once loaded, and the Capac
 works with no network at all. It does not mean opening `dist/index.html` from `file://`:
 browsers refuse ES module scripts from `file://`, and that is not a target.
 
-The runtime uses of a YAML parser are the pipeline quest (the player's edited `.nines-ci.yml`
-has to be parsed to be validated) and `terra` (the player's configuration in the scenario's
-folder). That uses the same `yaml` package the build
-uses (no dependencies of its own); it never sees content files.
+The runtime use of a YAML parser is the pipeline quest (the player's edited `.nines-ci.yml` has to
+be parsed to be validated). That uses the same `yaml` package the build uses (no dependencies of its
+own); it never sees content files. OpenTofu's `*.tf` files are read by our own HCL parser
+(src/sim/tofu/hcl.ts), not a dependency.
 
 ## Saves
 

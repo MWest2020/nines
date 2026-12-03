@@ -14,7 +14,7 @@ from press coverage, the text says so.
 **The baseline.** What Nines already has (README, DESIGN.md, issue #58): three towns on one road
 (Junior Village, Medior City, Senior Metropolis) and the Ctrl+Cab taxi between them; terminal quests
 checked by end state, with bash, vim and nano, apt, apk and dnf, kubectl, git (status, add, commit,
-log, diff, branch, checkout, restore), nginx, Ansible, our own `cloud` and `terra`, and RHEL-like
+log, diff, branch, checkout, restore), nginx, Ansible, our own `cloud`, OpenTofu (`tofu`, since 3 Dec 2026), and RHEL-like
 machines; battles in the war room (5 or 6 rounds); seven badges from study desks; four hands-on
 certificate exams with a clock (CK8A, CK8D, FCSA, FCE); a local boss who gives a title; the library;
 the Exit 0 Arcade with Shell Sprint; the Uilenwacht SOC; Data centre MX; companies that hire you;
@@ -33,8 +33,8 @@ cast, an interpreter, or a new dependency.
 
 **Rules that apply to every idea** (AGENTS.md): no Nintendo or Pokémon IP outside Mark's two scoped
 exceptions (so no "gym", no trainer, no badge for beating a boss: a boss gives a title); our own
-fictional companies, products and cloud (no real provider's name, CLI name or syntax: the CLI stays
-`cloud` and `terra`); hacks stay abstract and end on the legal way (DESIGN.md, Karma); no network
+fictional companies, products and cloud (no real provider's name, CLI name or syntax: the cloud CLI
+stays `cloud`; infrastructure as code is the real, open-source OpenTofu on a fictional provider); hacks stay abstract and end on the legal way (DESIGN.md, Karma); no network
 request unless it is an opt-in feature Mark approves; content is data. Learning from another game's
 *mechanic* is fine. Its names, level texts, level order, art and story are not ours to take.
 
@@ -217,7 +217,7 @@ https://aws.amazon.com/training/digital/aws-cloud-quest/
 - **Why it works.** Residents ask for outcomes ("my site falls over on Saturdays"), never for services.
   Design comes before build. Every role has a place you can see.
 - **Mirror.** *Cloud town, by plane* (town map below): residents' problems as two-step quests, first
-  a design battle (pick the architecture), then the build in `cloud`/`terra` with end-state checks. A
+  a design battle (pick the architecture), then the build in `cloud`/`tofu` with end-state checks. A
   fixed resident's building visibly changes on the map (lights on, a new floor), a map layer switched
   by a fact. **M** per pair of quests, **L** for the town.
 - **Don't copy.** "Cloud Quest", any AWS name, service or console look, the role islands as a set,
@@ -474,7 +474,7 @@ flag fact, and the rest is content. The most expensive is Indentwijk.
 | 7 | The ops bot: indirect prompt injection, red then blue | Agent Breaker | the tower or an AI-lab company | M | the most current security lesson there is |
 | 8 | The chaos shift | K8s Games | Podhaven, or a Rackwerf assignment now | M | hands-on stamina, reuses kubectl and the exam clock |
 | 9 | Boundary | TensorFlow Playground | the tower or the Exit 0 Arcade | M | instant visual fun, own code, starts the AI/ML path |
-| 10 | Cloud town by plane, residents with outcomes | AWS Cloud Quest | Wolkenveld | L | Mark's own idea and a big moment; `cloud`/`terra` exist. Cheapest version: the plane as a taxi stop to a small map with three resident quests |
+| 10 | Cloud town by plane, residents with outcomes | AWS Cloud Quest | Wolkenveld | L | Mark's own idea and a big moment; `cloud`/`tofu` exist. Cheapest version: the plane as a taxi stop to a small map with three resident quests |
 
 Just outside the ten: the live commit graph (L), Python town's drone (L), the board seat (L), the SQL
 engine (L), the Modal Maze (M), the CTF board (M), and streaks (S).

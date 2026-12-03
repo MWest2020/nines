@@ -167,8 +167,9 @@ Monitoring, Logging and Runtime Security 20%. The two pages disagreed on 27 Nov 
 ## Cloud branch
 
 DESIGN.md, Cloud branch, with the certification domains and their sources (read 28 Nov 2026).
-Provider-agnostic, our own questions, our own `cloud` and `terra` tools; no real provider's name,
-CLI syntax or logo. Done: *The bucket that went public* and *The €4,000 GPU* (Junior),
+Provider-agnostic, our own questions, our own `cloud` CLI; no real cloud provider's name, CLI
+syntax or logo. Infrastructure as code is the real OpenTofu (`tofu`, `terraform` as its alias) on
+our fictional provider nines/nines (Mark, 3 Dec 2026; DESIGN.md, The IaC tool). Done: *The bucket that went public* and *The €4,000 GPU* (Junior),
 *Drift* and *Network review* (Medior), *Zero downtime, 30% cheaper* (Senior, Margriet in
 Senior Metropolis). The IaC topic that issue #30 parked lives here now.
 
@@ -187,8 +188,9 @@ Senior Metropolis). The IaC topic that issue #30 parked lives here now.
   and `groups` in the CLI.
 - **Medior, managed databases**: a dropped table at 14:02 and point-in-time recovery to 14:01 into
   a new instance (never over the old one), then switch the app over. Needs snapshots and restores.
-- **Medior, terra modules**: two copies of the same network code drifting apart; a module with
-  inputs; `terra plan` across both environments.
+- **Medior, OpenTofu modules**: two copies of the same network code drifting apart; a module with
+  inputs; `tofu plan` across both environments. Needs `module` blocks in the simulator (today it
+  says it does not simulate them).
 - **Senior, guardrails**: an organisation policy that refuses public buckets and regions outside
   the EU, tested against a project that breaks it; tagging rules for cost allocation (FinOps).
 - **Senior, cost**: rightsizing from usage numbers, commitments against the baseline (the CFO
