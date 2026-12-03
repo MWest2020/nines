@@ -266,6 +266,26 @@ function juniorVillage() {
   m.put('detail', 31, 12, U(388));
   m.put('detail', 32, 12, N(12)); // a Raspberry Pi in the window
 
+  // the building site between the office and the Homelab Store (DESIGN.md, Where did my save go?):
+  // the save server for "a game about numbers" going up behind a site fence, a half-built wall
+  // with a ladder, a crate of parts and the site sign; Truus, the foreman, at its gate with the site
+  // laptop on a crate. The lane along the office (x 23) stays open: it is the way round the back.
+  m.fill('ground', 24, 6, 2, 5, PATH[4]); // dug-up ground
+  m.put('detail', 24, 6, U(383), true); // the hoarding at the back
+  m.put('detail', 25, 6, U(384), true);
+  m.put('detail', 24, 7, WALLS.brick.top[0], true); // the walls going up
+  m.put('detail', 25, 7, WALLS.brick.top[2], true);
+  m.put('detail', 24, 8, WALLS.brick.bottom[0], true);
+  m.put('detail', 25, 8, WALLS.brick.bottom[2], true);
+  m.put('props', 25, 7, IN(264)); // a ladder against them
+  m.put('props', 25, 8, IN(318));
+  signAt(m, 'site-sign', 'detail', 24, 9, TT(83), 'sign.village.site'); // read from the lane
+  m.put('detail', 25, 9, U(273), true); // a crate of server parts
+  m.put('detail', 24, 10, U(356), true); // the site fence along the street
+  m.put('detail', 25, 10, U(357), true);
+  m.put('detail', 25, 11, U(273), true); // the site laptop, on a crate
+  m.put('props', 25, 11, N(5));
+
   // street furniture
   for (const x of [3, 12, 24, 35]) lamp(m, x, 13);
   for (const x of [8, 20, 31]) lamp(m, x, 17);
@@ -382,6 +402,9 @@ function juniorVillage() {
   m.object('npc-9', 'spawn', 36, 19); // Priya, cloud engineer, in the cloud corner
   m.object('npc-10', 'spawn', 36, 22); // Sem, the startup founder with the bill
   m.object('npc-11', 'spawn', 21, 16); // the learning-branches board on the main street
+  m.object('npc-12', 'spawn', 24, 11, { facing: 'down' }); // Truus, the foreman, at the building site's gate
+  m.object('site-laptop', 'terminal', 25, 11, { host: 'site-laptop' });
+  m.object('building-site', 'spawn', 23, 11, { facing: 'right' }); // the test route's Go to: The building site
   m.object('cloud-laptop-bucket', 'terminal', 35, 18, { host: 'priya-laptop' });
   m.object('cloud-laptop-bill', 'terminal', 37, 22, { host: 'sem-laptop' });
   m.object('npc-8', 'spawn', 24, 25); // Henk, at the Repair Café stall

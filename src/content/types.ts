@@ -277,6 +277,11 @@ export interface ScenarioSpec {
   /** the ops bot (DESIGN.md, The ops bot): the `opsbot` command works on this machine; it reads the
    *  tickets under `inbox` and its settings from `config` (a file of `key: value` lines) */
   opsbot?: { config: string; inbox: string };
+  /** a browser's localStorage on this machine (DESIGN.md, Where did my save go?): the `storage` command, a
+   *  stand-in for the browser's devtools, reads and writes it. Browser name -> origin
+   *  (scheme, host and port) -> key -> value; values are strings, as in a browser. The first
+   *  browser is the one `storage` looks in unless --browser names another */
+  browser?: BrowserSpec;
   /** the commands a good play types (DESIGN.md, Par): the win card shows the count against it and
    *  the save keeps the best. Never below a reference solution (tests/quests/par.test.ts
    *  plays it) */
@@ -322,6 +327,9 @@ export interface IncidentSpec {
   /** a scenario condition: a rollout (apply, restart) while it holds brings healthy pods back */
   until?: string;
 }
+
+/** localStorage per browser, then per origin (scheme, host and port), then key -> string value. */
+export type BrowserSpec = Record<string, Record<string, Record<string, string>>>;
 
 /** Who may be accused, who did it, and what the player must have read before an accusation holds.
  *  A wrong name, or the right one before the evidence is read, is "not proven": it costs nothing

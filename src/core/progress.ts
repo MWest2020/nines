@@ -4,6 +4,8 @@
 import type { QuestSpec } from '../content/types';
 import { type Compiled, compile, type Env, test } from '../rules/expr';
 import { PROGRESS_FACTS } from '../rules/registries';
+import { own } from '../rules/own';
+import { RELEASE_FLAGS } from './flags';
 import type { GameState } from './save';
 
 /** Compiled `available_when` gates, by source text: content is fixed, so they are compiled once. */
@@ -58,6 +60,7 @@ export function progressEnv(game: GameState, quests: readonly QuestSpec[]): Env 
       has_cert: (id) => game.certs.includes(String(id)),
       studied: (id) => game.studied.includes(String(id)),
       hired: (id) => game.jobs.includes(String(id)),
+      release: (name) => own(RELEASE_FLAGS, String(name)) === true,
     },
   };
 }

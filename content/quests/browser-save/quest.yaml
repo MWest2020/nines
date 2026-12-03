@@ -1,0 +1,22 @@
+# Junior Village's first frontend quest (DESIGN.md, Where did my save go?): Truus, the foreman of the
+# building site between the office and the Homelab Store, lost the 41 levels of a browser game she
+# plays at lunch: the new site tablet says level 1. The game has no server yet (her crew is building
+# it), so the save is in a browser's localStorage. Teaches how a web app keeps state on the device,
+# and says plainly why Nines has no cloud save yet. Our own story, names and data.
+schema: 1
+id: browser-save
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: design
+paths: [swe, devops]
+roadmap_node: design-browser-storage
+requires: []
+giver: truus
+start: {map: junior-village, object: site-laptop}
+reward: {money: 60, xp: 20}
+dialogue:
+  offer: [offer.1, offer.2, offer.3]
+  active: [active.1]
+  done: [done.1, done.2, done.3]

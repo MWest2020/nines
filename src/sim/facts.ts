@@ -19,6 +19,7 @@ import { inventoryHas } from './ansible';
 import { currentMachine, liveNode } from './ssh';
 import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/storage';
 import { opsbotSettings, opsbotTools } from './shell/opsbot';
+import { readKey } from './shell/webstorage';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
   if (!spec.git?.pipeline || !s.git) return null;
@@ -110,6 +111,8 @@ export function scenarioEnv(src: FactSource): Env {
       opsbot_allows: (tool) => (s().opsbot ? opsbotTools(s()).includes(String(tool).toLowerCase()) : false),
       opsbot_posted: (ch) => s().opsbot?.posts.some((p) => p.channel === String(ch)) ?? false,
       opsbot_opened: (d) => s().opsbot?.doors.includes(String(d)) ?? false,
+      storage_read: (b, o, k) => s().browser?.got.includes(readKey(String(b), String(o), String(k))) ?? false,
+      storage_value: (b, o, k) => own(own(own(s().browser?.stores, String(b)), String(o)), String(k)) ?? '',
       removed: (p) => src.initial.fs[String(p)] !== undefined && s().fs[String(p)] === undefined,
       nginx_loaded_contains: (text) => s().nginxLoaded.includes(String(text)),
       file_contains: (p, needle) => {

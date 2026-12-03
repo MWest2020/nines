@@ -1,0 +1,139 @@
+# site-laptop: the laptop at Junior Village's building site (DESIGN.md, Where did my save go?).
+# What it teaches: a web app without a server keeps its state in the browser's localStorage, a small
+# store of text per origin (scheme, host and port), per browser, per device; JSON goes in as a
+# string; about 5 MB fits; clearing site data or another device means it is gone; moving a save
+# means carrying a copy over yourself. The answer and why: the game's script (numbers/js/save.js)
+# saves under the key numbers.save; `storage` shows three saves under that key: firefox at
+# https://numbers.invalid (level 41, Truus's real one), firefox at https://beta.numbers.invalid
+# (level 3, another origin) and chromium at https://numbers.invalid (level 1, another browser).
+# The real one goes to the USB stick as /media/usb/numbers-save.json, which the tablet imports.
+schema: 1
+host: site-laptop
+user: truus
+home: /home/truus
+cwd: /home/truus
+par: 5  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
+challenge: {goal: challenge.goal}  # challenge mode (DESIGN.md, Challenge mode)
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 64G, base_used: 9G}
+  - {path: /media/usb, device: /dev/sdb1, size: 8G, base_used: 0}
+dirs: [/tmp]
+packages: {installed: [jq]}  # to spread a JSON value out: ... | jq .
+browser:
+  # the first browser is the one Truus plays in (the desktop shortcut opens it)
+  firefox:
+    https://numbers.invalid:
+      numbers.save: '{"format":"numbers-save","version":3,"level":41,"stars":97,"streak":12,"unlocked":["sums","primes","sequences"],"best":{"daily":2140}}'
+      numbers.settings: '{"sound":false,"theme":"dark","lang":"nl"}'
+    https://beta.numbers.invalid:
+      numbers.save: '{"format":"numbers-save","version":4,"level":3,"stars":6,"streak":1,"unlocked":["sums"],"best":{"daily":310}}'
+      beta.notice: 'seen'
+    https://planner.invalid:
+      planner.lastProject: 'JV-12 save server'
+      planner.view: 'week'
+  chromium:
+    https://numbers.invalid:
+      numbers.save: '{"format":"numbers-save","version":3,"level":1,"stars":0,"streak":0,"unlocked":["sums"],"best":{}}'
+files:
+  /home/truus/README.txt: |
+    Site laptop, building site JV-12, Junior Village. Truus (foreman).
+
+    My numbers game. 41 levels, all played at lunch on this laptop,
+    in Firefox. Yesterday I opened it on the new site tablet: level 1.
+    Then I tried Chromium on this same laptop: level 1 again. And in the
+    summer I tried the beta, at another address: level 3 there, I think.
+
+    The game has no account and no server. (Funny, that: the server we
+    are building out there is the save server for this very game. Not
+    finished. So my levels are not on it.)
+
+    So where is my level 41? Is it gone?
+
+    - ~/numbers is a copy of the game's page and its scripts.
+    - storage shows what the browsers on this laptop keep for websites,
+      like the Storage tab in a browser's devtools. Try: storage
+      (A value that is JSON reads easier through jq: ... | jq .)
+    - The tablet can import a save from the USB stick. It reads
+      /media/usb/numbers-save.json: the save, exactly as the game stores it.
+
+    Find my real save and put it on the stick. Please.
+  /home/truus/numbers/index.html: |
+    <!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="utf-8">
+      <title>A game about numbers</title>
+      <link rel="stylesheet" href="css/game.css">
+    </head>
+    <body>
+      <main id="board"></main>
+      <!-- The whole game runs here, in the browser: no account, no server (yet). -->
+      <script src="js/game.js"></script>
+      <script src="js/save.js"></script>
+    </body>
+    </html>
+  /home/truus/numbers/css/game.css: |
+    body { margin: 0; background: #101820; color: #f8f0d8; font: 16px monospace; }
+    #board { display: grid; grid-template-columns: repeat(9, 2.5rem); gap: 2px; }
+  /home/truus/numbers/js/game.js: |
+    // The game itself: boards, numbers and levels. It never saves anything by itself;
+    // when a level is done it calls saveGame(game), and at the start loadGame() (save.js).
+    const game = loadGame();
+    startLevel(game.level);
+  /home/truus/numbers/js/save.js: |
+    // Where your progress goes. There is no save server yet (it is being built),
+    // so the game keeps your progress in this browser, for this site only.
+
+    const KEY = 'numbers.save';
+
+    // localStorage keeps strings only: hand it an object and it stores
+    // "[object Object]". So the game writes its progress as JSON text,
+    // and turns it back into an object with JSON.parse.
+    function saveGame(game) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(game));
+      } catch (e) {
+        // about 5 MB per origin; past that, setItem throws a QuotaExceededError
+        showMessage('Could not save: this browser has no room left for this site.');
+      }
+    }
+
+    function loadGame() {
+      const text = localStorage.getItem(KEY); // null: no save in this browser, for this site
+      return text === null ? newGame() : JSON.parse(text);
+    }
+
+    // localStorage belongs to one origin (https://numbers.invalid is not
+    // https://beta.numbers.invalid), in one browser, on one device. Another
+    // browser, another device, a private window or "clear site data": an empty
+    // localStorage, so loadGame() finds nothing and you start at level 1.
+    // Moving a save means carrying a copy over: export it, then import it there.
+  /media/usb/TABLET.txt: |
+    Site tablet: Import save
+    The tablet reads numbers-save.json from this stick and loads it into
+    its own browser. The file holds the save as the game stores it (JSON).
+    Nothing goes over the internet.
+quick:
+  - "cat README.txt"
+  - "cat numbers/js/save.js"
+  - "storage"
+  - "storage keys --origin numbers.invalid"
+  - "storage get numbers.save -o numbers.invalid"
+  - "ls /media/usb"
+objectives:
+  - {id: key, text: obj.key, done_when: 'opened("/home/truus/numbers/js/save.js")'}
+  - {id: found, text: obj.found, done_when: 'storage_read("firefox", "https://numbers.invalid", "numbers.save")'}
+  - {id: stick, text: obj.stick, done_when: 'file_contains("/media/usb/numbers-save.json", "numbers-save") && (file_contains("/media/usb/numbers-save.json", "\"level\":41") || file_contains("/media/usb/numbers-save.json", "\"level\": 41"))'}
+hints:
+  - {id: script, when: 'commands >= 2 && !opened("/home/truus/numbers/js/save.js")', text: hint.script}
+  - {id: which, when: 'opened("/home/truus/numbers/js/save.js") && !storage_read("firefox", "https://numbers.invalid", "numbers.save") && commands >= 4', text: hint.which}
+  - {id: file, when: 'storage_read("firefox", "https://numbers.invalid", "numbers.save") && commands >= 6', text: hint.file}
+events:
+  # clearing the real save before it is on the stick: it is gone, as in a real browser; Truus has a
+  # disk image of the laptop from this morning, so the machine comes back as it was
+  - id: save-gone
+    when: 'storage_value("firefox", "https://numbers.invalid", "numbers.save") == "" && !file_contains("/media/usb/numbers-save.json", "41")'
+    say: event.save_gone
+    money: 0
+    reset: true

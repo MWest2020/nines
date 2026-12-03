@@ -63,6 +63,12 @@ describe('progress facts', () => {
     g.quests['a'] = 'done';
     expect(questState(g, quests, 'b')).toBe('available');
   });
+  it('release() reads the release flags of this build (src/core/flags.json)', () => {
+    const env = progressEnv(newGame('en', 1), []);
+    expect(test(compile('release("cloudSave")', PROGRESS_FACTS), env)).toBe(false);
+    expect(test(compile('release("wildEncounters")', PROGRESS_FACTS), env)).toBe(true);
+    expect(test(compile('release("toString")', PROGRESS_FACTS), env)).toBe(false);
+  });
   it('answers dialogue conditions', () => {
     const g = { ...newGame('en'), money: 300, items: ['raspberry-pi'] };
     g.quests['a'] = 'done';

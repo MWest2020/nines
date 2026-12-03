@@ -70,6 +70,7 @@ import { perfectAnswer, worstAnswer } from '../../src/battle/score';
 import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
 import { parseNotes } from '../../src/core/chiptune';
 import { LINES, lineOf, TAXI_ARRIVAL, TAXI_LINE } from '../../src/core/taxi';
+import { RELEASE_FLAGS } from '../../src/core/flags';
 
 // ajv is CommonJS; depending on the loader the class is the default export or its .default.
 type AjvClass = typeof Ajv2020Import;
@@ -146,7 +147,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login']);
+const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login', 'release']);
 
 /** The literals a variable is compared with (on_host == "floor2"): each a machine of the scenario. */
 function comparedWith(node: Node, name: string, out: string[] = []): string[] {
@@ -1513,6 +1514,18 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const src of allExprs) {
         if (!scenario.opsbot && /\bopsbot_[a-z_]+\b/.test(src)) err(sFile, `${src}: this scenario has no opsbot`);
       }
+      // a browser's localStorage (DESIGN.md, Where did my save go?): its facts need one, and name a browser and
+      // an origin it has (a key may be one the player sets later)
+      for (const src of allExprs) {
+        if (!scenario.browser && /\bstorage_(read|value)\b/.test(src)) err(sFile, `${src}: this scenario has no browser`);
+        else if (scenario.browser) {
+          for (const m of src.matchAll(/\bstorage_(?:read|value)\(\s*["']([^"']*)["']\s*,\s*["']([^"']*)["']/g)) {
+            const origins = Object.hasOwn(scenario.browser, m[1]!) ? scenario.browser[m[1]!] : undefined;
+            if (!origins) err(sFile, `${src}: this machine has no browser "${m[1]}"`);
+            else if (!Object.hasOwn(origins, m[2]!)) err(sFile, `${src}: browser "${m[1]}" has no origin "${m[2]}"`);
+          }
+        }
+      }
       // the cloud's variables (no argument to check above) need a cloud too
       for (const src of allExprs) {
         if (!scenario.cloud && /\b(cloud_bill|cloud_budget|terra_pending|terra_drift)\b/.test(src)) err(sFile, `${src}: this scenario has no cloud`);
@@ -1605,6 +1618,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if ((name === 'has_badge' || name === 'studied') && !badgeIds.includes(arg)) return 'no such badge (content/badges.yaml)';
       if (name === 'has_cert' && !certIds.includes(arg)) return 'no such certificate (content/certificates.yaml)';
       if (name === 'hired' && !companyIds.includes(arg)) return 'no such company (content/companies.yaml)';
+      if (name === 'release' && !Object.hasOwn(RELEASE_FLAGS, arg)) return 'no such release flag (src/core/flags.json)';
       return null;
     });
   }

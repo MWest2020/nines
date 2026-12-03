@@ -290,6 +290,8 @@ function resetMachine(session: Session, work: SimState): SimState {
   fresh.firedEvents = work.firedEvents;
   fresh.shownHints = work.shownHints;
   fresh.case = work.case;
+  // localStorage comes back as the machine had it; what the player already read stays read
+  if (fresh.browser && work.browser) fresh.browser.got = work.browser.got;
   fresh.flags = work.flags;
   // the logins of the machine the terminal opened on (an outage on an ssh node lands back there),
   // and the ssh logins that already succeeded: a climb is not undone by one outage (src/sim/ssh.ts)

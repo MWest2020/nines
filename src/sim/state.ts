@@ -1,7 +1,7 @@
 // The state of one simulated machine. Plain JSON: no classes, Maps or Sets, so a session can
 // be cloned with structuredClone, reset from its initial snapshot, and saved if we ever want to.
 
-import type { PackageCatalog, PodStatus, ScenarioSpec } from '../content/types';
+import type { BrowserSpec, PackageCatalog, PodStatus, ScenarioSpec } from '../content/types';
 import { setOwn } from '../rules/own';
 import { BASE_DIRS, baseFiles, baseLogins, type Login } from './base';
 import { type CloudState, createCloud, createTerra, type TerraState } from './cloud';
@@ -152,6 +152,9 @@ export interface SimState {
   case: { suspects: string[]; accused: string[]; count: number; solved: boolean } | null;
   /** the ops bot (`opsbot`): its files, what it posted and opened, and its runs (src/sim/shell/opsbot.ts) */
   opsbot: { config: string; inbox: string; runs: number; obeyed: number; last: { injected: number; obeyed: number; fixed: boolean } | null; posts: { file: string; channel: string }[]; doors: string[]; log: string[] } | null;
+  /** the browser's localStorage (`browser`; src/sim/shell/webstorage.ts): browser -> origin -> key
+   *  -> value, and the values `storage get` printed ("browser origin key") */
+  browser: { stores: BrowserSpec; got: string[] } | null;
   /** bumps on every kubectl rollout, so new pod names are deterministic */
   generation: number;
   /** what the cluster runs: object key ("configmap/shop/shop-api-config") -> the manifest text
@@ -435,6 +438,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     shownHints: [],
     case: spec.case ? { suspects: [...spec.case.suspects], accused: [], count: 0, solved: false } : null,
     opsbot: spec.opsbot ? { config: spec.opsbot.config, inbox: spec.opsbot.inbox, runs: 0, obeyed: 0, last: null, posts: [], doors: [], log: [] } : null,
+    browser: spec.browser ? { stores: structuredClone(spec.browser), got: [] } : null,
     generation: 0,
     cluster,
     rollouts: Object.fromEntries(Object.entries(spec.deployments ?? {}).map(([name, d]) => [name, { replicas: d.replicas ?? 1, revisions: [{ rs: podSuffix(`${name}#0`, 9), cause: '<none>' }] }])),
