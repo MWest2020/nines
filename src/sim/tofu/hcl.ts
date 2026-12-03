@@ -109,9 +109,9 @@ function lex(file: string, src: string, base: Pos = { line: 1, col: 1 }): Tok[] 
       while (i < src.length && src[i] !== '\n') adv();
       continue;
     }
-    if (c === '/' && src[i + 1] === '*') {
+    // an unclosed /* is no comment to HCL: it scans as operators and the parser objects to them
+    if (c === '/' && src[i + 1] === '*' && src.indexOf('*/', i + 2) >= 0) {
       const end = src.indexOf('*/', i + 2);
-      if (end < 0) bad('Unterminated comment', 'There is no closing marker for this comment.', pos);
       // a block comment spanning lines still ends the line it started on
       const spans = src.slice(i, end + 2).includes('\n');
       adv(end + 2 - i);
@@ -376,7 +376,7 @@ class Parser {
           sub.skipNl();
           const e = sub.expr();
           sub.skipNl();
-          if (sub.peek().t !== 'eof') sub.fail('Extra characters after interpolation expression', 'Expected a closing brace to end the interpolation expression, but found extra characters.', sub.peek().pos);
+          if (sub.peek().t !== 'eof') sub.fail('Extra characters after interpolation expression', 'Expected a closing brace to end the interpolation expression, but found extra characters.\n\nThis can happen when you include interpolation syntax for another language, such as shell scripting, but forget to escape the interpolation start token. If this is an embedded sequence for another language, escape it by starting with "$${" instead of just "${".', sub.peek().pos);
           return e;
         });
         if (parts.every((p) => typeof p === 'string')) return { k: 'lit', v: parts.join(''), pos: t.pos };

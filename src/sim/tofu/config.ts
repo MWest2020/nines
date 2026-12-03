@@ -10,18 +10,21 @@
 import { type Body, type Diag, type Expr, parseHcl, type Pos, suggest } from './hcl';
 import { attrType, PROVIDER, TYPES } from './schema';
 
-export const UNKNOWN = Object.freeze({ unknown: true as const });
+/** A value known only after apply. A plain object, so it survives the session's structuredClone
+ *  (a saved plan keeps its unknowns); the key cannot come from HCL. */
+export const UNKNOWN = Object.freeze({ '\u0000unknown': true as const });
 export type Unknown = typeof UNKNOWN;
 export type Val = string | number | boolean | null | Unknown | Val[] | { [k: string]: Val };
-export const isUnknown = (v: unknown): v is Unknown => v === UNKNOWN;
+export const isUnknown = (v: unknown): v is Unknown => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.hasOwn(v, '\u0000unknown');
 
 /** A diagnostic for something real OpenTofu does that Nines does not simulate. */
 export interface SimDiag extends Diag {
-  sim?: 'data' | 'module' | 'count' | 'function' | 'operator' | 'conditional' | 'for' | 'heredoc' | 'splat' | 'provider' | 'block' | 'reference';
+  sim?: 'data' | 'module' | 'count' | 'function' | 'operator' | 'conditional' | 'for' | 'heredoc' | 'splat' | 'provider' | 'block' | 'reference' | 'lifecycle' | 'json';
 }
 
 export interface Lifecycle {
-  preventDestroy: boolean;
+  /** a literal, or an expression evaluated per plan (OpenTofu 1.13 allows variables here) */
+  preventDestroy: boolean | Expr;
   createBeforeDestroy: boolean;
   /** attribute names, or every attribute */
   ignoreChanges: string[] | 'all';
@@ -43,6 +46,8 @@ export interface TfConfig {
   files: string[];
   sources: Record<string, string>;
   backend: { type: string; file: string } | null;
+  /** required_providers' version constraint for nines, if any (init prints it, the lock file records it) */
+  providerConstraint: string | null;
   provider: Record<string, { expr: Expr; pos: Pos; file: string }>;
   resources: Record<string, TfResource>;
   variables: Record<string, { default?: Expr; file: string; pos: Pos }>;
@@ -53,7 +58,8 @@ export interface TfConfig {
 
 const BAD_IDENT = 'A name must start with a letter or underscore and may contain only letters, digits, underscores, and dashes.';
 const isIdent = (s: string): boolean => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(s);
-const TOP = ['terraform', 'provider', 'resource', 'variable', 'locals', 'output', 'moved', 'data', 'module', 'import', 'check', 'removed'];
+const TOP = ['terraform', 'provider', 'resource', 'variable', 'locals', 'output', 'moved', 'data', 'module', 'import', 'check', 'removed', 'ephemeral'];
+const STATIC_REF = 'A single static variable reference is required: only attribute access and indexing with constant keys. No calculations, function calls, template expressions, etc are allowed here.';
 
 function set<T>(rec: Record<string, T>, key: string, value: T): void {
   Object.defineProperty(rec, key, { value, writable: true, enumerable: true, configurable: true });
@@ -61,7 +67,7 @@ function set<T>(rec: Record<string, T>, key: string, value: T): void {
 
 /** Read the root module: files maps a file name (main.tf) to its text. */
 export function loadConfig(files: Record<string, string>): { config: TfConfig; diags: SimDiag[] } {
-  const cfg: TfConfig = { files: Object.keys(files).sort(), sources: files, backend: null, provider: {}, resources: {}, variables: {}, locals: {}, outputs: {}, moved: [] };
+  const cfg: TfConfig = { files: Object.keys(files).sort(), sources: files, backend: null, providerConstraint: null, provider: {}, resources: {}, variables: {}, locals: {}, outputs: {}, moved: [] };
   const diags: SimDiag[] = [];
   const bodies: { file: string; body: Body }[] = [];
   for (const file of cfg.files) {
@@ -97,7 +103,15 @@ export function loadConfig(files: Record<string, string>): { config: TfConfig; d
             if (inner.type === 'backend') {
               if (inner.labels.length !== 1) d('Missing type for backend', 'All backend blocks must have 1 labels (type).', inner.pos, ctx);
               else cfg.backend = { type: inner.labels[0]!, file };
-            } else if (inner.type !== 'required_providers') {
+            } else if (inner.type === 'required_providers') {
+              for (const a of inner.body.attrs) {
+                if (a.name !== 'nines' || a.expr.k !== 'obj') continue;
+                const v = a.expr.items.find((x) => x.key === 'version');
+                if (v && v.value.k === 'lit' && typeof v.value.v === 'string') cfg.providerConstraint = v.value.v;
+              }
+            } else if (inner.type === 'encryption' || inner.type === 'cloud') {
+              d('Not simulated', inner.type, inner.pos, ctx, 'block');
+            } else {
               d('Unsupported block type', `Blocks of type "${inner.type}" are not expected here.`, inner.pos, ctx);
             }
           }
@@ -154,6 +168,10 @@ export function loadConfig(files: Record<string, string>): { config: TfConfig; d
             } else set(r.args, a.name, { expr: a.expr, pos: a.pos });
           }
           for (const inner of b.body.blocks) {
+            if (inner.type === 'provisioner' || inner.type === 'connection') {
+              d('Not simulated', inner.type, inner.pos, ctx, 'block');
+              continue;
+            }
             if (inner.type !== 'lifecycle') {
               const s = suggest(inner.type, ['lifecycle']);
               d('Unsupported block type', `Blocks of type "${inner.type}" are not expected here.${s ? ` Did you mean "${s}"?` : ''}`, inner.pos, ctx);
@@ -161,14 +179,17 @@ export function loadConfig(files: Record<string, string>): { config: TfConfig; d
             }
             for (const a of inner.body.attrs) {
               const e = a.expr;
-              if (a.name === 'prevent_destroy' || a.name === 'create_before_destroy') {
-                if (e.k !== 'lit' || typeof e.v !== 'boolean') d('Invalid expression', 'A static value is required.', a.pos, ctx);
-                else if (a.name === 'prevent_destroy') r.lifecycle.preventDestroy = e.v;
-                else r.lifecycle.createBeforeDestroy = e.v;
+              if (a.name === 'prevent_destroy') {
+                r.lifecycle.preventDestroy = e.k === 'lit' && typeof e.v === 'boolean' ? e.v : e;
+              } else if (a.name === 'create_before_destroy') {
+                if (e.k === 'lit' && typeof e.v === 'boolean') r.lifecycle.createBeforeDestroy = e.v;
+                else d('Variables not allowed', 'Variables may not be used here.', a.pos, ctx);
               } else if (a.name === 'ignore_changes') {
                 if (e.k === 'ref' && e.parts.length === 1 && e.parts[0] === 'all') r.lifecycle.ignoreChanges = 'all';
-                else if (e.k === 'list' && e.items.every((x) => x.k === 'ref' && x.parts.length === 1)) r.lifecycle.ignoreChanges = e.items.map((x) => (x as { parts: string[] }).parts[0]!);
-                else d('Invalid ignore_changes', 'Expected a list of attribute names, or the keyword "all".', a.pos, ctx);
+                else if (e.k === 'list' && e.items.every((x) => x.k === 'ref')) r.lifecycle.ignoreChanges = e.items.map((x) => (x as { parts: string[] }).parts[0]!);
+                else d('Invalid expression', STATIC_REF, a.pos, ctx);
+              } else if (a.name === 'enabled' || a.name === 'destroy') {
+                d('Not simulated', `lifecycle ${a.name}`, a.pos, ctx, 'lifecycle');
               } else if (a.name !== 'replace_triggered_by') {
                 d('Unsupported argument', `An argument named "${a.name}" is not expected here.`, a.pos, ctx);
               }
@@ -238,7 +259,7 @@ export function loadConfig(files: Record<string, string>): { config: TfConfig; d
           const f = addr(from.expr);
           const t = addr(to.expr);
           if (!f || !t) {
-            d('Invalid "moved" address', 'This value must be a resource address: the resource type and its name, such as nines_vm.web_1.', (f ? to : from).pos, ctx);
+            d('Invalid expression', STATIC_REF, (f ? to : from).pos, ctx);
             break;
           }
           cfg.moved.push({ from: f, to: t, file, pos: b.pos });
@@ -249,6 +270,7 @@ export function loadConfig(files: Record<string, string>): { config: TfConfig; d
         case 'import':
         case 'check':
         case 'removed':
+        case 'ephemeral':
           d('Not simulated', b.type, b.pos, ctx, b.type === 'data' || b.type === 'module' ? b.type : 'block');
           break;
         default: {
@@ -427,6 +449,18 @@ export class Evaluator {
     const v = this.value(p.expr, { file: p.file, context: 'provider "nines"' });
     return typeof v === 'string' ? v : null;
   }
+}
+
+/** A list output's kind: a reference to a resource's set attribute gives a set, a list literal a tuple. */
+export function outputKind(cfg: TfConfig, name: string): 'set' | 'tuple' | undefined {
+  const e = cfg.outputs[name]?.expr;
+  if (!e) return undefined;
+  if (e.k === 'list') return 'tuple';
+  if (e.k === 'ref' && e.parts.length === 3) {
+    const r = Object.hasOwn(cfg.resources, `${e.parts[0]}.${e.parts[1]}`) ? cfg.resources[`${e.parts[0]}.${e.parts[1]}`]! : undefined;
+    if (r && attrType(r.type, e.parts[2]!) === 'set') return 'set';
+  }
+  return undefined;
 }
 
 /** The references an expression makes to other resources (type.name.attr), for the drift OpenTofu

@@ -218,20 +218,31 @@ describe('tofu init', () => {
   it('is needed first: without it OpenTofu asks for it, with the backend\'s reason when there is one', () => {
     const s = session(SPEC);
     run(s, 'cd ~/infra');
-    expect(sh(s, 'tofu plan')).toContain('│ Error: Missing required provider');
+    // no lock file yet: the provider was never selected
+    expect(sh(s, 'tofu plan')).toContain('│ Error: Inconsistent dependency lock file');
+    expect(sh(s, 'tofu plan')).toContain('│   - provider registry.opentofu.org/nines/nines: required by this configuration but no version is selected');
     expect(sh(s, 'tofu plan')).toContain('│   tofu init');
+    // a lock file but no provider installed
+    saveFile(s, '/home/dev/infra/.terraform.lock.hcl', 'provider "registry.opentofu.org/nines/nines" {\n  version = "1.4.0"\n}\n');
+    expect(sh(s, 'tofu plan')).toContain('│ Error: Required plugins are not installed');
+    // state and output need no provider without a backend; validate needs no backend
+    expect(run(s, 'tofu state list').exit).toBe(0);
     saveFile(s, MAIN, `terraform {\n  backend "http" {\n    address = "https://state.example/x"\n  }\n}\n${TF}`);
     expect(sh(s, 'tofu plan')).toContain('│ Error: Backend initialization required, please run "tofu init"');
     expect(sh(s, 'tofu plan')).toContain('│ Reason: Initial configuration of the requested backend "http"');
+    expect(sh(s, 'tofu state list')).toContain('Backend initialization required');
+    expect(sh(s, 'tofu validate')).toContain('│ Error: Required plugins are not installed');
   });
   it('installs the provider, writes the lock file, and is quiet about it the second time', () => {
     const s = session(SPEC);
     run(s, 'cd ~/infra');
     const first = sh(s, 'tofu init');
-    expect(first).toContain('Initializing provider plugins...\n- Finding nines/nines versions matching "~> 1.4"...\n- Installing nines/nines v1.4.0...\n- Installed nines/nines v1.4.0. Signature validation was skipped due to the registry not containing GPG keys for this provider\n\nOpenTofu has created a lock file');
+    expect(first).toContain('Initializing provider plugins...\n- Finding latest version of nines/nines...\n- Installing nines/nines v1.4.0...\n- Installed nines/nines v1.4.0. Signature validation was skipped due to the registry not containing GPG keys for this provider\n\nOpenTofu has created a lock file');
     expect(first).toContain('OpenTofu has created a lock file .terraform.lock.hcl to record the provider');
     expect(first).toContain('OpenTofu has been successfully initialized!');
     expect(file(s, '/home/dev/infra/.terraform.lock.hcl')).toContain('provider "registry.opentofu.org/nines/nines" {');
+    // no version constraint in the code, so none in the lock file
+    expect(file(s, '/home/dev/infra/.terraform.lock.hcl')).not.toContain('constraints');
     const again = sh(s, 'tofu init');
     expect(again).toContain('- Reusing previous version of nines/nines from the dependency lock file\n- Using previously-installed nines/nines v1.4.0');
     expect(again).not.toContain('created a lock file');
@@ -366,7 +377,9 @@ This is a refresh-only plan, so OpenTofu will not take any actions to undo these
   });
   it('refuses flags it does not know, and mutually exclusive modes', () => {
     const s = ready();
-    expect(sh(s, 'tofu plan -yes')).toContain('│ Error: Failed to parse command-line options\n│\n│ flag provided but not defined: -yes');
+    expect(sh(s, 'tofu plan -yes')).toContain('│ Error: Failed to parse command-line options\n│\n│ flag provided but not defined: -yes\n╵\n\nUsage: tofu [global options] plan [options]');
+    expect(sh(s, 'tofu plan extra')).toContain('│ Error: Unexpected argument\n│\n│ Too many command line arguments. Did you mean to use -chdir?');
+    expect(sh(s, 'tofu plan -var nope=1')).toContain('│ Error: Value for undeclared variable');
     expect(sh(s, 'tofu plan -destroy -refresh-only')).toContain('The -destroy and -refresh-only options are mutually-exclusive.');
     expect(sh(s, 'tofu plan --refresh-only')).toContain('This is a refresh-only plan');
   });
@@ -447,12 +460,21 @@ your OpenTofu state and will henceforth be managed by OpenTofu.`);
   it('prevent_destroy stops a plan that would destroy the object', () => {
     const s = ready();
     edit(s, 'resource "nines_security_group" "web" {\n  name    = "web-sg"', 'resource "nines_security_group" "web" {\n  lifecycle {\n    prevent_destroy = true\n  }\n  name    = "web-sg-2"');
-    expect(sh(s, 'tofu plan')).toContain('│ Error: Resource instance cannot be destroyed\n│\n│   on main.tf line 11, in resource "nines_security_group" "web":');
+    expect(sh(s, 'tofu plan')).toContain('│ Error: Resource instance cannot be destroyed\n│\n│   on main.tf line 11:\n│   11: resource "nines_security_group" "web" {');
+    // OpenTofu 1.13 evaluates prevent_destroy: a variable may set it
+    edit(s, '    prevent_destroy = true', '    prevent_destroy = var.protect');
+    saveFile(s, MAIN, `variable "protect" {\n  default = false\n}\n${file(s, MAIN)}`);
+    expect(sh(s, 'tofu plan')).toContain('must be replaced');
+    expect(sh(s, 'tofu plan -var protect=true')).toContain('Resource instance cannot be destroyed');
   });
   it('destroy asks with its own question and counts what it destroyed', () => {
     const s = ready();
     expect(sh(s, 'tofu destroy')).toMatch(/Plan: 0 to add, 0 to change, 3 to destroy\.\n\nDo you really want to destroy all resources\?\n  OpenTofu will destroy all your managed infrastructure, as shown above\.\n  There is no undo\. Only 'yes' will be accepted to confirm\.\n$/);
     expect(sh(s, 'no')).toBe('Destroy cancelled.');
+    expect(sh(s, 'tofu destroy -refresh-only')).toContain('The -refresh-only option is not valid for "tofu destroy".');
+    // `tofu apply -destroy` reports like any apply; only `tofu destroy` says "Destroy complete!"
+    const d = ready();
+    expect(sh(d, 'tofu apply -destroy -auto-approve')).toMatch(/Apply complete! Resources: 0 added, 0 changed, 3 destroyed\.$/);
     expect(sh(s, 'tofu destroy -auto-approve')).toMatch(/Destroy complete! Resources: 3 destroyed\.$/);
     expect(sh(s, 'tofu state list')).toBe('');
   });
@@ -461,7 +483,10 @@ your OpenTofu state and will henceforth be managed by OpenTofu.`);
     expect(sh(s, 'tofu plan -out=tfplan')).toMatch(/Saved the plan to: tfplan\n\nTo perform exactly these actions, run the following command to apply:\n    tofu apply "tfplan"$/);
     expect(gitChanges(s.state).untracked).toEqual(['.terraform.lock.hcl']);
     run(s, 'tofu plan -out=old');
+    // the saved plan is applied as it was made, even if the cloud changed since
+    s.state.cloud!.resources['vm/web-1']!.attrs['size'] = 'm-8';
     expect(sh(s, 'tofu apply tfplan')).toMatch(/Apply complete! Resources: 1 added, 1 changed, 1 destroyed\.$/);
+    expect(sh(s, 'tofu show old')).toContain('Plan: 1 to add, 1 to change, 1 to destroy.');
     expect(sh(s, 'tofu apply old')).toContain('│ Error: Saved plan is stale');
     expect(sh(s, 'tofu apply nothing')).toContain('│ Error: Failed to load "nothing" as a plan file');
   });
@@ -507,8 +532,11 @@ resource "nines_vm" "web_1" {
     const s = ready();
     expect(sh(s, 'tofu output')).toContain('│ Warning: No outputs found');
     saveFile(s, MAIN, `${file(s, MAIN)}\noutput "bucket" {\n  value = nines_bucket.new.name\n}\n\noutput "groups" {\n  value = nines_vm.web_1.security_groups\n}\n`);
-    expect(sh(s, 'tofu plan')).toContain('Changes to Outputs:\n  + bucket = "new"\n  + groups = ["web-sg"]');
-    expect(sh(s, 'tofu apply -auto-approve')).toMatch(/Apply complete! Resources: 1 added, 1 changed, 1 destroyed\.\n\nOutputs:\n\nbucket = "new"\ngroups = tolist\(\[\n  "web-sg",\n\]\)$/);
+    expect(sh(s, 'tofu plan')).toContain('Changes to Outputs:\n  + bucket = "new"\n  + groups = [\n      + "web-sg",\n    ]');
+    // a set attribute's value prints as a set, as OpenTofu's console format does
+    expect(sh(s, 'tofu apply -auto-approve')).toMatch(/Apply complete! Resources: 1 added, 1 changed, 1 destroyed\.\n\nOutputs:\n\nbucket = "new"\ngroups = toset\(\[\n  "web-sg",\n\]\)$/);
+    expect(sh(s, 'tofu output -raw groups')).toContain('but output value "groups" is set of string.');
+    expect(sh(s, 'tofu output -raw')).toContain('│ Error: Raw output format is only supported for single outputs');
     expect(sh(s, 'tofu output bucket')).toBe('"new"');
     expect(sh(s, 'tofu output -raw bucket')).toBe('new');
     expect(sh(s, 'tofu output nope')).toContain('│ Error: Output "nope" not found');
@@ -519,6 +547,8 @@ describe('fmt, validate, version, help', () => {
   it('fmt aligns arguments and indents by two spaces; -check only reports', () => {
     const messy = 'resource "nines_vm" "a" {\n    name = "a"\n  size=   "s-2"   \n  security_groups = ["x"]\n  tags = [\n"a",\n  ]\n}\n';
     expect(formatHcl(messy)).toBe('resource "nines_vm" "a" {\n  name            = "a"\n  size            = "s-2"\n  security_groups = ["x"]\n  tags = [\n    "a",\n  ]\n}\n');
+    // spacing inside a list, as hclwrite writes it; strings and comments stay as they are
+    expect(formatHcl('a = [ "x","y" ,"a, b" ]  # keep [ this ]\n')).toBe('a = ["x", "y", "a, b"] # keep [ this ]\n');
     const s = ready();
     saveFile(s, MAIN, file(s, MAIN).replace('  acl  = "private"', '  acl="private"'));
     expect(run(s, 'tofu fmt -check').exit).toBe(3);
@@ -528,7 +558,7 @@ describe('fmt, validate, version, help', () => {
   });
   it('validate says so when the configuration is valid, and shows the first error when not', () => {
     const s = ready();
-    expect(sh(s, 'tofu validate')).toBe('Success! The configuration is valid.\n');
+    expect(sh(s, 'tofu validate')).toBe('Success! The configuration is valid.');
     edit(s, 'acl  = "private"', 'acl  = "secret"');
     expect(sh(s, 'tofu validate')).toContain('│ Error: expected acl to be one of ["private" "public-read"], got secret');
   });
@@ -536,7 +566,9 @@ describe('fmt, validate, version, help', () => {
     const s = ready();
     expect(sh(s, 'tofu version')).toBe('OpenTofu v1.13.11\non linux_amd64\n+ provider registry.opentofu.org/nines/nines v1.4.0');
     expect(sh(s, 'tofu -version')).toMatch(/^OpenTofu v/);
-    expect(sh(s, 'tofu -help')).toMatch(/^Usage: tofu \[global options\] <subcommand> \[args\][\s\S]*Main commands:\n  init +Prepare your working directory for other commands/);
+    expect(sh(s, 'tofu -help')).toMatch(/^Usage: tofu \[global options\] <subcommand> \[args\]\n\n  The available commands for execution are listed below\. The primary workflow\n  commands are given first, followed by less common or more advanced commands\.\n\nMain commands:\n  init      Prepare your working directory for other commands\n/);
+    expect(sh(s, 'tofu -help')).toContain('Global options (use these before the subcommand, if any)\n  -chdir=DIR  Switch to a different working directory before executing the given\n              subcommand.');
+    expect(run(s, 'tofu state pul').exit).toBe(127);
     expect(sh(s, 'tofu plna')).toBe('OpenTofu has no command named "plna". Did you mean "plan"?\n\nTo see all of OpenTofu\'s top-level commands, run:\n  tofu -help');
     expect(sh(s, 'tofu -chdir=/home/dev/infra version')).toMatch(/nines\/nines/);
   });

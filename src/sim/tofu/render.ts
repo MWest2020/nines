@@ -137,16 +137,21 @@ function driftLines(d: Drift): string[] {
   return out;
 }
 
-/** A value as `tofu output` and the outputs section print it (OpenTofu's repl formatting). */
-export function valueLines(v: Val, lvl = 0): string {
+/** What kind of collection an output holds: a set (a resource's set attribute) or a tuple (a list literal). */
+export type OutKind = 'set' | 'tuple';
+
+/** A value as `tofu output` and the outputs section print it (OpenTofu's repl formatting): a set as
+ *  toset([...]), a tuple as [...]. */
+export function valueLines(v: Val, lvl = 0, kind?: OutKind): string {
   if (isUnknown(v)) return '(known after apply)';
   if (v === null) return 'null';
   if (typeof v === 'string') return quote(v);
   if (typeof v === 'number' || typeof v === 'boolean') return String(v);
   const pad = '  '.repeat(lvl + 1);
   if (Array.isArray(v)) {
-    if (v.length === 0) return 'tolist([])';
-    return `tolist([\n${v.map((x) => `${pad}${valueLines(x, lvl + 1)},`).join('\n')}\n${'  '.repeat(lvl)}])`;
+    const [open, close] = kind === 'set' ? ['toset([', '])'] : ['[', ']'];
+    if (v.length === 0) return `${open}${close}`;
+    return `${open}\n${v.map((x) => `${pad}${valueLines(x, lvl + 1)},`).join('\n')}\n${'  '.repeat(lvl)}${close}`;
   }
   const keys = Object.keys(v).sort();
   if (keys.length === 0) return '{}';
@@ -154,20 +159,58 @@ export function valueLines(v: Val, lvl = 0): string {
   return `{\n${keys.map((k) => `${pad}"${k}"${' '.repeat(w - k.length)} = ${valueLines(v[k]!, lvl + 1)}`).join('\n')}\n${'  '.repeat(lvl)}}`;
 }
 
-/** A value as an output diff shows it. */
-function outValue(v: Val | undefined): string {
-  if (v === undefined) return 'null';
-  if (Array.isArray(v)) return `[${v.map((x) => valueLines(x)).join(', ')}]`;
-  return valueLines(v);
+/** A value as `tofu show` prints a state's output: the diff renderer's layout. */
+export function stateValue(v: Val, lvl = 0): string {
+  if (Array.isArray(v)) {
+    if (v.length === 0) return '[]';
+    return `[\n${v.map((x) => `${indent(lvl + 1)}${stateValue(x, lvl + 1)},`).join('\n')}\n${indent(lvl)}]`;
+  }
+  return valueLines(v, lvl);
+}
+
+/** The cty type's friendly name, for `tofu output -raw`'s refusal. */
+export function friendlyType(v: Val, kind?: OutKind): string {
+  if (Array.isArray(v)) return kind === 'set' ? 'set of string' : 'tuple';
+  return 'object';
+}
+
+/** The cty type as `tofu output -json` writes it. */
+export function jsonType(v: Val, kind?: OutKind): unknown {
+  if (typeof v === 'string') return 'string';
+  if (typeof v === 'number') return 'number';
+  if (typeof v === 'boolean') return 'bool';
+  if (Array.isArray(v)) return kind === 'set' ? ['set', 'string'] : ['tuple', v.map((x) => jsonType(x))];
+  if (v === null || isUnknown(v)) return 'dynamic';
+  return ['object', Object.fromEntries(Object.entries(v).map(([k, x]) => [k, jsonType(x)]))];
 }
 
 function outputLines(outs: OutputChange[]): string[] {
   const w = Math.max(...outs.map((o) => o.name.length));
-  return outs.map((o) => {
-    const s = (v: Val | undefined) => (o.sensitive && v !== undefined ? '(sensitive value)' : outValue(v));
-    if (o.before === undefined) return `${SYMBOL.create} ${o.name.padEnd(w)} = ${s(o.after)}`;
-    if (o.after === undefined) return `${SYMBOL.delete} ${o.name.padEnd(w)} = ${s(o.before)} -> null`;
-    return `${SYMBOL.update} ${o.name.padEnd(w)} = ${s(o.before)} -> ${s(o.after)}`;
+  return outs.flatMap((o) => {
+    const act: Action = o.before === undefined ? 'create' : o.after === undefined ? 'delete' : 'update';
+    const head = `${SYMBOL[act]} ${o.name.padEnd(w)} = `;
+    if (o.sensitive) return [`${head}(sensitive value)`];
+    const b = o.before;
+    const a = o.after;
+    // lists render as the list renderer does: an element per line, each with its own symbol
+    if (Array.isArray(a) || Array.isArray(b)) {
+      const bs = Array.isArray(b) ? (b as Val[]).map((x) => valueLines(x)) : [];
+      const as = Array.isArray(a) ? (a as Val[]).map((x) => valueLines(x)) : [];
+      const rows: string[] = [];
+      if (act === 'create') for (const x of as) rows.push(`${indent(1)}${sym('create')}${x},`);
+      else if (act === 'delete') for (const x of bs) rows.push(`${indent(1)}${sym('delete')}${x},`);
+      else {
+        for (const x of bs) if (!as.includes(x)) rows.push(`${indent(1)}${sym('delete')}${x},`);
+        for (const x of as) if (!bs.includes(x)) rows.push(`${indent(1)}${sym('create')}${x},`);
+        const same = as.filter((x) => bs.includes(x)).length;
+        if (same > 0) rows.push(`${indent(1)}${sym('noop')}# (${same} unchanged element${same === 1 ? '' : 's'} hidden)`);
+      }
+      return `${head}[\n${rows.join('\n')}\n${indent(0)}${sym('noop')}]${act === 'delete' ? ' -> null' : ''}`.split('\n');
+    }
+    const s = (v: Val | undefined) => (v === undefined ? 'null' : valueLines(v));
+    if (act === 'create') return [`${head}${s(a)}`];
+    if (act === 'delete') return [`${head}${s(b)} -> null`];
+    return [`${head}${s(b)} -> ${s(a)}`];
   });
 }
 

@@ -14,7 +14,7 @@
 
 import { buildResource, type CloudResource, type CloudState, LIST_ATTRS, parseRule, REGIONS, SIZES } from '../cloud';
 import type { Diag } from './hcl';
-import { EvalError, Evaluator, isUnknown, resourceRefs, type SimDiag, type TfConfig, type TfResource, UNKNOWN, type Unknown, type Val } from './config';
+import { EvalError, Evaluator, isUnknown, outputKind, resourceRefs, type SimDiag, type TfConfig, type TfResource, UNKNOWN, type Unknown, type Val } from './config';
 import { TYPES } from './schema';
 
 /** What OpenTofu remembers: managed objects by address, output values, and a serial that every
@@ -23,6 +23,8 @@ export interface TofuState {
   dir: string;
   resources: Record<string, CloudResource>;
   outputs: Record<string, Val>;
+  /** for list outputs: a set (from a resource's set attribute) or a tuple (a list literal) */
+  outputKinds: Record<string, 'set' | 'tuple'>;
   serial: number;
   /** plans saved with -out, by absolute path: what was planned and against which serial */
   plans: Record<string, SavedPlan>;
@@ -31,10 +33,9 @@ export interface TofuState {
 }
 
 export interface SavedPlan {
-  mode: PlanMode;
+  /** the plan as it was made: applied as it is, never planned again */
+  plan: Plan;
   serial: number;
-  targets: string[];
-  vars: Record<string, string>;
   /** the configuration the plan was made from, file by file */
   files: Record<string, string>;
 }
@@ -110,7 +111,7 @@ export function createTofu(spec: { dir: string; state: Record<string, string | {
     }
     setOwn(resources, addr, base);
   }
-  return { dir: spec.dir, resources, outputs: {}, serial: 1, plans: {}, aliasNoted: false };
+  return { dir: spec.dir, resources, outputs: {}, outputKinds: {}, serial: 1, plans: {}, aliasNoted: false };
 }
 
 function setOwn<T>(rec: Record<string, T>, key: string, value: NoInfer<T>): void {
@@ -281,7 +282,7 @@ export function makePlan(c: CloudState, t: TofuState, cfg: TfConfig, opts: PlanO
         for (const k of changed) setOwn(after, k, want[k]!);
         if (forces.length > 0) {
           after['id'] = UNKNOWN;
-          if (r.lifecycle.preventDestroy) throw preventDestroy(r);
+          if (prevents(r, ev)) throw preventDestroy(r);
           changes.push({ addr, type: r.type, action: 'replace', before, after, forces, ...(from ? { movedFrom: from } : {}), ...(r.lifecycle.createBeforeDestroy ? { createFirst: true as const } : {}) });
         } else changes.push({ addr, type: r.type, action: 'update', before, after, forces: [], ...(from ? { movedFrom: from } : {}) });
       }
@@ -293,7 +294,7 @@ export function makePlan(c: CloudState, t: TofuState, cfg: TfConfig, opts: PlanO
       for (const addr of Object.keys(refreshed).sort()) {
         if (!matchesTarget(addr, opts.targets)) continue;
         const r = own(cfg.resources, addr);
-        if (r?.lifecycle.preventDestroy) throw preventDestroy(r);
+        if (r && prevents(r, ev)) throw preventDestroy(r);
         changes.push({ addr, type: typeOf(addr), action: 'delete', before: objOf(refreshed[addr]!), after: null, forces: [] });
       }
     }
@@ -330,14 +331,22 @@ export function makePlan(c: CloudState, t: TofuState, cfg: TfConfig, opts: PlanO
   }
 }
 
+/** lifecycle.prevent_destroy: a literal, or an expression evaluated now (OpenTofu 1.13). */
+function prevents(r: TfResource, ev: Evaluator): boolean {
+  const p = r.lifecycle.preventDestroy;
+  if (typeof p === 'boolean') return p;
+  const v = ev.value(p, { file: r.file, context: r.context });
+  return v === true || v === 'true';
+}
+
 function preventDestroy(r: TfResource): EvalError {
   return new EvalError({
     severity: 'error',
     summary: 'Resource instance cannot be destroyed',
     detail: `Resource instance ${r.addr} has prevent_destroy set, but the plan calls for it to be destroyed.\n\nTo proceed, either disable prevent_destroy for this resource or exclude instances of this resource from this round using:\n    -exclude="${r.addr}"`,
+    // OpenTofu points at the block's header and finds no enclosing block there: no ", in ..." part
     file: r.file,
     line: r.pos.line,
-    context: r.context,
   });
 }
 
@@ -466,15 +475,22 @@ export function applyPlan(c: CloudState, t: TofuState, cfg: TfConfig, plan: Plan
   if (plan.mode !== 'destroy') {
     const ev = evaluatorFor(cfg, c, state, plan.vars);
     const outputs: Record<string, Val> = {};
+    const kinds: Record<string, 'set' | 'tuple'> = {};
     for (const name of Object.keys(cfg.outputs).sort()) {
       try {
         setOwn(outputs, name, ev.output(name));
+        const k = outputKind(cfg, name);
+        if (k) setOwn(kinds, name, k);
       } catch (e) {
         if (!(e instanceof EvalError)) throw e;
       }
     }
     t.outputs = outputs;
-  } else t.outputs = {};
+    t.outputKinds = kinds;
+  } else {
+    t.outputs = {};
+    t.outputKinds = {};
+  }
   t.serial++;
   return res;
 }

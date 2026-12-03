@@ -978,12 +978,12 @@ another project, so the GPU VM an intern started on the 1st for "a quick test" o
 budget alert (at most €300, or it never fires). *Drift*: last night's on-call resized `web-1` to
 m-4 in the console (keep it: write it into the code) and opened SSH to the world (revert it: apply
 the code); this morning's "cleanup" renamed the database's address and name in the code
-(`nines_database.orders_db` "orders-db" became `orders_database` "orders-database"). To OpenTofu a
-new address with a new name is a new object, so the plan destroys production's database and creates
-an empty one: applying blindly costs €400 and resets. The fix is the old address and name back, or
+(`nines_database.orders_db` "orders-db" became `orders_database` "orders-database"). To OpenTofu the
+address is the identity: a new address is a new object (and a new name forces a replacement in the
+provider anyway), so the plan destroys production's database and creates an empty one: applying blindly costs €400 and resets. The fix is the old address and name back, or
 the new address with the old name and a `moved` block (real OpenTofu; Bram says both). The literal
 play: `tofu init`, `tofu plan` (the trap), `tofu plan -refresh-only` (the two console changes: a
-normal plan does not show drift), fix the code, `tofu plan`, `tofu apply` and `yes` (or
+normal plan mentions drift only where its actions depend on it), fix the code, `tofu plan`, `tofu apply` and `yes` (or
 `-auto-approve`), then commit (a contractor may skip the commit). Closing SSH in the console instead
 also works, once `tofu apply -refresh-only` writes the cloud into the state. Lotte's debug VM is not
 in the state, so OpenTofu never sees it; `tofu import` would need it in the code first.

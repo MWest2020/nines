@@ -23,7 +23,7 @@ import { loadConfig, type SimDiag, type TfConfig } from '../tofu/config';
 import { applyPlan, makePlan, objOf, type Plan, type PlanMode, type TofuState } from '../tofu/engine';
 import { formatHcl } from '../tofu/fmt';
 import { diagLines, parseHcl, suggest } from '../tofu/hcl';
-import { applyable, planLines, RULE, stateLines, valueLines } from '../tofu/render';
+import { applyable, friendlyType, jsonType, planLines, RULE, stateLines, stateValue, valueLines } from '../tofu/render';
 import { PROVIDER, PROVIDER_SOURCE, PROVIDER_VERSION, TOFU_VERSION, TYPES } from '../tofu/schema';
 import { listDir } from '../vfs';
 import { abs, type CmdResult, type Command, type Ctx, timeOf } from './util';
@@ -31,14 +31,13 @@ import { abs, type CmdResult, type Command, type Ctx, timeOf } from './util';
 const LOCK_FILE = '.terraform.lock.hcl';
 const PROVIDER_BIN = `.terraform/providers/${PROVIDER_SOURCE}/${PROVIDER_VERSION}/linux_amd64/terraform-provider-nines_v${PROVIDER_VERSION}`;
 
-export const LOCK_TEXT = `# This file is maintained automatically by "tofu init".
+export const lockText = (constraint: string | null): string => `# This file is maintained automatically by "tofu init".
 # Manual edits may be lost in future updates.
 
 provider "${PROVIDER_SOURCE}" {
   version     = "${PROVIDER_VERSION}"
-  constraints = "~> 1.4"
-  hashes = [
-    "h1:TmluZXMgcHJvdmlkZXIsIGEgZ2FtZSBmaXh0dXJlLg==",
+${constraint ? `  constraints = "${constraint}"\n` : ''}  hashes = [
+    "h1:Tm8gcmVhbCBwcm92aWRlcjogTmluZXMgZml4dHVyZSAyMDI2IQ==",
   ]
 }
 `;
@@ -60,28 +59,58 @@ const OTHER: [string, string][] = [
   ['version', 'Show the current OpenTofu version'],
 ];
 
-const usageLines = (): string[] => {
-  const w = Math.max(...[...COMMANDS, ...OTHER].map(([c]) => c.length));
-  return [
-    'Usage: tofu [global options] <subcommand> [args]',
-    '',
-    'The available commands for execution are listed below.',
-    'The primary workflow commands are given first, followed by',
-    'less common or more advanced commands.',
-    '',
-    'Main commands:',
-    ...COMMANDS.map(([c, d]) => `  ${c.padEnd(w)}  ${d}`),
-    '',
-    'All other commands:',
-    ...OTHER.map(([c, d]) => `  ${c.padEnd(w)}  ${d}`),
-    '',
-    'Global options (use these before the subcommand, if any):',
-    '  -chdir=DIR    Switch to a different working directory before executing the',
-    '                given subcommand.',
-    '  -help         Show this help output, or the help for a specified subcommand.',
-    '  -version      An alias for the "version" subcommand.',
-  ];
-};
+/** Wrap at a width, as Go's wordwrap does (spaces only). */
+function wrap(text: string, width: number): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const w of text.split(' ')) {
+    if (line && line.length + 1 + w.length > width) {
+      out.push(line);
+      line = w;
+    } else line = line ? `${line} ${w}` : w;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+/** A table as OpenTofu 1.13 prints one: names padded to the longest plus four, text wrapped at 80. */
+function table(rows: [string, string][]): string[] {
+  const space = Math.max(...rows.map(([n]) => n.length)) + 4;
+  return rows.flatMap(([n, d]) => wrap(d, 80 - space).map((l, i) => (i === 0 ? `  ${n}`.padEnd(space) : ' '.repeat(space)) + l));
+}
+
+/** `tofu -help` (a subset of the real command list: every one listed is real and works here). */
+const usageLines = (): string[] => [
+  'Usage: tofu [global options] <subcommand> [args]',
+  '',
+  ...wrap('The available commands for execution are listed below. The primary workflow commands are given first, followed by less common or more advanced commands.', 78).map((l) => `  ${l}`),
+  '',
+  'Main commands:',
+  ...table(COMMANDS),
+  '',
+  'All other commands:',
+  ...table(OTHER),
+  '',
+  'Global options (use these before the subcommand, if any)',
+  ...table([
+    ['-chdir=DIR', 'Switch to a different working directory before executing the given subcommand.'],
+    ['-help', 'Show this help output, or the help for a specified subcommand.'],
+    ['-version', 'An alias for the "version" subcommand.'],
+  ]),
+];
+
+/** A command's usage, shortened: its usage line and what it does (real OpenTofu lists every option too). */
+const cmdUsage = (sub: string): string[] => ['', `Usage: tofu [global options] ${sub} [options]`, '', `  ${[...COMMANDS, ...OTHER, ...STATE_CMDS.map(([c, d]) => [`state ${c}`, d] as [string, string])].find(([c]) => c === sub)?.[1] ?? ''}`];
+
+/** An error in the command line: OpenTofu 1.13 prints the diagnostic, then the command's usage. */
+const argErr = (sub: string, summary: string, detail: string): CmdResult => ({ out: [...diagLines({ severity: 'error', summary, detail }, {}), ...cmdUsage(sub)], exit: 1 });
+
+const STATE_CMDS: [string, string][] = [
+  ['list', 'List resources in the state'],
+  ['mv', 'Move an item in the state'],
+  ['rm', 'Remove instances from the state'],
+  ['show', 'Show a resource in the state'],
+];
 
 const okLines = (out: string[]): CmdResult => ({ out, exit: 0 });
 const errLines = (out: string[], exit = 1): CmdResult => ({ out, exit });
@@ -117,13 +146,13 @@ function parseArgs(sub: string, args: string[], spec: { bool?: string[]; value?:
     }
     if (spec.value?.includes(name) || spec.multi?.includes(name)) {
       const v = inline ?? args[++i];
-      if (v === undefined) return errLines([...diagLines({ severity: 'error', summary: 'Failed to parse command-line options', detail: `flag needs an argument: -${name}` }, {}), '', 'For more help on using this command, run:', `  tofu ${sub} -help`]);
+      if (v === undefined) return argErr(sub, 'Failed to parse command-line options', `flag needs an argument: -${name}`);
       if (spec.multi?.includes(name)) (out.multi[name] ??= []).push(v);
       else out.flags[name] = v;
       continue;
     }
-    if (name === 'help' || name === 'h') return okLines([`Usage: tofu [global options] ${sub} [options]`, '', `  ${[...COMMANDS, ...OTHER].find(([c]) => c === sub)?.[1] ?? ''}.`]);
-    return errLines([...diagLines({ severity: 'error', summary: 'Failed to parse command-line options', detail: `flag provided but not defined: -${name}` }, {}), '', 'For more help on using this command, run:', `  tofu ${sub} -help`]);
+    if (name === 'help' || name === 'h') return okLines(cmdUsage(sub).slice(1));
+    return argErr(sub, 'Failed to parse command-line options', `flag provided but not defined: -${name}`);
   }
   return out;
 }
@@ -147,7 +176,13 @@ function tfFiles(s: SimState, dir: string): Record<string, string> {
   return out;
 }
 
-const initialized = (s: SimState, dir: string): boolean => s.fs[join(dir, '.terraform/terraform.tfstate')]?.type === 'file' || s.fs[join(dir, PROVIDER_BIN)]?.type === 'file';
+/** `tofu init` ran here: the backend's settings and the provider are in .terraform/. */
+const backendReady = (s: SimState, dir: string): boolean => s.fs[join(dir, '.terraform/terraform.tfstate')]?.type === 'file';
+const providerReady = (s: SimState, dir: string): boolean => s.fs[join(dir, PROVIDER_BIN)]?.type === 'file';
+const lockHasProvider = (s: SimState, dir: string): boolean => {
+  const n = s.fs[join(dir, LOCK_FILE)];
+  return n?.type === 'file' && (n.content ?? '').includes(PROVIDER_SOURCE);
+};
 
 /** The game's notes, translated: what Nines does not simulate, or where the configuration is. */
 function simNote(ctx: Ctx, d: SimDiag): string {
@@ -159,8 +194,12 @@ function diagOut(ctx: Ctx, diags: SimDiag[], sources: Record<string, string>): s
   return diags.flatMap((d) => (d.sim ? [simNote(ctx, d)] : diagLines(d, sources)));
 }
 
-/** The directory, its files, the state and the cloud, or why tofu cannot work here. */
-function prepare(ctx: Ctx, sub: string, needInit = true): { w: Work; t: TofuState; c: CloudState; cfg: TfConfig } | CmdResult {
+/**
+ * The directory, its files, the state and the cloud, or why tofu cannot work here. What a command
+ * needs from `tofu init`: an operation (plan, apply, import) the backend and the provider; validate
+ * only the provider; state, output and show only the backend (none without a backend block).
+ */
+function prepare(ctx: Ctx, sub: string, need: 'all' | 'provider' | 'backend' = 'all'): { w: Work; t: TofuState; c: CloudState; cfg: TfConfig } | CmdResult {
   const t = ctx.s.tofu!;
   const c = ctx.s.cloud!;
   const dir = ctx.s.cwd;
@@ -177,8 +216,8 @@ function prepare(ctx: Ctx, sub: string, needInit = true): { w: Work; t: TofuStat
   if (dir !== t.dir) return errLines([ctx.t('sh.tofu_elsewhere', { dir: t.dir })]);
   const { config, diags } = loadConfig(files);
   if (diags.length > 0) return errLines(diagOut(ctx, diags, files));
-  if (needInit && !initialized(ctx.s, dir)) {
-    if (config.backend) {
+  if (config.backend && need !== 'provider' && !backendReady(ctx.s, dir)) {
+    {
       return errLines(
         diagLines(
           {
@@ -190,18 +229,24 @@ function prepare(ctx: Ctx, sub: string, needInit = true): { w: Work; t: TofuStat
         ),
       );
     }
-    return errLines(diagLines({ severity: 'error', summary: 'Missing required provider', detail: `This configuration requires provider ${PROVIDER_SOURCE}, but that provider isn't available. You may be able to install it automatically by running:\n  tofu init` }, {}));
+  }
+  if (need !== 'backend' && !providerReady(ctx.s, dir)) {
+    if (!lockHasProvider(ctx.s, dir)) {
+      return errLines(diagLines({ severity: 'error', summary: 'Inconsistent dependency lock file', detail: `The following dependency selections recorded in the lock file are inconsistent with the current configuration:\n  - provider ${PROVIDER_SOURCE}: required by this configuration but no version is selected\n\nTo make the initial dependency selections that will initialize the dependency lock file, run:\n  tofu init` }, {}));
+    }
+    return errLines(diagLines({ severity: 'error', summary: 'Required plugins are not installed', detail: `The installed provider plugins are not consistent with the packages selected in the dependency lock file:\n  - ${PROVIDER_SOURCE}: there is no package for ${PROVIDER_SOURCE} ${PROVIDER_VERSION} cached in .terraform/providers\n\nOpenTofu uses external plugins to integrate with a variety of different infrastructure services. To download the plugins required for this configuration, run:\n  tofu init` }, {}));
   }
   return { w: { dir, files }, t, c, cfg: config };
 }
 
 const isResult = (x: unknown): x is CmdResult => typeof x === 'object' && x !== null && 'exit' in x && 'out' in x;
 
-function vars(a: Args): Record<string, string> | CmdResult {
+function vars(a: Args, cfg: TfConfig): Record<string, string> | CmdResult {
   const out: Record<string, string> = {};
   for (const v of a.multi['var'] ?? []) {
     const eq = v.indexOf('=');
-    if (eq <= 0) return errLines(diagLines({ severity: 'error', summary: 'Invalid -var option', detail: `The given -var option "${v}" is not correctly specified. It must be a variable name and value separated an equals sign, like -var="key=value".` }, {}));
+    if (eq <= 0) return errLines(diagLines({ severity: 'error', summary: 'Invalid -var option', detail: `The given -var option "${v}" is not correctly specified. Must be a variable name and value separated by an equals sign, like -var="key=value".` }, {}));
+    if (!Object.hasOwn(cfg.variables, v.slice(0, eq))) return errLines(diagLines({ severity: 'error', summary: 'Value for undeclared variable', detail: `A variable named "${v.slice(0, eq)}" was assigned on the command line, but the root module does not declare a variable of that name. To use this value, add a "variable" block to the configuration.` }, {}));
     Object.defineProperty(out, v.slice(0, eq), { value: v.slice(eq + 1), enumerable: true, writable: true, configurable: true });
   }
   return out;
@@ -230,11 +275,12 @@ function init(ctx: Ctx, args: string[]): CmdResult {
   if (config.backend && (first || isOn(a.flags['reconfigure']))) out.push('', `Successfully configured the backend "${config.backend.type}"! OpenTofu will automatically`, 'use this backend unless the backend configuration changes.');
   out.push('', 'Initializing provider plugins...');
   const lock = fs[join(dir, LOCK_FILE)];
-  const hasLock = lock?.type === 'file' && (lock.content ?? '').includes(PROVIDER_SOURCE) && !isOn(a.flags['upgrade']);
-  const installed = fs[join(dir, PROVIDER_BIN)]?.type === 'file';
+  const hasLock = lockHasProvider(ctx.s, dir) && !isOn(a.flags['upgrade']);
+  const installed = providerReady(ctx.s, dir);
   if (hasLock) out.push(`- Reusing previous version of ${PROVIDER} from the dependency lock file`);
-  else out.push(`- Finding ${PROVIDER} versions matching "~> 1.4"...`);
-  if (installed && !isOn(a.flags['upgrade'])) out.push(`- Using previously-installed ${PROVIDER} v${PROVIDER_VERSION}`);
+  else if (config.providerConstraint) out.push(`- Finding ${PROVIDER} versions matching "${config.providerConstraint}"...`);
+  else out.push(`- Finding latest version of ${PROVIDER}...`);
+  if (installed) out.push(`- Using previously-installed ${PROVIDER} v${PROVIDER_VERSION}`);
   // the registry holds no signing key for our fictional provider, so OpenTofu says it skipped the check
   else out.push(`- Installing ${PROVIDER} v${PROVIDER_VERSION}...`, `- Installed ${PROVIDER} v${PROVIDER_VERSION}. Signature validation was skipped due to the registry not containing GPG keys for this provider`);
   if (!hasLock && !(lock?.type === 'file')) {
@@ -245,7 +291,7 @@ function init(ctx: Ctx, args: string[]): CmdResult {
   const bin = join(dir, PROVIDER_BIN);
   ensureDir(fs, dirname(bin));
   fs[bin] = { type: 'file', size: 26_841_088, mode: 0o755 };
-  if (lock?.type !== 'file') writeFile(fs, join(dir, LOCK_FILE), LOCK_TEXT);
+  if (lock?.type !== 'file') writeFile(fs, join(dir, LOCK_FILE), lockText(config.providerConstraint));
   out.push('', 'OpenTofu has been successfully initialized!', '', 'You may now begin working with OpenTofu. Try running "tofu plan" to see', 'any changes that are required for your infrastructure. All OpenTofu commands', 'should now work.', '', 'If you ever set or change modules or backend configuration for OpenTofu,', 'rerun this command to reinitialize your working directory. If you forget, other', 'commands will detect it and remind you to do so if necessary.');
   return okLines(out);
 }
@@ -266,7 +312,7 @@ function modeOf(a: Args, destroy: boolean): PlanMode | CmdResult {
 function planFor(ctx: Ctx, sub: string, a: Args, mode: PlanMode): { p: Plan; pre: string[]; cfg: TfConfig; files: Record<string, string>; t: TofuState; c: CloudState } | CmdResult {
   const prep = prepare(ctx, sub);
   if (isResult(prep)) return prep;
-  const v = vars(a);
+  const v = vars(a, prep.cfg);
   if (isResult(v)) return v;
   const noRefresh = isOff(a.flags['refresh']);
   const pre = noRefresh ? [] : refreshLines(prep.t);
@@ -278,23 +324,25 @@ function planFor(ctx: Ctx, sub: string, a: Args, mode: PlanMode): { p: Plan; pre
 function plan(ctx: Ctx, args: string[]): CmdResult {
   const a = parseArgs('plan', args, PLAN_FLAGS);
   if (isResult(a)) return a;
-  if (a.rest.length > 0) return errLines([...diagLines({ severity: 'error', summary: 'Too many command line arguments', detail: 'To specify a working directory for the plan, use the global -chdir flag.' }, {}), '', 'For more help on using this command, run:', '  tofu plan -help']);
+  if (a.rest.length > 0) return argErr('plan', 'Unexpected argument', 'Too many command line arguments. Did you mean to use -chdir?');
   const mode = modeOf(a, false);
   if (isResult(mode)) return mode;
   const r = planFor(ctx, 'plan', a, mode);
   if (isResult(r)) return r;
   const out = [...r.pre, ...planLines(r.p)];
-  if (applyable(r.p)) {
-    const outFile = typeof a.flags['out'] === 'string' ? a.flags['out'] : null;
-    if (outFile) {
-      const p = abs(ctx, outFile);
-      r.t.plans[p] = { mode, serial: r.t.serial, targets: r.p.targets, vars: r.p.vars, files: r.files };
-      ensureDir(ctx.s.fs, dirname(p));
-      ctx.s.fs[p] = { type: 'file', size: 4_096 + 512 * r.p.changes.length };
-      out.push('', RULE, '', `Saved the plan to: ${outFile}`, '', 'To perform exactly these actions, run the following command to apply:', `    tofu apply ${JSON.stringify(outFile)}`);
-    } else out.push('', RULE, '', 'Note: You didn\'t use the -out option to save this plan, so OpenTofu can\'t guarantee to take exactly these actions if you run "tofu apply" now.');
-  }
   for (const w of r.p.warnings) out.push(...diagLines(w, {}));
+  const outFile = typeof a.flags['out'] === 'string' ? a.flags['out'] : null;
+  // a plan file is written even when there is nothing to do; only the note is left out
+  if (outFile) {
+    const p = abs(ctx, outFile);
+    r.t.plans[p] = { plan: r.p, serial: r.t.serial, files: r.files };
+    ensureDir(ctx.s.fs, dirname(p));
+    ctx.s.fs[p] = { type: 'file', size: 4_096 + 512 * r.p.changes.length };
+  }
+  if (applyable(r.p)) {
+    if (outFile) out.push('', RULE, '', `Saved the plan to: ${outFile}`, '', 'To perform exactly these actions, run the following command to apply:', `    tofu apply ${JSON.stringify(outFile)}`);
+    else out.push('', RULE, '', 'Note: You didn\'t use the -out option to save this plan, so OpenTofu can\'t guarantee to take exactly these actions if you run "tofu apply" now.');
+  }
   return okLines(out);
 }
 
@@ -304,7 +352,7 @@ const QUERY: Record<PlanMode, [string, string, string]> = {
   destroy: ['Do you really want to destroy all resources?', 'OpenTofu will destroy all your managed infrastructure, as shown above.', "There is no undo. Only 'yes' will be accepted to confirm."],
 };
 
-function runApply(ctx: Ctx, p: Plan, cfg: TfConfig, t: TofuState, c: CloudState, files: Record<string, string>): CmdResult {
+function runApply(ctx: Ctx, p: Plan, cfg: TfConfig, t: TofuState, c: CloudState, files: Record<string, string>, destroyCmd = false): CmdResult {
   const out: string[] = [];
   const r = applyPlan(c, t, cfg, p, (line) => c.audit.push(`${timeOf(ctx.s, '%Y-%m-%d %H:%M:%S')}  tofu       ${line}`));
   for (const st of r.steps) {
@@ -319,7 +367,8 @@ function runApply(ctx: Ctx, p: Plan, cfg: TfConfig, t: TofuState, c: CloudState,
   if (p.targets.length > 0) {
     out.push(...diagLines({ severity: 'warning', summary: 'Applied changes may be incomplete', detail: 'The plan was created with the -target or the -exclude option in effect, so some changes requested in the configuration may have been ignored and the output values may not be fully updated. Run the following command to verify that no other changes are pending:\n    tofu plan\n\t\nNote that the -target and -exclude options are not suitable for routine use, and are provided only for exceptional situations such as recovering from errors or mistakes, or when OpenTofu specifically suggests to use it as part of an error message.' }, {}));
   }
-  if (p.mode === 'destroy') out.push('', `Destroy complete! Resources: ${r.destroyed} destroyed.`);
+  // only `tofu destroy` says "Destroy complete!"; `tofu apply -destroy` reports like any apply
+  if (destroyCmd) out.push('', `Destroy complete! Resources: ${r.destroyed} destroyed.`);
   else out.push('', `Apply complete! Resources: ${r.added} added, ${r.changed} changed, ${r.destroyed} destroyed.`);
   out.push(...outputsSection(t, cfg));
   return okLines(out);
@@ -328,16 +377,21 @@ function runApply(ctx: Ctx, p: Plan, cfg: TfConfig, t: TofuState, c: CloudState,
 function outputsSection(t: TofuState, cfg: TfConfig): string[] {
   const names = Object.keys(t.outputs).sort();
   if (names.length === 0) return [];
-  const w = Math.max(...names.map((n) => n.length));
-  void w;
-  return ['', 'Outputs:', '', ...names.flatMap((n) => `${n} = ${own(cfg.outputs, n)?.sensitive ? '<sensitive>' : valueLines(t.outputs[n]!)}`.split('\n'))];
+  return ['', 'Outputs:', '', ...names.flatMap((n) => `${n} = ${own(cfg.outputs, n)?.sensitive ? '<sensitive>' : valueLines(t.outputs[n]!, 0, own(t.outputKinds, n))}`.split('\n'))];
 }
 
 function apply(ctx: Ctx, args: string[], stdin: string[] | null, destroy: boolean): CmdResult {
   const sub = destroy ? 'destroy' : 'apply';
   const a = parseArgs(sub, args, APPLY_FLAGS);
   if (isResult(a)) return a;
-  if (a.rest.length > 1) return errLines([...diagLines({ severity: 'error', summary: 'Too many command line arguments', detail: 'Expected at most one positional argument.' }, {}), '', 'For more help on using this command, run:', `  tofu ${sub} -help`]);
+  if (a.rest.length > 1) return argErr(sub, 'Unexpected argument', 'Too many command line arguments. Expected at most one positional argument.');
+  if (destroy && isOn(a.flags['destroy'])) return argErr(sub, 'Invalid mode option', 'The -destroy option is not valid for "tofu destroy", because this command always runs in destroy mode.');
+  if (destroy && isOn(a.flags['refresh-only'])) return argErr(sub, 'Invalid mode option', 'The -refresh-only option is not valid for "tofu destroy".');
+  if (destroy && a.rest.length === 1) {
+    const p = abs(ctx, a.rest[0]!);
+    if (!ctx.s.fs[p]) return errLines(diagLines({ severity: 'error', summary: `Failed to load "${a.rest[0]}" as a plan file`, detail: `Error: stat ${a.rest[0]}: no such file or directory` }, {}));
+    return errLines(diagLines({ severity: 'error', summary: "Destroy can't be called with a plan file", detail: "If this plan was created using plan -destroy, apply it using:\n  tofu apply \"" + a.rest[0] + "\"" }, {}));
+  }
   // a saved plan: no questions, exactly what was planned (or nothing, when the state moved on)
   if (a.rest.length === 1 && !destroy) {
     const file = a.rest[0]!;
@@ -349,12 +403,10 @@ function apply(ctx: Ctx, args: string[], stdin: string[] | null, destroy: boolea
     const prep = prepare(ctx, 'apply');
     if (isResult(prep)) return prep;
     if (saved.serial !== prep.t.serial) return errLines(diagLines({ severity: 'error', summary: 'Saved plan is stale', detail: 'The given plan file can no longer be applied because the state was changed by another operation after the plan was created.' }, {}));
+    // exactly what was planned, with the configuration it was planned from
     const { config } = loadConfig(saved.files);
-    const r = makePlan(prep.c, prep.t, config, { mode: saved.mode, targets: saved.targets, vars: saved.vars, refresh: true });
-    if ('diags' in r) return errLines(diagOut(ctx, r.diags, saved.files));
-    return runApply(ctx, r.plan, config, prep.t, prep.c, saved.files);
+    return runApply(ctx, structuredClone(saved.plan), config, prep.t, prep.c, saved.files);
   }
-  if (a.rest.length === 1) return errLines([...diagLines({ severity: 'error', summary: 'Too many command line arguments', detail: 'Expected at most one positional argument.' }, {})]);
   const mode = modeOf(a, destroy);
   if (isResult(mode)) return mode;
   const r = planFor(ctx, sub, a, mode);
@@ -362,7 +414,7 @@ function apply(ctx: Ctx, args: string[], stdin: string[] | null, destroy: boolea
   const shown = [...r.pre, ...planLines(r.p), ...r.p.warnings.flatMap((w) => diagLines(w, {}))];
   if (!applyable(r.p)) {
     // nothing to approve: the refreshed state is still written, as OpenTofu does
-    const done = runApply(ctx, r.p, r.cfg, r.t, r.c, r.files);
+    const done = runApply(ctx, r.p, r.cfg, r.t, r.c, r.files, destroy);
     return { ...done, out: [...shown, ...done.out] };
   }
   const auto = isOn(a.flags['auto-approve']);
@@ -376,7 +428,7 @@ function apply(ctx: Ctx, args: string[], stdin: string[] | null, destroy: boolea
     if (answer !== 'yes') return errLines([...shown, ...ask, `  Enter a value: ${answer ?? ''}`, '', cancelled]);
     shown.push(...ask, '  Enter a value: yes');
   }
-  const done = runApply(ctx, r.p, r.cfg, r.t, r.c, r.files);
+  const done = runApply(ctx, r.p, r.cfg, r.t, r.c, r.files, destroy);
   // after a typed "yes" the plan is already on the screen
   const before = ctx.confirmed ? [''] : auto ? shown : [...shown, ''];
   return { ...done, out: [...before, ...done.out] };
@@ -397,10 +449,10 @@ function refreshCmd(ctx: Ctx, args: string[]): CmdResult {
 function importCmd(ctx: Ctx, args: string[]): CmdResult {
   const a = parseArgs('import', args, { bool: ['input', 'lock', 'no-color', 'allow-missing-config'], value: ['lock-timeout', 'parallelism'], multi: ['var'] });
   if (isResult(a)) return a;
-  if (a.rest.length !== 2) return errLines([...diagLines({ severity: 'error', summary: 'Invalid number of arguments', detail: 'The import command expects two arguments.' }, {}), '', 'For more help on using this command, run:', '  tofu import -help']);
+  if (a.rest.length !== 2) return argErr('import', a.rest.length > 2 ? 'Unexpected argument' : 'Invalid arguments list', 'The import command expects two arguments');
   const [addr, id] = a.rest as [string, string];
   const m = /^([A-Za-z_][A-Za-z0-9_-]*)\.([A-Za-z_][A-Za-z0-9_-]*)$/.exec(addr);
-  if (!m) return errLines(diagLines({ severity: 'error', summary: 'Invalid address', detail: `Error parsing "${addr}": a resource address is a resource type and a name, such as nines_vm.web_1.` }, {}));
+  if (!m) return errLines(diagLines({ severity: 'error', summary: 'Invalid address', detail: addr.includes('.') ? 'Unexpected extra operators after address.' : 'Resource specification must include a resource type and name.' }, {}));
   const prep = prepare(ctx, 'import');
   if (isResult(prep)) return prep;
   const { t, c, cfg } = prep;
@@ -411,7 +463,7 @@ function importCmd(ctx: Ctx, args: string[]): CmdResult {
   const type = cfg.resources[addr]!.type;
   const found = c.resources[`${TYPES[type]!.kind}/${id}`];
   const lines = [`${addr}: Importing from ID ${JSON.stringify(id)}...`, `${addr}: Import prepared!`, `  Prepared ${type} for import`];
-  if (!found) return errLines([...lines, ...diagLines({ severity: 'error', summary: 'Cannot import non-existent remote object', detail: `While attempting to import an existing object to "${addr}", the provider detected that no object exists with the given id or identity. Only pre-existing objects can be imported; check that the id or identity is correct and that it is associated with the provider's configured region or endpoint, or use "tofu apply" to create a new remote object for this resource.` }, {})]);
+  if (!found) return errLines([...lines, `${addr}: Refreshing state... [id=${id}]`, ...diagLines({ severity: 'error', summary: 'Cannot import non-existent remote object', detail: `While attempting to import an existing object to "${addr}", the provider detected that no object exists with the given id or identity. Only pre-existing objects can be imported; check that the id or identity is correct and that it is associated with the provider's configured region or endpoint, or use "tofu apply" to create a new remote object for this resource.` }, {})]);
   Object.defineProperty(t.resources, addr, { value: structuredClone(found), enumerable: true, writable: true, configurable: true });
   t.serial++;
   return okLines([...lines, `${addr}: Refreshing state... [id=${id}]`, '', 'Import successful!', '', 'The resources that were imported are shown above. These resources are now in', 'your OpenTofu state and will henceforth be managed by OpenTofu.']);
@@ -421,10 +473,9 @@ const NO_INSTANCE = (): string[] => diagLines({ severity: 'error', summary: 'No 
 
 function stateCmd(ctx: Ctx, args: string[]): CmdResult {
   const [verb, ...rest] = args;
-  if (verb === undefined || verb === '-help' || verb === '--help') {
-    return okLines(['Usage: tofu [global options] state <subcommand> [options] [args]', '', '  This command has subcommands for advanced state management.', '', 'Subcommands:', '    list    List resources in the state', '    mv      Move an item in the state', '    rm      Remove instances from the state', '    show    Show a resource in the state']);
-  }
-  const prep = prepare(ctx, 'state');
+  const usage = ['Usage: tofu [global options] state [options]', '', ...wrap('This command has subcommands for advanced state management. These subcommands can be used to slice and dice the OpenTofu state. This is sometimes necessary in advanced cases. For your safety, all state management commands that modify the state create a timestamped backup of the state prior to making modifications.', 78).map((l) => `  ${l}`), '', 'Subcommands:', ...table(STATE_CMDS)];
+  if (verb === undefined || verb === '-help' || verb === '--help' || !STATE_CMDS.some(([c]) => c === verb)) return { out: usage, exit: 127 };
+  const prep = prepare(ctx, 'state', 'backend');
   if (isResult(prep)) return prep;
   const t = prep.t;
   const matches = (a: string, pat: string) => a === pat || a.startsWith(`${pat}.`);
@@ -440,7 +491,7 @@ function stateCmd(ctx: Ctx, args: string[]): CmdResult {
     case 'show': {
       const a = parseArgs('state show', rest, { bool: ['show-sensitive'], value: ['state'] });
       if (isResult(a)) return a;
-      if (a.rest.length !== 1) return errLines(['Exactly one argument expected.', '', 'For more help on using this command, run:', '  tofu state show -help']);
+      if (a.rest.length !== 1) return argErr('state show', a.rest.length > 1 ? 'Unexpected argument' : 'Invalid arguments list', `${a.rest.length > 1 ? 'Too many' : 'Not enough'} command line arguments. Expected exactly one positional argument.`);
       const r = own(t.resources, a.rest[0]!);
       if (!r) return errLines(NO_INSTANCE());
       return okLines(stateLines(a.rest[0]!, objOf(r)));
@@ -448,7 +499,7 @@ function stateCmd(ctx: Ctx, args: string[]): CmdResult {
     case 'rm': {
       const a = parseArgs('state rm', rest, { bool: ['dry-run', 'backup'], value: ['state', 'lock-timeout'] });
       if (isResult(a)) return a;
-      if (a.rest.length === 0) return errLines(['At least one address is required.', '', 'For more help on using this command, run:', '  tofu state rm -help']);
+      if (a.rest.length === 0) return argErr('state rm', 'Invalid number of arguments', 'At least one address is required');
       const hit = Object.keys(t.resources).sort().filter((x) => a.rest.some((p) => matches(x, p)));
       if (hit.length === 0) return errLines(diagLines({ severity: 'error', summary: 'Invalid target address', detail: 'No matching objects found. To view the available instances, use "tofu state list". Please modify the address to reference a specific instance.' }, {}));
       const dry = isOn(a.flags['dry-run']);
@@ -460,7 +511,7 @@ function stateCmd(ctx: Ctx, args: string[]): CmdResult {
     case 'mv': {
       const a = parseArgs('state mv', rest, { bool: ['dry-run', 'backup'], value: ['state', 'lock-timeout'] });
       if (isResult(a)) return a;
-      if (a.rest.length !== 2) return errLines(['Exactly two arguments expected.', '', 'For more help on using this command, run:', '  tofu state mv -help']);
+      if (a.rest.length !== 2) return argErr('state mv', a.rest.length > 2 ? 'Unexpected argument' : 'Invalid arguments list', `${a.rest.length > 2 ? 'Too many' : 'Not enough'} command line arguments. Expected exactly two positional arguments.`);
       const [from, to] = a.rest as [string, string];
       const r = own(t.resources, from);
       if (!r) return errLines(diagLines({ severity: 'error', summary: 'Invalid source address', detail: `Cannot move ${from}: does not match anything in the current state.` }, {}));
@@ -473,34 +524,28 @@ function stateCmd(ctx: Ctx, args: string[]): CmdResult {
       t.serial++;
       return okLines([`Move ${JSON.stringify(from)} to ${JSON.stringify(to)}`, 'Successfully moved 1 object(s).']);
     }
-    default: {
-      const s = suggest(verb, ['list', 'show', 'rm', 'mv']);
-      return errLines([`OpenTofu has no command named ${JSON.stringify(`state ${verb}`)}.${s ? ` Did you mean ${JSON.stringify(`state ${s}`)}?` : ''}`, '', "To see all of OpenTofu's top-level commands, run:", '  tofu -help']);
-    }
+    default:
+      return { out: usage, exit: 127 };
   }
 }
 
 function show(ctx: Ctx, args: string[]): CmdResult {
   const a = parseArgs('show', args, { bool: ['no-color', 'show-sensitive', 'json'] });
   if (isResult(a)) return a;
+  if (isOn(a.flags['json'])) return okLines([simNote(ctx, { severity: 'error', summary: '', detail: '-json', sim: 'json' })]);
   if (a.rest.length > 0) {
     const p = abs(ctx, a.rest[0]!);
     const saved = own(ctx.s.tofu!.plans, p);
-    if (!saved || ctx.s.fs[p]?.type !== 'file') return errLines(diagLines({ severity: 'error', summary: 'Failed to read the given file as a state or plan file', detail: `State read error: Error loading statefile: open ${a.rest[0]}: no such file or directory` }, {}));
-    const prep = prepare(ctx, 'show');
-    if (isResult(prep)) return prep;
-    const { config } = loadConfig(saved.files);
-    const r = makePlan(prep.c, prep.t, config, { mode: saved.mode, targets: saved.targets, vars: saved.vars, refresh: true });
-    if ('diags' in r) return errLines(diagOut(ctx, r.diags, saved.files));
-    return okLines(planLines(r.plan));
+    if (!saved || ctx.s.fs[p]?.type !== 'file') return errLines(diagLines({ severity: 'error', summary: 'Failed to read the given file as a state or plan file', detail: `State read error: Error loading statefile: open ${a.rest[0]}: no such file or directory\n\nPlan read error: open ${a.rest[0]}: no such file or directory` }, {}));
+    return okLines(planLines(saved.plan));
   }
-  const prep = prepare(ctx, 'show');
+  const prep = prepare(ctx, 'show', 'backend');
   if (isResult(prep)) return prep;
   const t = prep.t;
   const addrs = Object.keys(t.resources).sort();
   if (addrs.length === 0 && Object.keys(t.outputs).length === 0) return okLines(['No state.']);
   const out = addrs.flatMap((x, i) => [...(i > 0 ? [''] : []), ...stateLines(x, objOf(t.resources[x]!))]);
-  if (Object.keys(t.outputs).length > 0) out.push('', '', 'Outputs:', '', ...Object.keys(t.outputs).sort().flatMap((n) => `${n} = ${valueLines(t.outputs[n]!)}`.split('\n')));
+  if (Object.keys(t.outputs).length > 0) out.push('', '', 'Outputs:', '', ...Object.keys(t.outputs).sort().flatMap((n) => `${n} = ${stateValue(t.outputs[n]!)}`.split('\n')));
   return okLines(out);
 }
 
@@ -508,23 +553,25 @@ function output(ctx: Ctx, args: string[]): CmdResult {
   const a = parseArgs('output', args, { bool: ['raw', 'json', 'no-color', 'show-sensitive'], value: ['state'] });
   if (isResult(a)) return a;
   if (a.rest.length > 1) return errLines([...diagLines({ severity: 'error', summary: 'Unexpected argument', detail: 'The output command expects exactly one argument with the name of an output variable or no arguments to show all outputs.' }, {})]);
-  const prep = prepare(ctx, 'output');
+  const prep = prepare(ctx, 'output', 'backend');
   if (isResult(prep)) return prep;
   const outs = prep.t.outputs;
+  const kinds = prep.t.outputKinds;
   if (Object.keys(outs).length === 0) return okLines(diagLines({ severity: 'warning', summary: 'No outputs found', detail: 'The state file either has no outputs defined, or all the defined outputs are empty. Please define an output in your configuration with the `output` keyword and run `tofu refresh` for it to become available. If you are using interpolation, please verify the interpolated value is not empty. You can use the `tofu console` command to assist.' }, {}));
   const name = a.rest[0];
+  if (name === undefined && isOn(a.flags['raw'])) return errLines(diagLines({ severity: 'error', summary: 'Raw output format is only supported for single outputs', detail: '' }, {}));
   if (name !== undefined) {
     if (!Object.hasOwn(outs, name)) return errLines(diagLines({ severity: 'error', summary: `Output "${name}" not found`, detail: 'The output variable requested could not be found in the state file. If you recently added this to your configuration, be sure to run `tofu apply`, since the state won\'t be updated with new output variables until that command is run.' }, {}));
     const v = outs[name]!;
     if (isOn(a.flags['raw'])) {
       if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return okLines([String(v)]);
-      return errLines(diagLines({ severity: 'error', summary: 'Unsupported value for raw output', detail: `The -raw option only supports strings, numbers, and boolean values, but output value "${name}" is ${Array.isArray(v) ? 'list of string' : 'object'}.\n\nUse the -json option for machine-readable representations of output values that have complex types.` }, {}));
+      return errLines(diagLines({ severity: 'error', summary: 'Unsupported value for raw output', detail: `The -raw option only supports strings, numbers, and boolean values, but output value "${name}" is ${friendlyType(v, own(kinds, name))}.\n\nUse the -json option for machine-readable representations of output values that have complex types.` }, {}));
     }
     if (isOn(a.flags['json'])) return okLines([JSON.stringify(v)]);
-    return okLines(valueLines(v).split('\n'));
+    return okLines(valueLines(v, 0, own(kinds, name)).split('\n'));
   }
-  if (isOn(a.flags['json'])) return okLines(JSON.stringify(Object.fromEntries(Object.keys(outs).sort().map((n) => [n, { sensitive: false, type: typeof outs[n] === 'string' ? 'string' : 'dynamic', value: outs[n] }])), null, 2).split('\n'));
-  return okLines(Object.keys(outs).sort().flatMap((n) => `${n} = ${own(prep.cfg.outputs, n)?.sensitive ? '<sensitive>' : valueLines(outs[n]!)}`.split('\n')));
+  if (isOn(a.flags['json'])) return okLines(JSON.stringify(Object.fromEntries(Object.keys(outs).sort().map((n) => [n, { sensitive: own(prep.cfg.outputs, n)?.sensitive ?? false, type: jsonType(outs[n]!, own(kinds, n)), value: outs[n] }])), null, 2).split('\n'));
+  return okLines(Object.keys(outs).sort().flatMap((n) => `${n} = ${own(prep.cfg.outputs, n)?.sensitive ? '<sensitive>' : valueLines(outs[n]!, 0, own(kinds, n))}`.split('\n')));
 }
 
 // ------------------------------------------------------------------ validate, fmt, version
@@ -532,7 +579,8 @@ function output(ctx: Ctx, args: string[]): CmdResult {
 function validate(ctx: Ctx, args: string[]): CmdResult {
   const a = parseArgs('validate', args, { bool: ['no-color', 'json', 'no-tests'], value: ['test-directory'] });
   if (isResult(a)) return a;
-  const prep = prepare(ctx, 'validate');
+  if (isOn(a.flags['json'])) return okLines([simNote(ctx, { severity: 'error', summary: '', detail: '-json', sim: 'json' })]);
+  const prep = prepare(ctx, 'validate', 'provider');
   if (isResult(prep)) return prep;
   // validation evaluates every resource with the provider's checks; values not set yet stay unknown
   const r = makePlan(prep.c, prep.t, prep.cfg, { mode: 'normal', targets: [], vars: {}, refresh: false });
@@ -540,7 +588,7 @@ function validate(ctx: Ctx, args: string[]): CmdResult {
     const real = r.diags.filter((d) => d.summary !== 'No value for required variable');
     if (real.length > 0) return errLines(diagOut(ctx, real, prep.w.files));
   }
-  return okLines(['Success! The configuration is valid.', '']);
+  return okLines(['Success! The configuration is valid.']);
 }
 
 function fmt(ctx: Ctx, args: string[]): CmdResult {
@@ -550,8 +598,11 @@ function fmt(ctx: Ctx, args: string[]): CmdResult {
   const paths: string[] = [];
   for (const p of targets) {
     const n = ctx.s.fs[p];
-    if (!n) return errLines(diagLines({ severity: 'error', summary: 'No file or directory at ' + p, detail: `There is no file or directory at ${p}.` }, {}), 2);
-    if (n.type === 'file') paths.push(p);
+    if (!n) return errLines(diagLines({ severity: 'error', summary: 'Invalid file or directory path', detail: `No file or directory at ${p}` }, {}), 2);
+    if (n.type === 'file') {
+      if (!/\.(tf|tfvars|tftest\.hcl)$/.test(p)) return errLines(diagLines({ severity: 'error', summary: 'Invalid file extension', detail: `Only .tf, .tfvars, and .tftest.hcl files can be processed with tofu fmt` }, {}), 2);
+      paths.push(p);
+    }
     else {
       const walk = (d: string) => {
         for (const x of listDir(ctx.s, d).sort()) {
@@ -577,13 +628,15 @@ function fmt(ctx: Ctx, args: string[]): CmdResult {
     changed++;
     if (!isOff(a.flags['list'])) out.push(name);
     if (!isOn(a.flags['check']) && !isOff(a.flags['write'])) writeFile(ctx.s.fs, p, pretty);
+    // with neither a list nor a write, fmt prints the formatted source
+    if (isOff(a.flags['list']) && isOff(a.flags['write'])) out.push(...pretty.replace(/\n$/, '').split('\n'));
   }
   return { out, exit: isOn(a.flags['check']) && changed > 0 ? 3 : 0 };
 }
 
 function version(ctx: Ctx): CmdResult {
   const out = [`OpenTofu v${TOFU_VERSION}`, 'on linux_amd64'];
-  if (initialized(ctx.s, ctx.s.cwd)) out.push(`+ provider ${PROVIDER_SOURCE} v${PROVIDER_VERSION}`);
+  if (lockHasProvider(ctx.s, ctx.s.cwd)) out.push(`+ provider ${PROVIDER_SOURCE} v${PROVIDER_VERSION}`);
   return okLines(out);
 }
 
@@ -671,6 +724,6 @@ export function pendingFor(s: SimState): number {
   const { config, diags } = loadConfig(files);
   if (diags.length > 0) return -1;
   const r = makePlan(c, t, config, { mode: 'normal', targets: [], vars: {}, refresh: true });
-  return 'diags' in r ? -1 : r.plan.changes.filter((ch) => ch.action !== 'move').length;
+  return 'diags' in r ? -1 : r.plan.changes.length;
 }
 
