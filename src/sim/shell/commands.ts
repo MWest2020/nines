@@ -38,6 +38,7 @@ import { ANSIBLE_COMMANDS, useCommands } from './ansible';
 import { AWK_COMMANDS } from './awk';
 import { CASE_COMMANDS } from './case';
 import { OPSBOT_COMMANDS } from './opsbot';
+import { WEBSTORAGE_COMMANDS } from './webstorage';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -776,7 +777,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'accuse', 'opsbot', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'terra', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -790,13 +791,15 @@ export const HELP_MORE = [
 export const hasNginx = (s: SimState): boolean => s.fs['/etc/nginx/nginx.conf'] !== undefined || has(s.services, 'nginx');
 
 /** Commands only some machines have: nginx where it is installed, cloud and terra where the
- *  scenario has a cloud account (and terra a configuration), accuse where it has a case. */
+ *  scenario has a cloud account (and terra a configuration), accuse where it has a case, storage
+ *  where it has a browser. */
 export function installed(s: SimState, name: string): boolean {
   if (name === 'nginx') return hasNginx(s);
   if (name === 'cloud') return s.cloud !== null;
   if (name === 'terra') return s.terra !== null && s.cloud !== null;
   if (name === 'accuse') return s.case !== null;
   if (name === 'opsbot') return s.opsbot !== null;
+  if (name === 'storage') return s.browser !== null;
   return true;
 }
 
@@ -870,6 +873,7 @@ export const COMMANDS: Record<string, Command> = {
   ...CASE_COMMANDS,
   ...CTF_COMMANDS,
   ...OPSBOT_COMMANDS,
+  ...WEBSTORAGE_COMMANDS,
 };
 useCommands(COMMANDS);
 

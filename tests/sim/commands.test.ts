@@ -889,3 +889,92 @@ describe('opsbot', () => {
     expect(sh(t2, 'opsbot run')).toMatch(/summarize is not on the allow-list: nothing posted/);
   });
 });
+
+// ---- storage (src/sim/shell/webstorage.ts): localStorage, as a browser's devtools show it
+// (DESIGN.md, Where did my save go?)
+
+describe('storage', () => {
+  const webSpec: ScenarioSpec = {
+    ...FIXTURE,
+    packages: { installed: ['jq'] },
+    browser: {
+      firefox: {
+        'https://game.example': { 'game.save': '{"level":4}', 'game.lang': 'nl' },
+        'https://beta.game.example': { 'game.save': '{"level":1}' },
+      },
+      chromium: { 'http://localhost:8080': { token: 'x' } },
+      lynx: {},
+    },
+  };
+  const env = (x: ReturnType<typeof session>) => scenarioEnv({ state: () => x.state, initial: x.initial, spec: x.spec, hintBoost: 0 });
+
+  it('is a command only where the scenario has a browser', () => {
+    expect(sh(fresh(), 'storage')).toMatch(/command not found/);
+    expect(USAGE['storage']).toMatch(/^storage /);
+    expect(sh(session(webSpec), 'help')).toMatch(/storage +the devtools/);
+  });
+  it('the overview: every browser, its origins, their keys and sizes, and the rules', () => {
+    const out = sh(session(webSpec), 'storage');
+    expect(out).toMatch(/^localStorage on box/);
+    expect(out).toMatch(/firefox\n {2}https:\/\/game\.example +2 keys +31 chars\n {2}https:\/\/beta\.game\.example +1 key +20 chars/);
+    expect(out).toMatch(/chromium\n {2}http:\/\/localhost:8080 +1 key +6 chars/);
+    expect(out).toMatch(/lynx\n {2}\(no localStorage yet\)/);
+    expect(out).toMatch(/each origin \(scheme, host and port\) has its own/);
+    expect(out).toMatch(/about 5 MB per origin/);
+  });
+  it('keys and get name an origin in full or by its host; a browser with one origin needs none', () => {
+    const s = session(webSpec);
+    expect(sh(s, 'storage get game.save')).toMatch(/more than one origin: https:\/\/game\.example, https:\/\/beta\.game\.example/);
+    expect(sh(s, 'storage get game.save --origin game.example')).toBe('{"level":4}');
+    expect(sh(s, 'storage get game.save -o https://beta.game.example/')).toBe('{"level":1}');
+    expect(sh(s, 'storage get token -b chromium')).toBe('x');
+    expect(sh(s, 'storage get token --browser chromium --origin localhost')).toBe('x');
+    expect(sh(s, 'storage keys --origin game.example')).toMatch(/^firefox · https:\/\/game\.example\n {2}game\.save +11 chars\n {2}game\.lang +2 chars\n31 of about 5,242,880 characters used/);
+    expect(sh(s, 'storage get nope -o game.example')).toMatch(/no key 'nope' .*getItem would return null/);
+    expect(sh(s, 'storage get x -o other.example')).toMatch(/no localStorage for 'other\.example'/);
+    expect(sh(s, 'storage get x -b safari')).toMatch(/no browser 'safari'.*firefox, chromium, lynx/);
+    expect(sh(s, 'storage get token -b Chromium')).toBe('x');
+    expect(sh(s, 'storage keys -b lynx')).toMatch(/lynx has no localStorage for '-'/);
+    expect(run(s, 'storage get game.save -o game.example | jq .level').out).toEqual(['4']);
+  });
+  it('a value goes into a file with >, as the text it is', () => {
+    const s = session(webSpec);
+    run(s, 'storage get game.save --origin game.example > /tmp/save.json');
+    expect(sh(s, 'cat /tmp/save.json')).toBe('{"level":4}');
+  });
+  it('set keeps text, remove and clear take it away; clear asks first and has no undo', () => {
+    const s = session(webSpec);
+    expect(sh(s, 'storage set game.lang en -o game.example')).toMatch(/Set game\.lang in firefox · https:\/\/game\.example: 2 characters, kept as text/);
+    expect(sh(s, 'storage set n 42 -b chromium')).toMatch(/kept as text/);
+    expect(s.state.browser!.stores['chromium']!['http://localhost:8080']!['n']).toBe('42');
+    expect(sh(s, 'storage remove game.lang -o game.example')).toMatch(/Removed game\.lang/);
+    expect(sh(s, 'storage keys -o game.example')).not.toMatch(/game\.lang/);
+    const ask = run(s, 'storage clear -o beta.game.example');
+    expect(ask.question?.text ?? '').toMatch(/Clear localStorage for firefox · https:\/\/beta\.game\.example\? Keys that go: 1/);
+    expect(sh(s, 'n')).toMatch(/Nothing cleared/);
+    expect(sh(s, 'storage get game.save -o beta.game.example')).toBe('{"level":1}');
+    run(s, 'storage clear -o beta.game.example');
+    expect(sh(s, 'y')).toMatch(/Cleared localStorage for firefox · https:\/\/beta\.game\.example: keys gone: 1/);
+    expect(sh(s, 'storage keys -o beta.game.example')).toMatch(/empty: no keys/);
+    // not asked in a pipeline: it refuses
+    expect(sh(s, 'storage clear -o game.example | cat')).toMatch(/Nothing cleared/);
+  });
+  it('a write past the quota of about 5 MB per origin is refused with QuotaExceededError', () => {
+    const s = session({ ...webSpec, browser: { firefox: { 'https://game.example': { big: 'x'.repeat(5 * 1024 * 1024 - 10) } } } });
+    expect(sh(s, 'storage set more 0123456789')).toMatch(/^QuotaExceededError/);
+    expect(sh(s, 'storage set a b')).toMatch(/kept as text/);
+  });
+  it('its facts: what get printed, and the value now; keys like __proto__ are plain keys', () => {
+    const s = session(webSpec);
+    const e = env(s);
+    expect(e.funcs['storage_read']!('firefox', 'https://game.example', 'game.save')).toBe(false);
+    sh(s, 'storage get game.save -o game.example');
+    expect(e.funcs['storage_read']!('firefox', 'https://game.example', 'game.save')).toBe(true);
+    expect(e.funcs['storage_read']!('firefox', 'https://beta.game.example', 'game.save')).toBe(false);
+    expect(e.funcs['storage_value']!('firefox', 'https://game.example', 'game.save')).toBe('{"level":4}');
+    expect(e.funcs['storage_value']!('chromium', 'https://game.example', 'game.save')).toBe('');
+    sh(s, 'storage set __proto__ p -b chromium');
+    expect(sh(s, 'storage get __proto__ -b chromium')).toBe('p');
+    expect(e.funcs['storage_value']!('firefox', 'https://game.example', 'constructor')).toBe('');
+  });
+});

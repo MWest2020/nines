@@ -83,6 +83,13 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('disk_usage("/var") < 80', 'disk_usage("/var") < "80"'))).toMatch(/cannot compare/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('service("nginx") == "active"', 'service("ngnix") == "active"'))).toMatch(/no such service/);
     expect(errorsAfter('quests/disk-full/npc.yaml', (s) => s.replace('== "done"', '== "finished"'))).toMatch(/never a value/);
+    // release("<flag>") names a release flag of src/core/flags.json
+    expect(errorsAfter('quests/browser-save/npc.yaml', (s) => s.replace('release("cloudSave")', 'release("cloudSaves")'))).toMatch(/no such release flag/);
+    // storage facts need a browser, and name a browser and an origin it has
+    expect(errorsAfter('quests/browser-save/scenario.yaml', (s) => s.replace('storage_read("firefox", "https://numbers.invalid"', 'storage_read("safari", "https://numbers.invalid"'))).toMatch(/no browser "safari"/);
+    expect(errorsAfter('quests/browser-save/scenario.yaml', (s) => s.replace('storage_read("firefox", "https://numbers.invalid"', 'storage_read("firefox", "https://numbers.test"'))).toMatch(/has no origin "https:\/\/numbers.test"/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('disk_usage("/var") < 80', 'storage_value("a", "https://b", "c") == ""'))).toMatch(/this scenario has no browser/);
+    expect(errorsAfter('quests/browser-save/scenario.yaml', (s) => s.replace('    https://planner.invalid:', '    https://Planner.example:'))).toMatch(/must match pattern/);
   });
   it('locale keys must exist in both languages with the same placeholders', () => {
     expect(errorsAfter('quests/disk-full/locales/nl.yaml', (s) => s.replace(/^title: .*$/m, ''))).toMatch(/missing key "title"/);

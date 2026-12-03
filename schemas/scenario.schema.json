@@ -1230,6 +1230,34 @@
           "pattern": "^/"
         }
       }
+    },
+    "browser": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 4,
+      "description": "a browser's localStorage on this machine (DESIGN.md, Where did my save go?): the storage command shows and changes it. Browser name -> origin (scheme://host[:port], lower case) -> key -> string value. The first browser is the default",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]{0,23}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "maxProperties": 8,
+        "propertyNames": {
+          "pattern": "^https?://[a-z0-9]([a-z0-9.-]{0,60}[a-z0-9])?(:[0-9]{1,5})?$"
+        },
+        "additionalProperties": {
+          "type": "object",
+          "maxProperties": 40,
+          "propertyNames": {
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 20000
+          }
+        }
+      }
     }
   },
   "$defs": {

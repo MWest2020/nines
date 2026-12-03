@@ -49,6 +49,8 @@ nodes:
   - {id: cicd-release-scope, branch: cicd, stage: junior, title: node.cicd.release_scope, requires: [cicd-pipeline]}
   - {id: design-rate-limiter, branch: design, stage: junior, title: node.design.rate_limiter, requires: []}
   - {id: design-nearby, branch: design, stage: junior, title: node.design.nearby, requires: []}
+  # where a web app keeps its state: localStorage, per origin and per browser (DESIGN.md, Where did my save go?)
+  - {id: design-browser-storage, branch: design, stage: junior, title: node.design.browser_storage, requires: []}
   # The Kubernetes learning path (DESIGN.md, Kubernetes learning path): Junior follows the four
   # KCNA domains. CKAD (Medior) and CKA/CKS (Senior) nodes arrive with their quests.
   - {id: k8s-fundamentals, branch: kubernetes, stage: junior, title: node.k8s.fundamentals, requires: []}

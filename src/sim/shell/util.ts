@@ -115,6 +115,7 @@ export const USAGE: Record<string, string> = {
   awk: "awk [-F sep] [-v var=value] 'program' [file...]",
   accuse: 'accuse <name>',
   opsbot: 'opsbot run | log | status',
+  storage: 'storage [keys | get <key> | set <key> <value> | remove <key> | clear] [--browser <name>] [--origin <origin>]',
   sort: 'sort [-r] [-n] [-h] [-u] [file...]',
   uniq: 'uniq [-c] [-d] [-u] [file]',
   find: 'find [path...] [-name pattern] [-iname pattern] [-type f|d] [-maxdepth N] [-size +N[ckMG]] [-user name] [-group name]',

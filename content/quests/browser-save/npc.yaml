@@ -1,0 +1,16 @@
+# Truus, the foreman of Junior Village's building site, where the save server for "a game about
+# numbers" is going up. She stands at the site's gate on the main street, a few steps from where a
+# new game starts. A placeholder sprite tinted in the palette's gold, for a hi-vis vest.
+schema: 1
+id: truus
+author: {name: "Nines team"}
+name: npc.name
+tint: "#f8d070"
+spawn: {map: junior-village, slot: npc-12, facing: down}
+dialogue:
+  # the release flag cloudSave (src/core/flags.json) is on once Nines ships an opt-in cloud save
+  - when: 'release("cloudSave")'
+    lines: [npc.built]
+  - when: 'quest("browser-save") == "done"'
+    lines: [npc.after.1, npc.after.2]
+  - lines: [npc.idle]

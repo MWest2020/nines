@@ -69,6 +69,11 @@ export const SCENARIO_FACTS: Registry = {
     opsbot_posted: { args: ['string'], returns: 'boolean' },
     /** the ops bot opened this door */
     opsbot_opened: { args: ['string'], returns: 'boolean' },
+    /** `storage get` printed this key's value from this browser and origin (browser, origin, key:
+     *  firefox, the game's origin, numbers.save; src/sim/shell/webstorage.ts) */
+    storage_read: { args: ['string', 'string', 'string'], returns: 'boolean' },
+    /** the value localStorage holds now for the browser, origin and key; "" when there is none */
+    storage_value: { args: ['string', 'string', 'string'], returns: 'string' },
     file_contains: { args: ['string', 'string'], returns: 'boolean', pathArgs: [0] },
     /** the config the running nginx loaded (at start, or its last successful start, restart or
      *  reload) contains the text: a fix on disk that was never loaded does not count */
@@ -209,6 +214,8 @@ export const PROGRESS_FACTS: Registry = {
     studied: { args: ['string'], returns: 'boolean' },
     /** the company (content/companies.yaml) hired the player: its interview was won */
     hired: { args: ['string'], returns: 'boolean' },
+    /** a release flag of this build is on (src/core/flags.json, e.g. "cloudSave") */
+    release: { args: ['string'], returns: 'boolean' },
   },
 };
 
