@@ -86,7 +86,7 @@ describe('browser-save: where a web game keeps its save', () => {
     const s = open();
     run(s, 'storage clear --origin numbers.invalid');
     const r = run(s, 'y');
-    expect(r.out.join('\n')).toMatch(/Cleared localStorage for firefox · https:\/\/numbers\.invalid: 2 keys gone/);
+    expect(r.out.join('\n')).toMatch(/Cleared localStorage for firefox · https:\/\/numbers\.invalid: keys gone: 2/);
     expect(r.events.map((e) => e.id)).toContain('save-gone');
     expect(sh(s, 'storage get numbers.save -o numbers.invalid')).toMatch(/"level":41,/);
   });

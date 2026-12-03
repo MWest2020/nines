@@ -675,7 +675,7 @@ save server for a game about numbers. Ready: when it's ready. Until then, every 
 device." All existing CC0 tiles; the lane along the office stays open, the way round the back.
 Truus, the foreman (a placeholder sprite tinted gold, a hi-vis vest), stands at the gate with the site
 laptop on a crate next to her. "A game about numbers" is a wink at Nines itself and the save server is
-its future cloud save; no real product is named, and the game's sites live under `.invalid` (RFC 2606: they can never resolve).
+its future cloud save; the game itself is never given a real product's name, and its sites live under `.invalid` (RFC 2606: they can never resolve).
 
 **The quest** (`browser-save`, design branch, stone "Where a web app keeps its state"; requires
 nothing, so it is the nearest quest to the start). Truus plays the game about numbers at lunch on
@@ -700,7 +700,7 @@ nothing in it reaches a server by itself, which is the difference from a save se
 
 **What it says about Nines, honestly and once.** The last done line: "Same for the game you're playing
 now, by the way: your progress lives on this device. Taking it to another one? Menu, Transfer
-progress. A cloud save is what this server is for. No date on the sign yet." After the quest, Truus
+progress. A cloud save, one you'd switch on yourself, is what this server is for. No date on the sign yet." After the quest, Truus
 says: "Until this server is finished, your save lives on your own device: in this browser, or in the
 app on your phone. Nobody else has a copy." and points to Transfer progress for a copy now and then.
 No promise of a date, and no promise beyond what AGENTS.md rule 3 already says (a network feature is

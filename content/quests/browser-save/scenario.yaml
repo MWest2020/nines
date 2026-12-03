@@ -112,8 +112,8 @@ files:
   /media/usb/TABLET.txt: |
     Site tablet: Import save
     The tablet reads numbers-save.json from this stick and loads it into
-    its own browser. The file holds the save exactly as the game stores it
-    (one line of JSON). Nothing goes over the internet.
+    its own browser. The file holds the save as the game stores it (JSON).
+    Nothing goes over the internet.
 quick:
   - "cat README.txt"
   - "cat numbers/js/save.js"

@@ -933,6 +933,8 @@ describe('storage', () => {
     expect(sh(s, 'storage get nope -o game.example')).toMatch(/no key 'nope' .*getItem would return null/);
     expect(sh(s, 'storage get x -o other.example')).toMatch(/no localStorage for 'other\.example'/);
     expect(sh(s, 'storage get x -b safari')).toMatch(/no browser 'safari'.*firefox, chromium, lynx/);
+    expect(sh(s, 'storage get token -b Chromium')).toBe('x');
+    expect(sh(s, 'storage keys -b lynx')).toMatch(/lynx has no localStorage for '-'/);
     expect(run(s, 'storage get game.save -o game.example | jq .level').out).toEqual(['4']);
   });
   it('a value goes into a file with >, as the text it is', () => {
@@ -948,11 +950,11 @@ describe('storage', () => {
     expect(sh(s, 'storage remove game.lang -o game.example')).toMatch(/Removed game\.lang/);
     expect(sh(s, 'storage keys -o game.example')).not.toMatch(/game\.lang/);
     const ask = run(s, 'storage clear -o beta.game.example');
-    expect(ask.question?.text ?? '').toMatch(/Clear localStorage for firefox · https:\/\/beta\.game\.example\? 1 keys go/);
+    expect(ask.question?.text ?? '').toMatch(/Clear localStorage for firefox · https:\/\/beta\.game\.example\? Keys that go: 1/);
     expect(sh(s, 'n')).toMatch(/Nothing cleared/);
     expect(sh(s, 'storage get game.save -o beta.game.example')).toBe('{"level":1}');
     run(s, 'storage clear -o beta.game.example');
-    expect(sh(s, 'y')).toMatch(/Cleared localStorage for firefox · https:\/\/beta\.game\.example: 1 keys gone/);
+    expect(sh(s, 'y')).toMatch(/Cleared localStorage for firefox · https:\/\/beta\.game\.example: keys gone: 1/);
     expect(sh(s, 'storage keys -o beta.game.example')).toMatch(/empty: no keys/);
     // not asked in a pipeline: it refuses
     expect(sh(s, 'storage clear -o game.example | cat')).toMatch(/Nothing cleared/);

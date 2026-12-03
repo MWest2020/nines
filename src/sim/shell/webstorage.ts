@@ -35,7 +35,7 @@ const count = (n: number): string => n.toLocaleString('en-US');
 
 function pickBrowser(ctx: Ctx, stores: BrowserSpec, name: string | undefined): { name: string; origins: Origins } | CmdResult {
   const names = Object.keys(stores);
-  const want = name ?? names[0];
+  const want = name === undefined ? names[0] : name.toLowerCase();
   const origins = want === undefined ? undefined : own(stores, want);
   if (want === undefined || origins === undefined) return fail([ctx.t('sh.storage_no_browser', { name: name ?? '', list: names.join(', ') })]);
   return { name: want, origins };
@@ -43,6 +43,7 @@ function pickBrowser(ctx: Ctx, stores: BrowserSpec, name: string | undefined): {
 
 function pickOrigin(ctx: Ctx, browser: string, origins: Origins, typed: string | undefined): string | CmdResult {
   const list = Object.keys(origins);
+  if (list.length === 0) return fail([ctx.t('sh.storage_no_origin', { browser, origin: typed ?? '-', list: '-' })], 2);
   if (typed === undefined) {
     if (list.length === 1) return list[0]!;
     return fail([ctx.t('sh.storage_which_origin', { browser, list: list.join(', ') })], 2);

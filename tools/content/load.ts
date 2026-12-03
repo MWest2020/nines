@@ -1519,7 +1519,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const src of allExprs) {
         if (!scenario.browser && /\bstorage_(read|value)\b/.test(src)) err(sFile, `${src}: this scenario has no browser`);
         else if (scenario.browser) {
-          for (const m of src.matchAll(/\bstorage_(?:read|value)\(\s*"([^"]*)"\s*,\s*"([^"]*)"/g)) {
+          for (const m of src.matchAll(/\bstorage_(?:read|value)\(\s*["']([^"']*)["']\s*,\s*["']([^"']*)["']/g)) {
             const origins = Object.hasOwn(scenario.browser, m[1]!) ? scenario.browser[m[1]!] : undefined;
             if (!origins) err(sFile, `${src}: this machine has no browser "${m[1]}"`);
             else if (!Object.hasOwn(origins, m[2]!)) err(sFile, `${src}: browser "${m[1]}" has no origin "${m[2]}"`);
