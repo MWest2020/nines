@@ -12,7 +12,7 @@
 // the NL/EN toggle reaches a battle that is already open.
 
 import { type BattleRound, type BattleKind, type Grade, questKey } from '../content/types';
-import { answerRound, type BattleState, type CompiledBattle, presentRound, retryBattle, type RoundResult, type RoundView, startBattle } from './engine';
+import { answerRound, battleScore, type BattleState, type CompiledBattle, presentRound, retryBattle, type RoundResult, type RoundView, startBattle } from './engine';
 
 /** One entry in the chat transcript. Keys are full locale keys. */
 export type Entry =
@@ -255,3 +255,18 @@ export const boardText = (text: string): string => {
 
 /** Meter tone (DESIGN.md, Battles: Colours): Confidence is "ok" above half its maximum. */
 export const confidenceTone = (value: number, max: number): 'ok' | 'low' => (value * 2 > max ? 'ok' : 'low');
+
+/**
+ * The score as the player reads it: Confidence in percent of full, the pass mark beside it, and
+ * the end screen's line ("Passed: 95% (needed: 80%)"). The same battleScore that decided the
+ * result (engine.ts), so the screen never shows a passing number on a lost battle.
+ */
+export function scoreOf(s: Pick<Screen, 'battle' | 'state'>): { score: number; need: number } {
+  return { score: battleScore(s.battle, s.state), need: s.battle.need };
+}
+
+/** The end screen's score line: the locale key and its values, or null while the battle runs. */
+export function scoreLine(s: Pick<Screen, 'battle' | 'state'>): { key: string; vars: { score: number; need: number } } | null {
+  if (s.state.status === 'active') return null;
+  return { key: s.state.status === 'won' ? 'ui.battle.score_passed' : 'ui.battle.score_failed', vars: scoreOf(s) };
+}

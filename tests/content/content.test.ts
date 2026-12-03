@@ -280,7 +280,9 @@ describe('the validator rejects broken content', () => {
     expect(loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors).toEqual([]);
   });
   it('battles: a perfect play must win and the worst play must lose', () => {
-    expect(errorsAfter('quests/friday-scope/battle.yaml', (s) => s.replaceAll('stakes: 20', 'stakes: 10'))).toMatch(/a perfect play ends lost/);
+    // a perfect play keeps Confidence full, so it always wins since the pass mark (src/core/pass.ts);
+    // mistakes that cost almost nothing let the worst play pass too
+    expect(errorsAfter('quests/friday-scope/battle.yaml', (s) => s.replaceAll('    stakes: 20', '    stakes: 20\n    cost: 2'))).toMatch(/the worst play ends won/);
   });
   it('battles: at most 6 rounds unless an exam or a boss; the rest wait as practice (Mark, 30 Nov 2026, #58)', () => {
     // url-shortener keeps two of its eight rounds as practice; without the marks it is too long

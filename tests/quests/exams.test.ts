@@ -9,6 +9,7 @@ import { certCards, certOfExam, fitCerts, grantCert } from '../../src/core/certs
 import { completeQuest, stateOf } from '../../src/core/game';
 import { newGame } from '../../src/core/save';
 import { createSession, run, type RunResult, saveFile, type Session } from '../../src/sim/session';
+import { PASS_MARK, percentOf } from '../../src/core/pass';
 import { content, t } from '../helpers';
 import { wrap } from '../../src/game/ui/font';
 
@@ -207,6 +208,29 @@ describe('FCE: three servers configured with Ansible (modelled on the RHCE objec
 });
 
 describe('CK8A and CK8D: hands-on Kubernetes (modelled on the CKA and CKAD objectives)', () => {
+  it('pass at 75% of the tasks (src/core/pass.ts): CK8A at 5 of 7 is 71% and open, at 6 of 7 85% and passed', () => {
+    const s = open('exam-ck8a');
+    expect(run(s, '').score).toEqual({ percent: 0, need: PASS_MARK.exam });
+    saveFile(s, '/home/student/exam/web-svc.yaml', (s.state.fs['/home/student/exam/web-svc.yaml'] as { content: string }).content.replace('app: wbe', 'app: web'));
+    saveFile(s, '/home/student/pvc.yaml', 'apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: data\n  namespace: shop\nspec:\n  accessModes: [ReadWriteOnce]\n  storageClassName: standard\n  resources:\n    requests:\n      storage: 1Gi\n');
+    const five = play(s, 'kubectl scale deployment/web --replicas=3 -n shop', 'kubectl apply -f ~/exam/web-svc.yaml', 'kubectl drain worker-2 --ignore-daemonsets', 'kubectl apply -f ~/pvc.yaml', 'kubectl create namespace monitoring');
+    expect(done(five)).toHaveLength(5);
+    expect([five.score, five.won]).toEqual([{ percent: 71, need: 75 }, false]);
+    saveFile(s, '/home/student/exam/api-config.yaml', (s.state.fs['/home/student/exam/api-config.yaml'] as { content: string }).content.replace('"five-four-three-two"', '"5432"'));
+    play(s, 'kubectl apply -f ~/exam/api-config.yaml');
+    const six = run(s, 'kubectl rollout restart deployment/api -n shop');
+    expect(done(six)).toHaveLength(6);
+    expect([six.score, six.won, six.justWon]).toEqual([{ percent: 85, need: 75 }, true, true]);
+    // a quest that is not an exam has no score and still wants every task
+    expect(run(createSession(content().quests.find((q) => q.scenario && !q.scenario.exam)!.scenario!, { t }), '').score).toBeUndefined();
+  });
+  it('the pass mark leaves room for one missed task in every certificate exam, never for half of them', () => {
+    for (const c of content().certificates.certificates) {
+      const n = scenario(c.exam).objectives.length;
+      expect(percentOf(n - 1, n), c.id).toBeGreaterThanOrEqual(PASS_MARK.exam);
+      expect(percentOf(Math.ceil(n / 2), n), c.id).toBeLessThan(PASS_MARK.exam);
+    }
+  });
   it('CK8A: troubleshooting, scale, a node out, a PVC, RBAC and a namespace', () => {
     const s = open('exam-ck8a');
     run(s, '');

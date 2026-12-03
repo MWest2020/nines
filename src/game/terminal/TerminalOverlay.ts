@@ -31,6 +31,7 @@ import { pushBack } from '../back';
 import { onSaveNow } from '../autosave';
 import { type HintGate, hintCards } from '../ui/hintcard';
 import { followVisualViewport } from '../touch/viewport';
+import { PASS_MARK } from '../../core/pass';
 
 export interface TerminalHost {
   t: Translate;
@@ -163,6 +164,8 @@ export class TerminalOverlay {
   private readonly shiftBox: HTMLDivElement;
   /** the shift as the last step left it, for the win card */
   private shiftNow: ShiftView | undefined;
+  /** a certificate exam's score so far: tasks done in percent, and the pass mark (src/core/pass.ts) */
+  private examScore: { percent: number; need: number } | undefined;
   /** the hustle's risk after the last step */
   private risk: number | undefined;
   private readonly dialog: HTMLDivElement;
@@ -328,11 +331,13 @@ export class TerminalOverlay {
     // a certificate's hands-on exam has a clock (scenario exam.minutes): generous, and when it runs
     // out the attempt ends with nothing else lost (DESIGN.md, Badges, certificates and the library)
     const exam = scenario.exam;
+    let examEnds: number | null = null;
     if (exam && !host.practice) {
       this.examTag = el('span', 'nt-tag nt-clock');
       head.append(this.examTag);
-      // a kept attempt keeps its deadline: the clock ran on while the player was away (#58)
-      this.startExamClock(kept?.examEnds ?? Date.now() + exam.minutes * 60_000);
+      // a kept attempt keeps its deadline: the clock ran on while the player was away (#58); it
+      // starts once the machine is back (below), so a clock that ran out says the score with it
+      examEnds = kept?.examEnds ?? Date.now() + exam.minutes * 60_000;
     }
     this.objToggle = el('button', 'nt-objtoggle');
     this.objToggle.type = 'button';
@@ -486,6 +491,8 @@ export class TerminalOverlay {
     this.practicing = host.practice === true;
     if (kept) this.resume(kept);
     else this.greet();
+    // an attempt that reached the pass mark while kept is passed by now: no clock for it
+    if (examEnds !== null && !this.won) this.startExamClock(examEnds);
     // The Android back button: Esc in the editor (a changed buffer asks twice), Stay while
     // "Leave?" is asked, else ✕.
     this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
@@ -508,7 +515,8 @@ export class TerminalOverlay {
       if (left === 0 && !this.won && this.examTimer !== null) {
         clearInterval(this.examTimer);
         this.examTimer = null;
-        this.print(['', t('ui.terminal.exam_over')], SGR.gold);
+        const score = this.examScore;
+        this.print(['', t('ui.terminal.exam_over'), ...(score ? [t('ui.battle.score_failed', { score: score.percent, need: score.need })] : [])], SGR.gold);
         this.input.disabled = true;
         this.setQuickEnabled(false);
         // the attempt is over: the next visit is a fresh sheet
@@ -659,6 +667,8 @@ export class TerminalOverlay {
     const goal = this.challenging ? goalKey(this.quest) : null;
     if (goal) this.print([this.t('ui.challenge.intro'), this.t('ui.challenge.goal_line', { goal: this.t(goal) }), ''], SGR.gold);
     else if (this.practicing) this.print([this.t('ui.terminal.practice'), ''], SGR.prompt);
+    // a certificate exam says its pass mark up front (src/core/pass.ts)
+    if (this.quest.scenario!.exam) this.print([this.t('ui.terminal.exam_rule', { need: PASS_MARK.exam }), ''], SGR.gold);
     // what the player's ~/.bashrc or ~/.zshrc said while it was read (DESIGN.md, Your own shell)
     if (this.session.startup.length > 0) this.print([...this.session.startup, ''], SGR.dim);
     this.handle(run(this.session, ''));
@@ -929,6 +939,7 @@ export class TerminalOverlay {
     if (!this.challenging) this.hints.push(...r.hints);
     this.risk = r.risk?.percent;
     this.shiftNow = r.shift;
+    this.examScore = r.score;
     this.renderSide(r);
     this.promptEl.textContent = this.asking ? this.asking.text : prompt(this.session.state);
     if (r.justWon) {
@@ -966,9 +977,11 @@ export class TerminalOverlay {
       const par = this.parText();
       const star = this.starText();
       const shift = this.shiftText();
+      // an exam's score beside its pass mark: "Passed: 85% (needed: 75%)"
+      const score = r.score ? `${this.t('ui.battle.score_passed', { score: r.score.percent, need: r.score.need })} ` : '';
       this.queue({
         text: this.t(star ? 'ui.challenge.won' : hustle ? 'ui.hustle.clean' : 'ui.terminal.won'),
-        extra: end ? this.rewardText(end) : this.t('ui.terminal.won_again'),
+        extra: score + (end ? this.rewardText(end) : this.t('ui.terminal.won_again')),
         ...(par ? { par } : {}),
         ...(star ? { star } : {}),
         ...(shift ? { shift } : {}),
