@@ -18,38 +18,54 @@ The service account is ~/.config/bubbels/play-service-account.json (PLAY_STORE.m
 
 from __future__ import annotations
 
+import argparse
 import os
 import re
 import sys
+from pathlib import Path
 
 PKG = "work.westerweel.nines"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LANGS = ("en-US", "nl-NL")
 LIMITS = {"title": 30, "shortDescription": 80, "fullDescription": 4000}
-# a price in any form: a currency sign or code next to a number, or the old 4.99 / 4,99
-PRICE = re.compile(r"(€|EUR|US\$|\$|£)\s?\d|\d\s?(€|EUR)\b|\b4[.,]99\b", re.I)
+# a price in any form: a currency sign or code next to a number (either side), or the old 4.99 / 4,99;
+# the codes are whole words, so "deur 2" or "kleur 1" is no price
+PRICE = re.compile(r"(?:€|\$|£|\b(?:EUR|USD|GBP)\b)\s?\d|\d\s?(?:€|\b(?:EUR|USD|GBP)\b)|\b4[.,]99\b")
+# nor a time-limited price claim (PLAY_STORE.md, Introductory price)
+CLAIM = re.compile(r"introduct", re.I)
 
 
 def section(md: str, head: str) -> str:
-    i = md.index(head)
-    j = md.find("\n### ", i + len(head))
-    return md[i: j if j > 0 else len(md)]
+    """The text under the heading line `head`, up to the next heading of level 1 to 3."""
+    m = re.search(rf"^{re.escape(head)}[ \t]*$", md, re.M)
+    if not m:
+        sys.exit(f"PLAY_STORE.md has no heading {head!r}: stop")
+    j = re.compile(r"^#{1,3} ", re.M).search(md, m.end())
+    return md[m.start(): j.start() if j else len(md)]
+
+
+def found(pattern: str, text: str, what: str, flags: int = 0) -> str:
+    m = re.search(pattern, text, flags)
+    if not m:
+        sys.exit(f"PLAY_STORE.md: {what} not found: stop")
+    return m.group(1).strip()
 
 
 def wanted() -> dict[str, dict[str, str]]:
-    md = open(os.path.join(ROOT, "PLAY_STORE.md"), encoding="utf-8").read()
+    md = Path(ROOT, "PLAY_STORE.md").read_text(encoding="utf-8").replace("\r\n", "\n")
     en = section(md, "### English (en-US)")
     nl = section(md, "### Nederlands (nl-NL)")
 
-    def full(text: str) -> str:
-        return re.search(r"```text\n(.*?)\n```", text, re.S).group(1).strip()
+    def full(text: str, lang: str) -> str:
+        return found(r"```text\n(.*?)\n```", text, f"the {lang} full description (a ```text block)", re.S)
 
     def line(text: str, label: str) -> str:
-        return re.search(rf"\*\*{label}\*\* \([^)]*\): (.+)", text).group(1).strip()
+        return found(rf"^\*\*{label}\*\* \([^)]*\): (.+)$", text, f"the line **{label}** (n of m): …", re.M)
 
     out = {
-        "en-US": {"title": line(en, "Title"), "shortDescription": line(en, "Short description"), "fullDescription": full(en)},
-        # the Dutch title line carries a note after the title: the title is the brand line itself
-        "nl-NL": {"title": line(nl, "Titel").split(" (")[0], "shortDescription": line(nl, "Korte beschrijving"), "fullDescription": full(nl)},
+        "en-US": {"title": line(en, "Title"), "shortDescription": line(en, "Short description"), "fullDescription": full(en, "en-US")},
+        # the Dutch title line carries a note in brackets after the title: the title is the brand line itself
+        "nl-NL": {"title": re.sub(r"\s+\([^)]*\)$", "", line(nl, "Titel")).strip(), "shortDescription": line(nl, "Korte beschrijving"), "fullDescription": full(nl, "nl-NL")},
     }
     if out["nl-NL"]["title"] != out["en-US"]["title"]:
         sys.exit(f"the titles differ: {out['en-US']['title']!r} / {out['nl-NL']['title']!r}: stop")
@@ -57,7 +73,7 @@ def wanted() -> dict[str, dict[str, str]]:
 
 
 def check(listings: dict[str, dict[str, str]], what: str) -> list[str]:
-    problems = []
+    problems = [f"{what}: no {lang} listing" for lang in LANGS if lang not in listings]
     for lang, body in listings.items():
         for key, limit in LIMITS.items():
             text = body.get(key) or ""
@@ -66,6 +82,8 @@ def check(listings: dict[str, dict[str, str]], what: str) -> list[str]:
             m = PRICE.search(text)
             if m:
                 problems.append(f"{what} {lang} {key} names a price: ...{text[max(0, m.start() - 40): m.end() + 20]}...")
+            if CLAIM.search(text):
+                problems.append(f"{what} {lang} {key} makes an introductory-price claim")
     return problems
 
 
@@ -84,21 +102,32 @@ def read_live(edits) -> dict[str, dict[str, str]]:
     try:
         rows = edits.listings().list(packageName=PKG, editId=edit).execute().get("listings", [])
     finally:
-        edits.delete(packageName=PKG, editId=edit).execute()  # a read-only edit: never committed
+        try:
+            edits.delete(packageName=PKG, editId=edit).execute()  # a read-only edit: never committed
+        except Exception as e:  # noqa: BLE001 - an unused edit expires by itself; keep the first error
+            print(f"warning: could not discard read edit {edit}: {e}")
     return {r["language"]: {k: r.get(k, "") for k in LIMITS} for r in rows}
 
 
-def show(listings: dict[str, dict[str, str]]) -> None:
+def show(listings: dict[str, dict[str, str]], whole: bool = False) -> None:
     for lang, body in sorted(listings.items()):
         print(f"== {lang}")
         print("title:", body.get("title"))
         print("short:", body.get("shortDescription"))
-        last = (body.get("fullDescription") or "").strip().split("\n")[-1]
-        print("full:", len(body.get("fullDescription") or ""), "characters; last paragraph:", last)
+        full = (body.get("fullDescription") or "").strip()
+        if whole:
+            print(f"full ({len(full)} characters):\n{full}")
+        else:
+            print("full:", len(full), "characters; last paragraph:", full.split("\n")[-1])
 
 
 def main() -> int:
-    mode = next((a for a in sys.argv[1:] if a in ("--read", "--dry-run", "--push")), "--read")
+    ap = argparse.ArgumentParser(description="Nines' Play listing texts: read them, or push PLAY_STORE.md's.")
+    one = ap.add_mutually_exclusive_group()
+    one.add_argument("--read", action="store_const", const="--read", dest="mode", help="read the live texts (the default)")
+    one.add_argument("--dry-run", action="store_const", const="--dry-run", dest="mode", help="show what --push would send")
+    one.add_argument("--push", action="store_const", const="--push", dest="mode", help="send the texts, then read them back")
+    mode = ap.parse_args().mode or "--read"
     if mode == "--read":
         live = read_live(service())
         show(live)
@@ -113,7 +142,7 @@ def main() -> int:
         for p in problems:
             print("PROBLEM:", p)
         return 1
-    show(texts)
+    show(texts, whole=mode == "--dry-run")
     if mode == "--dry-run":
         print("dry run: nothing sent")
         return 0
@@ -122,23 +151,29 @@ def main() -> int:
 
     edits = service()
     edit = edits.insert(packageName=PKG, body={}).execute()["id"]
-    print("edit", edit, "(listing texts only: no bundle, no track, no images)")
+    committed = False
     try:
+        print("edit", edit, "(listing texts only: no bundle, no track, no images)")
         for lang, body in texts.items():
-            # patch: only these three fields; anything else on the listing (the video) stays
+            # patch: only these three fields; anything else on the listing (the video) stays.
+            # Both languages exist on Play already (patch does not create a language).
             edits.listings().patch(packageName=PKG, editId=edit, language=lang, body={"language": lang, **body}).execute()
             print("listing", lang, "set")
         edits.validate(packageName=PKG, editId=edit).execute()
         print("validated")
-        print("COMMITTED edit", edits.commit(packageName=PKG, editId=edit).execute().get("id"))
+        res = edits.commit(packageName=PKG, editId=edit).execute()
+        committed = True
+        print("COMMITTED edit", res.get("id"))
     except HttpError as e:
         print("PLAY REFUSED:", e.resp.status, e.content.decode("utf-8", "replace"))
-        try:
-            edits.delete(packageName=PKG, editId=edit).execute()
-            print("edit discarded")
-        except HttpError:
-            pass
         return 1
+    finally:
+        if not committed:  # any failure, also a timeout or Ctrl-C: nothing of this edit goes live
+            try:
+                edits.delete(packageName=PKG, editId=edit).execute()
+                print("edit discarded")
+            except Exception as e:  # noqa: BLE001
+                print(f"warning: could not discard edit {edit} (it expires unused): {e}")
 
     live = read_live(edits)
     print("read back:")

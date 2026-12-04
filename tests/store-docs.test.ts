@@ -135,15 +135,19 @@ describe('store graphics (store/, PLAY_STORE.md, Screenshot checklist)', () => {
 
 describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_listing.py)', () => {
   const md = read('PLAY_STORE.md');
+  // the same slicing as tools/store/play_listing.py: from the heading line to the next heading of level 1 to 3
   const section = (head: string) => {
-    const i = md.indexOf(head);
-    const j = md.indexOf('\n### ', i + head.length);
-    return md.slice(i, j > 0 ? j : undefined);
+    const m = new RegExp(`^${head.replace(/[()]/g, '\\$&')}[ \\t]*$`, 'm').exec(md);
+    expect(m, head).not.toBeNull();
+    const rest = md.slice(m!.index + m![0].length);
+    const j = /^#{1,3} /m.exec(rest);
+    return md.slice(m!.index, m!.index + m![0].length + (j ? j.index : rest.length));
   };
   const listings = ['### English (en-US)', '### Nederlands (nl-NL)'].map((head) => {
     const s = section(head);
     return {
       head,
+      title: /^\*\*(?:Title|Titel)\*\* \([^)]*\): (.+)$/m.exec(s)![1].replace(/\s+\([^)]*\)$/, '').trim(),
       short: /\*\*(?:Short description|Korte beschrijving)\*\* \([^)]*\): (.+)/.exec(s)![1].trim(),
       full: /```text\n([\s\S]*?)\n```/.exec(s)![1].trim(),
     };
@@ -151,8 +155,8 @@ describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_lis
 
   it('name no price and no introductory claim (Play shows the local price; Mark 4 Dec 2026: €1 everywhere, #88)', () => {
     for (const l of listings) {
-      for (const text of [l.short, l.full]) {
-        expect(text, l.head).not.toMatch(/(€|EUR|US\$|\$|£)\s?\d|\d\s?(€|EUR)\b|\b4[.,]99\b/i);
+      for (const text of [l.title, l.short, l.full]) {
+        expect(text, l.head).not.toMatch(/(?:€|\$|£|\b(?:EUR|USD|GBP)\b)\s?\d|\d\s?(?:€|\b(?:EUR|USD|GBP)\b)|\b4[.,]99\b/);
         expect(text, l.head).not.toMatch(/introduct/i);
       }
     }
@@ -162,6 +166,7 @@ describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_lis
 
   it('fit Play\'s limits', () => {
     for (const l of listings) {
+      expect(l.title, l.head).toBe('Nines: a terminal-powered RPG');
       expect(l.short.length, l.head).toBeLessThanOrEqual(80);
       expect(l.full.length, l.head).toBeLessThanOrEqual(4000);
     }
