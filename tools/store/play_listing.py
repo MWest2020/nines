@@ -10,8 +10,8 @@ icon, the feature graphics, the screenshots and the contact details as they are.
 
 --read (the default) reads the live listing and writes nothing. --dry-run prints what --push would
 send. --push sends the texts in one edit (validate, commit) and then reads the listing back.
-Every mode fails when a text names a price (the listing must not: PLAY_STORE.md, Introductory
-price), and --push also fails when the read-back differs from PLAY_STORE.md.
+Every mode fails when a text names a price or an introductory-price claim (the listing must not:
+PLAY_STORE.md, Introductory price), and --push also fails when the read-back differs from PLAY_STORE.md.
 
 The service account is ~/.config/bubbels/play-service-account.json (PLAY_STORE.md, Release).
 """
@@ -28,9 +28,15 @@ PKG = "work.westerweel.nines"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LANGS = ("en-US", "nl-NL")
 LIMITS = {"title": 30, "shortDescription": 80, "fullDescription": 4000}
-# a price in any form: a currency sign or code next to a number (either side), or the old 4.99 / 4,99;
-# the codes are whole words, so "deur 2" or "kleur 1" is no price
-PRICE = re.compile(r"(?:€|\$|£|\b(?:EUR|USD|GBP)\b)\s?\d|\d\s?(?:€|\b(?:EUR|USD|GBP)\b)|\b4[.,]99\b")
+# a price in any form: a currency sign or code before or after a number (with or without a space, any
+# case), a number with euro/dollar/pound written out, or the old 4.99 / 4,99. The codes stand on their
+# own (no letter next to them), so "deur 2", "kleur 1" or "2 European" is no price.
+PRICE = re.compile(
+    r"(?:[€$£]|(?<![A-Za-z])(?:EUR|USD|GBP)(?![A-Za-z]))[ \t]*\d"
+    r"|\d[ \t]*(?:[€$£]|(?<![A-Za-z])(?:EUR|USD|GBP|euros?|dollars?|pounds?)(?![A-Za-z]))"
+    r"|\b4[.,]99\b",
+    re.I,
+)
 # nor a time-limited price claim (PLAY_STORE.md, Introductory price)
 CLAIM = re.compile(r"introduct", re.I)
 
@@ -77,7 +83,7 @@ def check(listings: dict[str, dict[str, str]], what: str) -> list[str]:
     for lang, body in listings.items():
         for key, limit in LIMITS.items():
             text = body.get(key) or ""
-            if not text or len(text) > limit:
+            if not text.strip() or len(text) > limit:
                 problems.append(f"{what} {lang} {key}: {len(text)} characters (1 to {limit})")
             m = PRICE.search(text)
             if m:
@@ -181,7 +187,7 @@ def main() -> int:
     problems = check(live, "live")
     for lang, body in texts.items():
         for key, text in body.items():
-            if live.get(lang, {}).get(key, "").strip() != text:
+            if (live.get(lang, {}).get(key) or "").strip() != text:
                 problems.append(f"live {lang} {key} differs from PLAY_STORE.md")
     for p in problems:
         print("PROBLEM:", p)

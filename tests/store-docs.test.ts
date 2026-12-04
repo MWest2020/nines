@@ -134,7 +134,7 @@ describe('store graphics (store/, PLAY_STORE.md, Screenshot checklist)', () => {
 });
 
 describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_listing.py)', () => {
-  const md = read('PLAY_STORE.md');
+  const md = read('PLAY_STORE.md').replace(/\r\n/g, '\n');
   // the same slicing as tools/store/play_listing.py: from the heading line to the next heading of level 1 to 3
   const section = (head: string) => {
     const m = new RegExp(`^${head.replace(/[()]/g, '\\$&')}[ \\t]*$`, 'm').exec(md);
@@ -148,7 +148,7 @@ describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_lis
     return {
       head,
       title: /^\*\*(?:Title|Titel)\*\* \([^)]*\): (.+)$/m.exec(s)![1].replace(/\s+\([^)]*\)$/, '').trim(),
-      short: /\*\*(?:Short description|Korte beschrijving)\*\* \([^)]*\): (.+)/.exec(s)![1].trim(),
+      short: /^\*\*(?:Short description|Korte beschrijving)\*\* \([^)]*\): (.+)$/m.exec(s)![1].trim(),
       full: /```text\n([\s\S]*?)\n```/.exec(s)![1].trim(),
     };
   });
@@ -156,7 +156,7 @@ describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_lis
   it('name no price and no introductory claim (Play shows the local price; Mark 4 Dec 2026: €1 everywhere, #88)', () => {
     for (const l of listings) {
       for (const text of [l.title, l.short, l.full]) {
-        expect(text, l.head).not.toMatch(/(?:€|\$|£|\b(?:EUR|USD|GBP)\b)\s?\d|\d\s?(?:€|\b(?:EUR|USD|GBP)\b)|\b4[.,]99\b/);
+        expect(text, l.head).not.toMatch(/(?:[€$£]|(?<![A-Za-z])(?:EUR|USD|GBP)(?![A-Za-z]))[ \t]*\d|\d[ \t]*(?:[€$£]|(?<![A-Za-z])(?:EUR|USD|GBP|euros?|dollars?|pounds?)(?![A-Za-z]))|\b4[.,]99\b/i);
         expect(text, l.head).not.toMatch(/introduct/i);
       }
     }
