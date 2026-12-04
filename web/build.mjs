@@ -256,7 +256,7 @@ function playButtons(locale) {
             <a class="btn btn-play" href="${PLAY}"><span class="btn-caret" aria-hidden="true">&gt;</span> ${c.playCta}</a>
             <p class="cta-note">${c.playNote}</p>
           </div>
-          <p class="gplay"><span class="gplay-label">${c.googlePlay}</span><span class="gplay-note">${c.googlePlayNote}</span></p>
+          <p class="gplay"><a class="gplay-label" href="https://play.google.com/store/apps/details?id=work.westerweel.nines" rel="noopener">${c.googlePlay}</a><span class="gplay-note">${c.googlePlayNote}</span></p>
         </div>`;
 }
 

@@ -33,8 +33,8 @@ export const COPY = {
     playNote: 'Play in your browser. Junior Village is free. Nothing to install. No account.',
     // shown only a week before the supporter gate goes on (src/core/paywall.json, announce)
     paygateNotice: 'From {date}, everything after Junior Village asks a one-time supporter unlock of {price}: no subscription, no ads. Junior Village, the Career Trail and the terminal stay free, and everyone who started before keeps playing all of it for free.',
-    googlePlay: 'Coming to Google Play',
-    googlePlayNote: 'Android app in testing',
+    googlePlay: 'Get it on Google Play',
+    googlePlayNote: 'The Android app, same game, same save via Transfer progress',
     home: {
       title: 'Nines: a terminal-powered RPG',
       description: 'A pixel-art RPG for people who like terminals and want, or need, to keep their skills sharp. Fix real-ish servers in your browser.',
@@ -216,8 +216,8 @@ export const COPY = {
     playNote: 'Speel in je browser. Junior Village is gratis. Niets te installeren. Geen account.',
     // alleen te zien een week voordat de supporter-slagboom aangaat (src/core/paywall.json, announce)
     paygateNotice: 'Vanaf {date} vraagt alles na Junior Village een eenmalige supporter-unlock van {price}: geen abonnement, geen advertenties. Junior Village, de Career Trail en de terminal blijven gratis, en wie daarvoor al begon speelt alles gratis verder.',
-    googlePlay: 'Binnenkort op Google Play',
-    googlePlayNote: 'Android-app in de testfase',
+    googlePlay: 'Download op Google Play',
+    googlePlayNote: 'De Android-app: hetzelfde spel, je voortgang neem je mee met Voortgang overzetten',
     home: {
       title: 'Nines: a terminal-powered RPG',
       description: 'Een pixel-RPG voor wie graag in de terminal zit en z’n skills scherp wil (of moet) houden. Repareer bijna-echte servers in je browser.',
