@@ -120,6 +120,13 @@ describe('the built site', () => {
     expect(page('/')).not.toContain('For schools<');
   });
 
+  it('every page ends on © 2026 westerweel.work, linked (Mark, 4 Dec 2026)', () => {
+    for (const [path, buf] of r.files as Map<string, Buffer>) {
+      if (!path.endsWith('.html') || path.startsWith('/play/')) continue;
+      expect(buf.toString('utf8'), path).toContain('<p class="foot-copy">© 2026 <a href="https://westerweel.work">westerweel.work</a></p>');
+    }
+  });
+
   it('loads its own files only: a strict CSP on every page and no third-party hosts', () => {
     for (const [path, buf] of r.files as Map<string, Buffer>) {
       if (!path.endsWith('.html')) continue;
