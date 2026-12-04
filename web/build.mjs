@@ -242,6 +242,7 @@ function footer(locale) {
           <li><a href="${ROUTES.privacy[locale]}">${c.footer.privacy}</a></li>
           <li><a href="mailto:${CONTACT}">${c.footer.contact}</a></li>
         </ul>
+        <p class="foot-copy">${c.footer.copyright}</p>
       </div>
     </footer>
   </body>
