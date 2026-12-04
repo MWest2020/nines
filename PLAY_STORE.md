@@ -516,6 +516,12 @@ build is unsigned and says so; with only some set, it stops. A signed build also
    `~/.local/state/experiments/nines_play_internal.py` on the agent host, not in this repository)
    pushes it only with an explicit `--listing` (off by default), and that goes with a production release, on Mark's word. Listing
    changes wait in this file and in `store/` until then.
+   **Listing texts alone** go with `tools/store/play_listing.py`: `--read` (the default) reads the
+   live texts back and fails when one names a price, `--dry-run` shows what would go, and `--push`
+   sends the title, short and full description of both languages in one edit, with no bundle, no
+   track and no images, then reads them back. Pushing is Mark's word too: on 4 Dec 2026 ("moet
+   overal prijs 1 euro zijn", #88) it replaced the live page's "€4.99" with this file's price-free
+   paragraph (edit 13213634556924008871, read back the same day; production 7 and internal 9 untouched).
 
 Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded; do not
 upload it), 2 (`nines-0.1.0-2-release-signed.aab`, built from main after #35 merged: the first one
