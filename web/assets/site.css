@@ -302,6 +302,8 @@ code {
 }
 .gplay-label { font: 16px/1.2 var(--pixel); color: var(--paper); }
 .gplay-note { font-size: 13px; line-height: 1.3; }
+a.gplay { text-decoration: none; min-height: 44px; }
+a.gplay:hover .gplay-label, a.gplay:focus-visible .gplay-label { text-decoration: underline; }
 
 /* the hero terminal */
 .term {
