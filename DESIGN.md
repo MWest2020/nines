@@ -492,7 +492,7 @@ an early player they stay free.
 **Switched on** (Mark, 2 Dec 2026: "nah, ik denk junior town zo leuk mogelijk maken en de full
 unlock er gewoon opzetten"): `enabled` is on, without the notice a week before. Junior Village is
 free and should be as much fun as it can be; the rest of the world opens with the supporter unlock
-(€4.99 on Google Play at first). Everyone with a save from before stays free, also when a new game
+(€1 for now on Google Play: Introductory price, below). Everyone with a save from before stays free, also when a new game
 starts on a device where they played (ARCHITECTURE.md, Saves). The hidden test route is in test
 builds only.
 

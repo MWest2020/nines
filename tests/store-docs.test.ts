@@ -132,3 +132,38 @@ describe('store graphics (store/, PLAY_STORE.md, Screenshot checklist)', () => {
     }
   });
 });
+
+describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_listing.py)', () => {
+  const md = read('PLAY_STORE.md');
+  const section = (head: string) => {
+    const i = md.indexOf(head);
+    const j = md.indexOf('\n### ', i + head.length);
+    return md.slice(i, j > 0 ? j : undefined);
+  };
+  const listings = ['### English (en-US)', '### Nederlands (nl-NL)'].map((head) => {
+    const s = section(head);
+    return {
+      head,
+      short: /\*\*(?:Short description|Korte beschrijving)\*\* \([^)]*\): (.+)/.exec(s)![1].trim(),
+      full: /```text\n([\s\S]*?)\n```/.exec(s)![1].trim(),
+    };
+  });
+
+  it('name no price and no introductory claim (Play shows the local price; Mark 4 Dec 2026: €1 everywhere, #88)', () => {
+    for (const l of listings) {
+      for (const text of [l.short, l.full]) {
+        expect(text, l.head).not.toMatch(/(€|EUR|US\$|\$|£)\s?\d|\d\s?(€|EUR)\b|\b4[.,]99\b/i);
+        expect(text, l.head).not.toMatch(/introduct/i);
+      }
+    }
+    expect(listings[0].full).toContain('a one-time supporter unlock, an in-app purchase');
+    expect(listings[1].full).toContain('een eenmalige supporter-unlock, een in-app-aankoop');
+  });
+
+  it('fit Play\'s limits', () => {
+    for (const l of listings) {
+      expect(l.short.length, l.head).toBeLessThanOrEqual(80);
+      expect(l.full.length, l.head).toBeLessThanOrEqual(4000);
+    }
+  });
+});
