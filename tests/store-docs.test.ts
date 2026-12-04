@@ -147,9 +147,9 @@ describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_lis
     const s = section(head);
     return {
       head,
-      title: /^\*\*(?:Title|Titel)\*\* \([^)]*\): (.+)$/m.exec(s)![1].replace(/\s+\([^)]*\)$/, '').trim(),
-      short: /^\*\*(?:Short description|Korte beschrijving)\*\* \([^)]*\): (.+)$/m.exec(s)![1].trim(),
-      full: /```text\n([\s\S]*?)\n```/.exec(s)![1].trim(),
+      title: /^\*\*(?:Title|Titel)\*\* \([^)]*\): (.+)$/m.exec(s)![1]!.replace(/\s+\([^)]*\)$/, '').trim(),
+      short: /^\*\*(?:Short description|Korte beschrijving)\*\* \([^)]*\): (.+)$/m.exec(s)![1]!.trim(),
+      full: /```text\n([\s\S]*?)\n```/.exec(s)![1]!.trim(),
     };
   });
 
@@ -160,13 +160,14 @@ describe('the store listing texts (PLAY_STORE.md, pushed by tools/store/play_lis
         expect(text, l.head).not.toMatch(/introduct/i);
       }
     }
-    expect(listings[0].full).toContain('a one-time supporter unlock, an in-app purchase');
-    expect(listings[1].full).toContain('een eenmalige supporter-unlock, een in-app-aankoop');
+    expect(listings[0]!.full).toContain('a one-time supporter unlock, an in-app purchase');
+    expect(listings[1]!.full).toContain('een eenmalige supporter-unlock, een in-app-aankoop');
   });
 
   it('fit Play\'s limits', () => {
     for (const l of listings) {
       expect(l.title, l.head).toBe('Nines: a terminal-powered RPG');
+      expect(l.short.length, l.head).toBeGreaterThan(0);
       expect(l.short.length, l.head).toBeLessThanOrEqual(80);
       expect(l.full.length, l.head).toBeLessThanOrEqual(4000);
     }
