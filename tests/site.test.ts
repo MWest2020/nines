@@ -10,7 +10,7 @@ import { run, saveFile } from '../src/sim/session';
 // @ts-expect-error plain ES modules without types
 import { build } from '../web/build.mjs';
 // @ts-expect-error plain ES modules without types
-import { COPY, LOCALES, ROUTES } from '../web/copy.mjs';
+import { COPY, LOCALES, PLAY_STORE, ROUTES } from '../web/copy.mjs';
 // @ts-expect-error plain ES modules without types
 import { ttf, woff } from '../tools/site/pixel-font.mjs';
 // @ts-expect-error plain ES modules without types
@@ -118,6 +118,20 @@ describe('the built site', () => {
     expect(page('/_redirects')).toContain('/for-schools/ /for-organisations/ 301');
     expect(page('/_redirects')).toContain('/nl/voor-scholen/ /nl/voor-organisaties/ 301');
     expect(page('/')).not.toContain('For schools<');
+  });
+
+  it('sends Android players to the live Play listing, with the price, and no "coming soon" (Mark, 6 Dec 2026)', () => {
+    const play = 'https://play.google.com/store/apps/details?id=work.westerweel.nines';
+    expect(PLAY_STORE).toBe(play);
+    // the whole box is one link: label and price note inside the same <a>
+    expect(page('/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Get Nines on Google Play</span> <span class="gplay-note">Android app. Junior Village free, the rest €1 one-time.</span></a>`);
+    expect(page('/nl/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Download Nines op Google Play</span> <span class="gplay-note">Android-app. Junior Village gratis, de rest eenmalig € 1.</span></a>`);
+    for (const p of ['/', '/nl/']) expect(page(p)).toContain(`<a href="${play}">Nines`);
+    for (const [path, buf] of r.files as Map<string, Buffer>) {
+      if (!path.endsWith('.html') || path.startsWith('/play/')) continue;
+      expect(buf.toString('utf8'), path).not.toMatch(/coming to google play|binnenkort op google play|in testing|testfase|early access/i);
+      expect(buf.toString('utf8'), path).not.toContain('{playStore}');
+    }
   });
 
   it('every page ends on © 2026 westerweel.work, linked (Mark, 4 Dec 2026)', () => {

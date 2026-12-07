@@ -17,7 +17,7 @@ import { CHARACTERS, iconImage, PALETTE as P } from '../tools/art/draw-art.mjs';
 import { encodePng } from '../tools/art/png.mjs';
 import { blit, image, rect, renderMap, standing, TAGLINE, terminal, text, textWidth } from '../tools/store/draw-store.mjs';
 import { FAMILY, woff } from '../tools/site/pixel-font.mjs';
-import { CONTACT, COPY, LOCALES, PLAY, REPO, ROUTES } from './copy.mjs';
+import { CONTACT, COPY, LOCALES, PLAY, PLAY_STORE, REPO, ROUTES } from './copy.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(ROOT, 'web');
@@ -257,7 +257,7 @@ function playButtons(locale) {
             <a class="btn btn-play" href="${PLAY}"><span class="btn-caret" aria-hidden="true">&gt;</span> ${c.playCta}</a>
             <p class="cta-note">${c.playNote}</p>
           </div>
-          <p class="gplay"><span class="gplay-label">${c.googlePlay}</span><span class="gplay-note">${c.googlePlayNote}</span></p>
+          <a class="gplay" href="${PLAY_STORE}" rel="noopener"><span class="gplay-label">${c.googlePlay}</span> <span class="gplay-note">${c.googlePlayNote}</span></a>
         </div>`;
 }
 
@@ -366,7 +366,7 @@ function homePage(locale, assets, hero) {
       <section class="faq" aria-labelledby="faq-title">
         <div class="wrap wrap-narrow">
           <h2 id="faq-title" class="h-pixel">${h.faqTitle}</h2>
-          ${h.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('\n          ')}
+          ${h.faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a.replaceAll('{playStore}', PLAY_STORE)}</p></details>`).join('\n          ')}
         </div>
       </section>
 

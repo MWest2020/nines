@@ -15,6 +15,8 @@ export const ROUTES = {
 
 export const PLAY = '/play/';
 export const REPO = 'https://github.com/MWest2020/nines';
+/** The public Play listing (production since 4 Dec 2026). */
+export const PLAY_STORE = 'https://play.google.com/store/apps/details?id=work.westerweel.nines';
 export const CONTACT = 'mark@westerweel.work';
 
 export const COPY = {
@@ -34,8 +36,8 @@ export const COPY = {
     playNote: 'Play in your browser. Junior Village is free. Nothing to install. No account.',
     // shown only a week before the supporter gate goes on (src/core/paywall.json, announce)
     paygateNotice: 'From {date}, everything after Junior Village asks a one-time supporter unlock of {price}: no subscription, no ads. Junior Village, the Career Trail and the terminal stay free, and everyone who started before keeps playing all of it for free.',
-    googlePlay: 'Coming to Google Play',
-    googlePlayNote: 'Android app in testing',
+    googlePlay: 'Get Nines on Google Play',
+    googlePlayNote: 'Android app. Junior Village free, the rest €1 one-time.',
     home: {
       title: 'Nines: a terminal-powered RPG',
       description: 'A pixel-art RPG for people who like terminals and want, or need, to keep their skills sharp. Fix real-ish servers in your browser.',
@@ -102,10 +104,11 @@ export const COPY = {
         },
       ],
       bandTitle: 'The pager is quiet. For now.',
-      bandText: 'Runs in any modern browser, on a laptop or a phone. Your progress stays in that browser.',
+      bandText: 'Runs in any modern browser, on a laptop or a phone, and as an Android app from Google Play. Your progress stays on the device you play on.',
       faqTitle: 'Questions',
       faq: [
         ['Is it free?', 'Junior Village is free, for everyone. The rest of the world opens with a one-time supporter unlock, for an introductory price of €1 for now (Google Play shows your local price): no subscription, no ads, and it pays for building Nines further. Anyone who started before the unlock existed keeps playing all of it for free, on the device they play on. The unlock is sold through Google Play in the Android app; Transfer progress brings your game, unlock included, to the browser.'],
+        ['Is there an app?', 'For Android, yes: <a href="{playStore}">Nines on Google Play</a>. There is no app for iPhone or iPad; there you play in the browser.'],
         ['Does it run offline?', 'Yes. After the first visit your browser keeps a copy and the game runs without a connection. The Android app runs fully offline.'],
         ['What do I actually learn?', 'Reading a machine before you touch it: <code>df</code> and <code>du</code> before <code>rm</code>, <code>nginx -t</code> before a restart, <code>kubectl logs</code> before <code>kubectl delete</code>. Git and CI configs, Kubernetes objects, cloud permissions and cost, and how to talk through a system design. It will not replace a real lab; it keeps the reflexes warm between them.'],
         ['Is it a real shell?', 'No. It is a simulator written for the game: every machine is a small model of files, services and clusters, running in your browser tab. Pipes, redirection, variables, sudo, apt, vim and nano work the way your fingers expect, error messages included, and an unknown command says so honestly. You cannot break anything real, however hard you try.'],
@@ -218,8 +221,8 @@ export const COPY = {
     playNote: 'Speel in je browser. Junior Village is gratis. Niets te installeren. Geen account.',
     // alleen te zien een week voordat de supporter-slagboom aangaat (src/core/paywall.json, announce)
     paygateNotice: 'Vanaf {date} vraagt alles na Junior Village een eenmalige supporter-unlock van {price}: geen abonnement, geen advertenties. Junior Village, de Career Trail en de terminal blijven gratis, en wie daarvoor al begon speelt alles gratis verder.',
-    googlePlay: 'Binnenkort op Google Play',
-    googlePlayNote: 'Android-app in de testfase',
+    googlePlay: 'Download Nines op Google Play',
+    googlePlayNote: 'Android-app. Junior Village gratis, de rest eenmalig € 1.',
     home: {
       title: 'Nines: a terminal-powered RPG',
       description: 'Een pixel-RPG voor wie graag in de terminal zit en z’n skills scherp wil (of moet) houden. Repareer bijna-echte servers in je browser.',
@@ -286,10 +289,11 @@ export const COPY = {
         },
       ],
       bandTitle: 'De pager is stil. Voorlopig.',
-      bandText: 'Draait in elke moderne browser, op een laptop of een telefoon. Je voortgang blijft in die browser.',
+      bandText: 'Draait in elke moderne browser, op een laptop of een telefoon, en als Android-app via Google Play. Je voortgang blijft op het apparaat waarop je speelt.',
       faqTitle: 'Vragen',
       faq: [
         ['Is het gratis?', 'Junior Village is gratis, voor iedereen. De rest van de wereld gaat open met een eenmalige supporter-unlock, voor een tijdelijke introductieprijs van € 1 (Google Play toont je lokale prijs): geen abonnement, geen advertenties, en het betaalt het verder bouwen van Nines. Wie begon voordat de unlock bestond, speelt alles gratis verder op het apparaat waarop die speelt. De unlock koop je via Google Play in de Android-app; Voortgang overzetten neemt je spel, unlock en al, mee naar de browser.'],
+        ['Is er een app?', 'Voor Android wel: <a href="{playStore}">Nines op Google Play</a>. Voor iPhone en iPad is er geen app; daar speel je in de browser.'],
         ['Werkt het offline?', 'Ja. Na het eerste bezoek bewaart je browser een kopie en draait het spel zonder verbinding. De Android-app werkt helemaal offline.'],
         ['Wat leer ik er nou echt van?', 'Een machine lezen voordat je eraan zit: <code>df</code> en <code>du</code> vóór <code>rm</code>, <code>nginx -t</code> vóór een herstart, <code>kubectl logs</code> vóór <code>kubectl delete</code>. Git en CI-configs, Kubernetes-objecten, cloudrechten en -kosten, en hoe je een system design uitlegt. Het vervangt geen echt lab; het houdt je reflexen tussendoor op peil.'],
         ['Is het een echte shell?', 'Nee. Het is een simulator, speciaal voor het spel geschreven: elke machine is een klein model van bestanden, services en clusters, en draait in je browsertab. Pipes, redirection, variabelen, sudo, apt, vim en nano doen wat je vingers verwachten, foutmeldingen inbegrepen, en een onbekend commando zegt dat eerlijk. Je kunt niets echts kapotmaken, hoe je ook je best doet.'],

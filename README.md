@@ -9,9 +9,9 @@ and karma keeps score.
 
 It runs from static files, in the browser and as an Android app. The website is
 [worldofnines.com](https://worldofnines.com/) (source in `web/`, deployed to Cloudflare Pages;
-[docs/how-to/site.md](docs/how-to/site.md)); until the domain is live, play at
-https://mwest2020.github.io/nines/ (every green push to main deploys). What the app does with your
-data: [privacy](https://mwest2020.github.io/nines/privacy.html) (source: `site/privacy.html`).
+[docs/how-to/site.md](docs/how-to/site.md)); play at https://worldofnines.com/play/ (a copy on
+https://mwest2020.github.io/nines/ follows every green push to main). What the app does with your
+data: [privacy](https://worldofnines.com/privacy/) (source: `site/privacy.html`).
 
 ```sh
 npm ci
@@ -31,8 +31,9 @@ uv run --with-requirements tests/e2e/requirements.txt python tests/e2e/smoke.py
 - [docs/reference/roadmap.yml](docs/reference/roadmap.yml): phases and what "done" means
 - [docs/content-backlog.md](docs/content-backlog.md): battle topics still to write
 
-Status: Android phase. The game is playable in the browser and on touch screens; the Android
-app (`android/`, Capacitor) builds in CI, and a test on a real phone is next.
+Status: live. Play it in the browser at [worldofnines.com](https://worldofnines.com/play/) or
+as an Android app on [Google Play](https://play.google.com/store/apps/details?id=work.westerweel.nines)
+(`android/`, Capacitor). Junior Village is free; the rest is a one-time €1 supporter unlock.
 
 ## Licence
 
