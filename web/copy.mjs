@@ -289,7 +289,7 @@ export const COPY = {
         },
       ],
       bandTitle: 'De pager is stil. Voorlopig.',
-      bandText: 'Draait in elke moderne browser, op een laptop of een telefoon, en als Android-app uit Google Play. Je voortgang blijft op het toestel waarop je speelt.',
+      bandText: 'Draait in elke moderne browser, op een laptop of een telefoon, en als Android-app via Google Play. Je voortgang blijft op het apparaat waarop je speelt.',
       faqTitle: 'Vragen',
       faq: [
         ['Is het gratis?', 'Junior Village is gratis, voor iedereen. De rest van de wereld gaat open met een eenmalige supporter-unlock, voor een tijdelijke introductieprijs van € 1 (Google Play toont je lokale prijs): geen abonnement, geen advertenties, en het betaalt het verder bouwen van Nines. Wie begon voordat de unlock bestond, speelt alles gratis verder op het apparaat waarop die speelt. De unlock koop je via Google Play in de Android-app; Voortgang overzetten neemt je spel, unlock en al, mee naar de browser.'],

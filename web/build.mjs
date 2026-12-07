@@ -257,7 +257,7 @@ function playButtons(locale) {
             <a class="btn btn-play" href="${PLAY}"><span class="btn-caret" aria-hidden="true">&gt;</span> ${c.playCta}</a>
             <p class="cta-note">${c.playNote}</p>
           </div>
-          <p class="gplay-wrap"><a class="gplay" href="${PLAY_STORE}" rel="noopener"><span class="gplay-label">${c.googlePlay}</span> <span class="gplay-note">${c.googlePlayNote}</span></a></p>
+          <a class="gplay" href="${PLAY_STORE}" rel="noopener"><span class="gplay-label">${c.googlePlay}</span> <span class="gplay-note">${c.googlePlayNote}</span></a>
         </div>`;
 }
 

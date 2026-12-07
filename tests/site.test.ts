@@ -123,14 +123,14 @@ describe('the built site', () => {
   it('sends Android players to the live Play listing, with the price, and no "coming soon" (Mark, 6 Dec 2026)', () => {
     const play = 'https://play.google.com/store/apps/details?id=work.westerweel.nines';
     expect(PLAY_STORE).toBe(play);
-    expect(page('/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Get Nines on Google Play</span>`);
-    expect(page('/nl/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Download Nines op Google Play</span>`);
-    expect(page('/')).toContain('Junior Village free, the rest €1 one-time.');
-    expect(page('/nl/')).toContain('Junior Village gratis, de rest eenmalig € 1.');
-    for (const p of ['/', '/nl/']) {
-      expect(page(p)).toContain(`<a href="${play}">Nines`);
-      expect(page(p)).not.toMatch(/coming to google play|binnenkort op google play|in testing|testfase|early access/i);
-      expect(page(p)).not.toContain('{playStore}');
+    // the whole box is one link: label and price note inside the same <a>
+    expect(page('/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Get Nines on Google Play</span> <span class="gplay-note">Android app. Junior Village free, the rest €1 one-time.</span></a>`);
+    expect(page('/nl/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Download Nines op Google Play</span> <span class="gplay-note">Android-app. Junior Village gratis, de rest eenmalig € 1.</span></a>`);
+    for (const p of ['/', '/nl/']) expect(page(p)).toContain(`<a href="${play}">Nines`);
+    for (const [path, buf] of r.files as Map<string, Buffer>) {
+      if (!path.endsWith('.html') || path.startsWith('/play/')) continue;
+      expect(buf.toString('utf8'), path).not.toMatch(/coming to google play|binnenkort op google play|in testing|testfase|early access/i);
+      expect(buf.toString('utf8'), path).not.toContain('{playStore}');
     }
   });
 
