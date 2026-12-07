@@ -120,17 +120,18 @@ describe('the built site', () => {
     expect(page('/')).not.toContain('For schools<');
   });
 
-  it('sends Android players to the live Play listing, with the price, and no "coming soon" (Mark, 6 Dec 2026)', () => {
+  it('links Android players to the Play listing with just "Android app", nothing more (Mark, 6 and 7 Dec 2026)', () => {
     const play = 'https://play.google.com/store/apps/details?id=work.westerweel.nines';
     expect(PLAY_STORE).toBe(play);
-    // the whole box is one link: label and price note inside the same <a>
-    expect(page('/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Get Nines on Google Play</span> <span class="gplay-note">Android app. Junior Village free, the rest €1 one-time.</span></a>`);
-    expect(page('/nl/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Download Nines op Google Play</span> <span class="gplay-note">Android-app. Junior Village gratis, de rest eenmalig € 1.</span></a>`);
-    for (const p of ['/', '/nl/']) expect(page(p)).toContain(`<a href="${play}">Nines`);
+    // the whole box is one link with one label: no price note, no extra line, no app FAQ ("clutter, noise")
+    expect(page('/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Android app</span></a>`);
+    expect(page('/nl/')).toContain(`<a class="gplay" href="${play}" rel="noopener"><span class="gplay-label">Android-app</span></a>`);
     for (const [path, buf] of r.files as Map<string, Buffer>) {
       if (!path.endsWith('.html') || path.startsWith('/play/')) continue;
-      expect(buf.toString('utf8'), path).not.toMatch(/coming to google play|binnenkort op google play|in testing|testfase|early access/i);
-      expect(buf.toString('utf8'), path).not.toContain('{playStore}');
+      const html = buf.toString('utf8');
+      expect(html, path).not.toMatch(/coming to google play|binnenkort op google play|in testing|testfase|early access/i);
+      expect(html, path).not.toContain('gplay-note');
+      expect(html, path).not.toMatch(/Is there an app\?|Is er een app\?/);
     }
   });
 
