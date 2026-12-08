@@ -2,7 +2,8 @@
 
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
 from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exceptions to rule 1 on
-30 Nov 2026); a reviewer blocks a pull request that breaks one.
+30 Nov 2026, scoped exceptions to rules 2 and 3 on 8 Dec 2026); a reviewer blocks a pull request
+that breaks one.
 
 ## Hard constraints
 
@@ -35,10 +36,27 @@ from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exception
 2. **Every asset is recorded.** A row in ASSETS.md (path, source, author, licence) in the same
    commit that adds the file. `npm test` fails on an unlisted binary outside `content/`. A
    quest sprite records its source and licence in its `npc.yaml` (licence `CC0-1.0`).
+   **Scoped exception (Mark, 8 Dec 2026, issue #104, the Grafana Observatory):** "Grafana Labs has
+   said we may use their logo and brand in line with their trademark policy" and "Download the logo
+   from https://explore.grafana.com/brand and put the source and licence note next to the asset".
+   One asset that is not ours and not CC0 may ship: the unaltered Grafana logo, in
+   `assets/brand/grafana/` (never in `content/`), with its source and a licence note next to it and
+   a row in ASSETS.md. It is used with Grafana Labs' permission under their
+   trademark policy, only behind the release flag `observatory`, only on the observatory keeper's
+   info screen and never behind the supporter gate. It is scaled only: no recolouring, cropping,
+   redrawing or pixelating. Every other asset stays our own or CC0.
 3. **Privacy kept sensible; network features opt-in.** Nines is not a children's app (Mark,
    27 Nov 2026), so "no network" is no longer absolute: optional online features such as
    share-my-progress may come (DESIGN.md, Share my progress). What stays: no third-party
    analytics, no ads and no tracking unless Mark asks for them; no fonts or scripts from a CDN.
+   **Scoped exception (Mark, 8 Dec 2026, issue #104, the Grafana Observatory):** "An info screen or NPC
+   (an "observatory keeper") at the entrance that explains what Grafana, Loki and Prometheus are,
+   with a link that resolves to https://grafana.com/". Behind the release flag `observatory`, the
+   keeper's info screen may carry outbound links to Grafana Labs' site: https://grafana.com/ and the
+   documentary's page, https://grafana.com/story-of-grafana/, and no others. A link is a plain link
+   that the player taps and that opens in the system browser. The game itself still makes no request:
+   nothing is fetched, embedded or prefetched, and the CSP stays as it is. `tools/check-dist.mjs` allows
+   exactly these two URLs, and only in a build with the flag on.
    Every network feature is opt-in (off until the player turns it on), documented in
    ARCHITECTURE.md and PLAY_STORE.md (Data safety) before it ships, and approved by Mark when it
    adds a server or a public endpoint. Until such a feature lands the game makes no requests

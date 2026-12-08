@@ -6,12 +6,14 @@ import { readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
+import { releaseFlags } from '../src/core/flags';
 import { loadContent } from './content/load';
 
 const VIRTUAL_ID = 'virtual:nines-content';
 const RESOLVED_ID = '\0' + VIRTUAL_ID;
 
-export function ninesContent(): Plugin {
+/** `release`: release flags this build turns on (NINES_RELEASE, vite.config.ts) on top of src/core/flags.json. */
+export function ninesContent(release: readonly string[] = []): Plugin {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const contentDir = join(root, 'content');
   const schemaDir = join(root, 'schemas');
@@ -28,7 +30,7 @@ export function ninesContent(): Plugin {
         const p = join(contentDir, f);
         if (statSync(p).isFile()) this.addWatchFile(p);
       }
-      const { bundle, errors, sprites, tilesets } = loadContent(contentDir, schemaDir, { root });
+      const { bundle, errors, sprites, tilesets } = loadContent(contentDir, schemaDir, { root, release: releaseFlags(release) });
       if (!bundle) {
         this.error(`content is invalid:\n  ${errors.join('\n  ')}`);
       }

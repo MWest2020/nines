@@ -1,11 +1,12 @@
 // The content validator: `npm run validate:content` runs this file, CI runs it on every push.
 
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DENYLIST, DENYLIST_BUT_WILD, loadContent, WILD_FILE, wildEncountersFlag } from '../../tools/content/load';
 import { CONTENT_DIR, ROOT, SCHEMA_DIR } from '../helpers';
+import { releaseFlags } from '../../src/core/flags';
 
 /** Every temporary copy a test makes, all removed after the test: one test may copy the content
  *  many times (each errorsAfter call), and only removing the last copy filled /tmp. */
@@ -23,6 +24,15 @@ describe('the content in this repository', () => {
   it('is valid', () => {
     const { errors } = loadContent(CONTENT_DIR, SCHEMA_DIR);
     expect(errors, errors.join('\n')).toEqual([]);
+  });
+  it('is valid with every release flag on, so flagged content is checked too (src/core/flags.ts)', () => {
+    const { errors } = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags(Object.keys(releaseFlags([]))) });
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+  it('with the observatory flag off, the bundle has no trace of Grafana Labs\' marks (docs/plans/grafana-observatory.md)', () => {
+    const { bundle } = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags([]) });
+    expect(releaseFlags([]).observatory).toBe(false);
+    expect(JSON.stringify(bundle)).not.toMatch(/grafana|\bloki\b/i);
   });
 });
 
@@ -333,6 +343,69 @@ describe('the validator rejects broken content', () => {
     expect(dropped.errors).toEqual([]);
     expect(dropped.bundle!.wild).toEqual([]);
     expect(Object.keys(dropped.bundle!.locales.en).filter((k) => k.startsWith('wild.'))).toEqual([]);
+  });
+  // release flags (src/core/flags.ts; the observatory, docs/plans/grafana-observatory.md): content
+  // marked with a flag is in a build only while the flag is on, and leaves no trace while it is off
+  const OFF = { observatory: false };
+  const ON = { observatory: true };
+  const load = (release: Record<string, boolean>) => loadContent(dir, SCHEMA_DIR, { root: ROOT, release });
+  it('release flags: a flagged NPC folder (and its sprite) is in the bundle only while the flag is on', () => {
+    copy();
+    edit('npcs/evi/npc.yaml', (s) => s.replace('id: evi\n', 'id: evi\nrelease: observatory\n'));
+    const off = load(OFF);
+    expect(off.errors).toEqual([]);
+    expect(off.bundle!.npcs.some((n) => n.id === 'evi')).toBe(false);
+    expect(off.sprites.some((x) => x.id === 'evi')).toBe(false);
+    expect(Object.keys(off.bundle!.locales.en).filter((k) => k.startsWith('npc.evi.'))).toEqual([]);
+    const on = load(ON);
+    expect(on.errors).toEqual([]);
+    expect(on.bundle!.npcs.find((n) => n.id === 'evi')?.release).toBe('observatory');
+    expect(on.sprites.some((x) => x.id === 'evi')).toBe(true);
+  });
+  it('release flags: global strings in locales/release/<flag> ship only while it is on, and may not shadow a key', () => {
+    copy();
+    mkdirSync(join(dir, 'locales', 'release', 'observatory'), { recursive: true });
+    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'sign.flagged.text: "A flagged sign."\n');
+    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'sign.flagged.text: "Een bord achter een vlag."\n');
+    const off = load(OFF);
+    expect(off.errors).toEqual([]);
+    expect(JSON.stringify(off.bundle)).not.toContain('sign.flagged');
+    const on = load(ON);
+    expect(on.errors).toEqual([]);
+    expect(on.bundle!.locales.nl['sign.flagged.text']).toBe('Een bord achter een vlag.');
+    // both languages, and never a key the global files already have
+    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'sign.other.text: "x"\n');
+    expect(load(ON).errors.join('\n')).toMatch(/missing key "sign\.flagged\.text"/);
+    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'ui.menu.title: "x"\n');
+    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'ui.menu.title: "x"\n');
+    expect(load(ON).errors.join('\n')).toMatch(/"ui\.menu\.title" is also a key of content\/locales\/en\.yaml/);
+    // off, a broken flagged folder is not read at all
+    expect(load(OFF).errors).toEqual([]);
+  });
+  it('release flags: a flagged door is a shut barrier while the flag is off, and lifts it while it is on', () => {
+    copy();
+    // the road to Medior City's first barrier, as if it guarded a flagged map
+    edit('maps/junior-village.json', (s) => s.replace(/("name": "road-to-medior-1",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'));
+    const at = (b: ReturnType<typeof load>['bundle'], layer: string) => {
+      const m = b!.maps.find((x) => x.id === 'junior-village')!.map;
+      const l = m.layers.find((x) => x.name === layer) as { data: number[] };
+      return l.data[14 * m.width + 39];
+    };
+    const off = load(OFF);
+    expect(off.errors).toEqual([]);
+    const offMap = off.bundle!.maps.find((x) => x.id === 'junior-village')!.map;
+    expect(JSON.stringify(offMap)).not.toContain('road-to-medior-1');
+    expect(at(off.bundle, 'collision')).not.toBe(0);
+    const on = load(ON);
+    expect(on.errors).toEqual([]);
+    const onMap = JSON.stringify(on.bundle!.maps.find((x) => x.id === 'junior-village')!.map);
+    expect(onMap).toContain('road-to-medior-1');
+    expect(onMap).not.toContain('"release"');
+    expect(at(on.bundle, 'props')).toBe(0);
+  });
+  it('release flags: an unknown flag is refused, and release is for doors only among map objects', () => {
+    expect(errorsAfter('npcs/evi/npc.yaml', (s) => s.replace('id: evi\n', 'id: evi\nrelease: observatorium\n'))).toMatch(/release: "observatorium" is not a release flag of src\/core\/flags\.json/);
+    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "server-room-exit",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'))).toMatch(/object "server-room-exit": release is for a door/);
   });
   it('release flag wildEncounters: the flag excuses the phrase, in that file only', () => {
     // the same phrase anywhere else is still refused, flag on or not

@@ -1,11 +1,30 @@
 // After `npm run build`: scan what actually ships (dist/) for ways to reach the network or run
 // strings as code. Our own src/ is guarded by tests/guards.test.ts; this covers third-party code
 // (Phaser) and the bundler's output. Run: node tools/check-dist.mjs  (CI does, after the build).
+//
+// A preview build (NINES_RELEASE, vite.config.ts) is checked the same way, with the flags it turned on:
+//   node tools/check-dist.mjs test-results/preview-observatory --release=observatory
 
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 
-const DIST = join(import.meta.dirname, '..', 'dist');
+const ROOT = join(import.meta.dirname, '..');
+const args = process.argv.slice(2);
+const DIST = resolve(ROOT, args.find((a) => !a.startsWith('--')) ?? 'dist');
+const turnedOn = (args.find((a) => a.startsWith('--release='))?.slice('--release='.length) ?? '').split(',').filter((x) => x !== '');
+
+// ---- release flags (src/core/flags.ts): a build with a flag off ships no trace of what the flag
+// guards. Per flag: names that may not appear in any file or file name, files (by content) that may
+// not ship, and the outbound links that may ship while it is on (each opened only by the player's tap,
+// AGENTS.md rule 3's scoped exception).
+const FLAGS = JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'flags.json'), 'utf8'));
+for (const f of turnedOn) if (!Object.hasOwn(FLAGS, f)) throw new Error(`--release: "${f}" is not a release flag of src/core/flags.json`);
+const RELEASE_ONLY = {
+  // the observatory (docs/plans/grafana-observatory.md): Grafana Labs' marks, and the logo file
+  observatory: { names: /grafana|\bloki\b/i, files: 'assets/brand/grafana', links: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'] },
+};
+const isOn = (flag) => FLAGS[flag] === true || turnedOn.includes(flag);
 
 // Strings Phaser carries that are not requests: its console banner (we turn it off) and two
 // XML namespace identifiers.
@@ -41,7 +60,27 @@ const BANNED = [/\bfetch\s*\(/, /\bWebSocket\b/, /\bEventSource\b/, /\bsendBeaco
 
 const walk = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
 
+const RELEASE_LINKS = new Set(Object.entries(RELEASE_ONLY).flatMap(([flag, r]) => (isOn(flag) ? r.links : [])));
+
 const problems = [];
+if (!existsSync(DIST)) {
+  console.error(`dist/ check failed: ${relative(ROOT, DIST) || DIST} does not exist: run npm run build first`);
+  process.exit(1);
+}
+// every file, of any kind, for the names and files of release flags that are off
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
+  if (isOn(flag)) continue;
+  const dir = join(ROOT, r.files);
+  const banned = new Set(existsSync(dir) ? walk(dir).map((f) => sha(readFileSync(f))) : []);
+  for (const file of walk(DIST)) {
+    const name = relative(DIST, file);
+    const bytes = readFileSync(file);
+    if (r.names.test(name)) problems.push(`${name}: the file name has a name only the release flag ${flag} may ship (it is off)`);
+    if (banned.has(sha(bytes))) problems.push(`${name}: a file of ${r.files} ships, but the release flag ${flag} is off`);
+    if (/\.(js|mjs|html|css|json|svg|txt|xml|webmanifest|map)$/.test(name) && r.names.test(bytes.toString('utf8'))) problems.push(`${name}: says ${r.names.exec(bytes.toString('utf8'))[0]}, which only the release flag ${flag} may ship (it is off)`);
+  }
+}
 let allowedHits = 0;
 const files = walk(DIST).filter((f) => /\.(js|html|css|json)$/.test(f));
 if (files.length === 0) problems.push('dist/ is empty: run npm run build first');
@@ -67,7 +106,7 @@ for (const file of files) {
   }
   for (const m of text.matchAll(/https?:\/\/[A-Za-z0-9.\-_~:/?#@!$&'()*+,;=%]*/g)) {
     const url = m[0].replace(/[)'",;]+$/, '');
-    if (!ALLOWED_URLS.has(url) && !DISPLAY_ONLY.test(url)) problems.push(`${name}: URL ${url}`);
+    if (!ALLOWED_URLS.has(url) && !DISPLAY_ONLY.test(url) && !RELEASE_LINKS.has(url)) problems.push(`${name}: URL ${url}`);
   }
   for (const re of BANNED) if (re.test(text)) problems.push(`${name}: ${re}`);
 }

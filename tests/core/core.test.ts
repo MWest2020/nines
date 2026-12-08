@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator, defaultLocale, interpolate } from '../../src/core/i18n';
 import { progressEnv, questState } from '../../src/core/progress';
+import { parseReleaseEnv, releaseFlags } from '../../src/core/flags';
 import { BACKUP_PREFIX, deserialize, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo, serialize } from '../../src/core/save';
 import { compile, test } from '../../src/rules/expr';
 import { PROGRESS_FACTS } from '../../src/rules/registries';
@@ -94,6 +95,18 @@ describe('progress facts', () => {
     expect(test(compile('release("cloudSave")', PROGRESS_FACTS), env)).toBe(false);
     expect(test(compile('release("wildEncounters")', PROGRESS_FACTS), env)).toBe(true);
     expect(test(compile('release("toString")', PROGRESS_FACTS), env)).toBe(false);
+    // the observatory (docs/plans/grafana-observatory.md) is off until Grafana Labs' OK and Mark's go
+    expect(test(compile('release("observatory")', PROGRESS_FACTS), env)).toBe(false);
+  });
+  it('NINES_RELEASE turns release flags on for one build: known names only, none twice', () => {
+    expect(parseReleaseEnv('')).toEqual([]);
+    expect(parseReleaseEnv(' observatory ')).toEqual(['observatory']);
+    expect(parseReleaseEnv('observatory,cloudSave')).toEqual(['observatory', 'cloudSave']);
+    expect(() => parseReleaseEnv('observatorium')).toThrow(/not a release flag/);
+    expect(() => parseReleaseEnv('observatory,observatory')).toThrow(/twice/);
+    expect(() => parseReleaseEnv('toString')).toThrow(/not a release flag/);
+    expect(releaseFlags(['observatory'])).toMatchObject({ observatory: true, cloudSave: false, wildEncounters: true });
+    expect(releaseFlags([]).observatory).toBe(false);
   });
   it('answers dialogue conditions', () => {
     const g = { ...newGame('en'), money: 300, items: ['raspberry-pi'] };

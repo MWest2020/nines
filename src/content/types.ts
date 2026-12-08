@@ -39,6 +39,8 @@ export interface QuestSpec {
   schema: 1;
   id: string;
   author: Author;
+  /** a release flag (src/core/flags.json): the quest folder is in a build only while it is on */
+  release?: string;
   title: string;
   summary: string;
   stage: Stage;
@@ -356,6 +358,8 @@ export interface NpcSpec {
   schema: 1;
   id: string;
   author: Author;
+  /** a release flag (src/core/flags.json): the NPC is in a build only while it is on */
+  release?: string;
   name: string;
   sprite?: { file: string; frame: 16 | 32; source: string; license: 'CC0-1.0' };
   tint?: string;
@@ -632,6 +636,8 @@ export interface TesterPlaceSpec {
   title: string;
   map: string;
   point: string;
+  /** a release flag (src/core/flags.json): the place is listed only while it is on */
+  release?: string;
 }
 
 /** A feature the test route opens directly: exactly one of quest (practice run) or arcade.
@@ -642,6 +648,8 @@ export interface TesterFeatureSpec {
   quest?: string;
   arcade?: string;
   challenge?: true;
+  /** a release flag (src/core/flags.json): the feature is listed only while it is on */
+  release?: string;
 }
 
 export interface TesterSpec {
@@ -1006,6 +1014,8 @@ export interface TiledMap {
   nextlayerid?: number;
   nextobjectid?: number;
   backgroundcolor?: string;
+  /** release: a release flag (src/core/flags.json); the map is in a build only while it is on */
+  properties?: { name: 'release'; type: 'string'; value: string }[];
   layers: (TiledTileLayer | TiledObjectLayer)[];
   tilesets: TiledTileset[];
 }

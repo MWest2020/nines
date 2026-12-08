@@ -4,6 +4,12 @@
   "title": "Shared definitions for Nines content",
   "description": "The .invalid host is a name only; schemas are never fetched.",
   "$defs": {
+    "release": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]*$",
+      "maxLength": 40,
+      "description": "a release flag of src/core/flags.json: this is in a build only while the flag is on (tools/content/load.ts), so a build with it off ships no trace of it"
+    },
     "id": {
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
