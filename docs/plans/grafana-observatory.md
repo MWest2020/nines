@@ -1,9 +1,16 @@
-# Plan: the Grafana® Observatory (phase 1, for Mark's go)
+# Plan: the Grafana® Observatory (approved 8 Dec 2026)
 
 Mark's prompt of 8 Dec 2026: a Grafana-themed building with four quests, behind a feature flag,
 reviewable by Grafana Labs before release. Grafana Labs agreed on 8 Dec to the use of the logo and
 brand under their trademark policy; written approval for commercial use (the €1 unlock) and for the
 documentary snippets is not in yet. No game code is written before Mark's go.
+
+**Go (Mark, 8 Dec 2026, 22:43):** "Ja, laten we voor nu het gebouw in junior village zetten. kunnen we
+later altijd verhuizen. werk maar uit". The building goes in Junior Village. The other six questions
+in section 7 take their defaults: the preview is built but not put online, the logo appears only on
+the info screen, the incident call is a fifth quest, the building has the English name in both
+languages, the documentary card links to its own page, and AGENTS.md gets the two scoped exceptions
+(issue #104).
 
 ## 1. Where: Junior Village, on a hill north of the village (recommended)
 
