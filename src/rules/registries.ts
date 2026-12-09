@@ -59,6 +59,17 @@ export const SCENARIO_FACTS: Registry = {
     promql_errors: { args: [], returns: 'number' },
     /** the last LogQL log query matched more lines than its limit, so it showed only the newest */
     logql_limited: { args: [], returns: 'boolean' },
+    // ---- the uptime simulator (scenario `uptime`, src/sim/uptime.ts)
+    /** log searches the player ran that worked (logs search) */
+    log_searches: { args: [], returns: 'number' },
+    /** the last log search matched more lines than its limit, so it showed only the newest */
+    logs_limited: { args: [], returns: 'boolean' },
+    /** what the status page says now: operational (nothing posted, or resolved), or the last update's status */
+    statuspage_status: { args: [], returns: 'string', values: ['operational', 'investigating', 'identified', 'monitoring', 'resolved'] },
+    /** the status page does not say all is well (operational, resolved) while a monitor is down */
+    statuspage_honest: { args: [], returns: 'boolean' },
+    /** an update (investigating, identified, monitoring) was posted while a monitor was down */
+    statuspage_told: { args: [], returns: 'boolean' },
   },
   funcs: {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },
@@ -199,6 +210,19 @@ export const SCENARIO_FACTS: Registry = {
     logql_found: { args: ['string'], returns: 'boolean' },
     /** `dashboard panel <id>` showed this panel */
     dashboard_viewed: { args: ['string'], returns: 'boolean' },
+    // ---- the uptime simulator (scenario `uptime`, src/sim/uptime.ts)
+    /** a monitor now: up, down (failing its checks), degraded (passing, but slow) or paused */
+    monitor_state: { args: ['string'], returns: 'string', values: ['up', 'down', 'degraded', 'paused'] },
+    /** `monitors show <id>` showed this monitor's checks */
+    monitor_viewed: { args: ['string'], returns: 'boolean' },
+    /** a log search the player ran showed a line containing the text (within its limit) */
+    logs_found: { args: ['string'], returns: 'boolean' },
+    /** an incident now: triggered (paging), acknowledged or resolved */
+    incident_state: { args: ['string'], returns: 'string', values: ['triggered', 'acknowledged', 'resolved'] },
+    /** the incident was acknowledged (it may be resolved since) */
+    incident_acked: { args: ['string'], returns: 'boolean' },
+    /** nobody acknowledged the incident in time, so it went to the next person on call */
+    incident_escalated: { args: ['string'], returns: 'boolean' },
     /** an alerting rule: missing, invalid (its file fails promtool check rules), written (valid on
      *  disk, not loaded yet) or loaded (the metrics server runs it: a reload or restart since) */
     alert_rule: { args: ['string'], returns: 'string', values: ['missing', 'invalid', 'written', 'loaded'] },

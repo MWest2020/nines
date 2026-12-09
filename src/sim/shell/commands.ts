@@ -40,6 +40,7 @@ import { CASE_COMMANDS } from './case';
 import { OPSBOT_COMMANDS } from './opsbot';
 import { WEBSTORAGE_COMMANDS } from './webstorage';
 import { metricsService, OBS_COMMANDS, onMetricsReload, onMetricsRestart } from './observe';
+import { UPTIME_COMMANDS } from './uptime';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -828,7 +829,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'promtool', 'logcli', 'dashboard', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'promtool', 'logcli', 'dashboard', 'monitors', 'logs', 'incident', 'statuspage', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -855,6 +856,11 @@ export function installed(s: SimState, name: string): boolean {
   if (name === 'promtool') return s.obs !== null;
   if (name === 'logcli') return s.obs?.has.logs === true;
   if (name === 'dashboard') return s.obs?.has.dashboard === true;
+  // the uptime tools where the scenario has monitors (logs, incident and statuspage where it has those)
+  if (name === 'monitors') return s.uptime !== null;
+  if (name === 'logs') return s.uptime?.has.logs === true;
+  if (name === 'incident') return s.uptime?.has.incidents === true;
+  if (name === 'statuspage') return s.uptime?.has.statuspage === true;
   return true;
 }
 
@@ -931,6 +937,7 @@ export const COMMANDS: Record<string, Command> = {
   ...OPSBOT_COMMANDS,
   ...WEBSTORAGE_COMMANDS,
   ...OBS_COMMANDS,
+  ...UPTIME_COMMANDS,
 };
 useCommands(COMMANDS);
 

@@ -296,6 +296,9 @@ export interface ScenarioSpec {
   /** simulated metrics and logs (ARCHITECTURE.md, The observability simulator): promtool, logcli and
    *  dashboard work on this machine */
   observability?: ObservabilitySpec;
+  /** simulated uptime monitors, a log search, on-call incidents and a status page (ARCHITECTURE.md,
+   *  The uptime simulator): monitors, logs, incident and statuspage work on this machine */
+  uptime?: UptimeSpec;
   /** a chaos shift (DESIGN.md, The chaos shift): incidents arrive on the shift's clock, one minute
    *  per command, and the score is how long a Service kept its endpoints (src/sim/chaos.ts) */
   shift?: ShiftSpec;
@@ -1129,4 +1132,78 @@ export interface ObservabilitySpec {
   dashboard?: { title: string; range?: string; panels: ObsPanelSpec[] };
   incidents?: ObsIncidentSpec[];
   replay?: Record<string, { duration: string; effects?: ObsEffectSpec[] }>;
+}
+
+// ---- the uptime simulator (src/sim/uptime.ts; ARCHITECTURE.md, The uptime simulator)
+
+/** A machine's uptime monitors, logs, incidents and status page: plain data, nothing reaches a network. */
+export interface UptimeSpec {
+  /** seconds between two checks of a monitor (default 30) */
+  interval?: number;
+  /** where the checks run from, three letters each (default ams, fra, nyc) */
+  regions?: string[];
+  monitors: UptimeMonitorSpec[];
+  /** log lines the log search finds, from several sources */
+  logs?: UptimeLogSpec[];
+  /** on-call incidents, opened by a monitor that is down when the terminal opens */
+  incidents?: UptimeIncidentSpec[];
+  statuspage?: StatusPageSpec;
+}
+
+export interface UptimeMonitorSpec {
+  /** what the commands call it: lower case, digits and hyphens */
+  id: string;
+  name: string;
+  /** the address it checks: a .invalid host, so it can never be a request */
+  url: string;
+  /** a condition: the check passes while it holds (default: always) */
+  up_when?: string;
+  /** what a failed check says ("502 Bad Gateway", "connection refused") */
+  error?: string;
+  /** down when the terminal opens, since this long ago ("-6m") */
+  down_since?: string;
+  /** response time of a passing check, in ms (default 150) */
+  ms?: number;
+  /** above this many ms a passing check counts as slow: degraded (default 1000) */
+  threshold?: number;
+  /** paused by someone, with the reason the list shows ("maintenance window") */
+  paused?: string;
+}
+
+export type UptimeLevel = 'debug' | 'info' | 'warn' | 'error' | 'fatal';
+
+/** One log line, or one every `every` from `from` to `to` (relative times: "-40m"; to defaults to now). */
+export interface UptimeLogSpec {
+  source: string;
+  level: UptimeLevel;
+  text: string;
+  at?: string;
+  every?: string;
+  from?: string;
+  to?: string;
+  /** only while this monitor is down (its down time, before and after the terminal opened) */
+  while_down?: string;
+  /** more fields a search can match (status: 502, user: checkout) */
+  fields?: Record<string, string | number>;
+}
+
+export interface UptimeIncidentSpec {
+  /** what incident ack and resolve take: digits */
+  id: string;
+  /** the monitor that opened it; it is open when the terminal opens */
+  monitor: string;
+  /** commands without an acknowledgement before it goes to the next person on call (default: never) */
+  escalate_after?: number;
+  /** who is next on call (default "the next person on call") */
+  escalate_to?: string;
+  /** a locale key of the quest, said in the terminal when it escalates */
+  say?: string;
+}
+
+export interface StatusPageSpec {
+  title: string;
+  /** a .invalid address, shown only */
+  url: string;
+  /** what the page lists, each with the monitor behind it */
+  components: { name: string; monitor?: string }[];
 }
