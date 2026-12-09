@@ -82,6 +82,9 @@ export const SCENARIO_FACTS: Registry = {
     /** the value localStorage holds now for the browser, origin and key; "" when there is none */
     storage_value: { args: ['string', 'string', 'string'], returns: 'string' },
     file_contains: { args: ['string', 'string'], returns: 'boolean', pathArgs: [0] },
+    /** a KEY=value setting in an env file as a program reads it: the last uncommented line for the
+     *  key wins, quotes and an `export ` are stripped; "" when it is not set */
+    env_value: { args: ['string', 'string'], returns: 'string', pathArgs: [0] },
     /** the config the running nginx loaded (at start, or its last successful start, restart or
      *  reload) contains the text: a fix on disk that was never loaded does not count */
     nginx_loaded_contains: { args: ['string'], returns: 'boolean' },

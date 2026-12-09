@@ -1,5 +1,5 @@
 # lb-01: nginx balances the API over api-1, api-2 and api-3; Prometheus scrapes all three. api-3
-# answers about one request in eleven with 500 or 503. api-3 is neither the busiest nor the quietest,
+# answers about one request in eight with 500 or 503 (and no single series of it is the quietest). api-3 is neither the busiest nor the quietest,
 # so ranking by total traffic (topk or bottomk, a threshold) never lands on it by luck. Done when a query the player ran put api-3 on
 # top without selecting api-3 itself (promql_found: code=~"5..", "5.*", explicit codes, an error
 # ratio, topk, increase all do; no code matcher puts api-1 on top, code!~"2.." api-2), and nginx no
@@ -55,7 +55,7 @@ observability:
       - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-2:8080", code: "429"}, rate: 2}
       - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-3:8080", code: "200"}, rate: 30, wobble: 0.05}
       - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-3:8080", code: "500"}, rate: 2}
-      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-3:8080", code: "503"}, rate: 1}
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-3:8080", code: "503"}, rate: 2.5}
       - {metric: up, type: gauge, labels: {job: api, instance: "api-1:8080"}, value: 1}
       - {metric: up, type: gauge, labels: {job: api, instance: "api-2:8080"}, value: 1}
       - {metric: up, type: gauge, labels: {job: api, instance: "api-3:8080"}, value: 1}
@@ -72,7 +72,7 @@ objectives:
 hints:
   - {id: start, when: 'commands >= 3 && promql_queries == 0 && promql_errors == 0', text: hint.start}
   - {id: rate, when: 'promql_errors >= 2 && !promql_found("instance", "api-3:8080")', text: hint.rate}
-  - {id: all, when: 'promql_top("instance") == "api-1:8080" && !promql_found("instance", "api-3:8080")', text: hint.all}
+  - {id: all, when: 'promql_top("instance") == "api-1:8080" && promql_top("__name__") != "up" && !promql_found("instance", "api-3:8080")', text: hint.all}
   - {id: client, when: 'promql_top("instance") == "api-2:8080" && !promql_found("instance", "api-3:8080")', text: hint.client}
   - {id: fold, when: 'promql_queries >= 2 && promql_top("instance") == "" && !promql_found("instance", "api-3:8080")', text: hint.fold}
   - {id: upstream, when: 'promql_found("instance", "api-3:8080") && nginx_upstream_has("api.invalid", "api-3:8080") && commands >= 10', text: hint.upstream}

@@ -184,11 +184,16 @@ export function reloadRules(s: SimState, spec: ObservabilitySpec): string[] {
 
 /** missing, invalid (in a file promtool refuses), written (valid on disk, not loaded yet) or loaded. */
 export function alertRuleState(s: SimState, spec: ObservabilitySpec, name: string): 'missing' | 'invalid' | 'written' | 'loaded' {
-  if (s.obs?.loaded.some((r) => r.alert === name)) return 'loaded';
+  const loaded = s.obs?.loaded.find((r) => r.alert === name);
   const dir = spec.metrics.rules_dir;
-  if (dir === undefined) return 'missing';
-  const d = diskRules(s.fs, dir);
-  if (d.rules.some((r) => r.alert === name)) return 'written';
+  const d = dir === undefined ? null : diskRules(s.fs, dir);
+  const disk = d?.rules.find((r) => r.alert === name);
+  // loaded: the rule Prometheus runs is the rule on disk; a valid edit since the last reload makes it
+  // written again (the running rule is not the one the player just fixed)
+  const same = (a: { expr: string; for: number; labels?: Record<string, string> }, b: typeof a) => a.expr === b.expr && a.for === b.for && JSON.stringify(a.labels ?? {}) === JSON.stringify(b.labels ?? {});
+  if (loaded && (!disk || same(loaded, disk))) return 'loaded';
+  if (dir === undefined || !d) return 'missing';
+  if (disk) return 'written';
   // a file that fails to check but names the alert
   for (const f of Object.keys(d.errors)) if (new RegExp(`alert:\\s*["']?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}["']?\\s*$`, 'm').test(s.fs[f]?.type === 'file' ? (s.fs[f].content ?? '') : '')) return 'invalid';
   return 'missing';

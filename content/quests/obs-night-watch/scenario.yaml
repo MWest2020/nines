@@ -4,7 +4,8 @@
 # it must not), alert_label wants severity: page. Once it is loaded, a canary of checkout 1.42.0
 # goes out two commands later (incident canary): the ratio climbs, the alert goes pending, then
 # firing (the PAGER line), and putting /srv/checkout/VERSION back to 1.41.0 and restarting checkout
-# ends it; the alert resolves. No par: the night's minutes pass with the player's commands.
+# ends it once the alert has paged; the alert resolves. "loaded" means the rule as on disk is the one
+# Prometheus runs (edit it after a reload and it is "written" again until the next reload). No par: the night's minutes pass with the player's commands.
 schema: 1
 host: mon-02
 user: dev
@@ -24,6 +25,7 @@ files:
     - Prometheus reads its rules at start and on reload:
         curl -X POST localhost:9090/-/reload   (or: sudo systemctl reload prometheus)
     - Checkout's requests: http_requests_total{service="checkout", code="..."}
+    - Write the expression on those raw requests: last week's data has no recording rules.
 
     A rule file looks like this (the names are made up):
 
@@ -63,7 +65,9 @@ observability:
       after: 2
       effects: [{metric: http_requests_total, labels: {service: checkout, code: "500"}, rate: 6}]
       files: {/srv/checkout/VERSION: "1.42.0-canary\n"}
-      until: 'file_contains("/srv/checkout/VERSION", "1.41.0") && restarted("checkout")'
+      # the canary ends with a rollback after the page: rolled back before it pages, the canary
+      # controller keeps it on the other canary hosts (event early), so the night always pages
+      until: '(alert_state("CheckoutHighErrorRate") == "firing" || alert_state("CheckoutHighErrorRate") == "resolved") && file_contains("/srv/checkout/VERSION", "1.41.0") && restarted("checkout")'
       say: event.canary
   replay:
     incident: {duration: 30m, effects: [{metric: http_requests_total, labels: {service: checkout, code: "500"}, rate: 6, from: 10m, to: 25m}]}
@@ -93,4 +97,5 @@ hints:
 events:
   - {id: pager-rings, when: 'alert_state("CheckoutHighErrorRate") == "firing"', say: event.paged}
   - {id: goes-pending, when: 'alert_state("CheckoutHighErrorRate") == "pending"', say: event.pending}
+  - {id: early, when: 'alert_state("CheckoutHighErrorRate") == "pending" && file_contains("/srv/checkout/VERSION", "1.41.0")', say: event.early}
   - {id: all-clear, when: 'alert_state("CheckoutHighErrorRate") == "resolved"', say: event.resolved}

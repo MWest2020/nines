@@ -758,7 +758,8 @@ fires on last week's incident and not on a normal night's blip, with `severity: 
 canary breaks checkout, the alert goes pending, then pages, and a rollback resolves it) and **The
 night call** (the page opens an incident call: who leads, roll back before the root cause, resolve on
 the data, a plain update for support, a blameless postmortem). Success is checked on results, so any
-fair query or rule passes (`tests/quests/observatory.test.ts`). The four quests light the Junior
+fair query passes, and any fair alert rule on the raw series (last week's replay has no recording
+rules, which the README says) (`tests/quests/observatory.test.ts`). The four quests light the Junior
 incident stones; the Junior Trail has no room for a row of their own, and the trail is not flagged.
 
 ### Signs and doors
