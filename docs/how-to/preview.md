@@ -8,6 +8,11 @@ mail is his go for this one public surface: a preview build on its own Cloudflar
 | Preview | Project | Address | Release flags |
 | ------- | ------- | ------- | ------------- |
 | observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory` |
+| statustower | `nines-statustower-preview` | https://nines-statustower-preview.pages.dev/ | `observatory`, `statustower` (the tower is reached through Observatory Hill) |
+
+The two are separate on purpose: the link Mark sends to Grafana Labs has no trace of the status tower
+(its build has `statustower` off, so check-dist refuses the name), and the one for Better Stack's demo
+(Mark, 9 Dec 2026) has both buildings, next to each other. Each has its own password.
 
 ## What a visitor gets
 
@@ -39,7 +44,7 @@ CI's flag-on preview are checked that way on every change. The word itself is ne
 tools/preview/deploy.sh observatory
 ```
 
-It reads the word from `~/.config/nines/preview.env` (`PREVIEW_PASSWORD_OBSERVATORY=...`, mode 0600)
+It reads the word from `~/.config/nines/preview.env` (`PREVIEW_PASSWORD_OBSERVATORY=...`, `PREVIEW_PASSWORD_STATUSTOWER=...`, mode 0600)
 and the Cloudflare token from `~/.config/cloudflare/worldofnines.env`, builds into
 `test-results/preview-online-<name>`, writes `_headers` (`X-Robots-Tag: noindex, nofollow, noarchive`
 on every response) and a `robots.txt` with `Disallow: /`, runs `check-dist` with the preview's flags

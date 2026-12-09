@@ -210,6 +210,15 @@ phases:
       - {item: "The observatory (hill, building, keeper, info screen with attribution, documentary placeholder) and four quests plus the incident call behind the release flag observatory, off by default; PromQL and LogQL subsets with tests for every success check; validation and npm test green", status: done, evidence: "merged with green CI: https://github.com/MWest2020/nines/pull/106 (building), https://github.com/MWest2020/nines/pull/107 (simulators), https://github.com/MWest2020/nines/pull/108 (quests), https://github.com/MWest2020/nines/pull/109 (documentary card, REVIEW.md)"}
       - {item: "REVIEW.md with screenshots and the trademark checklist; the preview reviewed and approved by Grafana Labs", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/REVIEW.md (written 9 Dec 2026); Grafana Labs' review waits on Mark's OK to send it (https://github.com/MWest2020/nines/issues/110)"}
       - {item: "Meetup talk (10-15 min) approved by Mark and submitted after Grafana's review", status: open, evidence: "https://github.com/MWest2020/nines/pull/103"}
+      - {item: "The preview online for Mark to send: its own Cloudflare Pages project on pages.dev, noindex, a password on the trail's barrier (preview builds only), checked from outside the EU", status: done, evidence: "https://github.com/MWest2020/nines/pull/111; docs/how-to/preview.md"}
+  - id: statustower
+    name: "The Better Stack Status Tower (behind a flag, for Better Stack's review)"
+    summary: "Mark, 9 Dec 2026: a Better Stack building next to the Grafana Observatory, for a demo with Better Stack on 11 Dec. On Tower Ridge, east of Observatory Hill in free Junior Village: uptime monitors, a log search, on-call incidents and a status page, all simulated. Text only (no logo, no claims) until Better Stack approves every use of its name: REVIEW-betterstack.md"
+    done_means:
+      - {item: "The ridge, the tower, Uma the keeper and three quests (Red light, Needle in the logs, The honest page) behind the release flag statustower, off by default; the uptime simulator with tests for every success check; check-dist refuses the name in a build with the flag off", status: open, evidence: ""}
+      - {item: "REVIEW-betterstack.md with screenshots and the brand checklist; the tower in the password-protected preview for the demo", status: open, evidence: ""}
+      - {item: "Better Stack's written OK on every use of its name (or the changes it asks for)", status: open, evidence: ""}
+      - {item: "Optional: a fourth quest, a heartbeat monitor that catches a silent cron job", status: open, evidence: ""}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"

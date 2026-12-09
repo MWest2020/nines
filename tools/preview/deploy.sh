@@ -4,6 +4,7 @@
 # and deploy it to its own Cloudflare Pages project on *.pages.dev (no custom domain).
 #
 #   tools/preview/deploy.sh observatory
+#   tools/preview/deploy.sh statustower
 #
 # The password is never in git: it comes from ~/.config/nines/preview.env
 # (PREVIEW_PASSWORD_<NAME>=<word>), the Cloudflare token from ~/.config/cloudflare/worldofnines.env.
@@ -12,7 +13,9 @@ set -euo pipefail
 name="${1:-}"
 case "$name" in
   observatory) project=nines-observatory-preview; release=observatory; start=observatory ;;
-  *) echo "usage: $0 observatory" >&2; exit 2 ;;
+  # the status tower is reached through Observatory Hill, so its preview has both (REVIEW-betterstack.md)
+  statustower) project=nines-statustower-preview; release=observatory,statustower; start=statustower ;;
+  *) echo "usage: $0 observatory|statustower" >&2; exit 2 ;;
 esac
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
