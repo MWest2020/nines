@@ -84,6 +84,7 @@ def main() -> None:
             # the screen closes; the barrier is still there
             page.keyboard.press("Escape")
             page.locator(".nines-pvg").wait_for(state="detached", timeout=3000)
+            page.wait_for_timeout(400)
             p.tap("up", 150)
             page.wait_for_timeout(500)
             assert page.locator(".nines-pvg").count() == 1, "the barrier did not ask again"
