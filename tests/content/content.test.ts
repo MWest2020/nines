@@ -30,9 +30,10 @@ describe('the content in this repository', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
   it('with the observatory flag off, the bundle has no trace of Grafana Labs\' marks (docs/plans/grafana-observatory.md)', () => {
-    const { bundle } = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags([]) });
+    const { bundle, sprites, tilesets } = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags([]) });
     expect(releaseFlags([]).observatory).toBe(false);
     expect(JSON.stringify(bundle)).not.toMatch(/grafana|\bloki\b/i);
+    expect(JSON.stringify({ sprites, tilesets })).not.toMatch(/grafana|\bloki\b/i);
   });
 });
 
@@ -309,7 +310,7 @@ describe('the validator rejects broken content', () => {
     // an exam may run longer too
     expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replaceAll('    extra: true\n', '').replace('kind: design', 'kind: exam'))).not.toMatch(/at most 6/);
     // the first fight still needs a few rounds
-    expect(errorsAfter('quests/tabs-vs-spaces/battle.yaml', (s) => s.replace(/^(    stakes: \d+)$/gm, '$1\n    extra: true'))).toMatch(/only 0 rounds are not extra/);
+    expect(errorsAfter('quests/collab-editor-interview/battle.yaml', (s) => s.replace(/^(    stakes: \d+)$/gm, '$1\n    extra: true'))).toMatch(/only 0 rounds are not extra/);
     // an extra round is checked like any other
     expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replace('{id: aside, grade: best', '{id: aside, grade: weak'))).toMatch(/round "cache": needs an option graded best/);
   });
@@ -346,8 +347,8 @@ describe('the validator rejects broken content', () => {
   });
   // release flags (src/core/flags.ts; the observatory, docs/plans/grafana-observatory.md): content
   // marked with a flag is in a build only while the flag is on, and leaves no trace while it is off
-  const OFF = { observatory: false };
-  const ON = { observatory: true };
+  const OFF = releaseFlags([]);
+  const ON = releaseFlags(['observatory']);
   const load = (release: Record<string, boolean>) => loadContent(dir, SCHEMA_DIR, { root: ROOT, release });
   it('release flags: a flagged NPC folder (and its sprite) is in the bundle only while the flag is on', () => {
     copy();
@@ -373,7 +374,11 @@ describe('the validator rejects broken content', () => {
     const on = load(ON);
     expect(on.errors).toEqual([]);
     expect(on.bundle!.locales.nl['sign.flagged.text']).toBe('Een bord achter een vlag.');
-    // both languages, and never a key the global files already have
+  });
+  it('release flags: flagged global strings need both languages and may not shadow a key; off, they are not read', () => {
+    copy();
+    mkdirSync(join(dir, 'locales', 'release', 'observatory'), { recursive: true });
+    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'sign.flagged.text: "A flagged sign."\n');
     writeFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'sign.other.text: "x"\n');
     expect(load(ON).errors.join('\n')).toMatch(/missing key "sign\.flagged\.text"/);
     writeFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'ui.menu.title: "x"\n');
@@ -402,6 +407,27 @@ describe('the validator rejects broken content', () => {
     expect(onMap).toContain('road-to-medior-1');
     expect(onMap).not.toContain('"release"');
     expect(at(on.bundle, 'props')).toBe(0);
+  });
+  it('release flags: a flagged quest folder ships only while its flag is on; its giver carries no flag of its own', () => {
+    copy();
+    edit('quests/collab-editor-interview/quest.yaml', (s) => s.replace('id: collab-editor-interview\n', 'id: collab-editor-interview\nrelease: observatory\n'));
+    const off = load(OFF);
+    expect(off.errors).toEqual([]);
+    expect(off.bundle!.quests.some((q) => q.id === 'collab-editor-interview')).toBe(false);
+    expect(Object.keys(off.bundle!.locales.en).filter((k) => k.startsWith('quest.collab-editor-interview.'))).toEqual([]);
+    expect(load(ON).bundle!.quests.some((q) => q.id === 'collab-editor-interview')).toBe(true);
+    // the folder is flagged by quest.yaml only
+    edit('quests/collab-editor-interview/npc.yaml', (s) => s.replace(/^id: /m, 'release: observatory\nid: '));
+    expect(load(ON).errors.join('\n')).toMatch(/a quest folder's release is in its quest\.yaml/);
+  });
+  it('release flags: a flagged map is left out while its flag is off, and a door into it fails closed', () => {
+    copy();
+    edit('maps/library.json', (s) => s.replace('{\n "compressionlevel": -1,', '{\n "compressionlevel": -1,\n "properties": [{"name": "release", "type": "string", "value": "observatory"}],'));
+    // the village's door into it has no release of its own: an error, never a door into nothing
+    expect(load(OFF).errors.join('\n')).toMatch(/door "library-door" leads to unknown map "library"/);
+    const on = load(ON);
+    expect(on.errors).toEqual([]);
+    expect(on.bundle!.maps.find((m) => m.id === 'library')!.map.properties).toBeUndefined();
   });
   it('release flags: an unknown flag is refused, and release is for doors only among map objects', () => {
     expect(errorsAfter('npcs/evi/npc.yaml', (s) => s.replace('id: evi\n', 'id: evi\nrelease: observatorium\n'))).toMatch(/release: "observatorium" is not a release flag of src\/core\/flags\.json/);

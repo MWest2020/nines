@@ -72,14 +72,31 @@ const sha = (b) => createHash('sha256').update(b).digest('hex');
 for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
   if (isOn(flag)) continue;
   const dir = join(ROOT, r.files);
-  const banned = new Set(existsSync(dir) ? walk(dir).map((f) => sha(readFileSync(f))) : []);
+  const files = existsSync(dir) ? walk(dir).map((f) => readFileSync(f)) : [];
+  const banned = new Set(files.map(sha));
+  // the same files inlined as base64 (a data: URL) would slip past the hash
+  const inlined = files.map((b) => b.toString('base64').slice(0, 64));
   for (const file of walk(DIST)) {
     const name = relative(DIST, file);
     const bytes = readFileSync(file);
     if (r.names.test(name)) problems.push(`${name}: the file name has a name only the release flag ${flag} may ship (it is off)`);
     if (banned.has(sha(bytes))) problems.push(`${name}: a file of ${r.files} ships, but the release flag ${flag} is off`);
-    if (/\.(js|mjs|html|css|json|svg|txt|xml|webmanifest|map)$/.test(name) && r.names.test(bytes.toString('utf8'))) problems.push(`${name}: says ${r.names.exec(bytes.toString('utf8'))[0]}, which only the release flag ${flag} may ship (it is off)`);
+    // every text file, also one without an extension (_headers, _redirects); images are compared by hash
+    if (/\.(png|webp|jpe?g|gif|ico|woff2?|ttf|otf|ogg|mp3|wav)$/i.test(name)) continue;
+    const text = bytes.toString('latin1');
+    const said = r.names.exec(text);
+    if (said) problems.push(`${name}: says ${said[0]}, which only the release flag ${flag} may ship (it is off)`);
+    if (inlined.some((b) => text.includes(b))) problems.push(`${name}: inlines a file of ${r.files}, but the release flag ${flag} is off`);
   }
+}
+// the marks are never in the game's name, page title, metadata or manifest, flag on or off (Grafana
+// Labs' trademark policy; the observatory plan, section 5, rule 4)
+const ALL_NAMES = new RegExp(Object.values(RELEASE_ONLY).map((r) => r.names.source).join('|'), 'i');
+for (const file of walk(DIST)) {
+  const name = relative(DIST, file);
+  const text = readFileSync(file, 'utf8');
+  const parts = name === 'index.html' ? [/<head>[\s\S]*?<\/head>/i.exec(text)?.[0] ?? ''] : /\.webmanifest$|^manifest\.json$|^version\.json$/.test(name) ? [text] : [];
+  for (const part of parts) if (ALL_NAMES.test(part)) problems.push(`${name}: ${ALL_NAMES.exec(part)[0]} in the game's name, title, metadata or manifest`);
 }
 let allowedHits = 0;
 const files = walk(DIST).filter((f) => /\.(js|html|css|json)$/.test(f));

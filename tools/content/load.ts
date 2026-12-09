@@ -1359,6 +1359,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         : null;
     const battle = hasBattle && !hasScenario ? read<BattleSpec>(bFile, 'battle') : null;
     const npc = existsSync(join(dir, 'npc.yaml')) ? read<NpcSpec>(join(dir, 'npc.yaml'), 'npc') : null;
+    // a quest folder is flagged as a whole, by its quest.yaml; its giver cannot carry a flag of its own
+    if (npc?.release !== undefined) err(join(dir, 'npc.yaml'), "release: a quest folder's release is in its quest.yaml, for the whole folder");
     const loc = readLocales(join(dir, 'locales'));
     if (!quest || !loc || (!scenario && !battle)) continue;
 
@@ -1723,7 +1725,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const wildLocales: Record<LocaleId, LocaleMap> = { en: {}, nl: {} };
   const wildFile = join(contentDir, WILD_FILE);
   if (existsSync(wildFile)) {
-    const wildOn = options.wildEncounters ?? wildEncountersFlag();
+    const wildOn = options.wildEncounters ?? release['wildEncounters'] === true;
     if (!wildOn) {
       err(wildFile, 'the release flag wildEncounters is off (src/core/flags.json), so these lines are refused like any other "A wild" line (IP rule, AGENTS.md): delete this file, or switch the flag on');
     } else {

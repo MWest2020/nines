@@ -193,6 +193,7 @@ jobs:
           NINES_VERSION_CODE: ${{ github.run_number }}
         run: |
           npm run build
+          npm run check:dist
           npx cap sync android
       # ninesLicenses -PninesLicensesCheck: android/licenses/THIRD-PARTY-LICENSES-ANDROID.txt (which
       # ships in the app) still matches the release dependencies (android/app/licenses.gradle).

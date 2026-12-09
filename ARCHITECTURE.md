@@ -577,7 +577,12 @@ only while that flag is on. `tools/content/load.ts` decides this before it reads
 folder or map of a flag that is off is not read, checked or bundled, so its names, strings and
 sprites leave no trace in `dist/`. A door may carry the property `release` too (the way to a flagged
 map): while the flag is off the door is left out and its tile turns solid, a shut barrier with no
-name; while it is on, the barrier drawn on that tile's `props` layer is lifted. Entries of
+name; while it is on, the barrier drawn on that tile's `props` layer is lifted (the barrier is exactly
+the prop on the door's own tile). A quest folder is flagged by its `quest.yaml` only; its giver's
+`npc.yaml` may not carry a flag of its own. Flagged art must live where only flagged content uses it:
+a tileset image is bundled for every map that is read, so a flagged plate or picture goes on a sheet
+that only flagged maps use, and a file outside `content/` (a logo) is emitted by the content plugin
+only for content that ships, never imported from `src/`. Entries of
 `content/tester.yaml` may name a flag the same way. A flag name that `src/core/flags.json` does not
 know is an error. `npm test` loads the tree with every flag on as well, so flagged content is held
 to every check. A preview build turns flags on without changing `flags.json`:
