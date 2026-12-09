@@ -51,9 +51,12 @@ that breaks one.
    analytics, no ads and no tracking unless Mark asks for them; no fonts or scripts from a CDN.
    **Scoped exception (Mark, 8 Dec 2026, issue #104, the Grafana Observatory):** "An info screen or NPC
    (an "observatory keeper") at the entrance that explains what Grafana, Loki and Prometheus are,
-   with a link that resolves to https://grafana.com/". Behind the release flag `observatory`, the
-   keeper's info screen may carry outbound links to Grafana Labs' site: https://grafana.com/ and the
-   documentary's page, https://grafana.com/story-of-grafana/, and no others. A link is a plain link
+   with a link that resolves to https://grafana.com/", and for the documentary "a text card with a
+   link to the documentary" (https://grafana.com/story-of-grafana/). Behind the release flag
+   `observatory`, the keeper's info screen may carry outbound links to Grafana Labs' site:
+   https://grafana.com/ and the documentary's page, https://grafana.com/story-of-grafana/, and no
+   others (every link in the mark's name goes to the homepage; REVIEW.md asks Grafana Labs whether the
+   documentary's own page is fine, a default accepted with Mark's go of 8 Dec, 22:43). A link is a plain link
    that the player taps and that opens in the system browser. The game itself still makes no request:
    nothing is fetched, embedded or prefetched, and the CSP stays as it is. The content validator
    (`OUTBOUND_LINKS` in `tools/content/load.ts`), `tests/guards.test.ts` and `tools/check-dist.mjs`
