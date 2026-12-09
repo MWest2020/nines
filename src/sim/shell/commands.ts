@@ -39,7 +39,7 @@ import { AWK_COMMANDS } from './awk';
 import { CASE_COMMANDS } from './case';
 import { OPSBOT_COMMANDS } from './opsbot';
 import { WEBSTORAGE_COMMANDS } from './webstorage';
-import { metricsService, OBS_COMMANDS, onMetricsReload } from './observe';
+import { metricsService, OBS_COMMANDS, onMetricsReload, onMetricsRestart } from './observe';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -455,7 +455,7 @@ const systemctl: Command = (ctx, args) => {
       }
       // the metrics server loads its rule files as it starts: one that does not check keeps it down
       const obs = ctx.spec.observability;
-      const ruleErrors = obs && ctx.s.obs && unit === metricsService(obs) && (rule === undefined || test(rule, ctx.env)) ? onMetricsReload(ctx.s, obs) : [];
+      const ruleErrors = obs && ctx.s.obs && unit === metricsService(obs) && (rule === undefined || test(rule, ctx.env)) ? onMetricsRestart(ctx.s, obs, true) : [];
       if (ruleErrors.length > 0) {
         svc.state = 'failed';
         const pid = 1200 + ctx.s.counters.commands;
@@ -499,6 +499,7 @@ const systemctl: Command = (ctx, args) => {
       if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Deactivated successfully.`);
       svc.state = 'inactive';
       if (unit === 'firewalld' && ctx.s.firewall) ctx.s.firewall.running = false;
+      if (ctx.spec.observability && ctx.s.obs && unit === metricsService(ctx.spec.observability)) onMetricsRestart(ctx.s, ctx.spec.observability, false);
       return ok();
     }
     case 'reload': {

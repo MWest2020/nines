@@ -9,9 +9,9 @@ import type { ObservabilitySpec, ObsPanelSpec } from '../../content/types';
 import { has } from '../../rules/own';
 import type { SimState } from '../state';
 import { formatTime } from '../time';
-import { obsEpoch, obsNow, playerLogQuery, playerQuery, liveLogs, liveSource, reloadRules } from '../obs/clock';
-import { stepOf } from '../obs/init';
-import { evaluate, fmtLabels, fmtValue, type Labels, parse, parseDuration, PromQLError, type Value } from '../obs/promql';
+import { forgetAlerts, obsEpoch, obsNow, playerLogQuery, playerQuery, liveLogs, liveSource, reloadRules } from '../obs/clock';
+import { metricsService, serverUp, stepOf } from '../obs/init';
+import { budget, evaluate, fmtLabels, fmtValue, type Labels, parse, parseDuration, PromQLError, type Value } from '../obs/promql';
 import { checkRules } from '../obs/rules';
 import { abs, type Command, type Ctx, fail, flags, isResult, ok, USAGE } from './util';
 
@@ -22,16 +22,7 @@ USAGE['dashboard'] = 'dashboard [--since=DUR] | dashboard panel <n|id> [--since=
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
 const metricsPort = (o: ObservabilitySpec): number => o.metrics.port ?? 9090;
 const logsPort = (o: ObservabilitySpec): number => o.logs?.port ?? 3100;
-export const metricsService = (o: ObservabilitySpec): string => o.metrics.service ?? 'prometheus';
-
-/** Is the metrics (or log) server up: its unit active, or the scenario gives it no unit? */
-export function serverUp(s: SimState, o: ObservabilitySpec, which: 'metrics' | 'logs'): boolean {
-  if (which === 'logs' && !o.logs) return false;
-  const unit = which === 'metrics' ? metricsService(o) : o.logs!.service;
-  if (unit === undefined) return true;
-  const svc = s.services[unit];
-  return svc === undefined || !has(s.services, unit) ? true : svc.state === 'active';
-}
+export { metricsService, serverUp };
 
 /** The ports the servers listen on while up, for ss and netstat (src/sim/shell/extras.ts listeners). */
 export function obsListeners(s: SimState, o: ObservabilitySpec | undefined): { port: number; prog: string }[] {
@@ -49,8 +40,19 @@ const stampOf = (s: SimState, t: number): string => (obsEpoch(s) + t).toFixed(3)
 function timeArg(s: SimState, o: ObservabilitySpec, raw: string): number | null {
   if (/^-?[0-9]+(ms|[smhdw])/.test(raw) && parseDuration(raw.replace(/^-/, '')) !== null) return obsNow(s, o) + (raw.startsWith('-') ? -1 : 1) * parseDuration(raw.replace(/^-/, ''))!;
   if (/^[0-9]+(\.[0-9]+)?$/.test(raw)) return Number(raw) - obsEpoch(s);
-  const ms = Date.parse(raw);
-  return Number.isNaN(ms) ? null : ms / 1000 - obsEpoch(s);
+  const unix = rfc3339Seconds(raw);
+  return unix === null ? null : unix - obsEpoch(s);
+}
+
+/** Unix seconds of a strict RFC 3339 time with Z or an offset (2026-01-01T00:00:00Z), as Prometheus takes it; null otherwise. */
+export function rfc3339Seconds(raw: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|([+-])(\d{2}):(\d{2}))$/.exec(raw);
+  if (!m) return null;
+  const [y, mo, d, h, mi, se] = [m[1], m[2], m[3], m[4], m[5], m[6]].map(Number) as [number, number, number, number, number, number];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 60) return null;
+  const utc = Date.UTC(y, mo - 1, d, h, mi, se) / 1000 + Number(m[7] ?? 0);
+  const off = m[9] === undefined ? 0 : (m[9] === '-' ? -1 : 1) * (Number(m[10]) * 60 + Number(m[11])) * 60;
+  return utc - off;
 }
 
 /** The server a tool was pointed at: null when it is this machine's metrics server and it is up, else the error. */
@@ -71,6 +73,10 @@ function printVector(s: SimState, v: Value, t: number): string[] {
   if (v.type === 'matrix') return v.series.flatMap((x) => [`${fmtLabels(x.labels)} =>`, ...x.points.map(([u, y]) => `${fmtValue(y)} @[${stampOf(s, u)}]`)]);
   return v.samples.map((x) => `${fmtLabels(x.labels)} => ${fmtValue(x.value)} @[${stampOf(s, t)}]`);
 }
+
+/** How the server reports a failed query: a parse error is bad data, running out of room is an execution error. */
+const errorOf = (msg: string): string => (/parse error/.test(msg) ? `bad_data: invalid parameter "query": ${msg}` : `execution: ${msg}`);
+const apiError = (msg: string) => (/parse error/.test(msg) ? { status: 'error', errorType: 'bad_data', error: `invalid parameter "query": ${msg}` } : { status: 'error', errorType: 'execution', error: msg });
 
 function needObs(ctx: Ctx): ObservabilitySpec | null {
   return ctx.spec.observability && ctx.s.obs ? ctx.spec.observability : null;
@@ -106,15 +112,16 @@ const promtool: Command = (ctx, args) => {
   if (group === 'check') return fail([ctx.t('sh.obs_not_simulated', { what: `promtool check ${sub ?? ''}`.trim() })], 1);
   if (group === 'query' && (sub === 'instant' || sub === 'range')) {
     const [server, expr] = rest;
-    if (server === undefined || expr === undefined || rest.length > 2) return fail([`promtool: error: required argument '${server === undefined ? 'server' : 'expr'}' not provided, try --help`], 1);
+    if (rest.length > 2) return fail([`promtool: error: unexpected ${rest[2]}, try --help`], 1);
+    if (server === undefined || expr === undefined) return fail([`promtool: error: required argument '${server === undefined ? 'server' : 'expr'}' not provided, try --help`], 1);
     const e = dial(ctx, o, server, metricsPort(o), sub === 'instant' ? '/api/v1/query' : '/api/v1/query_range', 'metrics');
     if (e) return fail([`query error: ${e}`], 1);
     const now = obsNow(ctx.s, o);
     if (sub === 'instant') {
       const t = r.f['time'] !== undefined ? timeArg(ctx.s, o, String(r.f['time'])) : now;
-      if (t === null) return fail([`error parsing time: ${String(r.f['time'])}`], 1);
+      if (t === null) return fail([`error parsing evaluation time: cannot parse ${JSON.stringify(String(r.f['time']))} to a valid timestamp`], 1);
       const q = playerQuery(ctx.s, o, expr, t);
-      if (!q.ok) return fail([`query error: bad_data: invalid parameter "query": ${q.error}`], 1);
+      if (!q.ok) return fail([`query error: ${errorOf(q.error)}`], 1);
       return ok(printVector(ctx.s, q.value, t));
     }
     const end = r.f['end'] !== undefined ? timeArg(ctx.s, o, String(r.f['end'])) : now;
@@ -124,8 +131,10 @@ const promtool: Command = (ctx, args) => {
     if (end < start) return fail(['query error: bad_data: end timestamp must not be before start time'], 1);
     if ((end - start) / step > 11000) return fail(['query error: bad_data: exceeded maximum resolution of 11,000 points per timeseries. Try decreasing the query resolution (?step=XX)'], 1);
     const q = playerQuery(ctx.s, o, expr, end);
-    if (!q.ok) return fail([`query error: bad_data: invalid parameter "query": ${q.error}`], 1);
-    return ok(printRange(ctx.s, o, expr, start, end, step));
+    if (!q.ok) return fail([`query error: ${errorOf(q.error)}`], 1);
+    const m = tryRange(ctx.s, o, expr, start, end, step);
+    if (typeof m === 'string') return fail([`query error: execution: ${m}`], 1);
+    return ok(printRange(ctx.s, o, m));
   }
   if (group === undefined) return fail([ctx.t('sh.usage', { usage: USAGE['promtool']! })], 1);
   return fail([ctx.t('sh.obs_not_simulated', { what: `promtool ${group} ${sub ?? ''}`.trim() })], 1);
@@ -136,8 +145,10 @@ function rangeMatrix(s: SimState, o: ObservabilitySpec, expr: string, start: num
   const ast = parse(expr);
   const src = liveSource(s, o);
   const series = new Map<string, { labels: Labels; points: [number, number][] }>();
+  // one budget for every step of the range: a range query too big to load is refused as a whole
+  const b = budget();
   for (let t = start; t <= end + 1e-9; t += step) {
-    const v = evaluate(ast, src, t, obsEpoch(s));
+    const v = evaluate(ast, src, t, obsEpoch(s), b);
     const samples = v.type === 'vector' ? v.samples : v.type === 'scalar' ? [{ labels: {}, value: v.value }] : [];
     for (const x of samples) {
       const k = fmtLabels(x.labels);
@@ -149,9 +160,19 @@ function rangeMatrix(s: SimState, o: ObservabilitySpec, expr: string, start: num
   return series;
 }
 
-function printRange(s: SimState, o: ObservabilitySpec, expr: string, start: number, end: number, step: number): string[] {
+/** A range query's series, or the error the server answers with. */
+function tryRange(s: SimState, o: ObservabilitySpec, expr: string, start: number, end: number, step: number): ReturnType<typeof rangeMatrix> | string {
+  try {
+    return rangeMatrix(s, o, expr, start, end, step);
+  } catch (e) {
+    if (e instanceof PromQLError) return e.message;
+    throw e;
+  }
+}
+
+function printRange(s: SimState, o: ObservabilitySpec, matrix: ReturnType<typeof rangeMatrix>): string[] {
   const out: string[] = [];
-  for (const [k, x] of [...rangeMatrix(s, o, expr, start, end, step)].sort(([a], [b]) => (a < b ? -1 : 1))) out.push(`${k} =>`, ...x.points.map(([t, v]) => `${fmtValue(v)} @[${stampOf(s, t)}]`));
+  for (const [k, x] of [...matrix].sort(([a], [b]) => (a < b ? -1 : 1))) out.push(`${k} =>`, ...x.points.map(([t, v]) => `${fmtValue(v)} @[${stampOf(s, t)}]`));
   return out;
 }
 
@@ -363,7 +384,7 @@ function form(q: string): Record<string, string> {
   return out;
 }
 
-const json = (status: number, body: unknown): ObsHttp => ({ status, reason: status === 200 ? 'OK' : status === 400 ? 'Bad Request' : status === 404 ? 'Not Found' : status === 405 ? 'Method Not Allowed' : 'Internal Server Error', type: 'application/json', body: [JSON.stringify(body)] });
+const json = (status: number, body: unknown): ObsHttp => ({ status, reason: status === 200 ? 'OK' : status === 400 ? 'Bad Request' : status === 404 ? 'Not Found' : status === 405 ? 'Method Not Allowed' : status === 422 ? 'Unprocessable Entity' : 'Internal Server Error', type: 'application/json', body: [JSON.stringify(body)] });
 const text = (status: number, line: string): ObsHttp => ({ status, reason: status === 200 ? 'OK' : status === 404 ? 'Not Found' : status === 405 ? 'Method Not Allowed' : 'Internal Server Error', type: 'text/plain; charset=utf-8', body: line === '' ? [] : [line] });
 
 /** Which observability server answers on this port, if any and up. */
@@ -396,7 +417,7 @@ export function obsHttp(ctx: Ctx, which: 'metrics' | 'logs', method: string, pat
         const t = at(params['time'], now);
         if (t === null) return json(400, { status: 'error', errorType: 'bad_data', error: `invalid parameter "time": cannot parse ${JSON.stringify(params['time'])} to a valid timestamp` });
         const q = playerQuery(ctx.s, o, expr, t);
-        if (!q.ok) return json(400, { status: 'error', errorType: 'bad_data', error: `invalid parameter "query": ${q.error}` });
+        if (!q.ok) return json(/parse error/.test(q.error) ? 400 : 422, apiError(q.error));
         const v = q.value;
         const ts = epoch + t;
         const data2 =
@@ -413,8 +434,9 @@ export function obsHttp(ctx: Ctx, which: 'metrics' | 'logs', method: string, pat
       if (start === null || end === null || step === null || step <= 0) return json(400, { status: 'error', errorType: 'bad_data', error: step === null ? 'invalid parameter "step": cannot parse "" to a valid duration' : 'invalid parameter "start" or "end"' });
       if ((end - start) / step > 11000) return json(400, { status: 'error', errorType: 'bad_data', error: 'exceeded maximum resolution of 11,000 points per timeseries. Try decreasing the query resolution (?step=XX)' });
       const q = playerQuery(ctx.s, o, expr, end);
-      if (!q.ok) return json(400, { status: 'error', errorType: 'bad_data', error: `invalid parameter "query": ${q.error}` });
-      const m = rangeMatrix(ctx.s, o, expr, start, end, step);
+      if (!q.ok) return json(/parse error/.test(q.error) ? 400 : 422, apiError(q.error));
+      const m = tryRange(ctx.s, o, expr, start, end, step);
+      if (typeof m === 'string') return json(422, apiError(m));
       return json(200, { status: 'success', data: { resultType: 'matrix', result: [...m.values()].map((x) => ({ metric: x.labels, values: x.points.map(([u, y]) => [epoch + u, fmtValue(y)]) })) } });
     }
     if (path === '/api/v1/labels') return json(200, { status: 'success', data: [...new Set(liveSource(ctx.s, o).list().flatMap((x) => Object.keys(x.labels)))].sort() });
@@ -465,8 +487,14 @@ export function obsHttp(ctx: Ctx, which: 'metrics' | 'logs', method: string, pat
 
 export const OBS_COMMANDS: Record<string, Command> = { promtool, logcli, dashboard };
 
-/** The metrics server's unit was (re)started or reloaded: load its rules. Returns promtool's errors. */
+/** The metrics server's unit was reloaded (SIGHUP): load its rules, keep its alerts. Returns promtool's errors. */
 export function onMetricsReload(s: SimState, o: ObservabilitySpec): string[] {
   return reloadRules(s, o);
+}
+
+/** The metrics server's unit was stopped, or (re)started: it forgets its alerts; a start loads the rules. */
+export function onMetricsRestart(s: SimState, o: ObservabilitySpec, starting: boolean): string[] {
+  forgetAlerts(s);
+  return starting ? reloadRules(s, o) : [];
 }
 

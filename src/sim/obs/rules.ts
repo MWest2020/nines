@@ -97,7 +97,7 @@ export function checkRules(file: string, text: string): RuleCheck {
       }
       let forSec = 0;
       if (r['for'] !== undefined) {
-        const d = parseDuration(String(r['for']));
+        const d = String(r['for']) === '0' ? 0 : parseDuration(String(r['for']));
         if (d === null) errors.push(`${at(label)}: not a valid duration string: ${JSON.stringify(String(r['for']))}`);
         else forSec = d;
         if (record !== undefined) errors.push(`${at(label)}: invalid field 'for' in recording rule`);

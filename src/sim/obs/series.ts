@@ -171,13 +171,14 @@ export function seriesSource(spec: ObservabilitySpec, tl: Timeline = EMPTY_TIMEL
   for (const s of spec.metrics.series) {
     const g = new Generator(s, tl);
     const base: Labels = { ...g.labels };
-    if (s.type === 'counter') out.push({ labels: { __name__: s.metric, ...base }, at: (t) => g.integral(t) });
-    else if (s.type === 'gauge') out.push({ labels: { __name__: s.metric, ...base }, at: (t) => (t < g.from ? NaN : g.params(t).value * g.wave(t)) });
+    const from = g.from;
+    if (s.type === 'counter') out.push({ labels: { __name__: s.metric, ...base }, at: (t) => g.integral(t), from });
+    else if (s.type === 'gauge') out.push({ labels: { __name__: s.metric, ...base }, at: (t) => (t < g.from ? NaN : g.params(t).value * g.wave(t)), from });
     else {
       const bounds = [...(s.buckets ?? [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5]), Infinity];
-      for (const b of bounds) out.push({ labels: { __name__: `${s.metric}_bucket`, ...base, le: leLabel(b) }, at: (t) => g.integral(t, (p) => cdf(b, p.p50, p.p99)) });
-      out.push({ labels: { __name__: `${s.metric}_count`, ...base }, at: (t) => g.integral(t) });
-      out.push({ labels: { __name__: `${s.metric}_sum`, ...base }, at: (t) => g.integral(t, (p) => p.p50 + (p.p99 - p.p50) * 0.1) });
+      for (const b of bounds) out.push({ labels: { __name__: `${s.metric}_bucket`, ...base, le: leLabel(b) }, at: (t) => g.integral(t, (p) => cdf(b, p.p50, p.p99)), from });
+      out.push({ labels: { __name__: `${s.metric}_count`, ...base }, at: (t) => g.integral(t), from });
+      out.push({ labels: { __name__: `${s.metric}_sum`, ...base }, at: (t) => g.integral(t, (p) => p.p50 + (p.p99 - p.p50) * 0.1), from });
     }
   }
   return { list: () => [...out, ...extra()] };
@@ -207,7 +208,7 @@ export function logLines(spec: ObservabilitySpec, tl: Timeline, from: number, to
         if (at >= from && at <= to) out.push({ t: at, labels: stream.labels, text: line.text.split('{n}').join('1') });
         continue;
       }
-      const every = parseDuration(line.every) ?? 60;
+      const every = Math.max(1, parseDuration(line.every) ?? 60);
       const start = relTime(line.from, -3600);
       const end = Math.min(to, line.to !== undefined ? relTime(line.to) : Infinity);
       let n = Math.max(0, Math.ceil((from - start) / every));
@@ -215,9 +216,10 @@ export function logLines(spec: ObservabilitySpec, tl: Timeline, from: number, to
     }
   }
   for (const l of tl.logs) {
+    const every = Math.max(1, l.every);
     const end = Math.min(to, l.to - 1e-9);
-    let n = Math.max(0, Math.ceil((from - l.from) / l.every));
-    for (let t = l.from + n * l.every; t <= end; t = l.from + ++n * l.every) out.push({ t, labels: l.labels, text: l.text.split('{n}').join(String(n + 1)) });
+    let n = Math.max(0, Math.ceil((from - l.from) / every));
+    for (let t = l.from + n * every; t <= end; t = l.from + ++n * every) out.push({ t, labels: l.labels, text: l.text.split('{n}').join(String(n + 1)) });
   }
   // oldest first; at the same moment, in the order the scenario lists them
   return out.map((l, i) => ({ l, i })).sort((a, b) => a.l.t - b.l.t || a.i - b.i).map((x) => x.l);
