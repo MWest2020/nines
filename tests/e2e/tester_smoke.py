@@ -187,7 +187,9 @@ def main() -> int:
         route_row(page)
         # Disk full's row: its place in content/tester.yaml (places first), six rows a page
         # (src/core/tester.ts PAGE_SIZE), so a new place never breaks this test
-        ids = re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text())
+        # entries behind a release flag (release: ...) are not listed while the flag is off
+        lines = [l for l in (ROOT / "content" / "tester.yaml").read_text().splitlines() if "release:" not in l]
+        ids = re.findall(r"\{id: ([a-z0-9-]+),", "\n".join(lines))
         at = ids.index("disk-full")
         for _ in range(at // 6):
             for _ in range(6):  # down to More...
