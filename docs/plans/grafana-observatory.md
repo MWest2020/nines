@@ -83,7 +83,9 @@ and `par`.
   It has the flag on, and a new game starts in front of the observatory with the four quests open.
   The supporter gate works as in production. There is **no test route**, because that would open
   the paid towns to anyone with the link. Like the paygate test builds, it is refused into `dist/`.
-- Hosting is open question 2.
+- Hosting is open question 2. **Answered (Mark, 9 Dec 2026):** online for him to send to Grafana
+  Labs, with a password on the barrier: `nines-observatory-preview.pages.dev`, noindex, no custom
+  domain (docs/how-to/preview.md).
 
 ## 5. Trademark rules, and how each is met
 

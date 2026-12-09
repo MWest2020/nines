@@ -1,0 +1,61 @@
+# A preview online, with a password on the barrier
+
+Mark, 9 Dec 2026, on the observatory preview: "Ja, maar dit enkel beschikbaar voor mij, maar wel
+bespeelbaar. Stuur ik het naar Grafana. Misschien een wachtwoord voor nu achter de versperring?" That
+mail is his go for this one public surface: a preview build on its own Cloudflare Pages project, on
+`*.pages.dev`, with no custom domain, not indexed. Mark sends the link himself.
+
+| Preview | Project | Address | Release flags |
+| ------- | ------- | ------- | ------------- |
+| observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory` |
+
+## What a visitor gets
+
+- The game as it is, with the release flags of that preview on (the preview build of
+  docs/plans/grafana-observatory.md, section 4). The supporter gate works as in production; there is
+  no test route.
+- A new game starts in Junior Village, just below the barrier on the trail north. Walking into the
+  barrier (or pressing A in front of it) opens a small screen: "A sign hangs on the barrier: Closed for
+  now. Password, please." The right word, in any case, lifts the barrier; a wrong one says "Nog even
+  geduld" (in English: "Not yet. A little patience."), as often as it is typed, with no lockout.
+- The device remembers a right answer (`localStorage`, `nines.preview.gate`), so the barrier stays up
+  after a reload.
+
+**A speed bump, not security.** The word is in the page's code, and the repository is public. It
+keeps the preview from being played by someone who stumbles on the link; it does not keep anything
+secret.
+
+## What production gets: nothing of this
+
+The password comes from `NINES_PREVIEW_PASSWORD` at build time (`vite.config.ts`), only together with
+`NINES_PREVIEW`, and like every preview setting it builds only into `test-results/`, never `dist/`.
+Without it the bundler leaves the password screen out (`src/game/previewgate.ts`), and
+`tools/check-dist.mjs` fails any build that carries it without `--preview-gate`: CI's `dist/` and
+CI's flag-on preview are checked that way on every change. The word itself is never in git.
+
+## Deploy or update
+
+```sh
+tools/preview/deploy.sh observatory
+```
+
+It reads the word from `~/.config/nines/preview.env` (`PREVIEW_PASSWORD_OBSERVATORY=...`, mode 0600)
+and the Cloudflare token from `~/.config/cloudflare/worldofnines.env`, builds into
+`test-results/preview-online-<name>`, writes `_headers` (`X-Robots-Tag: noindex, nofollow, noarchive`
+on every response) and a `robots.txt` with `Disallow: /`, runs `check-dist` with the preview's flags
+and `--preview-gate`, creates the Pages project if it does not exist and deploys it as production
+(`--branch=main`). It ends by fetching the address and fails on a missing header, a robots.txt that
+lets crawlers in, or the Web Analytics beacon.
+
+Then check it from outside the EU, where Cloudflare may inject the beacon that EU visitors never see:
+
+```sh
+gh workflow run preview-check -R MWest2020/nines -f url=https://nines-observatory-preview.pages.dev/
+```
+
+## Take it offline
+
+```sh
+set -a; . ~/.config/cloudflare/worldofnines.env; set +a
+npx --yes wrangler@4.162.0 pages project delete nines-observatory-preview
+```

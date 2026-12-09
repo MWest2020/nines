@@ -17,7 +17,8 @@ not ask it to. We use the Grafana name so that the game looks like the tools SRE
 ## What it is
 
 - **Where.** On a hill north of Junior Village, the free first town. No purchase, login or password
-  is needed to get there. With the flag off, the trail ends at a shut barrier with no name on it.
+  is needed to get there in the released game (the online preview has a password on the trail, see
+  How to see it). With the flag off, the trail ends at a shut barrier with no name on it.
 - **The building.** A dome with a telescope (our own pixel art) and the plate "Grafana®
   Observatory". The plate is text in the game's own font, the same height and frame as every other
   plate in the game. We use the English name in both English and Dutch, so the mark is never
@@ -51,9 +52,13 @@ not ask it to. We use the Grafana name so that the game looks like the tools SRE
 
 ## How to see it
 
-There is no public preview link yet. A public preview is a new public site, which needs Mark's
-explicit go; we will send the link when there is one. Until then, the preview is a build with the
-flag on that runs from any static file server. From a checkout of the repository:
+Mark sends you the preview's link and a password. A new game in the preview starts in Junior Village,
+just below the barrier on the trail north: walk into the barrier, type the password, and walk up the
+trail to the observatory. The password is only there because the preview is unreleased; it is a
+speed bump, not a login, and the released game has none. The preview is not indexed by search
+engines and has no domain of its own.
+
+The same preview runs from any static file server. From a checkout of the repository:
 
 ```sh
 npm ci
@@ -61,8 +66,8 @@ NINES_RELEASE=observatory NINES_PREVIEW=observatory npm run build -- --outDir te
 npx vite preview --outDir test-results/preview-observatory
 ```
 
-A new game in that build starts in front of the observatory. Everything else works as in the
-released game.
+A new game in that build starts in front of the observatory (no password). Everything else works as
+in the released game.
 
 ## Screenshots
 
@@ -96,7 +101,7 @@ game meets it. The tests run on every change in CI.
 | **2. "Grafana®" on the first or most prominent use on a screen.** | Each dialogue line, sign, paragraph and card carries ® on its first use: the plate, the info screen's title, Stella's lines, the quest texts. "Grafana Labs", the company name, carries none, and neither does the quoted documentary title (on the cinema sign and the card's heading). Loki® follows the same rule. | Same test: the first use in every string carries ®. |
 | **3. Never more prominent than World of Nines branding.** | No logo in the pixel world. The plate has the same size and style as every other plate; on the hill, as in front of every building, the plate is the most visible text on screen (question 2). On the info screen the game's name comes first at 28 px, and the logo below it is 24 px. | `tests/game/info.test.ts` checks the sizes and the order; the screenshots above show them. |
 | **4. Not in the game's name, URL, domain, logo, meta tags or social accounts.** | The game is "Nines", at worldofnines.com and on Google Play as Nines. The flag, the folders and the build setting have neutral names (`observatory`). No domain, store listing or account of the game names the marks. | `tests/content/trademark.test.ts` scans `index.html`, the website's sources, the store texts and the Android manifest. `tools/check-dist.mjs` fails a build whose page head, manifest or version file names the marks, with the flag on or off. With the flag off, it also fails any build that contains "Grafana", "Loki" or the logo file at all. |
-| **5. No logo behind the paywall or a login.** | The logo appears only on Stella's info screen in Junior Village, which is free and needs no login. The paid towns never show it. The preview has no password. | A test shuts every town and gate and checks that the observatory can still be reached; another checks that the logo is on that one screen only. |
+| **5. No logo behind the paywall or a login.** | The logo appears only on Stella's info screen in Junior Village, which is free and needs no login. The paid towns never show it. The released game has no password; the online preview has one on the trail's barrier, only while it is unreleased. | A test shuts every town and gate and checks that the observatory can still be reached; another checks that the logo is on that one screen only. |
 | **6. The attribution, verbatim, in the credits and on the info screen.** | The info screen's last paragraph, and the credits' last block. It is the same English sentence in the Dutch version. | A test compares the exact string in both languages; the browser check reads it from the info screen, and the credits screenshot shows it. |
 | **7. All links to Grafana resolve to https://grafana.com/.** | The info screen's link "Visit grafana.com" goes to https://grafana.com/. The documentary card links to https://grafana.com/story-of-grafana/ (see question 4). These are the game's only outbound links. Each opens in the system browser when the player taps it; the game itself sends no requests. | An allowlist of exactly these two URLs in the content validator, `tests/guards.test.ts` and `tools/check-dist.mjs`, valid only with the flag on. |
 | **8. Nothing says or suggests "sponsored by", "partner" or "official".** | The texts say that the tools are simulated. The attribution's own denial is the only place these words appear. | The policy test refuses sponsor, partner, official, endorsed, affiliated, certified, approved, authorized, powered by, and the Dutch equivalents. |

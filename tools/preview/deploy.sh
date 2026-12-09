@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# A preview put online for a few people (docs/how-to/preview.md): build it with its release flags and
+# the barrier's password, add noindex headers and a robots.txt that refuses every crawler, check it,
+# and deploy it to its own Cloudflare Pages project on *.pages.dev (no custom domain).
+#
+#   tools/preview/deploy.sh observatory
+#
+# The password is never in git: it comes from ~/.config/nines/preview.env
+# (PREVIEW_PASSWORD_<NAME>=<word>), the Cloudflare token from ~/.config/cloudflare/worldofnines.env.
+set -euo pipefail
+
+name="${1:-}"
+case "$name" in
+  observatory) project=nines-observatory-preview; release=observatory; start=observatory ;;
+  *) echo "usage: $0 observatory" >&2; exit 2 ;;
+esac
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$root"
+set -a
+# shellcheck disable=SC1090
+. "$HOME/.config/nines/preview.env"
+# shellcheck disable=SC1090
+. "$HOME/.config/cloudflare/worldofnines.env"
+set +a
+var="PREVIEW_PASSWORD_$(echo "$name" | tr '[:lower:]' '[:upper:]')"
+password="${!var:-}"
+[ -n "$password" ] || { echo "$var is not set in ~/.config/nines/preview.env" >&2; exit 1; }
+
+out="test-results/preview-online-$name"
+rm -rf "$out"
+NINES_RELEASE="$release" NINES_PREVIEW="$start" NINES_PREVIEW_PASSWORD="$password" npx vite build --outDir "$out" --logLevel warn
+
+# not for search engines: a header on every response, and a robots.txt that refuses every crawler
+cat > "$out/_headers" <<'HEADERS'
+/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+/sw.js
+  Cache-Control: no-cache
+HEADERS
+printf 'User-agent: *\nDisallow: /\n' > "$out/robots.txt"
+
+node tools/check-dist.mjs "$out" --release="$release" --preview-gate
+
+wrangler() { npx --yes wrangler@4.162.0 "$@"; }
+if ! wrangler pages project list 2>/dev/null | grep -qw "$project"; then
+  wrangler pages project create "$project" --production-branch=main
+fi
+wrangler pages deploy "$out" --project-name="$project" --branch=main --commit-hash="$(git rev-parse HEAD)" --commit-dirty=true
+
+url="https://$project.pages.dev/"
+# from here (in the EU); the check from outside the EU is the workflow preview-check
+for i in 1 2 3 4 5 6; do
+  if curl -fsS -o /dev/null "$url"; then break; fi
+  sleep 10
+done
+curl -fsSI "$url" | grep -qi '^x-robots-tag: noindex' || { echo "no X-Robots-Tag: noindex on $url" >&2; exit 1; }
+curl -fsS "${url}robots.txt" | grep -qx 'Disallow: /' || { echo "robots.txt does not refuse crawlers" >&2; exit 1; }
+if curl -fsS "$url" | grep -qi 'cloudflareinsights'; then echo "the Web Analytics beacon is injected on $url" >&2; exit 1; fi
+echo "online: $url"
