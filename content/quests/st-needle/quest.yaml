@@ -1,0 +1,22 @@
+# Needle in the logs (REVIEW-betterstack.md): checkout fails since a deploy. nginx floods the logs with
+# 502s (the symptom), search and the mail worker add their own noise (decoys); the app's one fatal line
+# says it dials the database on port 5433, and the database's own line says it listens on 5432. Find the
+# line with a log search, fix the port, restart. Behind the release flag statustower.
+schema: 1
+id: st-needle
+release: statustower
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-first
+requires: [st-red-light]
+giver: uma
+start: {map: status-tower, object: desk-logs}
+reward: {money: 175, xp: 25}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]
