@@ -22,6 +22,8 @@ export interface Sample {
 export interface Series {
   labels: Labels;
   at: (t: number) => number;
+  /** the first time it has a value (seconds); -Infinity when not known. Loops start here, not at the window's start. */
+  from?: number;
 }
 export interface SeriesSource {
   list(): readonly Series[];
@@ -32,7 +34,27 @@ export type Value = { type: 'vector'; samples: Sample[] } | { type: 'scalar'; va
 /** How often a target is scraped: the step of irate() and of the *_over_time functions. */
 export const SCRAPE = 15;
 
+/** How far back the simulated server keeps data (Prometheus's default retention): nothing older is read. */
+export const RETENTION = 15 * 86400;
+
+/** Samples one query may read before it is refused, as Prometheus refuses with --query.max-samples. */
+export const MAX_SAMPLES = 500_000;
+
+/** A *_over_time function reads at most this many points per series per window (wider windows are sampled more coarsely). */
+const MAX_POINTS = 240;
+
 export class PromQLError extends Error {}
+
+/** What a query may still read; shared by every evaluation of one query (a range query, a replay). */
+export interface Budget {
+  left: number;
+}
+export const budget = (n = MAX_SAMPLES): Budget => ({ left: n });
+
+function spend(b: Budget, n: number): void {
+  b.left -= n;
+  if (b.left < 0) throw new PromQLError('query processing would load too many samples into memory in query execution');
+}
 
 // ---------------------------------------------------------------- the syntax tree
 
@@ -141,7 +163,10 @@ function lex(src: string): Tok[] {
       while (j < src.length && src[j] !== c) {
         if (src[j] === '\\' && c !== '`' && j + 1 < src.length) {
           const n = src[j + 1]!;
-          v += n === 'n' ? '\n' : n === 't' ? '\t' : n;
+          const known: Record<string, string> = { a: '\x07', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\', '"': '"', "'": "'" };
+          // Go's rules, as Prometheus reads a string: an escape it does not know is an error
+          if (known[n] === undefined) err(j + 1, `unknown escape sequence U+${n.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')} '${n}'`);
+          v += known[n];
           j += 2;
           continue;
         }
@@ -463,6 +488,9 @@ function checkSelector(sel: Extract<Node, { kind: 'sel' }>, pos: number): void {
   if (sel.name !== '' && sel.matchers.some((m) => m.name === '__name__')) err(pos, `metric name must not be set twice: "${sel.name}" or "${sel.matchers.find((m) => m.name === '__name__')!.value}"`);
 }
 
+/** A node without the parentheses around it: rate((x[5m])) is rate(x[5m]). */
+export const unparen = (n: Node): Node => (n.kind === 'paren' ? unparen(n.expr) : n);
+
 const typeName = (t: Type): string => (t === 'vector' ? 'instant vector' : t === 'matrix' ? 'range vector' : t);
 
 export function typeOf(n: Node): Type {
@@ -492,10 +520,17 @@ export function parse(src: string): Node {
 
 // ---------------------------------------------------------------- evaluation
 
-/** A label matcher's regex as RE2 reads it: anchored, a leading (?i) as the i flag. */
+const REGEXES = new Map<string, RegExp | null>();
+
+/** A label matcher's regex as RE2 reads it: anchored, a leading (?i) as the i flag (compiled once). */
 function anchored(src: string): RegExp | null {
+  const known = REGEXES.get(src);
+  if (known !== undefined) return known;
   const i = src.startsWith('(?i)');
-  return safeRegExp(`^(?:${i ? src.slice(4) : src})$`, i ? 'i' : '');
+  const re = safeRegExp(`^(?:${i ? src.slice(4) : src})$`, i ? 'i' : '');
+  if (REGEXES.size > 500) REGEXES.clear();
+  REGEXES.set(src, re);
+  return re;
 }
 
 export function matches(m: Matcher, value: string): boolean {
@@ -533,6 +568,37 @@ export function matchersOf(n: Node, out: Matcher[] = []): Matcher[] {
   return out;
 }
 
+/**
+ * The matchers of a query that pick some values of their label out of others: for each selector,
+ * a matcher counts when the series of that metric carry a (non-empty) value of its label that the
+ * matcher refuses. instance=~"api-.+" over api-1..3 picks nothing out, instance="api-3:8080" does.
+ */
+export function narrowingMatchers(n: Node, src: SeriesSource): Matcher[] {
+  const sels: Extract<Node, { kind: 'sel' }>[] = [];
+  const walk = (x: Node): void => {
+    if (x.kind === 'sel') sels.push(x);
+    else if (x.kind === 'call') x.args.forEach(walk);
+    else if (x.kind === 'agg') {
+      if (x.param) walk(x.param);
+      walk(x.expr);
+    } else if (x.kind === 'bin') {
+      walk(x.lhs);
+      walk(x.rhs);
+    } else if (x.kind === 'neg' || x.kind === 'paren') walk(x.expr);
+  };
+  walk(n);
+  const out: Matcher[] = [];
+  const all = src.list();
+  for (const sel of sels) {
+    const candidates = all.filter((s) => sel.name === '' || s.labels['__name__'] === sel.name);
+    for (const m of sel.matchers) {
+      const values = new Set(candidates.map((s) => s.labels[m.name]).filter((v): v is string => v !== undefined && v !== ''));
+      if ([...values].some((v) => !matches(m, v))) out.push(m);
+    }
+  }
+  return out;
+}
+
 const dropName = (l: Labels): Labels => {
   const { __name__: _drop, ...rest } = l;
   return rest;
@@ -551,42 +617,58 @@ interface EvalCtx {
   t: number;
   /** unix seconds at t = 0, for time() */
   epoch: number;
+  budget: Budget;
 }
+
+/** Where a window [t - w, t] really starts for a series: not before it exists, not before the retention. */
+const windowStart = (s: Series, t: number, w: number): number => Math.max(t - w, s.from ?? -Infinity, t - RETENTION);
 
 function selectSeries(ctx: EvalCtx, n: Extract<Node, { kind: 'sel' }>): Series[] {
   return ctx.src.list().filter((s) => (n.name === '' || s.labels['__name__'] === n.name) && n.matchers.every((m) => matches(m, s.labels[m.name] ?? '')));
 }
 
-function rangeFn(func: string, s: Series, t: number, w: number): number {
+function rangeFn(ctx: EvalCtx, func: string, s: Series, t: number, w: number): number {
   const now = s.at(t);
+  if (Number.isNaN(now)) return NaN;
+  const start = windowStart(s, t, w);
   if (func === 'rate' || func === 'increase' || func === 'delta') {
-    const before = s.at(t - w);
-    if (Number.isNaN(now) || Number.isNaN(before)) return NaN;
+    // a series that began inside the window counts from its first sample, as far as the window goes
+    if (t - start < SCRAPE) return NaN;
+    spend(ctx.budget, 2);
+    const before = s.at(start);
+    if (Number.isNaN(before)) return NaN;
     return func === 'rate' ? (now - before) / w : now - before;
   }
   if (func === 'irate') {
+    if (t - start < SCRAPE) return NaN;
+    spend(ctx.budget, 2);
     const before = s.at(t - SCRAPE);
-    return Number.isNaN(now) || Number.isNaN(before) ? NaN : (now - before) / SCRAPE;
+    return Number.isNaN(before) ? NaN : (now - before) / SCRAPE;
   }
+  // scrapes in the window: how many there are, and a sample of at most MAX_POINTS of them to read
+  const first = Math.ceil((start + 1e-9) / SCRAPE) * SCRAPE;
+  const count = first > t + 1e-9 ? 0 : Math.floor((t - first) / SCRAPE + 1e-9) + 1;
+  if (count === 0) return NaN;
+  if (func === 'count_over_time') return count;
+  if (func === 'last_over_time') return s.at(first + (count - 1) * SCRAPE);
+  const stride = Math.max(1, Math.ceil(count / MAX_POINTS));
   const pts: number[] = [];
-  for (let u = t - w + SCRAPE; u <= t + 1e-9; u += SCRAPE) {
-    const v = s.at(u);
+  for (let k = count - 1; k >= 0; k -= stride) {
+    const v = s.at(first + k * SCRAPE);
     if (!Number.isNaN(v)) pts.push(v);
   }
+  spend(ctx.budget, pts.length);
   if (pts.length === 0) return NaN;
   switch (func) {
     case 'avg_over_time':
-      return pts.reduce((a, b) => a + b, 0) / pts.length;
+      return pts.reduce((x, y) => x + y, 0) / pts.length;
     case 'max_over_time':
       return Math.max(...pts);
     case 'min_over_time':
       return Math.min(...pts);
-    case 'sum_over_time':
-      return pts.reduce((a, b) => a + b, 0);
-    case 'count_over_time':
-      return pts.length;
     default:
-      return pts[pts.length - 1]!;
+      // sum_over_time: the sampled points stand for all of the window's scrapes
+      return (pts.reduce((x, y) => x + y, 0) / pts.length) * count;
   }
 }
 
@@ -672,7 +754,10 @@ function evalNode(ctx: EvalCtx, n: Node): Value {
           series: series
             .map((s) => {
               const points: [number, number][] = [];
-              for (let u = ctx.t - n.offset - w + SCRAPE; u <= ctx.t - n.offset + 1e-9; u += SCRAPE) {
+              const end = ctx.t - n.offset;
+              const start = windowStart(s, end, w);
+              spend(ctx.budget, Math.max(0, Math.floor((end - start) / SCRAPE)));
+              for (let u = Math.ceil((start + 1e-9) / SCRAPE) * SCRAPE; u <= end + 1e-9; u += SCRAPE) {
                 const v = s.at(u);
                 if (!Number.isNaN(v)) points.push([u, v]);
               }
@@ -682,6 +767,7 @@ function evalNode(ctx: EvalCtx, n: Node): Value {
         };
       }
       const samples: Sample[] = [];
+      spend(ctx.budget, series.length);
       for (const s of series) {
         const v = s.at(ctx.t - n.offset);
         if (!Number.isNaN(v)) samples.push({ labels: s.labels, value: v });
@@ -707,10 +793,10 @@ function scal(v: Value): number {
 function evalCall(ctx: EvalCtx, n: Extract<Node, { kind: 'call' }>): Value {
   const f = n.func;
   if (FUNCS[f]!.args[0] === 'matrix') {
-    const sel = n.args[0] as Extract<Node, { kind: 'sel' }>;
+    const sel = unparen(n.args[0]!) as Extract<Node, { kind: 'sel' }>;
     const out: Sample[] = [];
     for (const s of selectSeries(ctx, sel)) {
-      const v = rangeFn(f, s, ctx.t - sel.offset, sel.range!);
+      const v = rangeFn(ctx, f, s, ctx.t - sel.offset, sel.range!);
       if (!Number.isNaN(v)) out.push({ labels: dropName(s.labels), value: v });
     }
     return { type: 'vector', samples: out };
@@ -864,7 +950,11 @@ function evalBin(ctx: EvalCtx, n: Extract<Node, { kind: 'bin' }>): Value {
     seen.set(k, s);
     const v = arith(n.op, s.value, o.value);
     if (cmp && !n.bool) {
-      if (v === 1) out.push(s);
+      // a filter keeps the left side's sample; on() and ignoring() trim its labels, as Prometheus does
+      if (v !== 1) continue;
+      if (n.on) out.push({ labels: Object.fromEntries(Object.entries(s.labels).filter(([x]) => n.on!.includes(x))), value: s.value });
+      else if (n.ignoring) out.push({ labels: Object.fromEntries(Object.entries(s.labels).filter(([x]) => !n.ignoring!.includes(x))), value: s.value });
+      else out.push(s);
       continue;
     }
     let labels = dropName(s.labels);
@@ -894,8 +984,8 @@ function scalarSide(samples: Sample[], x: number, n: Extract<Node, { kind: 'bin'
 }
 
 /** Evaluate a parsed query at time t (seconds after the terminal opened). */
-export function evaluate(n: Node, src: SeriesSource, t: number, epoch = 0): Value {
-  return evalNode({ src, t, epoch }, n);
+export function evaluate(n: Node, src: SeriesSource, t: number, epoch = 0, b: Budget = budget()): Value {
+  return evalNode({ src, t, epoch, budget: b }, n);
 }
 
 /** Parse and evaluate in one go; throws PromQLError. */
