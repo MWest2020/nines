@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
+import { parseReleaseEnv } from './src/core/flags';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
 // builds set none of these: the gate and its notice follow src/core/paywall.json, and codes are
@@ -39,6 +40,13 @@ const testRouteDefine = (): Plugin => ({
     return { define: { __NINES_TEST_ROUTE__: JSON.stringify(on) } };
   },
 });
+
+// A preview build (docs/plans/grafana-observatory.md, section 4): NINES_RELEASE turns release flags
+// on for this build only (src/core/flags.ts), content marked with them included (tools/content/load.ts).
+// It is a build for someone to review, never the website or the app: the guard below refuses it in
+// dist/, like a paygate test build.
+// vitest reads this config too: the tests always see the committed flags, whatever the shell has set
+const release = process.env['VITEST'] ? [] : parseReleaseEnv(process.env['NINES_RELEASE'] ?? '');
 
 // The version the menu shows (src/core/version.ts): package.json's version (the Android
 // versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
@@ -73,10 +81,14 @@ const versionFile = (): Plugin => ({
 const testBuildGuard = (): Plugin => ({
   name: 'nines-test-build-guard',
   configResolved(c) {
-    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY'].filter((n) => (process.env[n] ?? '') !== '');
-    const intoDist = c.command === 'build' && resolve(c.root, c.build.outDir) === resolve(import.meta.dirname, 'dist');
-    if (intoDist && overrides.length > 0) {
-      throw new Error(`${overrides.join(', ')} set: a test build never goes into dist/ (use --outDir test-results/...), unset them for a real build`);
+    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY', 'NINES_RELEASE'].filter((n) => (process.env[n] ?? '') !== '');
+    const outDir = resolve(c.root, c.build.outDir);
+    const intoDist = c.command === 'build' && outDir === resolve(import.meta.dirname, 'dist');
+    // a test or preview build goes only under test-results/: never into dist/ or anything inside it,
+    // dist-site/ (the website) or android/ (the app), whatever --outDir says
+    const testResults = resolve(import.meta.dirname, 'test-results');
+    if (c.command === 'build' && overrides.length > 0 && !outDir.startsWith(`${testResults}${sep}`)) {
+      throw new Error(`${overrides.join(', ')} set: a test build goes only under test-results/ (use --outDir test-results/...), never into ${outDir}; unset them for a real build`);
     }
     // the website deploys dist/: the test route goes into dist/ only for an app build (an
     // internal-testing upload, never promoted; PLAY_STORE.md, Release)
@@ -96,8 +108,9 @@ export default defineConfig({
     __NINES_PAYGATE_ANNOUNCE__: JSON.stringify(announce),
     __NINES_UNLOCK_KEY__: JSON.stringify(testKey),
     __NINES_BUILD__: JSON.stringify(build),
+    __NINES_RELEASE__: JSON.stringify(release),
   },
-  plugins: [testBuildGuard(), testRouteDefine(), versionFile(), ninesContent(), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

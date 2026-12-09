@@ -1,4 +1,5 @@
 {
   "wildEncounters": true,
-  "cloudSave": false
+  "cloudSave": false,
+  "observatory": false
 }

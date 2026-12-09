@@ -28,6 +28,7 @@
       "uniqueItems": true,
       "maxItems": 8
     },
+    "release": { "$ref": "common.schema.json#/$defs/release" },
     "kind": {
       "enum": ["job", "hustle", "service"],
       "description": "job (the default): ordinary, legit work. hustle: a shady side job; finishing it rolls the scenario's risk (DESIGN.md, Side hustles). service: community service; finishing it ends probation, clears strikes and brings karma back to at least 0"

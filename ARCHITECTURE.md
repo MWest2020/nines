@@ -122,7 +122,8 @@ src/
     billing.ts      how the unlock is bought: the Billing interface, no store, a mock Play store, the
                     website's code
     flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles);
-                    cloudSave, off: no cloud save yet (content asks release("cloudSave"))
+                    cloudSave, off: no cloud save yet (content asks release("cloudSave"));
+                    observatory, off: flagged content left out (Release flags in content)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -568,6 +569,29 @@ wildOn)` returns `wild.<quest>` as the opening line for a listed battle while th
 the battle's own line, so with the flag off every battle opens exactly as before (Vitest:
 tests/battle/fight.test.ts, tests/content/content.test.ts). To drop it: delete the YAML file, the
 schema, the flag and the code that names it.
+
+**Release flags in content** (the observatory, Mark, 8 Dec 2026, docs/plans/grafana-observatory.md).
+A quest folder or an NPC folder whose YAML says `release: <flag>`, a Tiled map with the map property
+`release`, and the global strings in `content/locales/release/<flag>/{en,nl}.yaml` are in a build
+only while that flag is on. `tools/content/load.ts` decides this before it reads anything else: a
+folder or map of a flag that is off is not read, checked or bundled, so its names, strings and
+sprites leave no trace in `dist/`. A door may carry the property `release` too (the way to a flagged
+map): while the flag is off the door is left out and its tile turns solid, a shut barrier with no
+name; while it is on, the barrier drawn on that tile's `props` layer is lifted (the barrier is exactly
+the prop on the door's own tile). A quest folder is flagged by its `quest.yaml` only; its giver's
+`npc.yaml` may not carry a flag of its own. Flagged art must live where only flagged content uses it:
+a tileset image is bundled for every map that is read, so a flagged plate or picture goes on a sheet
+that only flagged maps use, and a file outside `content/` (a logo) is emitted by the content plugin
+only for content that ships, never imported from `src/`. Entries of
+`content/tester.yaml` may name a flag the same way. A flag name that `src/core/flags.json` does not
+know is an error. `npm test` loads the tree with every flag on as well, so flagged content is held
+to every check. A preview build turns flags on without changing `flags.json`:
+`NINES_RELEASE=observatory` (comma-separated names, each checked by `parseReleaseEnv`) reaches the
+content plugin and the game (`__NINES_RELEASE__`, `src/core/flags.ts RELEASE_FLAGS`), and
+`vite.config.ts` refuses such a build into `dist/`, like a paygate test build. `tools/check-dist.mjs`
+holds, per flag, the names and files a build with the flag off may not ship (for `observatory`:
+"Grafana", "Loki" and the files of `assets/brand/grafana/`) and fails `dist/` when one is there;
+`node tools/check-dist.mjs <dir> --release=<flag>` checks a preview build with that flag's links allowed.
 
 ## The condition language
 

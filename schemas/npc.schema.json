@@ -38,6 +38,7 @@
         "facing": { "enum": ["up", "down", "left", "right"] }
       }
     },
+    "release": { "$ref": "common.schema.json#/$defs/release" },
     "role": {
       "enum": ["coach"],
       "description": "coach: the career coach; after her lines the career path screen opens (DESIGN.md, Career paths)"

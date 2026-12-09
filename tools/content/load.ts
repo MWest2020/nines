@@ -73,7 +73,7 @@ import { perfectAnswer, worstAnswer } from '../../src/battle/score';
 import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
 import { parseNotes } from '../../src/core/chiptune';
 import { LINES, lineOf, TAXI_ARRIVAL, TAXI_LINE } from '../../src/core/taxi';
-import { RELEASE_FLAGS } from '../../src/core/flags';
+import { RELEASE_FLAGS, releaseFlags } from '../../src/core/flags';
 
 // ajv is CommonJS; depending on the loader the class is the default export or its .default.
 type AjvClass = typeof Ajv2020Import;
@@ -102,6 +102,28 @@ export interface LoadOptions {
   /** the release flag wildEncounters (default: src/core/flags.json); while it is
    *  off, content/wild-encounters.yaml is refused like any other "A wild" line */
   wildEncounters?: boolean;
+  /** the release flags of this build (default: src/core/flags.json, plus NINES_RELEASE in a preview
+   *  build); content marked `release: <flag>` is read and bundled only while its flag is on */
+  release?: Readonly<Record<string, boolean>>;
+}
+
+/** Global strings that ship only while a release flag is on: content/locales/release/<flag>/{en,nl}.yaml. */
+export const RELEASE_LOCALES = 'locales/release';
+
+/** The `release` a content file names, without validating it: quest.yaml and npc.yaml carry
+ *  `release: <flag>`, a Tiled map a map property `release`. undefined when it names none. */
+function releaseOf(file: string): unknown {
+  if (!existsSync(file)) return undefined;
+  try {
+    if (file.endsWith('.json')) {
+      const props = (JSON.parse(readFileSync(file, 'utf8')) as { properties?: { name?: unknown; value?: unknown }[] }).properties;
+      return Array.isArray(props) ? props.find((p) => p?.name === 'release')?.value : undefined;
+    }
+    const data = parseYaml(readFileSync(file, 'utf8')) as { release?: unknown } | null;
+    return data !== null && typeof data === 'object' ? data.release : undefined;
+  } catch {
+    return undefined; // the file is read again later, and its error reported there
+  }
 }
 
 /** The flagged "A wild ... appeared!" lines (release flag wildEncounters, src/core/flags.ts). */
@@ -350,6 +372,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // ---- the content folder holds data only
   const allowed = [
     /^locales\/(en|nl)\.yaml$/,
+    /^locales\/release\/[a-z][a-zA-Z0-9]*\/(en|nl)\.yaml$/,
     /^(roadmap|shop|packages|wardrobe|cafe|badges|certificates|library|companies|arcade|tester)\.yaml$/,
     /^wild-encounters\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
@@ -367,12 +390,49 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
       return st.isDirectory() ? walk(p) : [p];
     });
-  const contentFiles = walk(contentDir);
-  for (const file of contentFiles) {
+  const allFiles = walk(contentDir);
+  for (const file of allFiles) {
     const r = relative(contentDir, file).split('\\').join('/');
     if (DENYLIST.test(r)) err(file, 'the path uses a name or phrase we must not use (IP rule, AGENTS.md)');
     if (!allowed.some((re) => re.test(r))) err(file, 'unexpected file: content holds YAML, PNG sprites and Tiled JSON maps only');
   }
+
+  // ---- release flags (src/core/flags.ts): a quest folder, an NPC folder, a map or a folder of global
+  // strings marked with a release flag is in this build only while the flag is on. While it is off
+  // nothing of it is read, checked or bundled, so the build ships no trace of it; the content tests
+  // load the tree with every flag on as well, so flagged content is still checked.
+  const release = options.release ?? RELEASE_FLAGS;
+  const knownFlags = releaseFlags([]);
+  /** folders and files of content this build leaves out (absolute paths) */
+  const leftOut = new Set<string>();
+  const flagOn = (file: string, flag: unknown): boolean => {
+    if (flag === undefined) return true;
+    if (typeof flag !== 'string' || !Object.hasOwn(knownFlags, flag)) {
+      err(file, `release: "${String(flag)}" is not a release flag of src/core/flags.json (${Object.keys(knownFlags).join(', ')})`);
+      return false;
+    }
+    return release[flag] === true;
+  };
+  for (const [kind, file] of [['quests', 'quest.yaml'], ['npcs', 'npc.yaml']] as const) {
+    const dir = join(contentDir, kind);
+    if (!existsSync(dir)) continue;
+    for (const id of readdirSync(dir)) {
+      const yaml = join(dir, id, file);
+      if (!flagOn(yaml, releaseOf(yaml))) leftOut.add(join(dir, id));
+    }
+  }
+  const mapsFolder = join(contentDir, 'maps');
+  if (existsSync(mapsFolder)) for (const n of readdirSync(mapsFolder)) if (n.endsWith('.json') && !flagOn(join(mapsFolder, n), releaseOf(join(mapsFolder, n)))) leftOut.add(join(mapsFolder, n));
+  const releaseLocales = join(contentDir, ...RELEASE_LOCALES.split('/'));
+  const onLocales: string[] = [];
+  if (existsSync(releaseLocales)) {
+    for (const flag of readdirSync(releaseLocales).sort()) {
+      if (flagOn(join(releaseLocales, flag), flag)) onLocales.push(join(releaseLocales, flag));
+      else leftOut.add(join(releaseLocales, flag));
+    }
+  }
+  const isLeftOut = (p: string) => [...leftOut].some((x) => p === x || p.startsWith(`${x}/`) || p.startsWith(`${x}\\`));
+  const contentFiles = allFiles.filter((f) => !isLeftOut(f));
 
   // ---- locales
   function readLocales(dir: string): Record<LocaleId, LocaleMap> | null {
@@ -402,6 +462,17 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
 
   const global = readLocales(join(contentDir, 'locales'));
+  // the global strings of release flags that are on (content/locales/release/<flag>), as global keys
+  for (const dir of onLocales) {
+    const extra = readLocales(dir);
+    if (!global || !extra) continue;
+    for (const l of LOCALES) {
+      for (const [k, v] of Object.entries(extra[l])) {
+        if (has(global[l], k)) err(join(dir, `${l}.yaml`), `"${k}" is also a key of content/locales/${l}.yaml`);
+        else global[l][k] = v;
+      }
+    }
+  }
   const roadmap = read<RoadmapSpec>(join(contentDir, 'roadmap.yaml'), 'roadmap');
   const shop = read<ShopSpec>(join(contentDir, 'shop.yaml'), 'shop');
   const packages = read<PackageCatalog>(join(contentDir, 'packages.yaml'), 'packages');
@@ -439,6 +510,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const companies = read<CompaniesSpec>(join(contentDir, 'companies.yaml'), 'companies');
   const arcade = read<ArcadeSpec>(join(contentDir, 'arcade.yaml'), 'arcade');
   const tester = read<TesterSpec>(join(contentDir, 'tester.yaml'), 'tester');
+  // the test route's entries for flagged content are listed only while the flag is on
+  if (tester) {
+    const f = join(contentDir, 'tester.yaml');
+    tester.places = tester.places.filter((x) => flagOn(f, x.release));
+    tester.features = tester.features.filter((x) => flagOn(f, x.release));
+    for (const x of [...tester.places, ...tester.features]) delete x.release;
+  }
 
   const needGlobal = (file: string, key: string) => {
     if (global && !has(global.en, key)) err(file, `unknown locale key "${key}" (content/locales)`);
@@ -697,11 +775,40 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const assets = existsSync(assetsFile) ? assetRows(readFileSync(assetsFile, 'utf8')) : new Map<string, string[]>();
   const maps: MapEntry[] = [];
   const worlds = new Map<string, WorldMap>();
-  const mapIds = existsSync(mapsDir) ? readdirSync(mapsDir).filter((n) => n.endsWith('.json')).map((n) => n.slice(0, -5)).sort() : [];
+  const mapIds = existsSync(mapsDir) ? readdirSync(mapsDir).filter((n) => n.endsWith('.json') && !isLeftOut(join(mapsDir, n))).map((n) => n.slice(0, -5)).sort() : [];
   for (const id of mapIds) {
     const file = join(mapsDir, `${id}.json`);
     const map = read<TiledMap>(file, 'map');
     if (!map) continue;
+    // a door marked with a release flag (the trail to a flagged map): while the flag is off the door
+    // is left out and its tile is solid, a shut barrier with no name; while it is on, the barrier
+    // drawn on its tile's props layer is lifted and the door leads on
+    delete map.properties;
+    for (const l of map.layers) {
+      if (l.type !== 'objectgroup') continue;
+      l.objects = l.objects.filter((o) => {
+        const flag = (o.properties ?? []).find((x) => x.name === 'release')?.value;
+        if (flag === undefined) return true;
+        if (o.type !== 'door') {
+          err(file, `object "${o.name}": release is for a door (the way to a flagged map), not a ${o.type}`);
+          return true;
+        }
+        const on = flagOn(file, flag);
+        const tile = objectTile(o);
+        const at = tile.y * map.width + tile.x;
+        if (on) {
+          o.properties = (o.properties ?? []).filter((x) => x.name !== 'release');
+          const props = tileLayer(map, 'props');
+          if (props && at < props.data.length) props.data[at] = 0;
+          return true;
+        }
+        const solid = map.tilesets.flatMap((ts) => (ts.tiles ?? []).filter((t) => t.properties.some((x) => x.name === 'collides' && x.value === true)).map((t) => ts.firstgid + t.id))[0];
+        const col = tileLayer(map, 'collision');
+        if (solid === undefined || !col) err(file, `door "${o.name}": a shut release door needs a colliding tile and a collision layer`);
+        else if (at < col.data.length) col.data[at] = solid;
+        return false;
+      });
+    }
     const before = errors.length;
     const cells = map.width * map.height;
 
@@ -1111,6 +1218,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   if (existsSync(npcsDir)) {
     for (const id of readdirSync(npcsDir).sort()) {
       const dir = join(npcsDir, id);
+      if (isLeftOut(dir)) continue;
       const npc = read<NpcSpec>(join(dir, 'npc.yaml'), 'npc');
       const loc = readLocales(join(dir, 'locales'));
       if (!npc) continue;
@@ -1228,7 +1336,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const quests: QuestEntry[] = [];
   const questLocales: Record<LocaleId, LocaleMap> = { en: {}, nl: {} };
   const questsDir = join(contentDir, 'quests');
-  const questIds = existsSync(questsDir) ? readdirSync(questsDir).sort() : [];
+  const questIds = existsSync(questsDir) ? readdirSync(questsDir).filter((id) => !isLeftOut(join(questsDir, id))).sort() : [];
   for (const id of questIds) {
     const dir = join(questsDir, id);
     const qFile = join(dir, 'quest.yaml');
@@ -1251,6 +1359,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         : null;
     const battle = hasBattle && !hasScenario ? read<BattleSpec>(bFile, 'battle') : null;
     const npc = existsSync(join(dir, 'npc.yaml')) ? read<NpcSpec>(join(dir, 'npc.yaml'), 'npc') : null;
+    // a quest folder is flagged as a whole, by its quest.yaml; its giver cannot carry a flag of its own
+    if (npc?.release !== undefined) err(join(dir, 'npc.yaml'), "release: a quest folder's release is in its quest.yaml, for the whole folder");
     const loc = readLocales(join(dir, 'locales'));
     if (!quest || !loc || (!scenario && !battle)) continue;
 
@@ -1615,7 +1725,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const wildLocales: Record<LocaleId, LocaleMap> = { en: {}, nl: {} };
   const wildFile = join(contentDir, WILD_FILE);
   if (existsSync(wildFile)) {
-    const wildOn = options.wildEncounters ?? wildEncountersFlag();
+    const wildOn = options.wildEncounters ?? release['wildEncounters'] === true;
     if (!wildOn) {
       err(wildFile, 'the release flag wildEncounters is off (src/core/flags.json), so these lines are refused like any other "A wild" line (IP rule, AGENTS.md): delete this file, or switch the flag on');
     } else {
