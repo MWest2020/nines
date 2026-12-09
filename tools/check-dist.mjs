@@ -95,7 +95,7 @@ const ALL_NAMES = new RegExp(Object.values(RELEASE_ONLY).map((r) => r.names.sour
 for (const file of walk(DIST)) {
   const name = relative(DIST, file);
   const text = readFileSync(file, 'utf8');
-  const parts = name === 'index.html' ? [/<head>[\s\S]*?<\/head>/i.exec(text)?.[0] ?? ''] : /\.webmanifest$|^manifest\.json$|^version\.json$/.test(name) ? [text] : [];
+  const parts = name.endsWith('.html') ? [/<head>[\s\S]*?<\/head>/i.exec(text)?.[0] ?? ''] : /\.webmanifest$|^manifest\.json$|^version\.json$/.test(name) ? [text] : [];
   for (const part of parts) if (ALL_NAMES.test(part)) problems.push(`${name}: ${ALL_NAMES.exec(part)[0]} in the game's name, title, metadata or manifest`);
 }
 let allowedHits = 0;

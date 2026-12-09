@@ -310,7 +310,7 @@ describe('the validator rejects broken content', () => {
     // an exam may run longer too
     expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replaceAll('    extra: true\n', '').replace('kind: design', 'kind: exam'))).not.toMatch(/at most 6/);
     // the first fight still needs a few rounds
-    expect(errorsAfter('quests/collab-editor-interview/battle.yaml', (s) => s.replace(/^(    stakes: \d+)$/gm, '$1\n    extra: true'))).toMatch(/only 0 rounds are not extra/);
+    expect(errorsAfter('quests/tabs-vs-spaces/battle.yaml', (s) => s.replace(/^(    stakes: \d+)$/gm, '$1\n    extra: true'))).toMatch(/only 0 rounds are not extra/);
     // an extra round is checked like any other
     expect(errorsAfter('quests/url-shortener/battle.yaml', (s) => s.replace('{id: aside, grade: best', '{id: aside, grade: weak'))).toMatch(/round "cache": needs an option graded best/);
   });
