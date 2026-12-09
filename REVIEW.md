@@ -3,7 +3,9 @@
 This page is for Grafana Labs, to review the observatory before it ships. Nothing here is released.
 The observatory sits behind a release flag that is **off** in every build that players get: the
 website, the Android app on Google Play and the app's test tracks. It stays off until Grafana Labs
-says in writing that it is fine, and Mark gives the go.
+says in writing that it is fine, and Mark Westerweel, who makes the game, gives the go. The game's
+source repository is public, so this page and its screenshots can be seen there; the game itself
+does not show the observatory to anyone.
 
 World of Nines (Nines) is a small pixel-art game for people who work in terminals. Players walk
 around a town and fix simulated servers with real commands. Grafana Labs pays us nothing, and we do
@@ -24,8 +26,9 @@ not ask it to. We use the Grafana name so that the game looks like the tools SRE
   appears, and it shows:
   - the game's own name, first and larger;
   - the unaltered Grafana logo (the orange spiral, the brand page's mark for the Grafana product),
-    drawn as a vector at 24 px with clear space, on near-black, next to the paragraph about Grafana;
-  - what Grafana®, Grafana® Loki® and Prometheus are;
+    drawn as a vector at 24 px with clear space, on near-black, next to the paragraph about the
+    Grafana® software;
+  - what Grafana® software, Grafana® Loki® log aggregation and Prometheus are;
   - one link to https://grafana.com/;
   - a text card for the documentary (see below);
   - the attribution, word for word.
@@ -70,7 +73,7 @@ Taken from the preview build by `tests/e2e/observatory_smoke.py`, in a browser a
 | ![Observatory Hill: the dome, the plate and the trail](docs/review/observatory/en-01-hill.png) | ![The plate's sign, read in the game](docs/review/observatory/en-02-sign.png) |
 | The hill, where a preview's new game starts | The plate, read in the game's dialogue box |
 | ![Inside: wall screens, the telescope, the cinema screen and the desks](docs/review/observatory/en-03-inside.png) | ![Stella, the keeper](docs/review/observatory/en-04-keeper.png) |
-| Inside the observatory | Stella, before her info screen opens |
+| Inside the observatory | Stella's first line; her info screen opens after it |
 | ![The info screen: the game's name, the logo, the text](docs/review/observatory/en-05-info.png) | ![The info screen's end: the documentary card and the attribution](docs/review/observatory/en-06-info-end.png) |
 | The info screen | Its end: the documentary card and the attribution |
 | ![The credits, with the attribution](docs/review/observatory/en-07-credits.png) | ![Het infoscherm in het Nederlands](docs/review/observatory/nl-05-info.png) |
@@ -80,7 +83,7 @@ Taken from the preview build by `tests/e2e/observatory_smoke.py`, in a browser a
 | ![Logs in the dark: a LogQL query](docs/review/observatory/en-10-logs-dark.png) | ![Night watch: last week's incident](docs/review/observatory/en-11-night-watch.png) |
 | Quest 3, Logs in the dark | Quest 4, Night watch |
 | ![The night call: the incident battle](docs/review/observatory/en-12-night-call.png) | ![With the flag off: the shut barrier](docs/review/observatory/off-00-barrier.png) |
-| The night call | With the flag off, the trail ends at a barrier |
+| The night call, its first round (the commander's answer picked) | With the flag off, the trail ends at a barrier |
 
 ## Trademark checklist
 
@@ -89,23 +92,23 @@ game meets it. The tests run on every change in CI.
 
 | Rule | Where it is met | Checked by |
 | --- | --- | --- |
-| **1. An adjective before a noun.** Never a verb, plural or possessive; no abbreviations or translations. | Every text: "the Grafana® Observatory", "Grafana® dashboards", "Grafana® Loki® log aggregation". The building's name is English in Dutch as well, with no compounds such as "Grafana-observatorium". | `tests/content/trademark.test.ts` checks every string behind the flag, in English and Dutch: the mark exactly as written, followed by a noun, never lower case, plural, possessive, hyphenated or part of a word. |
-| **2. "Grafana®" on the first or most prominent use on a screen.** | Each dialogue line, sign, paragraph and card carries ® on its first use: the plate, the info screen's title, Stella's lines, the quest texts. "Grafana Labs", the company name, carries none. Loki® follows the same rule. | Same test: the first use in every string carries ®. |
-| **3. Never more prominent than World of Nines branding.** | No logo in the pixel world. The plate has the same size and style as every other plate. On the info screen the game's name comes first at 28 px, and the logo below it is 24 px. | `tests/game/info.test.ts` checks the sizes and the order; the screenshots above show them. |
-| **4. Not in the game's name, URL, domain, logo, meta tags or social accounts.** | The game is "Nines". The flag, the folders and the build setting have neutral names (`observatory`). | `tests/content/trademark.test.ts` scans `index.html`, the website's sources, the store texts and the Android manifest. `tools/check-dist.mjs` fails a build whose page head, manifest or version file names the marks, with the flag on or off. With the flag off, it also fails any build that contains "Grafana", "Loki" or the logo file at all. |
+| **1. An adjective before a noun.** Never a verb, plural or possessive; no abbreviations or translations. | Every text: "the Grafana® Observatory", "Grafana® dashboards", "Grafana® Loki® log aggregation". The building's name is English in Dutch as well, with no compounds such as "Grafana-observatorium". One exception: the documentary's own title, *The Story of Grafana*, is quoted as Grafana Labs wrote it (question 4). | `tests/content/trademark.test.ts` checks every string behind the flag, in English and Dutch: the mark exactly as written, followed by a noun, never lower case, plural, possessive, hyphenated or part of a word. |
+| **2. "Grafana®" on the first or most prominent use on a screen.** | Each dialogue line, sign, paragraph and card carries ® on its first use: the plate, the info screen's title, Stella's lines, the quest texts. "Grafana Labs", the company name, carries none, and neither does the quoted documentary title (on the cinema sign and the card's heading). Loki® follows the same rule. | Same test: the first use in every string carries ®. |
+| **3. Never more prominent than World of Nines branding.** | No logo in the pixel world. The plate has the same size and style as every other plate; on the hill, as in front of every building, the plate is the most visible text on screen (question 2). On the info screen the game's name comes first at 28 px, and the logo below it is 24 px. | `tests/game/info.test.ts` checks the sizes and the order; the screenshots above show them. |
+| **4. Not in the game's name, URL, domain, logo, meta tags or social accounts.** | The game is "Nines", at worldofnines.com and on Google Play as Nines. The flag, the folders and the build setting have neutral names (`observatory`). No domain, store listing or account of the game names the marks. | `tests/content/trademark.test.ts` scans `index.html`, the website's sources, the store texts and the Android manifest. `tools/check-dist.mjs` fails a build whose page head, manifest or version file names the marks, with the flag on or off. With the flag off, it also fails any build that contains "Grafana", "Loki" or the logo file at all. |
 | **5. No logo behind the paywall or a login.** | The logo appears only on Stella's info screen in Junior Village, which is free and needs no login. The paid towns never show it. The preview has no password. | A test shuts every town and gate and checks that the observatory can still be reached; another checks that the logo is on that one screen only. |
-| **6. The attribution, verbatim, in the credits and on the info screen.** | The info screen's last paragraph, and the credits' last block. It is the same English sentence in the Dutch version. | A test compares the exact string in both languages, and the browser check reads it from the screen. |
+| **6. The attribution, verbatim, in the credits and on the info screen.** | The info screen's last paragraph, and the credits' last block. It is the same English sentence in the Dutch version. | A test compares the exact string in both languages; the browser check reads it from the info screen, and the credits screenshot shows it. |
 | **7. All links to Grafana resolve to https://grafana.com/.** | The info screen's link "Visit grafana.com" goes to https://grafana.com/. The documentary card links to https://grafana.com/story-of-grafana/ (see question 4). These are the game's only outbound links. Each opens in the system browser when the player taps it; the game itself sends no requests. | An allowlist of exactly these two URLs in the content validator, `tests/guards.test.ts` and `tools/check-dist.mjs`, valid only with the flag on. |
 | **8. Nothing says or suggests "sponsored by", "partner" or "official".** | The texts say that the tools are simulated. The attribution's own denial is the only place these words appear. | The policy test refuses sponsor, partner, official, endorsed, affiliated, certified, approved, authorized, powered by, and the Dutch equivalents. |
-| **The logo: official and unaltered.** | `assets/brand/grafana/grafana-spiral-orange.svg`, byte for byte as downloaded from https://explore.grafana.com/brand (sha256 in `SOURCE.txt`). It is scaled only: no recolouring, cropping, redrawing or pixelating. It is shown at the brand page's minimum of 24 px, with half its height as clear space, on near-black. | A guard test checks the file's sha256, and that it is the only asset in the game that is not our own or CC0. |
+| **The logo: unaltered, from your brand page.** | `assets/brand/grafana/grafana-spiral-orange.svg`, byte for byte as downloaded from https://explore.grafana.com/brand (sha256 in `SOURCE.txt`). It is scaled only: no recolouring, cropping, redrawing or pixelating. It is shown at the brand page's minimum of 24 px, with half its height as clear space, on near-black. | A guard test checks the file's sha256, and that it is the only asset in the game that is not our own or CC0. |
 | **Prometheus.** | A Linux Foundation mark: the name only, with no logo and no ®. | |
 
 ## Questions for Grafana Labs
 
-1. **Commercial use.** The game is free on the web. On Google Play it costs nothing to start, and a
-   one-time €1 unlock opens the towns after Junior Village. The observatory is in Junior Village, so
-   it is free in both places. Is this use fine under your permission, or do you need a separate
-   written agreement for commercial use?
+1. **Commercial use.** On the web and on Google Play, Junior Village, where the observatory is, is
+   free. A one-time €1 supporter unlock opens the later towns: on Google Play through Google Play,
+   on the web through a code from our website once that shop opens. Is this use fine under your
+   permission, or do you need a separate written agreement for commercial use?
 2. **The building's name.** The policy says not to use the marks as part of a product or service
    name. "Grafana® Observatory" is the name of a place inside the game, not of the game or a product.
    Is that acceptable, or would you prefer a description on the plate, such as "Observatory" with
@@ -114,7 +117,8 @@ game meets it. The tests run on every change in CI.
    is about the Grafana product. Would you prefer the "Grafana Labs" wordmark for dark backgrounds
    instead, or no logo at all?
 4. **The documentary.** The card links to https://grafana.com/story-of-grafana/, not to the homepage.
-   Is that fine? Any clips would only be added after your written permission.
+   Is that fine? Its title is quoted as *The Story of Grafana*, without ®; should it read *The Story
+   of Grafana®*? Any clips would only be added after your written permission.
 5. **Terminal output.** The simulated tools print what the real ones print. That includes the log
    API path `/loki/api/v1` in the logs quest's data, and Prometheus's own messages. Is that fine?
 6. **Anything else** you want changed before release: wording, placement, the info screen.

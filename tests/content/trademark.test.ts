@@ -168,10 +168,14 @@ describe("Grafana Labs' trademark policy, on the flagged content", () => {
     for (const l of ['en', 'nl'] as LocaleId[]) expect(on().locales[l][`npc.stella.${stella.info!.card!.link.text}`]).not.toMatch(/Grafana/);
     // nothing of the film is in the repository or the bundle: no media file in the flagged folders,
     // no video or audio anywhere in content, no frame or embed in the info screen's code
-    const media = /\.(mp4|webm|mov|m4v|mkv|avi|ogv|mp3|ogg|wav|m4a|gif|apng)$/i;
+    const media = /\.(mp4|webm|mov|m4v|mkv|avi|ogv|mp3|ogg|wav|m4a|aac|flac|gif|apng)$/i;
+    // the flagged folders hold exactly what they should: YAML, Stella's sprite, the logo and its note
     const flagged = [...on().quests.filter((q) => q.quest.release === 'observatory').map((q) => join(CONTENT_DIR, 'quests', q.id)), join(CONTENT_DIR, 'npcs', 'stella'), join(ROOT, 'assets', 'brand')];
-    expect(flagged.flatMap(walk).filter((f) => media.test(f))).toEqual([]);
-    expect(walk(CONTENT_DIR).filter((f) => media.test(f))).toEqual([]);
+    const expected = /(\.ya?ml|npcs\/stella\/stella\.png|assets\/brand\/grafana\/(grafana-spiral-orange\.svg|SOURCE\.txt))$/;
+    expect(flagged.flatMap(walk).map((f) => relative(ROOT, f).split('\\').join('/')).filter((f) => !expected.test(f))).toEqual([]);
+    // no video or audio anywhere in the repository (node_modules and build output aside)
+    const repo = (dir: string): string[] => readdirSync(dir).flatMap((n) => (['node_modules', '.git', 'test-results', 'dist', 'dist-site', 'android'].includes(n) ? [] : statSync(join(dir, n)).isDirectory() ? repo(join(dir, n)) : [join(dir, n)]));
+    expect(repo(ROOT).filter((f) => media.test(f)).map((f) => relative(ROOT, f))).toEqual([]);
     expect(JSON.stringify(on())).not.toMatch(/\.(mp4|webm|m3u8|mov)\b|youtube|vimeo/i);
     expect(readFileSync(join(ROOT, 'src', 'game', 'ui', 'InfoOverlay.ts'), 'utf8')).not.toMatch(/iframe|<video|createElement\('video'\)|createElement\('audio'\)/);
   });

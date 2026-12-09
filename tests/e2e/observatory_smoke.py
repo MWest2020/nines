@@ -3,11 +3,11 @@ the preview with the release flag on into test-results/preview-observatory (neve
 new game, in English and in Dutch:
 
   1. the game starts on Observatory Hill, in front of the dome (NINES_PREVIEW);
-  2. the dome's name plate reads like any other plate (the dialogue box shows its sign);
+  2. the dome's name plate is read like any other plate (screenshot: the dialogue box shows its sign);
   3. inside, Stella the keeper talks, and her info screen opens: the game's name first, the logo
      no taller than it, the title, the paragraphs, one link to https://grafana.com/ and the
      attribution word for word;
-  4. the credits list the attribution;
+  4. the credits, scrolled to the attribution (screenshot);
   5. each quest's machine opens at its desk and answers (the dashboard panel, a PromQL query, a
      LogQL query, promtool check rules), and the night call's battle opens on the page;
   6. no request leaves the page's origin, and the link opens nothing by itself.
@@ -38,19 +38,18 @@ from smoke import BASE, ROOT, Grid, Handler, Player, open_terminal, run  # noqa:
 from medior_smoke import inked, read_dialogue  # noqa: E402
 
 
-def dialogue_or_panel_open(page: Page) -> bool:
-    """A canvas panel (the menu, the credits) covers the middle of the view with plain ink."""
-    return inked(page, [(120, 60), (120, 80), (100, 70)])
+def dialogue_or_box_open(page: Page) -> bool:
+    """The dialogue box: an ink panel along the bottom of the view (as medior_smoke.py reads it)."""
+    return inked(page, [(8, 152), (232, 152), (232, 118)])
+
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results" / "observatory-shots"
 OUT = ROOT / "test-results" / "preview-observatory"
+OFF = ROOT / "test-results" / "dist-off"
 ATTRIBUTION = (
     "The Grafana Labs Marks are trademarks of Grafana Labs, and are used with Grafana Labs' permission. "
     "We are not affiliated with, endorsed or sponsored by Grafana Labs or its affiliates."
 )
-
-
-OFF = ROOT / "test-results" / "dist-off"
 
 
 def build_preview() -> None:
@@ -95,9 +94,8 @@ def play(page: Page, origin: str, locale: str) -> None:
     p.go_to(hill, (9, 7))
     p.face("up")
     page.keyboard.press("Enter")
-    page.wait_for_timeout(1000)
-    page.keyboard.press("Enter")  # the first page in full
-    page.wait_for_timeout(500)
+    page.wait_for_timeout(3500)  # the first page types itself out
+    assert dialogue_or_box_open(page), "the plate's sign did not open"
     page.screenshot(path=str(SHOTS / f"{locale}-02-sign.png"))
     read_dialogue(page)
     # in through the door
@@ -170,12 +168,9 @@ def credits(page: Page) -> None:
         page.keyboard.press("ArrowDown")
     page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / "en-07-credits.png"))
-    # Escape closes the credits; the menu may still be open behind them, then a second Escape closes it
+    # the menu closed when the credits opened (HudScene fromMenu): one Escape is back in the world
     page.keyboard.press("Escape")
     page.wait_for_timeout(800)
-    if dialogue_or_panel_open(page):
-        page.keyboard.press("Escape")
-        page.wait_for_timeout(800)
 
 
 def quests(page: Page, p: Player, hall: Grid) -> None:
@@ -187,7 +182,11 @@ def quests(page: Page, p: Player, hall: Grid) -> None:
         ("desk-alerts", "cat ~/last-week.txt", "Sleep through the second", "en-11-night-watch.png"),
     ]
     for desk, line, expect, shot in plays:
-        open_terminal(page, p, hall, desk)
+        try:
+            open_terminal(page, p, hall, desk)
+        except Exception:
+            page.screenshot(path=str(SHOTS / f"debug-{desk}.png"))
+            raise
         run(page, line, expect)
         page.wait_for_timeout(400)
         page.screenshot(path=str(SHOTS / shot))
@@ -205,7 +204,8 @@ def night_call(browser, page: Page, origin: str) -> None:
     save = _json.loads(page.evaluate("() => localStorage.getItem('nines.save')"))
     save["game"]["quests"]["obs-night-watch"] = "done"
     ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US")
-    ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {_json.dumps(_json.dumps(save))}); sessionStorage.setItem('seeded', '1'); }}")
+    watch(ctx)
+    ctx.add_init_script(f"try {{ if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {_json.dumps(_json.dumps(save))}); sessionStorage.setItem('seeded', '1'); }} }} catch (e) {{}}")
     fresh = ctx.new_page()
     fresh.goto(origin + BASE)
     fresh.wait_for_timeout(2500)
@@ -218,6 +218,15 @@ def night_call(browser, page: Page, origin: str) -> None:
     p.walk(hall, ["down"])
     fresh.wait_for_selector(".nb-battle", timeout=10000)
     fresh.wait_for_timeout(1200)
+    # the arrow key that walked through the door may already have picked a card (arrows pick in a
+    # radio group): show the round with the commander's answer picked, the one the call teaches
+    for _ in range(5):
+        picked = fresh.evaluate("() => document.querySelector('.nb-battle [role=radio][aria-checked=true]')?.textContent ?? ''")
+        if "incident commander" in picked:
+            break
+        fresh.keyboard.press("ArrowDown")
+        fresh.wait_for_timeout(200)
+    assert "incident commander" in picked, picked
     fresh.screenshot(path=str(SHOTS / "en-12-night-call.png"))
     ctx.close()
     print("  the night call: the page opened the incident call")
@@ -226,6 +235,7 @@ def night_call(browser, page: Page, origin: str) -> None:
 def barrier(browser, origin: str) -> None:
     """The flag-off build: the trail north of the village ends at a shut barrier with no name."""
     ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US")
+    watch(ctx)
     page = ctx.new_page()
     page.goto(origin + BASE)
     page.wait_for_timeout(2500)
@@ -241,21 +251,28 @@ def barrier(browser, origin: str) -> None:
     print("  flag off: the trail ends at the barrier")
 
 
+OUTSIDE: list[str] = []
+ERRORS: list[str] = []
+
+
+def watch(ctx) -> None:
+    """Every request must stay on the page's own origin; every page error fails the run."""
+    ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith("http://127.0.0.1:") and not r.url.startswith("data:") and not r.url.startswith("blob:") else None)
+    ctx.on("page", lambda pg: pg.on("pageerror", lambda e: ERRORS.append(str(e))))
+
+
 def main() -> None:
     SHOTS.mkdir(parents=True, exist_ok=True)
     build_preview()
     httpd, origin = serve_preview()
-    outside: list[str] = []
-    errors: list[str] = []
     try:
         with sync_playwright() as pw:
             chrome = os.environ.get("CHROME")
             browser = pw.chromium.launch(**({"executable_path": chrome} if chrome else {}))
             for locale in ["en", "nl"]:
                 ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US" if locale == "en" else "nl-NL")
-                ctx.on("request", lambda r: outside.append(r.url) if not r.url.startswith(origin) and not r.url.startswith("data:") and not r.url.startswith("blob:") else None)
+                watch(ctx)
                 page = ctx.new_page()
-                page.on("pageerror", lambda e: errors.append(str(e)))
                 play(page, origin, locale)
                 if locale == "en":
                     night_call(browser, page, origin)
@@ -268,8 +285,8 @@ def main() -> None:
             browser.close()
     finally:
         httpd.shutdown()
-    assert not errors, errors
-    assert not outside, f"requests outside the origin: {outside}"
+    assert not ERRORS, ERRORS
+    assert not OUTSIDE, f"requests outside the origin: {OUTSIDE}"
     print(f"observatory preview: ok, screenshots in {SHOTS}")
 
 
