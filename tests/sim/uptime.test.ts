@@ -1,7 +1,7 @@
 // The uptime simulator's log search language (src/sim/uptime.ts): accepted forms and refused ones.
 
 import { describe, expect, it } from 'vitest';
-import { checkFields, type LogLine, matches, parseSearch, SearchError } from '../../src/sim/uptime';
+import { checkFields, createUptime, type LogLine, logLines, matches, MAX_PER_LINE, parseSearch, SearchError, wild } from '../../src/sim/uptime';
 import type { UptimeSpec } from '../../src/content/types';
 
 const line = (over: Partial<LogLine> = {}): LogLine => ({ t: 0, source: 'shop', level: 'fatal', text: 'cannot open database: dial tcp 127.0.0.1:5433: connect: connection refused', fields: { status: 502 }, ...over });
@@ -52,5 +52,26 @@ describe('the log search language', () => {
   it('knows the fields of the scenario', () => {
     expect(() => checkFields(parseSearch('user:kim status:200 source:x level:info'), SPEC)).not.toThrow();
     expect(() => checkFields(parseSearch('colour:red'), SPEC)).toThrow(SearchError);
+  });
+  it('wildcards match in linear time: a run of stars with an impossible tail returns at once', () => {
+    expect(wild('a*b*c', 'axxbyyc')).toBe(true);
+    expect(wild('a*b*c', 'axxbyy')).toBe(false);
+    expect(wild('*', '')).toBe(true);
+    expect(wild('**x**', 'yyxyy')).toBe(true);
+    const long = 'connect() failed (111: Connection refused) while connecting to upstream, upstream: 127.0.0.1:8080'.repeat(3);
+    const t0 = Date.now();
+    for (let i = 0; i < 2000; i++) expect(wild('*a*b*c*d*e*f*Z', long)).toBe(false);
+    expect(hit('*****Z')).toBe(false);
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+});
+
+describe('log lines', () => {
+  it('a line every few seconds over a long window keeps the newest lines when it hits the cap', () => {
+    const spec: UptimeSpec = { monitors: [], logs: [{ source: 'app', level: 'info', every: '5s', from: '-6h', text: 'tick {n}' }] };
+    const u = createUptime(spec, 1_000_000_000_000);
+    const lines = logLines(u, spec, u.t0 - 6 * 3600 * 1000, u.t0);
+    expect(lines.length).toBe(MAX_PER_LINE);
+    expect(lines.at(-1)!.t).toBe(u.t0);
   });
 });

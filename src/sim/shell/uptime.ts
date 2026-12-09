@@ -6,7 +6,7 @@
 import type { UptimeMonitorSpec, UptimeSpec } from '../../content/types';
 import { own } from '../../rules/own';
 import { parseDuration } from '../obs/promql';
-import { anyDown, downComponents, intervalOf, type LogLine, logLines, monitorState, PAGE_STATUSES, type PageStatus, playerSearch, regionsOf, stateSince, upAt, uptimeNow } from '../uptime';
+import { anyDown, downComponents, intervalOf, type LogLine, logLines, MAX_WINDOW, monitorState, PAGE_STATUSES, type PageStatus, playerSearch, regionsOf, stateSince, upAt, uptimeNow } from '../uptime';
 import { type Command, type Ctx, fail, flags, isResult, ok, timeOf, USAGE } from './util';
 
 USAGE['monitors'] = 'monitors | monitors show <id>';
@@ -104,7 +104,7 @@ const logs: Command = (ctx, args) => {
     const now = uptimeNow(ctx.s);
     const counts = new Map<string, number>();
     for (const l of (spec.logs ?? []).map((x) => x.source)) counts.set(l, 0);
-    for (const l of logLines(ctx.s.uptime!, spec, now - Math.min(since, 6 * 3600) * 1000, now)) counts.set(l.source, (counts.get(l.source) ?? 0) + 1);
+    for (const l of logLines(ctx.s.uptime!, spec, now - Math.min(since, MAX_WINDOW) * 1000, now)) counts.set(l.source, (counts.get(l.source) ?? 0) + 1);
     return ok([`${pad('SOURCE', 12)}LINES (last ${String(r.f['since'] ?? '1h')})`, ...[...counts].sort().map(([s, n]) => `${pad(s, 12)}${n}`)]);
   }
   if (sub !== 'search') return fail([`usage: ${USAGE['logs']}`], 2);
@@ -113,8 +113,9 @@ const logs: Command = (ctx, args) => {
   if (!Number.isInteger(limit) || limit < 1 || limit > 500) return fail([`logs: --limit takes a whole number from 1 to 500`], 2);
   const res = playerSearch(ctx.s, spec, rest.join(' '), since, limit);
   if (!res.ok) return fail([`logs search: ${res.error}`], 1);
-  if (res.total === 0) return ok([`No lines match in the last ${String(r.f['since'] ?? '1h')}.`]);
-  const out = res.lines.map((l) => fmtLine(ctx, l));
+  const capped = since > MAX_WINDOW ? [`(logs are kept for ${MAX_WINDOW / 3600}h here: searched the last ${MAX_WINDOW / 3600}h)`] : [];
+  if (res.total === 0) return ok([...capped, `No lines match in the last ${since > MAX_WINDOW ? `${MAX_WINDOW / 3600}h` : String(r.f['since'] ?? '1h')}.`]);
+  const out = [...capped, ...res.lines.map((l) => fmtLine(ctx, l))];
   out.push('', res.total > res.lines.length ? `Showing the newest ${res.lines.length} of ${res.total} matching lines. Narrow the search, or --limit for more.` : `${res.total} matching line${res.total === 1 ? '' : 's'}.`);
   return ok(out);
 };
@@ -184,7 +185,7 @@ const statuspage: Command = (ctx, args) => {
     const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
     const out = [`${page.title}  ${page.url}`, ''];
     for (const c of page.components) out.push(`  ${pad(c.name, 18)}${open && u.page.affected.includes(c.name) ? LABEL[u.page.status] : 'Operational'}`);
-    out.push('', open ? `Incident: ${u.page.updates.find((x) => x.status !== 'resolved' && u.page.updates.indexOf(x) >= lastOpen(u))?.text ?? ''}` : 'All systems operational.');
+    out.push('', open ? `Incident: ${u.page.updates.at(-1)?.text ?? ''}` : 'All systems operational.');
     if (u.page.updates.length > 0) {
       out.push('', 'UPDATES (newest first)');
       for (const x of [...u.page.updates].reverse()) out.push(`  ${timeOf(ctx.s, '%H:%M', x.at)}  ${pad(LABEL[x.status], 14)}${x.text}`);
@@ -205,14 +206,5 @@ const statuspage: Command = (ctx, args) => {
   u.page.updates.push({ at: now, status: st, text, whileDown: down });
   return ok([`Posted to ${page.url}: ${LABEL[st]}: ${text}`, ...(st === 'resolved' && down ? ['Note: a monitor still fails its checks (monitors).'] : [])]);
 };
-
-/** Where the open report's updates begin: after the last resolved one. */
-function lastOpen(u: NonNullable<Ctx['s']['uptime']>): number {
-  let k = 0;
-  u.page.updates.forEach((x, i) => {
-    if (x.status === 'resolved') k = i + 1;
-  });
-  return k;
-}
 
 export const UPTIME_COMMANDS: Record<string, Command> = { monitors, logs, incident, statuspage };

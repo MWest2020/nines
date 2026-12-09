@@ -200,6 +200,16 @@ describe('The honest page: acknowledge, tell, fix, resolve', () => {
     const r = run(s, 'statuspage resolve "All fixed!"');
     expect(r.out.join('\n')).toMatch(/a monitor still fails its checks/);
     expect(hintsOf(r, 'st-honest-page')).toContain('hint.early');
+    // played on to the end, the lie still does not count: the page was resolved while it was down
+    run(s, 'systemctl restart shop');
+    const lied = run(s, 'incident resolve 4211');
+    expect(done(lied)).not.toContain('close');
+    expect(lied.won).toBe(false);
+    // telling the truth and resolving it again, now that checkout passes, does
+    run(s, 'statuspage post monitoring "A fix is out; we are watching it."');
+    const honest = run(s, 'statuspage resolve "Checkout works again."');
+    expect(done(honest)).toEqual(['ack', 'tell', 'fix', 'close']);
+    expect(honest.won).toBe(true);
     // telling the truth only after the fact does not count either: an update posted while it was up
     const late = open('st-honest-page');
     run(late, 'incident ack 4211');

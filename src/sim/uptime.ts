@@ -159,8 +159,10 @@ export function logLines(u: UptimeState, spec: UptimeSpec, from: number, to: num
     if (step < 1000) continue;
     const start = u.t0 + relTime(l.from, -3600) * 1000;
     const end = Math.min(to, l.to === undefined ? to : u.t0 + relTime(l.to) * 1000);
-    // the first line inside the window, counted from the line's own start (so {n} keeps counting)
-    let k = Math.max(0, Math.ceil((from - start) / step));
+    // the first line inside the window, counted from the line's own start (so {n} keeps counting);
+    // when the window holds more than the cap, the newest lines are the ones kept
+    const last = Math.floor((end - start) / step);
+    let k = Math.max(0, Math.ceil((from - start) / step), last - MAX_PER_LINE + 1);
     for (let made = 0; made < MAX_PER_LINE; made++, k++) {
       const t = start + k * step;
       if (t > end) break;
@@ -241,10 +243,33 @@ export function searchFields(spec: UptimeSpec): string[] {
   return ['source', 'level', 'message', ...[...own].sort()];
 }
 
-const wild = (pattern: string, value: string): boolean => {
-  const re = new RegExp(`^${pattern.toLowerCase().split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
-  return re.test(value.toLowerCase());
-};
+/**
+ * Does `value` match `pattern`, where * stands for any run of characters (any case)? A linear greedy
+ * match with one backtrack point, never a regular expression: a search like '****Z' must not freeze the
+ * game (catastrophic backtracking).
+ */
+export function wild(pattern: string, value: string): boolean {
+  const p = pattern.toLowerCase().replace(/\*+/g, '*');
+  const v = value.toLowerCase();
+  let i = 0;
+  let j = 0;
+  let star = -1;
+  let mark = 0;
+  while (j < v.length) {
+    if (i < p.length && p[i] !== '*' && p[i] === v[j]) {
+      i++;
+      j++;
+    } else if (i < p.length && p[i] === '*') {
+      star = i++;
+      mark = j;
+    } else if (star >= 0) {
+      i = star + 1;
+      j = ++mark;
+    } else return false;
+  }
+  while (i < p.length && p[i] === '*') i++;
+  return i === p.length;
+}
 
 function holds(term: Term, l: LogLine): boolean {
   if (term.field === null || term.field === 'message') {
@@ -306,6 +331,13 @@ export function pageHonest(s: SimState, spec: UptimeSpec): boolean {
   const u = s.uptime;
   if (!u) return true;
   return !(anyDown(s, spec) && (u.page.status === 'operational' || u.page.status === 'resolved'));
+}
+
+/** The page was last resolved while every monitor passed (false while it is not resolved). */
+export function resolvedHonestly(s: SimState): boolean {
+  const u = s.uptime;
+  const last = u?.page.updates.at(-1);
+  return u?.page.status === 'resolved' && last?.status === 'resolved' && !last.whileDown;
 }
 
 /** The components whose monitor is down now. */

@@ -1705,7 +1705,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const src of allExprs) {
         if (!scenario.observability && /\b(promql_queries|promql_errors|logql_limited)\b/.test(src)) err(sFile, `${src}: this scenario has no observability section`);
         if (!scenario.uptime?.logs && /\b(log_searches|logs_limited)\b/.test(src)) err(sFile, `${src}: this scenario has no uptime logs`);
-        if (!scenario.uptime?.statuspage && /\bstatuspage_[a-z]+\b/.test(src)) err(sFile, `${src}: this scenario has no status page (uptime.statuspage)`);
+        if (!scenario.uptime?.statuspage && /\bstatuspage_[a-z_]+\b/.test(src)) err(sFile, `${src}: this scenario has no status page (uptime.statuspage)`);
         // alert_replay's second argument is a dataset of observability.replay
         for (const m of src.matchAll(/\bpromql_found\s*\(\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\)/g)) if (scenario.observability && !scenario.observability.metrics.series.some((x) => x.labels?.[m[1]!] === m[2])) err(sFile, `promql_found("${m[1]}", "${m[2]}"): no series of this scenario has ${m[1]}="${m[2]}"`);
         for (const m of src.matchAll(/\balert_replay\s*\(\s*"[^"]*"\s*,\s*"([^"]*)"\s*\)/g)) if (!Object.hasOwn(scenario.observability?.replay ?? {}, m[1]!)) err(sFile, `alert_replay(..., "${m[1]}"): no such dataset in observability.replay`);
@@ -1822,9 +1822,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         if (new Set(ids).size !== ids.length) err(sFile, 'uptime.monitors: ids must be unique');
         u.monitors.forEach((m, i) => {
           if (m.up_when !== undefined) checkExpr(sFile, `uptime.monitors[${i}].up_when`, m.up_when, SCENARIO_FACTS);
+          if (m.down_since !== undefined && !m.down_since.startsWith('-')) err(sFile, `uptime.monitors[${i}] (${m.id}): down_since is a time before the terminal opens, as in -6m`);
           if (m.paused !== undefined && (m.down_since !== undefined || m.up_when !== undefined)) err(sFile, `uptime.monitors[${i}] (${m.id}): a paused monitor checks nothing (no down_since, no up_when)`);
         });
         (u.logs ?? []).forEach((l, i) => {
+          for (const k of Object.keys(l.fields ?? {})) if (['source', 'level', 'message'].includes(k)) err(sFile, `uptime.logs[${i}]: the field "${k}" is built in; name yours differently`);
           if (l.while_down !== undefined && !ids.includes(l.while_down)) err(sFile, `uptime.logs[${i}]: while_down "${l.while_down}" is no monitor of uptime.monitors`);
           if ((l.at === undefined) === (l.every === undefined)) err(sFile, `uptime.logs[${i}]: a line has either at (one line) or every (a line every so often)`);
           if (l.at !== undefined && (l.from !== undefined || l.to !== undefined)) err(sFile, `uptime.logs[${i}]: from and to are for a line with every`);
