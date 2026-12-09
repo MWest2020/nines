@@ -22,3 +22,4 @@ event.canary: "deploy-bot: checkout 1.42.0-canary uitgerold (/srv/checkout/VERSI
 event.pending: "Prometheus: CheckoutHighErrorRate is pending: de voorwaarde geldt, de for:-klok loopt."
 event.paged: "PAGER: CheckoutHighErrorRate · severity page · de 5xx-ratio van checkout zit boven je drempel. Jij bent het. Zoek wat er veranderde, en draai het terug."
 event.resolved: "Prometheus: CheckoutHighErrorRate opgelost. De ratio is weer normaal."
+event.early: "deploy-bot: teruggedraaid op deze machine, maar 1.42.0-canary draait nog op de andere canary-hosts. Let op de alert: laat hem oppiepen, draai dan echt terug."

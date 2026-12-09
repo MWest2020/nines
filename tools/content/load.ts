@@ -1676,7 +1676,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
             if (!o) return `this scenario has no observability section`;
             if (name.startsWith('logql_') && !o.logs) return `this scenario has no logs (observability.logs)`;
             if (name === 'dashboard_viewed' && !(o.dashboard?.panels ?? []).some((p) => p.id === arg)) return `no such panel on this scenario's dashboard`;
-            if ((name === 'promql_found' || name === 'promql_top') && !o.metrics.series.some((x) => Object.hasOwn(x.labels ?? {}, arg))) return `no series of this scenario has the label "${arg}"`;
+            if ((name === 'promql_found' || name === 'promql_top') && arg !== "__name__" && !o.metrics.series.some((x) => Object.hasOwn(x.labels ?? {}, arg))) return `no series of this scenario has the label "${arg}"`;
             if (name.startsWith('alert_') && o.metrics.rules_dir === undefined) return `this scenario's metrics server has no rules folder (observability.metrics.rules_dir)`;
           }
           return null;

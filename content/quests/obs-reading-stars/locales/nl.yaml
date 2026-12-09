@@ -4,7 +4,7 @@ summary: "Sommige API-calls falen met een serverfout. Vraag Prometheus welke ins
 offer.1: "Support zegt dat sommige API-calls falen, één op de twintig ongeveer. Er staan drie instances achter de load balancer."
 offer.2: "Het querybureau heeft Prometheus. Zoek de falende met PromQL, niet op gevoel, en haal hem uit de upstream van nginx."
 active.1: "Het querybureau. Druk is niet hetzelfde als kapot."
-done.1: "api-3, één request op de elf een 5xx. De drukste instance en die met de meeste 404's waren allebei onschuldig. Daarom stellen we de data de juiste vraag."
+done.1: "api-3, één op de acht requests een 5xx. De drukste instance en die met de meeste 404's waren allebei onschuldig. Daarom stellen we de data de juiste vraag."
 motd: "lb-01 · nginx voor api-1, api-2 en api-3; Prometheus op localhost:9090. Sommige calls falen met een serverfout. Aantekeningen in ~/notes.txt."
 obj.found: "Vind de instance die 5xx teruggeeft, met een PromQL-query"
 obj.drained: "Haal die instance uit de upstream api.invalid in nginx, en herlaad"

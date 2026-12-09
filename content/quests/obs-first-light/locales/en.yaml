@@ -8,7 +8,6 @@ done.1: "payments-db first, checkout-api six minutes later, because it waits on 
 motd: "dash-01 · the checkout team's dashboard. Checkout has been slow for a quarter of an hour. Find the culprit and write it in ~/incident.md. dashboard shows the panels."
 obj.panel: "Open the panel that shows the slowness (dashboard panel <id>)"
 obj.culprit: "Name the culprit in ~/incident.md (Culprit:)"
-check.wrong: "{value} rose too, but later: it waits on something that slowed down first. Which line climbed first?"
+check.wrong: "{value} is not where it started. On the latency panel, which line rose first? A service that waits on a slow one gets slow too."
 hint.dashboard: "Start with the overview: type dashboard. Each panel is one question about the system; which one is about slowness?"
 hint.panel: "The overview shows shapes. dashboard panel <id> prints the numbers behind one panel, minute by minute."
-hint.first: "Two lines rose on the latency panel. Look at the times: one started six minutes before the other. A service that waits on a slow one gets slow too."

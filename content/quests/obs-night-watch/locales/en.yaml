@@ -22,3 +22,4 @@ event.canary: "deploy-bot: checkout 1.42.0-canary rolled out (/srv/checkout/VERS
 event.pending: "Prometheus: CheckoutHighErrorRate is pending: the condition holds, the for: clock is running."
 event.paged: "PAGER: CheckoutHighErrorRate · severity page · checkout's 5xx ratio is over your threshold. It's you. Find what changed, and roll it back."
 event.resolved: "Prometheus: CheckoutHighErrorRate resolved. The ratio is back to normal."
+event.early: "deploy-bot: rolled back on this box, but 1.42.0-canary still serves from the other canary hosts. Watch the alert: let it page, then roll back for real."

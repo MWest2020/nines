@@ -153,6 +153,10 @@ export function scenarioEnv(src: FactSource): Env {
         const n = s().fs[String(p)];
         return n?.type === 'file' && (n.content ?? '').includes(String(needle));
       },
+      env_value: (p, key) => {
+        const n = s().fs[String(p)];
+        return n?.type === 'file' ? envValue(n.content ?? '', String(key)) : '';
+      },
       applied_contains: (obj, needle) => {
         const applied = own(s().cluster, String(obj));
         return applied !== undefined && applied.includes(String(needle));
@@ -309,4 +313,21 @@ function adminFacts(s: () => SimState, src: FactSource): Env['funcs'] {
       return dir ? inventoryHas(s(), dir, src.spec.home, String(g), String(h)) : false;
     },
   };
+}
+
+/** A KEY=value setting in an env file, as a program reads it: comments and blank lines skipped, an
+ *  `export ` prefix and matching quotes stripped, the last line for the key wins; "" when unset. */
+export function envValue(text: string, key: string): string {
+  let value = '';
+  for (const raw of text.split('\n')) {
+    const line = raw.trim().replace(/^export\s+/, '');
+    if (line === '' || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0 || line.slice(0, eq).trim() !== key) continue;
+    let v = line.slice(eq + 1).trim();
+    if (v.length >= 2 && (v[0] === '"' || v[0] === "'") && v.at(-1) === v[0]) v = v.slice(1, -1);
+    else v = v.replace(/\s+#.*$/, '');
+    value = v;
+  }
+  return value;
 }

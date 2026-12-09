@@ -12,6 +12,7 @@ import { newGame } from '../../src/core/save';
 import { conversation } from '../../src/core/talk';
 import { createSession, run, type RunResult, saveFile, type Session } from '../../src/sim/session';
 import { loadContent } from '../../tools/content/load';
+import { envValue } from '../../src/sim/facts';
 import { CONTENT_DIR, SCHEMA_DIR } from '../helpers';
 
 let cached: ContentBundle | null = null;
@@ -29,7 +30,6 @@ const sh = (s: Session, line: string): string => run(s, line).out.join('\n');
 const done = (r: RunResult): string[] => r.objectives.filter((o) => o.done).map((o) => o.id);
 const file = (s: Session, p: string): string => (s.state.fs[p] as { content: string }).content;
 const hintsOf = (r: RunResult, id: string): string[] => r.hints.map((h) => h.replace(`quest.${id}.`, ''));
-/** Commands typed (each line, and opening the editor; a save is free), for par. */
 const IDS = ['obs-first-light', 'obs-reading-stars', 'obs-logs-dark', 'obs-night-watch', 'obs-night-call'];
 
 describe('the observatory quests in the bundle', () => {
@@ -84,9 +84,15 @@ describe('First light: the latency panel, and the service that rose first', () =
     const r = culprit(s, 'checkout-api');
     expect(r.won).toBe(false);
     expect(r.objectives.find((o) => o.id === 'culprit')?.note?.key).toBe('check.wrong');
-    // the hint after a wrong culprit: which line rose first?
-    expect(hintsOf(r, 'obs-first-light')).toEqual(['hint.first']);
+    // the note (free, no token) says which line to look at; no hint is spent on it
+    expect(hintsOf(r, 'obs-first-light')).toEqual([]);
     expect(culprit(s, 'payments-db or checkout-api').won).toBe(false);
+    // a right culprit with the decoy named as evidence wins, and no hint fires on it
+    const t = open('obs-first-light');
+    run(t, 'dashboard panel latency');
+    const won = saveFile(t, INCIDENT, file(t, INCIDENT).replace('Culprit:', 'Culprit: payments-db').replace('Evidence:', 'Evidence: checkout-api rose 6 minutes later'));
+    expect(won.won).toBe(true);
+    expect(hintsOf(won, 'obs-first-light')).toEqual([]);
   });
   it('the culprit alone is not enough: the panel must be looked at', () => {
     const s = open('obs-first-light');
@@ -108,7 +114,7 @@ describe('Reading the stars: the instance that returns 5xx, out of the upstream'
   const API = '/etc/nginx/conf.d/api.conf';
   it('a good play: a 5xx query puts api-3 on top, api-3 leaves the upstream (par)', () => {
     const s = open('obs-reading-stars');
-    expect(sh(s, q('sum by (instance) (rate(http_requests_total{code=~"5.."}[5m]))'))).toMatch(/^\{instance="api-3:8080"\} => 3/);
+    expect(sh(s, q('sum by (instance) (rate(http_requests_total{code=~"5.."}[5m]))'))).toMatch(/^\{instance="api-3:8080"\} => 4\.5/);
     saveFile(s, API, file(s, API).replace('  server api-3:8080;\n', ''));
     const r = run(s, 'systemctl reload nginx');
     expect(r.won).toBe(true);
@@ -137,8 +143,10 @@ describe('Reading the stars: the instance that returns 5xx, out of the upstream'
       ['sum by (instance) (rate(http_requests_total{code!~"2.."}[5m]))', 'hint.client'],
       ['rate(http_requests_total{instance="api-3:8080"}[5m])', null],
       ['topk(1, rate(http_requests_total{instance=~"api-3.*", code=~"5.."}[5m]))', null],
-      // ranking by total traffic never finds it: api-3 is neither the busiest nor the quietest
+      // ranking by total traffic never finds it: api-3 is neither the busiest nor the quietest, and
+      // none of its series is the quietest single series either
       ['bottomk(1, sum by (instance) (rate(http_requests_total[5m])))', null],
+      ['bottomk(1, rate(http_requests_total[5m]))', null],
     ];
     for (const [expr, hint] of unfair) {
       const s = open('obs-reading-stars');
@@ -146,6 +154,10 @@ describe('Reading the stars: the instance that returns 5xx, out of the upstream'
       expect(done(r), expr).toEqual([]);
       if (hint) expect(hintsOf(r, 'obs-reading-stars'), expr).toEqual([hint]);
     }
+  });
+  it("the quick list's up query is no wrong answer: it costs no hint", () => {
+    const s = open('obs-reading-stars');
+    expect(hintsOf(run(s, q('up')), 'obs-reading-stars')).toEqual([]);
   });
   it('hints: rate() after two parse errors; a sum that folds the instances together', () => {
     let s = open('obs-reading-stars');
@@ -198,6 +210,30 @@ describe('Logs in the dark: the one line that explains it, then the fix', () => 
     // a bigger limit reaches it: that is a fair way too
     expect(done(run(s, `logcli query --limit 200 '{app="checkout"}'`))).toEqual(['found']);
   });
+  it('the setting as an env file reads it: quoted counts; commented out, overridden or a longer name does not', () => {
+    const cases: [string, boolean][] = [
+      ['PAYMENTS_HOST="payments.internal"', true],
+      ["export PAYMENTS_HOST='payments.internal'", true],
+      ['PAYMENTS_HOST=payments.internl\n#PAYMENTS_HOST=payments.internal', false],
+      ['PAYMENTS_HOST=payments.internal\nPAYMENTS_HOST=payments.internl', false],
+      ['PAYMENTS_HOST=payments.internal.evil', false],
+    ];
+    for (const [line, up] of cases) {
+      const s = open('obs-logs-dark');
+      saveFile(s, ENV, file(s, ENV).replace('PAYMENTS_HOST=payments.internl', line));
+      const r = run(s, 'systemctl restart checkout');
+      expect(r.objectives.find((o) => o.id === 'up')?.done, line).toBe(up);
+      if (!up) expect(hintsOf(r, 'obs-logs-dark'), line).toEqual(['hint.again']);
+    }
+  });
+  it('the crash loop retries until checkout runs again, then the retries stop', () => {
+    const s = open('obs-logs-dark');
+    fix(s);
+    run(s, 'systemctl restart checkout');
+    for (const l of ['ls', 'pwd', 'id']) run(s, l);
+    expect(sh(s, `logcli query --since 30m --limit 1000 '{app="checkout"}'`)).toMatch(/retrying payment call/);
+    expect(sh(s, `logcli query --since 2m '{app="checkout"}'`)).not.toMatch(/retrying payment call/);
+  });
   it('a restart without the fix fails again, and the hint says to fix the setting first', () => {
     const s = open('obs-logs-dark');
     const r = run(s, 'systemctl restart checkout');
@@ -247,6 +283,30 @@ describe('Night watch: an alert that fires on the incident, stays quiet at night
     r = after.at(-1)!;
     expect(r.won).toBe(true);
     expect(after.flatMap((x) => x.events.map((e) => e.id))).toContain('all-clear');
+  });
+  it('a rollback before the page does not end the night: the canary stays on, pages, and a rollback then resolves it', () => {
+    const s = open('obs-night-watch');
+    write(s, rule(RATIO, '5m'));
+    run(s, `promtool check rules ${FILE}`);
+    run(s, 'curl -X POST localhost:9090/-/reload');
+    const pending = until(s, (x) => x.events.some((e) => e.id === 'goes-pending'));
+    expect(pending.at(-1)!.events.map((e) => e.id)).toContain('goes-pending');
+    const saved = saveFile(s, '/srv/checkout/VERSION', '1.41.0\n');
+    const early = run(s, 'systemctl restart checkout');
+    expect([...saved.events, ...early.events].map((e) => e.id)).toContain('early');
+    const night = until(s, (x) => x.won, 25);
+    expect(night.flatMap((x) => x.events.map((e) => e.id))).toEqual(expect.arrayContaining(['pager-rings', 'all-clear']));
+    expect(night.at(-1)!.won).toBe(true);
+  });
+  it('a rule fixed on disk after a reload is not the rule Prometheus runs until the next reload', () => {
+    const s = open('obs-night-watch');
+    write(s, rule(RATIO, '5m', '          severity: ticket\n'));
+    run(s, `promtool check rules ${FILE}`);
+    expect(done(run(s, 'curl -X POST localhost:9090/-/reload'))).toEqual(['written', 'loaded']);
+    write(s, rule(RATIO, '5m'));
+    const r = run(s, `promtool check rules ${FILE}`);
+    expect(done(r)).toEqual(['written', 'tuned']);
+    expect(done(run(s, 'curl -X POST localhost:9090/-/reload'))).toEqual(['written', 'tuned', 'loaded']);
   });
   it('accepts another fair rule: an absolute 5xx rate for 4 minutes, also reloaded with systemctl', () => {
     const s = open('obs-night-watch');
@@ -298,5 +358,15 @@ describe('The night call: the incident call after the page', () => {
     expect(stateOf(g, bundle(), 'obs-night-call')).toBe('available');
     // who leads, mitigate first, the order, when to resolve, the update, the postmortem
     expect(b.rounds.map((r) => r.id)).toEqual(['lead', 'mitigate', 'steps', 'resolve', 'update', 'blame']);
+  });
+});
+
+describe('env_value: a setting as a program reads an env file', () => {
+  it('skips comments, strips quotes and export, and the last line wins', () => {
+    expect(envValue('A=1\n# A=2\n', 'A')).toBe('1');
+    expect(envValue('export A="x y"\n', 'A')).toBe('x y');
+    expect(envValue("A='q'\nA=r # note\n", 'A')).toBe('r');
+    expect(envValue('AB=1\n', 'A')).toBe('');
+    expect(envValue('', 'A')).toBe('');
   });
 });

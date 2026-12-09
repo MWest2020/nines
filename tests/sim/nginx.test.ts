@@ -117,5 +117,9 @@ describe('nginx_upstream_has: who an upstream sends traffic to (the observatory,
     expect(upstreamServers(conf, 'api')).toEqual(['api-1:8080', 'api-2:8080']);
     expect(upstreamServers(conf, 'other')).toEqual([]);
     expect(upstreamServers('upstream api { server "unterminated', 'api')).toEqual([]);
+    // IPv6, unix sockets, quoted addresses, and two blocks of one name (nginx -t refuses that, but the
+    // parser still reads both)
+    const more = 'upstream api { server [::1]:8080 max_fails=3; server unix:/run/api.sock; server "api-6:8080"; }\nupstream api { server api-7:8080; }\nupstream other { server api-8:8080; }\n';
+    expect(upstreamServers(more, 'api')).toEqual(['[::1]:8080', 'unix:/run/api.sock', 'api-6:8080', 'api-7:8080']);
   });
 });

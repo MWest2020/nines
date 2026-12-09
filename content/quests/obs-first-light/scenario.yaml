@@ -58,4 +58,3 @@ objectives:
 hints:
   - {id: open-dashboard, when: 'commands >= 3 && !ran("dashboard")', text: hint.dashboard}
   - {id: open-panel, when: 'ran("dashboard") && !dashboard_viewed("latency") && !dashboard_viewed("median") && commands >= 4', text: hint.panel}
-  - {id: rose-first, when: '(dashboard_viewed("latency") || dashboard_viewed("median")) && file_contains("/home/dev/incident.md", "checkout-api")', text: hint.first}

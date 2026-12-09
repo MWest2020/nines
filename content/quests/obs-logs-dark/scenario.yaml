@@ -1,8 +1,9 @@
 # checkout-01: checkout went down 14 minutes ago, after a config change. The journal has systemd's
-# side only. The log server holds the app's lines: a retry warning every 20 seconds for 40 minutes
-# (120 lines, so an unfiltered logcli query stops at its limit of 30, all retries) and, 14 minutes
-# ago, the one line that explains it: lookup payments.internl: no such host. Done when a log query
-# returned that line (logql_found) and checkout runs again (restart.succeeds_if: the host fixed).
+# side only. The log server holds the app's lines: the one that explains it, 14 minutes ago (lookup
+# payments.internl: no such host), and since then a crash loop's retry warning every 5 seconds (168
+# lines, so an unfiltered logcli query stops at its limit of 30, all retries); the retries stop once
+# checkout runs again. Done when a log query returned that line (logql_found; a bigger --limit is a
+# fair way too) and checkout runs (restart.succeeds_if: PAYMENTS_HOST, as an env file reads it).
 # The logs API path is the real tool's, as the scenario's data (observability.logs.api_prefix).
 schema: 1
 host: checkout-01
@@ -34,7 +35,7 @@ services:
       - "@{-13m} checkout-01 systemd[1]: checkout.service: Scheduled restart job, restart counter is at 5."
       - "@{-13m} checkout-01 systemd[1]: Failed to start checkout.service - Checkout service."
     restart:
-      succeeds_if: 'file_contains("/etc/checkout/checkout.env", "PAYMENTS_HOST=payments.internal")'
+      succeeds_if: 'env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") == "payments.internal"'
       logs_on_success:
         - "@{now} checkout-01 checkout[2210]: level=info msg=\"payments reachable\" host=payments.internal"
       logs_on_failure:
@@ -52,12 +53,19 @@ observability:
     streams:
       - labels: {app: checkout, env: prod}
         lines:
-          - {every: 20s, from: "-40m", text: 'level=warn msg="retrying payment call" attempt={n} backoff=2s'}
-          - {at: "-14m", text: 'level=error msg="payments client: dial tcp: lookup payments.internl: no such host" fatal=true'}
+          - {every: 1m, from: "-40m", to: "-15m", text: 'level=info msg="payment ok" provider=payments.internal'}
           - {at: "-15m", text: 'level=info msg="config reloaded" file=/etc/checkout/checkout.env'}
+          - {at: "-14m", text: 'level=error msg="payments client: dial tcp: lookup payments.internl: no such host" fatal=true'}
       - labels: {app: cart, env: prod}
         lines:
           - {every: 1m, from: "-40m", text: 'level=info msg="served" path=/cart status=200'}
+  # the crash loop: systemd starts checkout again and again, and each start retries the payments call
+  # until it gives up; the retries stop once checkout runs with the right host
+  incidents:
+    - id: crash-loop
+      since: "-14m"
+      until: 'service("checkout") == "active"'
+      logs: [{labels: {app: checkout, env: prod}, every: 5s, text: 'level=warn msg="retrying payment call" attempt={n} backoff=2s'}]
 quick:
   - cat ~/handover.txt
   - systemctl status checkout
@@ -69,7 +77,7 @@ objectives:
   - {id: found, text: obj.found, done_when: 'logql_found("no such host")'}
   - {id: up, text: obj.up, done_when: 'service("checkout") == "active"'}
 hints:
-  - {id: start, when: 'commands >= 4 && !ran("logcli") && service("checkout") == "failed"', text: hint.start}
+  - {id: start, when: 'commands >= 4 && !ran("logcli") && !ran("curl") && service("checkout") == "failed"', text: hint.start}
   - {id: limit, when: 'logql_limited && !logql_found("no such host")', text: hint.limit}
-  - {id: setting, when: 'logql_found("no such host") && !opened("/etc/checkout/checkout.env") && commands >= 6', text: hint.setting}
-  - {id: again, when: 'restarted("checkout") && service("checkout") == "failed" && !file_contains("/etc/checkout/checkout.env", "payments.internal")', text: hint.again}
+  - {id: setting, when: 'logql_found("no such host") && !opened("/etc/checkout/checkout.env") && env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") != "payments.internal" && commands >= 6', text: hint.setting}
+  - {id: again, when: 'restarted("checkout") && service("checkout") == "failed" && env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") != "payments.internal"', text: hint.again}
