@@ -16,10 +16,65 @@
 // is finished while it is on. Turn it on in the pull request that ships an opt-in cloud save
 // (AGENTS.md rule 3), together with the site's map and sign; turning it on adds no server.
 
+//
+// observatory (Mark, 8 Dec 2026, docs/plans/grafana-observatory.md, issue #104): off. A building on a
+// hill north of Junior Village with observability quests, made for Grafana Labs' review before it
+// ships. The name is neutral on purpose: a build with the flag off ships no trace of the brand. Content
+// marked `release: observatory` (quest folders, NPCs, maps, a map's door, content/locales/release/
+// observatory) is left out of such a build by tools/content/load.ts, a door marked with the flag is a
+// shut barrier, and tools/check-dist.mjs refuses dist/ when one of the brand's names or files is in it
+// anyway. A preview build turns it on without changing this file: NINES_RELEASE=observatory, into
+// test-results/ only (vite.config.ts). Turn it on here only after Grafana Labs' written OK and Mark's go.
+//
+// NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
+// build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
+
 import flags from './flags.json';
 
+declare const __NINES_RELEASE__: readonly string[] | undefined;
+declare const __NINES_PREVIEW__: string | undefined;
+
+/**
+ * A preview build's starting point (NINES_PREVIEW=<flag>, with that flag in NINES_RELEASE;
+ * vite.config.ts): a new game starts at the spawn point preview-<flag> instead of player-start, so a
+ * reviewer lands in front of what the flag adds. Progress, gates and the supporter gate work as in
+ * production. "" in every other build.
+ */
+export const PREVIEW: string = typeof __NINES_PREVIEW__ === 'string' ? __NINES_PREVIEW__ : '';
+
+/** Release flags a preview build turns on (NINES_RELEASE); none in an ordinary build. */
+export const RELEASE_OVERRIDES: readonly string[] = typeof __NINES_RELEASE__ !== 'undefined' && Array.isArray(__NINES_RELEASE__) ? __NINES_RELEASE__ : [];
+
 /** Do the flagged battles open with their "A wild ... appeared!" line in this build? */
-export const WILD_ENCOUNTERS: boolean = flags.wildEncounters === true;
+export const WILD_ENCOUNTERS: boolean = flags.wildEncounters === true || RELEASE_OVERRIDES.includes('wildEncounters');
 
 /** The release flags content may ask about with release("<name>"), and whether each is on. */
-export const RELEASE_FLAGS: Readonly<Record<string, boolean>> = Object.fromEntries(Object.entries(flags).map(([k, v]) => [k, v === true]));
+export const RELEASE_FLAGS: Readonly<Record<string, boolean>> = releaseFlags(RELEASE_OVERRIDES);
+
+/** The release flags of src/core/flags.json, with `on` turned on as well. */
+export function releaseFlags(on: readonly string[]): Record<string, boolean> {
+  return Object.fromEntries(Object.entries(flags).map(([k, v]) => [k, v === true || on.includes(k)]));
+}
+
+/** NINES_PREVIEW's value: "" or one flag that NINES_RELEASE turns on. Throws on anything else. */
+export function parsePreviewEnv(value: string, release: readonly string[]): string {
+  const v = value.trim();
+  if (v === '') return '';
+  if (!release.includes(v)) throw new Error(`NINES_PREVIEW: "${v}" must be a release flag that NINES_RELEASE turns on (${release.join(', ') || 'none'})`);
+  return v;
+}
+
+/**
+ * NINES_RELEASE's value as a list of flag names: empty when unset, every name a release flag of
+ * src/core/flags.json, no name twice. Throws on anything else, so a typo never builds a preview
+ * that silently lacks what it was made to show.
+ */
+export function parseReleaseEnv(value: string): string[] {
+  if (value.trim() === '') return [];
+  const names = value.split(',').map((x) => x.trim());
+  for (const n of names) {
+    if (!Object.hasOwn(flags, n)) throw new Error(`NINES_RELEASE: "${n}" is not a release flag of src/core/flags.json (${Object.keys(flags).join(', ')})`);
+  }
+  if (new Set(names).size !== names.length) throw new Error('NINES_RELEASE names a flag twice');
+  return names;
+}

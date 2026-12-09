@@ -202,6 +202,14 @@ phases:
       - {item: "Junior Village as the free showcase, part 3: Where did my save go?, a first frontend quest at a new building site (Truus the foreman, the save server for a game about numbers): localStorage per origin, per browser, per device, JSON as a string, about 5 MB, cleared site data is gone; storage in the simulator; says plainly that Nines has no cloud save yet and points to Transfer progress; release flag cloudSave (off); par 5, challenge; test route Go to: The building site and Practice run: Where did my save go?", status: done, evidence: "https://github.com/MWest2020/nines/pull/85"}
       - {item: "A season board: each calendar month three quests in challenge mode, chosen from the device's date (offline)", status: open, evidence: "https://github.com/MWest2020/nines/blob/main/docs/explanation/learning-games-analysis.md"}
       - {item: "The chaos shift: Rackwerf's third assignment at a new NOC desk; incidents staged in a scenario on the shift's clock (one minute per command: a node NotReady, an OOM kill, a bad rollout) and scored by how long the Service kept its endpoints (src/sim/chaos.ts, the scheduler skipping a lost node, kubectl drain, rollout undo); played in tests/quests/chaos.test.ts; test route Practice run: Chaos shift", status: done, evidence: "https://github.com/MWest2020/nines/pull/75"}
+  - id: observatory
+    name: "The Grafana Observatory (behind a flag, for Grafana Labs' review)"
+    summary: "Mark, 8 Dec 2026: a Grafana-themed building with four observability quests (dashboards, PromQL, LogQL, alerting and an incident call) on simulated Grafana, Prometheus and Loki, under Grafana Labs' trademark policy; off by default, a preview for Grafana's review, then a meetup talk. Plan: docs/plans/grafana-observatory.md, approved by Mark on 8 Dec 2026"
+    done_means:
+      - {item: "Plan approved by Mark (place, flag and preview, trademark checklist, the four quests)", status: done, evidence: "https://github.com/MWest2020/nines/issues/104#issuecomment-7534660609"}
+      - {item: "The observatory (hill, building, keeper, info screen with attribution, documentary placeholder) and four quests behind the release flag observatory, off by default; PromQL and LogQL subsets with tests for every success check; validation and npm test green", status: open, evidence: "https://github.com/MWest2020/nines/pull/103"}
+      - {item: "REVIEW.md with screenshots and the trademark checklist; the preview reviewed and approved by Grafana Labs", status: open, evidence: "https://github.com/MWest2020/nines/pull/103"}
+      - {item: "Meetup talk (10-15 min) approved by Mark and submitted after Grafana's review", status: open, evidence: "https://github.com/MWest2020/nines/pull/103"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"

@@ -57,6 +57,14 @@ export class CreditsScene extends Screen {
         if (npc && sprite) add(t('ui.credits.sprite', { name: t(npc.key(npc.spec.name)), source: sprite.source, license: sprite.license }), C.mist);
       }
     }
+    // a keeper's info screen with someone else's marks (the observatory, behind its release flag):
+    // its title and the owner's attribution, word for word, as the info screen has them
+    for (const npc of store.content.npcs) {
+      if (!npc.info) continue;
+      out.push({ text: '', color: C.paper });
+      add(t(npcKey(npc.id, npc.info.title)), C.gold);
+      add(t(npcKey(npc.id, npc.info.attribution)), C.paper);
+    }
     out.push({ text: '', color: C.paper });
     add(t('ui.credits.own'), C.mist);
     return out;

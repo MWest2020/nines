@@ -38,9 +38,45 @@
         "facing": { "enum": ["up", "down", "left", "right"] }
       }
     },
+    "release": { "$ref": "common.schema.json#/$defs/release" },
     "role": {
-      "enum": ["coach"],
-      "description": "coach: the career coach; after her lines the career path screen opens (DESIGN.md, Career paths)"
+      "enum": ["coach", "keeper"],
+      "description": "coach: the career coach; after her lines the career path screen opens (DESIGN.md, Career paths). keeper: after the keeper's lines her info screen (info) opens (src/game/ui/InfoOverlay.ts)"
+    },
+    "info": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "paragraphs", "attribution"],
+      "description": "a keeper's info screen (role: keeper): a title, paragraphs, an optional logo and links, and an attribution; only behind a release flag (docs/plans/grafana-observatory.md, section 6)",
+      "properties": {
+        "title": { "$ref": "common.schema.json#/$defs/localeKey" },
+        "logo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "alt"],
+          "description": "an unaltered logo used with its owner's permission (AGENTS.md rule 2's scoped exception): an SVG under assets/brand/<owner>/, with a SOURCE.txt beside it and a row in ASSETS.md",
+          "properties": {
+            "file": { "type": "string", "pattern": "^assets/brand/[a-z0-9-]+/[a-z0-9-]+\\.svg$" },
+            "alt": { "$ref": "common.schema.json#/$defs/localeKey" }
+          }
+        },
+        "paragraphs": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "common.schema.json#/$defs/localeKey" } },
+        "links": {
+          "type": "array",
+          "maxItems": 2,
+          "description": "outbound links the player may tap (AGENTS.md rule 3's scoped exception): each URL on the release flag's allowlist (tools/content/load.ts OUTBOUND_LINKS)",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "text"],
+            "properties": {
+              "url": { "type": "string", "pattern": "^https://[a-z0-9.-]+/[a-z0-9/-]*$", "maxLength": 100 },
+              "text": { "$ref": "common.schema.json#/$defs/localeKey" }
+            }
+          }
+        },
+        "attribution": { "$ref": "common.schema.json#/$defs/localeKey" }
+      }
     },
     "dialogue": {
       "type": "array",

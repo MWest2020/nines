@@ -1,0 +1,13 @@
+# Global strings of the observatory (docs/plans/grafana-observatory.md), shipped only while the
+# release flag observatory is on (src/core/flags.ts). Grafana Labs' marks follow their trademark
+# policy (tests/content/trademark.test.ts): "Grafana" and "Loki" only before a noun, with ® on the
+# first use in each string, never translated; Prometheus by name only.
+sign.observatory.label: "Grafana® Observatory"
+sign.observatory.text: "The Grafana® Observatory. Simulated dashboards, metrics and logs for on-call practice. Stella, the keeper, is inside."
+sign.observatory-hill.signpost: "Observatory Hill. North: the observatory. South: back to Junior Village."
+sign.observatory.screen-latency: "A wall screen: p99 latency per service over the last hour. Two lines climb; one of them started first."
+sign.observatory.screen-traffic: "A wall screen: requests per second per instance, stacked by status code."
+sign.observatory.screen-uptime: "A wall screen: 99.9 in big green digits. The month's availability, for now."
+sign.observatory.screen-logs: "A wall screen: the newest log lines scroll by, mostly retries and health checks."
+sign.observatory.telescope: "The telescope. Someone left a note on it: \"Look at the data before you look at the stars.\""
+sign.observatory.cinema: "The lobby's cinema screen. Nothing is showing yet."

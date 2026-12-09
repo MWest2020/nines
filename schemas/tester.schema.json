@@ -21,7 +21,8 @@
           "id": { "$ref": "common.schema.json#/$defs/id" },
           "title": { "$ref": "common.schema.json#/$defs/localeKey" },
           "map": { "$ref": "common.schema.json#/$defs/id", "description": "a map in content/maps" },
-          "point": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 40, "description": "a spawn object on that map" }
+          "point": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 40, "description": "a spawn object on that map" },
+          "release": { "$ref": "common.schema.json#/$defs/release" }
         }
       }
     },
@@ -33,14 +34,15 @@
         "additionalProperties": false,
         "required": ["id", "title"],
         "minProperties": 3,
-        "maxProperties": 4,
+        "maxProperties": 5,
         "dependentRequired": { "challenge": ["quest"] },
         "properties": {
           "id": { "$ref": "common.schema.json#/$defs/id" },
           "title": { "$ref": "common.schema.json#/$defs/localeKey" },
           "quest": { "$ref": "common.schema.json#/$defs/id", "description": "a quest with a terminal or a battle: opened as a practice run" },
           "arcade": { "$ref": "common.schema.json#/$defs/id", "description": "a game of arcade.yaml" },
-          "challenge": { "const": true, "description": "with quest: open the practice run in challenge mode (the quest's scenario needs a challenge)" }
+          "challenge": { "const": true, "description": "with quest: open the practice run in challenge mode (the quest's scenario needs a challenge)" },
+          "release": { "$ref": "common.schema.json#/$defs/release" }
         }
       }
     }

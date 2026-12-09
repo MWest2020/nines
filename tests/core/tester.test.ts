@@ -109,7 +109,11 @@ describe('the validator checks content/tester.yaml', () => {
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, arcade: pong}'))).toMatch(/feature "x": no arcade game "pong"/);
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full}'))).toBe('');
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, arcade: shell-sprint}'))).toMatch(/feature "x": either a quest or an arcade game, not both/);
-    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, arcade: shell-sprint, challenge: true}'))).toMatch(/must NOT have more than 4 properties/);
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, arcade: shell-sprint, challenge: true}'))).toMatch(/feature "x": either a quest or an arcade game, not both/);
+    // a release flag (src/core/flags.ts) is the one more property an entry may carry; while that flag
+    // is off the entry is left out (here it would be a duplicate of nothing, so it is simply not listed)
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: no-such-quest, challenge: true, release: observatory}'))).toBe('');
+    expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: disk-full, arcade: shell-sprint, challenge: true, release: observatory}'))).toMatch(/must NOT have more than 5 properties/);
     // challenge mode (src/core/challenge.ts) rides with a quest that has one
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, quest: service-down, challenge: true}'))).toBe('');
     expect(errorsAfter(add('{id: x, title: tester.feature.shell-sprint, arcade: reverse, challenge: true}'))).toMatch(/must have property quest when property challenge is present/);

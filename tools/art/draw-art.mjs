@@ -14,6 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePng, encodePng } from './png.mjs';
 import { drawText, measure, SIGNS_FILE, signLayout } from './signs.mjs';
+import { blockTile, OBS_FILE, obsLayout } from './observatory.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -81,6 +82,13 @@ export const CHARACTERS = {
     file: 'content/quests/service-down/bas.png',
     styles: ['short', 'beard'],
     colours: { H: P.gold, h: P.sand, S: P.orange, s: P.clay, C: P.grass, c: P.forest, A: P.gold, P: P.night, p: P.ink, F: P.slate },
+  },
+  // Stella, the observatory's keeper (content/npcs/stella; behind the release flag observatory): her
+  // plum hair up, glasses, a night-blue jacket and a lanyard
+  stella: {
+    file: 'content/npcs/stella/stella.png',
+    styles: ['bun', 'glasses', 'lanyard'],
+    colours: { H: P.plum, h: P.shadow, S: P.wood, s: P.bark, C: P.night, c: P.ink, A: P.ice, P: P.slate, p: P.shadow, F: P.ink },
   },
   // Clothes in mist and grey are recoloured at runtime with the npc.yaml `tint`.
   placeholder: {
@@ -697,6 +705,182 @@ export function drawSigns(layout = signLayout()) {
   return img;
 }
 
+// ---- the observatory (tools/art/observatory.mjs has the layout; docs/plans/grafana-observatory.md):
+// a white dome with a slit and the telescope looking out, a stone drum, wall screens with panels
+// that look like dashboards, the telescope inside, the lobby's cinema screen and the name plate. Our
+// own drawing in the palette: no logo, no one else's art, nothing that recreates a mark.
+
+export function drawObservatory(layout = obsLayout()) {
+  const img = image(layout.columns * 16, layout.rows * 16);
+  const at = (i) => [(i % layout.columns) * 16, Math.floor(i / layout.columns) * 16];
+  /** Draw `w` x `h` tiles of a picture made on its own canvas into the sheet at block `first`. */
+  const blit = (first, w, h, pic) => {
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        const [ox, oy] = at(blockTile(first, tx, ty));
+        for (let y = 0; y < 16; y++) img.data.set(pic.data.subarray(((ty * 16 + y) * pic.width + tx * 16) * 4, ((ty * 16 + y) * pic.width + tx * 16 + 16) * 4), ((oy + y) * img.width + ox) * 4);
+      }
+    }
+  };
+
+  // the dome: a half ellipse on a ring, lit from the left, panel seams, the open slit with a star in
+  // it and the telescope's tube poking out to the upper right
+  {
+    const d = layout.dome;
+    const W = d.width * 16;
+    const H = d.height * 16;
+    const pic = image(W, H);
+    const cx = W / 2 - 0.5;
+    const rx = W / 2 - 3;
+    const ry = H - 4;
+    const base = H - 1;
+    const inside = (x, y) => ((x - cx) / rx) ** 2 + ((y - base) / ry) ** 2 <= 1;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!inside(x, y)) continue;
+        const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1);
+        const shade = (x - cx) / rx; // -1 left .. 1 right
+        set(pic, x, y, edge ? P.ink : shade < -0.35 ? P.paper : shade < 0.35 ? P.mist : P.grey);
+      }
+    }
+    // seams: meridians at a third and two thirds, and one ring of panels
+    for (let y = 2; y < base - 4; y++) {
+      const half = rx * Math.sqrt(Math.max(0, 1 - ((y - base) / ry) ** 2));
+      for (const k of [-0.66, 0.66]) {
+        const x = Math.round(cx + k * half);
+        if (inside(x, y) && inside(x - 1, y) && inside(x + 1, y)) set(pic, x, y, P.slate);
+      }
+    }
+    for (let x = 0; x < W; x++) if (inside(x, base - 26) && inside(x, base - 27) && inside(x - 1, base - 26) && inside(x + 1, base - 26)) set(pic, x, base - 26, P.slate);
+    // the slit: open from the top to the ring, night sky inside, one star
+    for (let y = 1; y < base - 5; y++) for (let x = Math.round(cx) - 4; x <= Math.round(cx) + 4; x++) if (inside(x, y)) set(pic, x, y, Math.abs(x - cx) > 3.6 ? P.ink : P.night);
+    set(pic, Math.round(cx) - 1, 9, P.gold);
+    set(pic, Math.round(cx) + 2, 16, P.ice);
+    // the telescope: a tube from the slit up and to the right, a lighter top edge and a gold lens
+    for (let k = 0; k < 26; k++) {
+      const x = Math.round(cx) + k;
+      const y = 26 - Math.round(k * 0.62);
+      rect(pic, x, y, 2, 4, P.slate);
+      set(pic, x, y, P.grey);
+      set(pic, x, y + 4, P.ink);
+    }
+    rect(pic, Math.round(cx) + 26, 8, 3, 5, P.ink);
+    rect(pic, Math.round(cx) + 27, 9, 1, 3, P.gold);
+    // the ring the dome turns on
+    rect(pic, 2, base - 4, W - 4, 4, P.slate);
+    rect(pic, 2, base - 4, W - 4, 1, P.grey);
+    rect(pic, 2, base, W - 4, 1, P.ink);
+    for (let x = 6; x < W - 6; x += 8) set(pic, x, base - 2, P.mist);
+    blit(d.first, d.width, d.height, pic);
+  }
+
+  // the drum: pale stone blocks in courses, a darker plinth
+  {
+    const d = layout.drum;
+    const W = d.width * 16;
+    const H = d.height * 16;
+    const pic = image(W, H);
+    rect(pic, 0, 0, W, H, P.mist);
+    rect(pic, 0, 0, W, 2, P.grey); // the ring's shadow
+    for (let y = 7; y < H - 4; y += 6) rect(pic, 0, y, W, 1, P.grey);
+    for (let course = 0; course * 6 + 2 < H - 4; course++) {
+      const y0 = course * 6 + 2;
+      for (let x = course % 2 === 0 ? 10 : 2; x < W; x += 16) rect(pic, x, y0, 1, 5, P.grey);
+    }
+    rect(pic, 0, H - 4, W, 4, P.slate);
+    rect(pic, 0, H - 4, W, 1, P.grey);
+    rect(pic, 0, 0, 1, H, P.ink);
+    rect(pic, W - 1, 0, 1, H, P.ink);
+    blit(d.first, d.width, d.height, pic);
+  }
+
+  // the wall screens: a dark bezel, a night-blue panel with a title bar, and what it shows
+  const screen = (i) => {
+    const [ox, oy] = at(i);
+    rect(img, ox + 1, oy + 2, 14, 12, P.ink);
+    rect(img, ox + 2, oy + 3, 12, 10, P.night);
+    rect(img, ox + 2, oy + 3, 12, 1, P.shadow);
+    rect(img, ox + 3, oy + 3, 4, 1, P.grey); // the panel's title
+    rect(img, ox + 6, oy + 14, 4, 1, P.ink); // the mount
+    return [ox, oy];
+  };
+  {
+    // p99 latency: a flat line that spikes, and a second one that climbs later
+    const [ox, oy] = screen(layout.screens.latency);
+    const a = [11, 11, 11, 10, 6, 5, 5, 6, 6, 6];
+    const b = [12, 12, 12, 12, 12, 12, 10, 9, 8, 8];
+    a.forEach((y, k) => set(img, ox + 3 + k, oy + y, P.orange));
+    b.forEach((y, k) => set(img, ox + 3 + k, oy + y, P.phosphor));
+  }
+  {
+    // traffic: stacked bars, mostly green, a little gold and a red top on one
+    const [ox, oy] = screen(layout.screens.traffic);
+    [5, 7, 4, 6, 5].forEach((h, k) => {
+      rect(img, ox + 3 + k * 2, oy + 12 - h, 1, h, P.sky);
+      if (k === 1) set(img, ox + 3 + k * 2, oy + 12 - h, P.gold);
+      if (k === 3) set(img, ox + 3 + k * 2, oy + 12 - h, P.brick);
+    });
+  }
+  {
+    // a big number in the pixel font
+    const [ox, oy] = screen(layout.screens.uptime);
+    drawText('99', ox + 3, oy + 5, (x, y) => set(img, x, y, P.phosphor));
+  }
+  {
+    // log lines, one of them stands out
+    const [ox, oy] = screen(layout.screens.logs);
+    [[5, 8, P.mist], [7, 6, P.mist], [9, 9, P.orange], [11, 5, P.mist]].forEach(([y, w, c]) => {
+      rect(img, ox + 3, oy + y, 2, 1, P.grey);
+      rect(img, ox + 6, oy + y, w - 3, 1, c);
+    });
+  }
+  {
+    // the telescope: its tube, tilted up, and below it the stand on three legs
+    let [ox, oy] = at(layout.telescope.top);
+    for (let k = 0; k < 10; k++) rect(img, ox + 3 + k, oy + 12 - k, 3, 3, P.slate);
+    for (let k = 0; k < 10; k++) set(img, ox + 3 + k, oy + 12 - k, P.grey);
+    rect(img, ox + 12, oy + 1, 3, 4, P.ink);
+    rect(img, ox + 13, oy + 2, 1, 2, P.gold);
+    rect(img, ox + 6, oy + 13, 4, 3, P.bark);
+    [ox, oy] = at(layout.telescope.bottom);
+    rect(img, ox + 7, oy, 2, 6, P.bark);
+    for (let k = 0; k < 9; k++) {
+      set(img, ox + 7 - Math.floor(k / 1.5), oy + 6 + k, P.wood);
+      set(img, ox + 8 + Math.floor(k / 1.5), oy + 6 + k, P.wood);
+      set(img, ox + 8, oy + 6 + k, P.bark);
+    }
+  }
+  {
+    // the cinema screen: a frame, red curtains at the sides and a pale screen with a title card
+    const c = layout.cinema;
+    const W = c.width * 16;
+    const H = c.height * 16;
+    const pic = image(W, H);
+    rect(pic, 0, 2, W, H - 4, P.ink);
+    rect(pic, 3, 4, W - 6, H - 8, P.paper);
+    rect(pic, 1, 2, 4, H - 4, P.brick);
+    rect(pic, W - 5, 2, 4, H - 4, P.brick);
+    for (const x of [2, W - 3]) rect(pic, x, 2, 1, H - 4, P.clay);
+    rect(pic, 12, 11, W - 24, 2, P.slate);
+    rect(pic, 16, 16, W - 32, 1, P.grey);
+    rect(pic, 18, 19, W - 36, 1, P.grey);
+    rect(pic, 0, H - 2, W, 2, P.shadow);
+    blit(c.first, c.width, c.height, pic);
+  }
+  // the name plate, drawn like every other plate (same height, same frame, the game's font)
+  for (const l of ['en', 'nl']) {
+    const f = layout.plate;
+    if (l === 'nl' && f.nl === f.en) continue;
+    const plate = image(f.width * 16, 16);
+    drawPlate(plate, 0, 0, f.width, f.text[l], P.shadow);
+    for (let k = 0; k < f.width; k++) {
+      const [tx, ty] = at(f[l] + k);
+      for (let y = 0; y < 16; y++) img.data.set(plate.data.subarray((y * plate.width + k * 16) * 4, (y * plate.width + k * 16 + 16) * 4), ((ty + y) * img.width + tx) * 4);
+    }
+  }
+  return img;
+}
+
 // ---- the Android launcher icon: the player, standing and facing you, on a night-blue ground
 //
 // Whole-number scales only, so the pixels stay square. Per density (mdpi 1x ... xxxhdpi 4x):
@@ -907,6 +1091,7 @@ export function allArt() {
   out.push(...drawDressed());
   out.push([TILES_FILE, drawTiles()]);
   out.push([SIGNS_FILE, drawSigns()]);
+  out.push([OBS_FILE, drawObservatory()]);
   out.push([SEALS_FILE, drawSeals()]);
   out.push([CARS_FILE, drawCars()]);
   out.push(...drawIcons());

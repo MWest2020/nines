@@ -87,6 +87,21 @@
         ]
       }
     },
+    "properties": {
+      "type": "array",
+      "maxItems": 1,
+      "description": "release: a release flag of src/core/flags.json; the map is in a build only while it is on",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type", "value"],
+        "properties": {
+          "name": { "const": "release" },
+          "type": { "const": "string" },
+          "value": { "$ref": "common.schema.json#/$defs/release" }
+        }
+      }
+    },
     "tilesets": {
       "type": "array",
       "minItems": 1,
@@ -299,9 +314,10 @@
                   "shelf",
                   "game",
                   "dir",
-                  "cars"
+                  "cars",
+                  "release"
                 ],
-                "description": "town on a door: the door is a gate, closed until the road to that town is open (its gate battle won); town on a taxi stand: the town it stands in; line on a taxi stand: the line it serves (src/core/taxi.ts LINES; Ctrl+Cab without one, night-bus for the night bus to Kraakwijk). host (terminals): the machine's host name, the scenario's host. text, title (signs): locale keys of what it says and its name. rack, hosts (signs over a server rack): the rack id <site>-<row><n> and the hosts in it, comma-separated (DESIGN.md, Racks and hosts). shop (shop objects): which shop of shop.yaml the counter opens. badge (study desks): the badge studied there (badges.yaml). shelf (bookcases): the shelf of library.yaml it holds. game (arcade cabinets): the game of arcade.yaml it plays. dir, cars (lanes): the way the ambient cars drive (left or right) and how many (1 to 4)"
+                "description": "release on a door: a release flag of src/core/flags.json; while it is off the door is left out and its tile is solid (a shut barrier), while it is on the barrier on the props layer is lifted (tools/content/load.ts). town on a door: the door is a gate, closed until the road to that town is open (its gate battle won); town on a taxi stand: the town it stands in; line on a taxi stand: the line it serves (src/core/taxi.ts LINES; Ctrl+Cab without one, night-bus for the night bus to Kraakwijk). host (terminals): the machine's host name, the scenario's host. text, title (signs): locale keys of what it says and its name. rack, hosts (signs over a server rack): the rack id <site>-<row><n> and the hosts in it, comma-separated (DESIGN.md, Racks and hosts). shop (shop objects): which shop of shop.yaml the counter opens. badge (study desks): the badge studied there (badges.yaml). shelf (bookcases): the shelf of library.yaml it holds. game (arcade cabinets): the game of arcade.yaml it plays. dir, cars (lanes): the way the ambient cars drive (left or right) and how many (1 to 4)"
               },
               "type": {
                 "const": "string"

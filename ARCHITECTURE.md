@@ -131,7 +131,8 @@ src/
     billing.ts      how the unlock is bought: the Billing interface, no store, a mock Play store, the
                     website's code
     flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles);
-                    cloudSave, off: no cloud save yet (content asks release("cloudSave"))
+                    cloudSave, off: no cloud save yet (content asks release("cloudSave"));
+                    observatory, off: flagged content left out (Release flags in content)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -173,8 +174,9 @@ src/
                     cabinet), CtfScene (Kabelgoot's CTF board: pick a square, its machine opens),
                     BoundaryOverlay.ts + boundary.css (Boundary: the board on a pixel canvas and the
                     settings), PuzzleOverlay.ts + puzzle.css (One-liner and Reverse: a DOM overlay
-                    with a real input for typing), the pixel font (glyphs.json, shared with the art
-                    scripts)
+                    with a real input for typing), InfoOverlay.ts + info.css (a keeper's info screen:
+                    the game's name, a logo used with permission, text, links the player taps), the
+                    pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), ime.ts (a phone keyboard's changes as keys),
                     terminal.css, wire.ts (to the GameApi)
@@ -633,6 +635,48 @@ the battle's own line, so with the flag off every battle opens exactly as before
 tests/battle/fight.test.ts, tests/content/content.test.ts). To drop it: delete the YAML file, the
 schema, the flag and the code that names it.
 
+**Release flags in content** (the observatory, Mark, 8 Dec 2026, docs/plans/grafana-observatory.md).
+A quest folder or an NPC folder whose YAML says `release: <flag>`, a Tiled map with the map property
+`release`, and the global strings in `content/locales/release/<flag>/{en,nl}.yaml` are in a build
+only while that flag is on. `tools/content/load.ts` decides this before it reads anything else: a
+folder or map of a flag that is off is not read, checked or bundled, so its names, strings and
+sprites leave no trace in `dist/`. A door may carry the property `release` too (the way to a flagged
+map): while the flag is off the door is left out and its tile turns solid, a shut barrier with no
+name; while it is on, the barrier drawn on that tile's `props` layer is lifted (the barrier is exactly
+the prop on the door's own tile). A quest folder is flagged by its `quest.yaml` only; its giver's
+`npc.yaml` may not carry a flag of its own. Flagged art must live where only flagged content uses it:
+a tileset image is bundled for every map that is read, so a flagged plate or picture goes on a sheet
+that only flagged maps use, and a file outside `content/` (a logo) is emitted by the content plugin
+only for content that ships, never imported from `src/`. Entries of
+`content/tester.yaml` may name a flag the same way. A flag name that `src/core/flags.json` does not
+know is an error. `npm test` loads the tree with every flag on as well, so flagged content is held
+to every check. A preview build turns flags on without changing `flags.json`:
+`NINES_RELEASE=observatory` (comma-separated names, each checked by `parseReleaseEnv`) reaches the
+content plugin and the game (`__NINES_RELEASE__`, `src/core/flags.ts RELEASE_FLAGS`), and
+`vite.config.ts` refuses such a build into `dist/`, like a paygate test build. `tools/check-dist.mjs`
+holds, per flag, the names and files a build with the flag off may not ship (for `observatory`:
+"Grafana", "Loki" and the files of `assets/brand/grafana/`) and fails `dist/` when one is there;
+`node tools/check-dist.mjs <dir> --release=<flag>` checks a preview build with that flag's links allowed.
+`NINES_PREVIEW=<flag>` (with that flag in `NINES_RELEASE`) makes a new game start at the spawn point
+`preview-<flag>` (`src/core/flags.ts PREVIEW`, `grid.ts previewPoint`, `BootScene`), so a reviewer lands
+in front of what the flag adds; gates and the supporter gate work as in production, and there is no
+test route.
+
+**A keeper's info screen** (the observatory's Stella). An NPC with `role: keeper` has an `info` block:
+a title, paragraphs, an attribution, and optionally a logo and links. After her lines (an offer is
+accepted first, as with anyone) `bridge.ts` opens `InfoOverlay.ts`, a DOM overlay like the document
+overlay, because a logo must stay sharp and unaltered. The game's name comes first and largest
+(28 px); the logo is an `<img>` of the SVG at 24 px with 12 px of clear space; links are plain
+`<a target="_blank" rel="noopener noreferrer">` that the player taps (a new tab on the web, the system
+browser in the app); the page fetches nothing. The validator holds an info screen with a logo or links
+to a release flag, each URL to `OUTBOUND_LINKS[flag]`, and a logo to an SVG under `assets/brand/<owner>/`
+with no script, handler or link in it, a `SOURCE.txt` beside it and a row in ASSETS.md; the build emits
+the file only when the keeper ships (`brand` in `LoadResult`, `info.logoUrl`). The credits list each
+keeper's title and attribution. `tests/content/trademark.test.ts` holds the observatory's strings to
+Grafana Labs' trademark policy (adjective use, ® first in each string, never translated, no
+sponsorship words, the attribution word for word, links, the logo only where no gate or unlock is
+needed), `tests/game/info.test.ts` the info screen's sizes.
+
 ## The condition language
 
 Win conditions, hints, events, restart rules and NPC dialogue all use one small expression
@@ -860,6 +904,11 @@ spawn: {map: junior-village, slot: npc-1, facing: down}
 dialogue: [{when?: '<progress condition>', lines: [..], intro?: true, choices?: [{text, lines?, karma?, set_flag?}]}]   # first match is spoken;
                                    # an intro entry that holds is also said before a quest offer
 role?: coach                       # the career coach: her lines, then the career screen
+role?: keeper                      # a keeper: her lines, then her info screen (InfoOverlay.ts)
+release?: observatory              # a release flag: the folder ships only while it is on
+info?:                             # a keeper's info screen; a logo or links need release
+  {title, paragraphs: [..], attribution, logo?: {file: assets/brand/<owner>/<name>.svg, alt},
+   links?: [{url, text}]}          # url: one of OUTBOUND_LINKS[release] (tools/content/load.ts)
 
 # locales/en.yaml (flat; same keys and {placeholders} in nl.yaml)
 title: "Disk full"

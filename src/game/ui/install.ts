@@ -17,6 +17,7 @@ import { CareerScene } from './CareerScene';
 import { CreditsScene } from './CreditsScene';
 import { pagesOf } from './DialogueBox';
 import { openDoc } from './DocOverlay';
+import { openInfo } from './InfoOverlay';
 import { openPuzzle } from './PuzzleOverlay';
 import { openBoundary } from './BoundaryOverlay';
 import { HudScene } from './HudScene';
@@ -213,6 +214,17 @@ export class GameUi implements GameApi {
 
   openCareer(): Promise<void> {
     return this.openScreen('career');
+  }
+
+  async openInfo(npcId: string): Promise<void> {
+    const npc = findNpc(this.store.content, npcId);
+    if (!npc?.spec.info) return;
+    const release = this.hold();
+    try {
+      await openInfo(npc.spec.info, npc.key, this.t);
+    } finally {
+      release();
+    }
   }
 
   async openTransfer(): Promise<void> {

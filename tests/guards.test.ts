@@ -2,10 +2,12 @@
 // easy mistakes impossible to merge.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HELP_ORDER } from '../src/sim/shell/commands';
 import { content, ROOT } from './helpers';
+import { BRAND_LOGOS, OUTBOUND_LINKS } from '../tools/content/load';
+import { createHash } from 'node:crypto';
 
 // Skipped: the Android project's generated output, never committed (Gradle's build dirs, the copy
 // of dist/ that `npx cap sync` puts in, the generated Cordova plugin module). Listed by path, so
@@ -37,6 +39,22 @@ describe('no network at runtime', () => {
     const banned = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|navigator\.connection|importScripts|https?:\/\/|['"`]\/\/[a-z0-9]|openWindow|\.navigate\s*\(/i;
     const hits = srcFiles.filter((f) => banned.test(source(f))).map((f) => relative(ROOT, f));
     expect(hits).toEqual([]);
+  });
+  it('content links out only to the two allowed pages, from content behind the observatory flag (AGENTS.md rule 3)', () => {
+    // every http(s) URL in content: display-only .invalid hosts (package mirrors), or one of the
+    // observatory's two outbound links, in a folder whose YAML says release: observatory
+    const files = walk(join(ROOT, 'content')).filter((f) => /\.(ya?ml|json)$/.test(f));
+    const bad: string[] = [];
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8');
+      for (const m of text.matchAll(/https?:\/\/[^\s"'<>)]*/g)) {
+        const url = m[0];
+        if (/^https?:\/\/[a-z0-9.-]+\.invalid(\/|:|$)/.test(url)) continue;
+        const flagged = /^release: observatory$/m.test(text) && /content[/\\](npcs|quests)[/\\]/.test(f);
+        if (!flagged || !OUTBOUND_LINKS['observatory']!.includes(url)) bad.push(`${relative(ROOT, f)}: ${url}`);
+      }
+    }
+    expect(bad).toEqual([]);
   });
   it('src/ never evaluates strings as code', () => {
     const banned = /\beval\s*\(|\bFunction\s*\(|setTimeout\s*\(\s*['"`]|setInterval\s*\(\s*['"`]/;
@@ -93,6 +111,34 @@ describe('strings live in locale files', () => {
     const missing = [...keys].filter((k) => !(k in locales.en) || !(k in locales.nl));
     expect(missing).toEqual([]);
     expect(keys.size).toBeGreaterThan(50);
+  });
+});
+
+describe('the one asset that is not ours (AGENTS.md rule 2, the observatory logo)', () => {
+  const rows = (): Map<string, string[]> => {
+    const out = new Map<string, string[]>();
+    for (const line of readFileSync(join(ROOT, 'ASSETS.md'), 'utf8').split('\n')) {
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+      const m = /^`([^`]+)`$/.exec(cells[0] ?? '');
+      if (m) out.set(m[1]!, cells);
+    }
+    return out;
+  };
+  it('stays byte for byte as downloaded: its sha256 is the one in SOURCE.txt and ASSETS.md', () => {
+    for (const file of Object.values(BRAND_LOGOS).flat()) {
+      const sha = createHash('sha256').update(readFileSync(join(ROOT, file))).digest('hex');
+      expect(readFileSync(join(ROOT, dirname(file), 'SOURCE.txt'), 'utf8')).toContain(`sha256 ${sha}`);
+      expect(rows().get(file)?.[1]).toContain(sha);
+    }
+  });
+  it('is the only row of ASSETS.md whose licence is not CC0', () => {
+    const notCc0 = [...rows()].filter(([, cells]) => !/^CC0\b/.test(cells[3] ?? '')).map(([f]) => f);
+    expect(notCc0).toEqual(Object.values(BRAND_LOGOS).flat());
+  });
+  it('the validator and check-dist allow the same outbound links', () => {
+    const dist = readFileSync(join(ROOT, 'tools', 'check-dist.mjs'), 'utf8');
+    const links = /observatory:[^\n]*links: (\[[^\]]*\])/.exec(dist)?.[1] ?? '[]';
+    expect(JSON.parse(links.replace(/'/g, '"'))).toEqual([...OUTBOUND_LINKS['observatory']!]);
   });
 });
 
