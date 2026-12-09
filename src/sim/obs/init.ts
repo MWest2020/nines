@@ -2,6 +2,8 @@
 // save and a reset can copy it. The clock (src/sim/obs/clock.ts) moves it on after every command.
 
 import type { ObservabilitySpec } from '../../content/types';
+import { own } from '../../rules/own';
+import type { SimState } from '../state';
 import { relTime } from './series';
 
 /** A rule the metrics server has loaded, as plain data (the rule files are parsed again to use it). */
@@ -50,4 +52,16 @@ export function createObs(spec: ObservabilitySpec): ObsState {
   // an incident without `when` is already going on when the terminal opens
   for (const i of spec.incidents ?? []) incidents[i.id] = i.when === undefined ? { start: relTime(i.since, -3600) } : {};
   return { has: { logs: spec.logs !== undefined, dashboard: spec.dashboard !== undefined }, tick: 0, incidents, loaded: [], alerts: {}, queries: [], last: null, ok: 0, errors: 0, lines: [], limited: false, viewed: [] };
+}
+
+/** The systemd unit of the metrics server (default prometheus). */
+export const metricsService = (o: ObservabilitySpec): string => o.metrics.service ?? 'prometheus';
+
+/** Is the metrics (or log) server up: its unit active, or the scenario gives it no unit? */
+export function serverUp(s: Pick<SimState, 'services'>, o: ObservabilitySpec, which: 'metrics' | 'logs'): boolean {
+  if (which === 'logs' && !o.logs) return false;
+  const unit = which === 'metrics' ? metricsService(o) : o.logs!.service;
+  if (unit === undefined) return true;
+  const svc = own(s.services, unit);
+  return svc === undefined ? true : svc.state === 'active';
 }

@@ -12,9 +12,9 @@ import type { ObsIncidentSpec, ObservabilitySpec } from '../../content/types';
 import { type Compiled, test } from '../../rules/expr';
 import { type SimState, writeFile } from '../state';
 import type { Ctx } from '../shell/util';
-import { type ObsState, stepOf } from './init';
+import { type ObsState, serverUp, stepOf } from './init';
 import { type LogQuery, LogQLError, type MetricQuery, type MetricSample, parseLogQL, runLogQuery, runMetricQuery } from './logql';
-import { evaluate, type Labels, matchersOf, parse, parseDuration, PromQLError, type Series, type SeriesSource, topOf, type Value } from './promql';
+import { budget, evaluate, type Labels, narrowingMatchers, parse, parseDuration, PromQLError, RETENTION, type Series, type SeriesSource, topOf, type Value } from './promql';
 import { checkRules, diskRules, type Rule } from './rules';
 import { EMPTY_TIMELINE, type LogLine, logLines, relTime, seriesSource, type Timeline } from './series';
 
@@ -39,7 +39,7 @@ export function liveTimeline(spec: ObservabilitySpec, obs: ObsState): Timeline {
     if (st?.start === undefined) continue;
     const to = st.end ?? Infinity;
     for (const e of i.effects ?? []) tl.effects.push({ from: st.start, to, effect: e });
-    for (const l of i.logs ?? []) tl.logs.push({ from: st.start, to, labels: l.labels, every: parseDuration(l.every) ?? 60, text: l.text });
+    for (const l of i.logs ?? []) tl.logs.push({ from: st.start, to, labels: l.labels, every: Math.max(1, parseDuration(l.every) ?? 60), text: l.text });
   }
   return tl;
 }
@@ -58,7 +58,7 @@ export function liveSource(s: SimState, spec: ObservabilitySpec): SeriesSource {
       if (a.state !== 'pending' && a.state !== 'firing') continue;
       const rule = obs.loaded.find((r) => r.alert === name);
       const since = a.since ?? now;
-      out.push({ labels: { __name__: 'ALERTS', alertname: name, alertstate: a.state, ...(rule?.labels ?? {}) }, at: (t) => (t >= since && t <= now ? 1 : NaN) });
+      out.push({ labels: { __name__: 'ALERTS', alertname: name, alertstate: a.state, ...(rule?.labels ?? {}) }, at: (t) => (t >= since && t <= now ? 1 : NaN), from: since });
     }
     // recording rules: their series, evaluated when asked for (once per time)
     if (recorded === null) {
@@ -80,6 +80,7 @@ export function liveSource(s: SimState, spec: ObservabilitySpec): SeriesSource {
         for (const sample of first.samples) {
           const want = JSON.stringify(sample.labels);
           recorded.push({
+            from: now - RETENTION,
             labels: { ...sample.labels, ...r.labels, __name__: r.record! },
             at: (t) => {
               const v = at(t);
@@ -112,12 +113,14 @@ export function playerQuery(s: SimState, spec: ObservabilitySpec, expr: string, 
   const obs = s.obs!;
   try {
     const ast = parse(expr);
-    const value = evaluate(ast, liveSource(s, spec), t ?? obsNow(s, spec), obsEpoch(s));
+    const src = liveSource(s, spec);
+    const value = evaluate(ast, src, t ?? obsNow(s, spec), obsEpoch(s));
     const top = topOf(value);
     const labels: Labels | null = top ? { ...top.labels } : null;
     obs.ok++;
     obs.last = labels;
-    obs.queries.push({ top: labels, matchers: matchersOf(ast).map((m) => [m.name, m.op, m.value]) });
+    // only the matchers that picked values out (promql_found): instance=~"api-.+" over every instance picks none
+    obs.queries.push({ top: labels, matchers: narrowingMatchers(ast, src).map((m) => [m.name, m.op, m.value]) });
     if (obs.queries.length > MAX_QUERIES) obs.queries.splice(0, obs.queries.length - MAX_QUERIES);
     return { ok: true, value };
   } catch (e) {
@@ -140,6 +143,7 @@ export function playerLogQuery(s: SimState, spec: ObservabilitySpec, src: string
     return { ok: false, error: e.message };
   }
   const now = obsNow(s, spec);
+  opts = { ...opts, since: Math.min(opts.since, RETENTION) };
   if (q.kind !== 'log') {
     const range = q.kind === 'range' ? q.range : 3600;
     return { ok: true, kind: 'metric', samples: runMetricQuery(q, liveLogs(s, spec, now - Math.max(range, opts.since), now), now) };
@@ -155,6 +159,11 @@ export function playerLogQuery(s: SimState, spec: ObservabilitySpec, src: string
 
 /** Rules as the clock keeps them: plain data. */
 const plain = (r: Rule) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels });
+
+/** The metrics server stopped or (re)started: like Prometheus, it forgets which alerts were pending or firing. */
+export function forgetAlerts(s: SimState): void {
+  if (s.obs) s.obs.alerts = {};
+}
 
 /**
  * Load the rule files, as a (re)start or reload of the metrics server does. A file with an error
@@ -256,7 +265,8 @@ export function obsTick(ctx: Ctx, rules: ObsRules): ObsEvent[] {
         }
       } else if (st.end === undefined && r?.until && obs.tick > 0 && test(r.until, ctx.env)) st.end = t;
     }
-    stepAlerts(ctx.s, spec, t);
+    // a stopped metrics server evaluates nothing (its alerts were cleared when it stopped)
+    if (serverUp(ctx.s, spec, 'metrics')) stepAlerts(ctx.s, spec, t);
   }
   return events;
 }
@@ -268,6 +278,9 @@ function startIncident(ctx: Ctx, i: ObsIncidentSpec): void {
 // ---------------------------------------------------------------- replaying a rule
 
 const REPLAYS = new WeakMap<ObservabilitySpec, Map<string, boolean>>();
+/** The longest replay window (the validator refuses longer ones), and the samples one replay may read. */
+export const REPLAY_MAX = 7 * 86400;
+const REPLAY_SAMPLES = 3_000_000;
 
 /** Would this rule have fired on the scenario's replay dataset `window`? Its condition must hold for `for` in a row. */
 export function replays(spec: ObservabilitySpec, rule: { expr: string; for: number }, window: string): boolean {
@@ -285,18 +298,21 @@ export function replays(spec: ObservabilitySpec, rule: { expr: string; for: numb
     memo.set(key, false);
     return false;
   }
-  const duration = parseDuration(w.duration) ?? 3600;
+  const duration = Math.min(parseDuration(w.duration) ?? 3600, REPLAY_MAX);
   const tl: Timeline = { ...EMPTY_TIMELINE, changes: false, effects: (w.effects ?? []).map((e) => ({ from: relTime(e.from, 0), to: e.to !== undefined ? relTime(e.to) : Infinity, effect: e })) };
   const src = seriesSource(spec, tl);
   const step = stepOf(spec);
   let since: number | null = null;
   let fired = false;
+  // one budget for the whole replay: a rule too costly to replay does not fire (and costs no more)
+  const b = budget(REPLAY_SAMPLES);
   for (let t = 0; t <= duration && !fired; t += step) {
     let active = false;
     try {
-      const v = evaluate(ast, src, t);
+      const v = evaluate(ast, src, t, 0, b);
       active = v.type === 'vector' ? v.samples.length > 0 : v.type === 'scalar' && !Number.isNaN(v.value);
     } catch {
+      if (b.left < 0) break;
       active = false;
     }
     if (!active) since = null;

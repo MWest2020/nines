@@ -158,3 +158,52 @@ describe('the machine without observability', () => {
     expect(fn(s, 'promql_found', 'a', 'b')).toBe(false);
   });
 });
+
+describe('review of #107: fair matchers, stopped servers, strict times, costly replays', () => {
+  it('promql_found: a matcher that picks nothing out of the instances does not count against the player', () => {
+    for (const fair of ['sum by (instance) (rate(http_requests_total{instance=~"api-.+", code=~"5.."}[5m]))', 'sum by (instance) (rate(http_requests_total{instance!="", code=~"5.."}[5m]))']) {
+      const s = session(OBS);
+      run(s, q(fair));
+      expect(fn(s, 'promql_found', 'instance', 'api-3:8080'), fair).toBe(true);
+    }
+    const s = session(OBS);
+    run(s, q('sum by (instance) (rate(http_requests_total{instance=~"api-[23].*", code=~"5.."}[5m]))'));
+    expect(fn(s, 'promql_found', 'instance', 'api-3:8080')).toBe(false);
+  });
+  it('a stopped metrics server evaluates no alerts, and a stop or restart forgets them', () => {
+    const s = session(OBS);
+    saveFile(s, RULES, RULE.replace('for: 5m', 'for: 0'));
+    run(s, 'sudo systemctl reload prometheus');
+    for (let i = 0; i < 5; i++) run(s, 'ls');
+    expect(fn(s, 'alert_state', 'CheckoutErrors')).toBe('firing');
+    run(s, 'sudo systemctl stop prometheus');
+    expect(fn(s, 'alert_state', 'CheckoutErrors')).toBe('inactive');
+    for (let i = 0; i < 3; i++) run(s, 'ls');
+    expect(fn(s, 'alert_state', 'CheckoutErrors')).toBe('inactive');
+    run(s, 'sudo systemctl start prometheus');
+    expect(fn(s, 'alert_state', 'CheckoutErrors')).toBe('firing'); // for: 0 fires on the first evaluation after the start
+  });
+  it('times are unix seconds or strict RFC 3339 with a zone', () => {
+    const s = session(OBS);
+    expect(sh(s, `promtool query instant --time=2026-11-26T07:00:00Z localhost:9090 up`)).toBe('up{job="checkout"} => 1 @[1795676400.000]');
+    expect(sh(s, `promtool query instant --time=2026-11-26T08:00:00+01:00 localhost:9090 up`)).toBe('up{job="checkout"} => 1 @[1795676400.000]');
+    expect(sh(s, `promtool query instant --time=1795676400 localhost:9090 up`)).toBe('up{job="checkout"} => 1 @[1795676400.000]');
+    expect(sh(s, `promtool query instant --time=2026-11-26T08:00:00 localhost:9090 up`)).toMatch(/^error parsing evaluation time/);
+    expect(sh(s, `promtool query instant '--time=Nov 26 2026' localhost:9090 up`)).toMatch(/^error parsing evaluation time/);
+    expect(sh(s, `promtool query instant localhost:9090 up extra`)).toBe('promtool: error: unexpected extra, try --help');
+  });
+  it('a range query too big to load is refused fast, by promtool and by the API', () => {
+    const s = session(OBS);
+    const t0 = performance.now();
+    expect(sh(s, `promtool query range --start=-3h --step=1s localhost:9090 'avg_over_time(http_requests_total[1h])'`)).toBe('query error: execution: query processing would load too many samples into memory in query execution');
+    expect(JSON.parse(sh(s, `curl -s 'localhost:9090/api/v1/query_range?query=avg_over_time(http_requests_total%5B1h%5D)&start=1795669200&end=1795680000&step=1'`))).toMatchObject({ status: 'error', errorType: 'execution' });
+    expect(performance.now() - t0).toBeLessThan(5000);
+  });
+  it('a costly rule replays within bounds; for: 0 is a valid duration', () => {
+    const t0 = performance.now();
+    const o = OBS.observability!;
+    expect(typeof replays(o, { expr: 'avg_over_time(http_requests_total{code="500"}[1d]) > 100', for: 0 }, 'normal')).toBe('boolean');
+    expect(performance.now() - t0).toBeLessThan(8000);
+    expect(checkRules('r.yml', 'groups:\n  - name: a\n    rules:\n      - alert: X\n        expr: up\n        for: 0\n').errors).toEqual([]);
+  });
+});
