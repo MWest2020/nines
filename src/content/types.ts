@@ -291,6 +291,9 @@ export interface ScenarioSpec {
    *  goal sentence (a locale key in the quest's folder), no objectives, no hints and no AI, for a
    *  cosmetic star. Never on an exam or a hustle (the validator refuses it) */
   challenge?: { goal: string };
+  /** simulated metrics and logs (ARCHITECTURE.md, The observability simulator): promtool, logcli and
+   *  dashboard work on this machine */
+  observability?: ObservabilitySpec;
   /** a chaos shift (DESIGN.md, The chaos shift): incidents arrive on the shift's clock, one minute
    *  per command, and the score is how long a Service kept its endpoints (src/sim/chaos.ts) */
   shift?: ShiftSpec;
@@ -1016,4 +1019,88 @@ export interface MapEntry {
   map: TiledMap;
   /** Set by the build: tileset name -> a same-origin URL in dist/. */
   images?: Record<string, string>;
+}
+
+// ---- the observability simulator (src/sim/obs; ARCHITECTURE.md, The observability simulator)
+
+/** A label set of a series or a log stream. */
+export type ObsLabels = Record<string, string>;
+
+/** From `at` on (a time relative to the terminal opening, "-15m"), a series runs differently. */
+export interface ObsChangeSpec {
+  at: string;
+  rate?: number;
+  value?: number;
+  factor?: number;
+  p50?: number;
+  p99?: number;
+}
+
+export interface ObsSeriesSpec {
+  metric: string;
+  type: 'counter' | 'gauge' | 'histogram';
+  labels?: ObsLabels;
+  /** counter: increase per second; histogram: observations per second */
+  rate?: number;
+  /** gauge: its value */
+  value?: number;
+  /** histogram: bucket bounds; +Inf is added */
+  buckets?: number[];
+  p50?: number;
+  p99?: number;
+  wobble?: number;
+  /** the series exists from then on (default -6h) */
+  from?: string;
+  changes?: ObsChangeSpec[];
+}
+
+/** A change to every series of `metric` whose labels include `labels`. `from`/`to`: offsets into a replay window. */
+export interface ObsEffectSpec {
+  metric: string;
+  labels?: ObsLabels;
+  factor?: number;
+  rate?: number;
+  value?: number;
+  p50?: number;
+  p99?: number;
+  from?: string;
+  to?: string;
+}
+
+export interface ObsLogLineSpec {
+  text: string;
+  at?: string;
+  every?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface ObsIncidentSpec {
+  id: string;
+  when?: string;
+  after?: number;
+  since?: string;
+  until?: string;
+  effects?: ObsEffectSpec[];
+  logs?: { labels: ObsLabels; every: string; text: string }[];
+  files?: Record<string, string>;
+  say?: string;
+}
+
+export interface ObsPanelSpec {
+  id: string;
+  title: string;
+  expr: string;
+  unit?: 's' | 'ms' | 'percent' | 'reqps' | 'short';
+  legend?: string;
+}
+
+export interface ObservabilitySpec {
+  /** seconds of metric time per command (default 60) */
+  step?: number;
+  metrics: { port?: number; service?: string; rules_dir?: string; series: ObsSeriesSpec[] };
+  logs?: { port?: number; service?: string; api_prefix: string; streams: { labels: ObsLabels; lines: ObsLogLineSpec[] }[] };
+  dashboard?: { title: string; range?: string; panels: ObsPanelSpec[] };
+  incidents?: ObsIncidentSpec[];
+  replay?: Record<string, { duration: string; effects?: ObsEffectSpec[] }>;
 }

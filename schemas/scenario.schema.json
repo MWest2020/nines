@@ -1152,6 +1152,121 @@
       },
       "description": "the Ansible project folder: ansible_group() reads its inventory"
     },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metrics"],
+      "description": "simulated metrics and logs (ARCHITECTURE.md, The observability simulator): series and log streams generated on the command clock, a dashboard, alert rules and incidents. The commands promtool, logcli and dashboard exist only on a machine with this section",
+      "properties": {
+        "step": { "type": "integer", "minimum": 5, "maximum": 600, "description": "seconds of metric time per command (default 60)" },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["series"],
+          "properties": {
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "where the metrics server answers (default 9090)" },
+            "service": { "$ref": "#/$defs/obsName", "description": "the systemd unit of the metrics server (default prometheus): down while it is not active, reload and restart load the rules" },
+            "rules_dir": { "$ref": "common.schema.json#/$defs/absPath", "description": "the folder of rule files (*.yml, *.yaml) the server loads" },
+            "series": { "type": "array", "minItems": 1, "maxItems": 60, "items": { "$ref": "#/$defs/obsSeries" } }
+          }
+        },
+        "logs": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["api_prefix", "streams"],
+          "properties": {
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "where the log server answers (default 3100)" },
+            "service": { "$ref": "#/$defs/obsName", "description": "the systemd unit of the log server: down while it is not active" },
+            "api_prefix": { "type": "string", "pattern": "^(/[a-z0-9]+)+$", "maxLength": 40, "description": "the path of the log server's HTTP API, e.g. /api/v1 behind its product's own prefix" },
+            "streams": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["labels", "lines"],
+                "properties": {
+                  "labels": { "$ref": "#/$defs/obsLabels" },
+                  "lines": { "type": "array", "minItems": 1, "maxItems": 40, "items": { "$ref": "#/$defs/obsLogLine" } }
+                }
+              }
+            }
+          }
+        },
+        "dashboard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "panels"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "range": { "$ref": "#/$defs/obsDuration", "description": "how far back the panels look (default 30m)" },
+            "panels": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "title", "expr"],
+                "properties": {
+                  "id": { "$ref": "common.schema.json#/$defs/id" },
+                  "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+                  "expr": { "type": "string", "minLength": 1, "maxLength": 400, "description": "a PromQL query (src/sim/obs/promql.ts)" },
+                  "unit": { "enum": ["s", "ms", "percent", "reqps", "short"] },
+                  "legend": { "type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$", "description": "the label that names each line (default: all labels)" }
+                }
+              }
+            }
+          }
+        },
+        "incidents": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "description": "something that goes wrong on the clock: from `since` (already going on when the terminal opens), or `after` commands once `when` holds; it ends when `until` holds",
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/id" },
+              "when": { "$ref": "common.schema.json#/$defs/expr" },
+              "after": { "type": "integer", "minimum": 0, "maximum": 60 },
+              "since": { "$ref": "#/$defs/obsTime" },
+              "until": { "$ref": "common.schema.json#/$defs/expr" },
+              "effects": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/obsEffect" } },
+              "logs": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["labels", "every", "text"],
+                  "properties": { "labels": { "$ref": "#/$defs/obsLabels" }, "every": { "$ref": "#/$defs/obsDuration" }, "text": { "type": "string", "minLength": 1, "maxLength": 300 } }
+                }
+              },
+              "files": { "type": "object", "maxProperties": 5, "propertyNames": { "$ref": "common.schema.json#/$defs/absPath" }, "additionalProperties": { "type": "string", "maxLength": 4000 } },
+              "say": { "$ref": "common.schema.json#/$defs/localeKey" }
+            }
+          }
+        },
+        "replay": {
+          "type": "object",
+          "maxProperties": 6,
+          "propertyNames": { "$ref": "common.schema.json#/$defs/id" },
+          "description": "datasets an alert rule is replayed on (alert_replay): a window of the base series with effects at offsets into it, e.g. last week's incident and a normal day",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["duration"],
+            "properties": {
+              "duration": { "$ref": "#/$defs/obsDuration" },
+              "effects": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/obsEffect" } }
+            }
+          }
+        }
+      }
+    },
     "shift": {
       "type": "object",
       "additionalProperties": false,
@@ -1298,6 +1413,80 @@
     }
   },
   "$defs": {
+    "obsName": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$", "maxLength": 40 },
+    "obsDuration": { "type": "string", "pattern": "^([0-9]+(ms|[smhdw]))+$", "description": "a Prometheus duration: 30s, 5m, 1h30m" },
+    "obsTime": { "type": "string", "pattern": "^-?([0-9]+(ms|[smhdw]))+$", "description": "a time relative to when the terminal opens: -15m is fifteen minutes before" },
+    "obsLabels": {
+      "type": "object",
+      "maxProperties": 8,
+      "propertyNames": { "type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$", "not": { "enum": ["__name__", "le"] } },
+      "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 80 }
+    },
+    "obsSeries": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "type"],
+      "properties": {
+        "metric": { "type": "string", "pattern": "^[a-zA-Z_:][a-zA-Z0-9_:]*$", "maxLength": 80 },
+        "type": { "enum": ["counter", "gauge", "histogram"] },
+        "labels": { "$ref": "#/$defs/obsLabels" },
+        "rate": { "type": "number", "minimum": 0, "description": "counter: increase per second; histogram: observations per second" },
+        "value": { "type": "number", "description": "gauge: its value" },
+        "buckets": { "type": "array", "minItems": 2, "maxItems": 20, "items": { "type": "number", "exclusiveMinimum": 0 }, "description": "histogram: the bucket bounds (le); +Inf is added" },
+        "p50": { "type": "number", "exclusiveMinimum": 0, "description": "histogram: the median observation" },
+        "p99": { "type": "number", "exclusiveMinimum": 0, "description": "histogram: the 99th percentile" },
+        "wobble": { "type": "number", "minimum": 0, "maximum": 0.5, "description": "a slow wave of this fraction on the rate or value, so a line is not flat" },
+        "from": { "$ref": "#/$defs/obsTime", "description": "the series exists from then on (default -6h)" },
+        "changes": {
+          "type": "array",
+          "maxItems": 10,
+          "description": "from `at` on, the series runs at another rate, value, factor or latency",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at"],
+            "properties": {
+              "at": { "$ref": "#/$defs/obsTime" },
+              "rate": { "type": "number", "minimum": 0 },
+              "value": { "type": "number" },
+              "factor": { "type": "number", "minimum": 0 },
+              "p50": { "type": "number", "exclusiveMinimum": 0 },
+              "p99": { "type": "number", "exclusiveMinimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "obsEffect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric"],
+      "description": "a change to every series of `metric` whose labels include `labels`, while its incident lasts (or, in a replay window, from `from` to `to` into the window)",
+      "properties": {
+        "metric": { "type": "string", "pattern": "^[a-zA-Z_:][a-zA-Z0-9_:]*$", "maxLength": 80 },
+        "labels": { "$ref": "#/$defs/obsLabels" },
+        "factor": { "type": "number", "minimum": 0 },
+        "rate": { "type": "number", "minimum": 0 },
+        "value": { "type": "number" },
+        "p50": { "type": "number", "exclusiveMinimum": 0 },
+        "p99": { "type": "number", "exclusiveMinimum": 0 },
+        "from": { "$ref": "#/$defs/obsDuration" },
+        "to": { "$ref": "#/$defs/obsDuration" }
+      }
+    },
+    "obsLogLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "description": "a log line once (`at`) or again and again (`every`, from `from` to `to`); {n} in the text counts up",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "at": { "$ref": "#/$defs/obsTime" },
+        "every": { "$ref": "#/$defs/obsDuration" },
+        "from": { "$ref": "#/$defs/obsTime" },
+        "to": { "$ref": "#/$defs/obsTime" }
+      }
+    },
     "logLines": {
       "type": "array",
       "maxItems": 200,
