@@ -215,10 +215,10 @@ phases:
     name: "The Better Stack Status Tower (behind a flag, for Better Stack's review)"
     summary: "Mark, 9 Dec 2026: a Better Stack building next to the Grafana Observatory, for a demo with Better Stack on 11 Dec. On Tower Ridge, east of Observatory Hill in free Junior Village: uptime monitors, a log search, on-call incidents and a status page, all simulated. Text only (no logo, no claims) until Better Stack approves every use of its name: REVIEW-betterstack.md"
     done_means:
-      - {item: "The ridge, the tower, Uma the keeper and three quests (Red light, Needle in the logs, The honest page) behind the release flag statustower, off by default; the uptime simulator with tests for every success check; check-dist refuses the name in a build with the flag off", status: open, evidence: ""}
-      - {item: "REVIEW-betterstack.md with screenshots and the brand checklist; the tower in the password-protected preview for the demo", status: open, evidence: ""}
-      - {item: "Better Stack's written OK on every use of its name (or the changes it asks for)", status: open, evidence: ""}
-      - {item: "Optional: a fourth quest, a heartbeat monitor that catches a silent cron job", status: open, evidence: ""}
+      - {item: "The ridge, the tower, Uma the keeper and three quests (Red light, Needle in the logs, The honest page) behind the release flag statustower, off by default; the uptime simulator with tests for every success check; check-dist refuses the name in a build with the flag off", status: done, evidence: "merged with green CI: https://github.com/MWest2020/nines/pull/112"}
+      - {item: "REVIEW-betterstack.md with screenshots and the brand checklist; the tower in the password-protected preview for the demo", status: done, evidence: "https://github.com/MWest2020/nines/blob/main/REVIEW-betterstack.md; https://nines-statustower-preview.pages.dev/ (deployed 9 Dec 2026, checked from outside the EU: https://github.com/MWest2020/nines/actions/runs/48409138388)"}
+      - {item: "Better Stack's written OK on every use of its name (or the changes it asks for)", status: open, evidence: "demo with Better Stack on 11 Dec 2026; REVIEW-betterstack.md, Questions"}
+      - {item: "Optional: a fourth quest, a heartbeat monitor that catches a silent cron job", status: open, evidence: "not started; the tower's heartbeat screen hints at it"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"
