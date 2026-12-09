@@ -393,32 +393,48 @@ not stored samples (`series.ts`): a counter is the exact integral of its `rate` 
 at relative times such as `-15m`, an incident's `effects`, and an optional slow `wobble`), a gauge
 is its `value`, a histogram gets `_bucket{le}`, `_count` and `_sum` with its observations spread so
 the median and the 99th percentile land on `p50` and `p99`. So `rate(x[5m])` is exact:
-`(x(t) - x(t-5m)) / 300`. **PromQL** (`promql.ts`) parses and type-checks as Prometheus does, with
-its error wording ("1:1: parse error: expected type range vector in call to function \"rate\", got
-instant vector"); regexes are anchored and go through `safeRegExp`. **LogQL** (`logql.ts`) answers
-newest first up to a limit (logcli's 30), so a rare line behind newer noise needs a filter.
+`(x(t) - x(t-5m)) / 300`; a series that began inside the window counts from its first sample (still
+divided by the window). **Bounded work:** a series knows when it starts, nothing is read from
+before it or from more than 15 days back (the simulated retention, `RETENTION`), a `*_over_time`
+function reads at most 240 points per series per window (wider windows are sampled more coarsely,
+`count_over_time` still counts every 15 s scrape), and one query, a whole range query included, may
+read 500 000 samples before it is refused as Prometheus refuses one ("query processing would load
+too many samples into memory in query execution"). **PromQL** (`promql.ts`) parses and type-checks
+as Prometheus does, with its error wording ("1:1: parse error: expected type range vector in call to
+function \"rate\", got instant vector"); strings take Go's escapes only; regexes are anchored, take
+a leading `(?i)`, go through `safeRegExp` and are compiled once. Times in `--time`, `--start` and the
+API are unix seconds or strict RFC 3339 with `Z` or an offset (relative `-15m` as well).
+**LogQL** (`logql.ts`) answers newest first up to a limit (logcli's 30), so a rare line behind newer
+noise needs a filter (or a larger `--limit`: any query whose shown lines include the text counts).
 **Incidents** start `after` commands once `when` holds (or are going on from `since`), change
 series and add log lines while they last, may write files and say a locale key, and end when
 `until` holds. **Rules** live in `metrics.rules_dir`; the valid ones load when the machine starts,
 and again on `curl -X POST localhost:9090/-/reload`, `systemctl reload` (the server's own log says
 whether it worked; a broken file keeps the old rules) or `systemctl restart` of `metrics.service`
-(a broken file keeps it down). Loaded alerting rules are evaluated every tick: inactive, pending
-while the condition holds for less than `for`, firing, resolved; `ALERTS{alertname, alertstate}`
-and recording rules' series are queryable. **Replays** (`replay`: named windows of the base series
-with effects at offsets, such as last week's incident and a normal day) answer whether a rule as
-written would have fired, for a check that is about the rule's behaviour rather than its text.
+(a broken file keeps it down). Loaded alerting rules are evaluated every tick while the server
+runs: inactive, pending while the condition holds for less than `for`, firing, resolved; a stop or
+(re)start forgets them, as Prometheus loses pending state. `ALERTS{alertname, alertstate}` and
+recording rules' series are queryable. **Replays** (`replay`: named windows of at most 7 days of the
+base series, with effects at offsets, such as last week's incident and a normal day; the series'
+`changes` and recording rules do not apply there) answer whether a rule as written would have
+fired, for a check that is about the rule's behaviour rather than its text; a rule too costly to
+replay (past 3 million samples) does not fire.
 
 Facts: `promql_found(label, value)` (some query the player ran, with promtool, curl or
-`dashboard panel`, put a series with that label value on top, and the query had no matcher on
-that label which the value meets, so naming the answer does not count), `promql_top(label)`,
-`promql_queries`, `promql_errors`; `logql_found(text)` (a log query showed such a line within its
-limit), `logql_limited`; `dashboard_viewed(panel)`; `alert_rule(name)` (missing, invalid, written:
-valid on disk and not loaded yet, loaded), `alert_state(name)`, `alert_replay(name, window)`,
-`alert_label(name, key)` (the rule as on disk when the files check, else as loaded). The validator
-parses every panel, compiles every incident condition, checks that effects touch existing series
-and that the facts name panels and replay windows the scenario has. Nothing in this code names a
-product: the log server's API path comes from the scenario (`logs.api_prefix`), so a build ships
-no product names that only content behind a release flag should carry.
+`dashboard panel`, put a series with that label value on top, and none of its matchers on that
+label both picked values out, refusing some other value that series of the metric carry, and let
+this value through: naming the answer does not count, `instance=~"api-.+"` over every instance
+does no harm), `promql_top(label)`, `promql_queries`, `promql_errors`; `logql_found(text)` (a log
+query showed such a line), `logql_limited`; `dashboard_viewed(panel)`; `alert_rule(name)`
+(missing, invalid, written: valid on disk and not loaded yet, loaded), `alert_state(name)`,
+`alert_replay(name, window)`, `alert_label(name, key)` (the rule as on disk when the files check,
+else as loaded). The validator parses every panel and requires it to show data when the terminal
+opens, compiles every incident condition, checks that every effect matches a series, that the facts
+name panels, replay windows and label values the scenario has, that log lines come at most every
+second and at most 5000 of them per line, that series start within the retention and replays last
+at most 7 days. Nothing in this code names a product: the log server's API path comes from the
+scenario (`logs.api_prefix`), so a build ships no product names that only content behind a release
+flag should carry.
 
 ### Consequences, not blocks
 
