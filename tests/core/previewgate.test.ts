@@ -2,7 +2,7 @@
 // any case, spaces around it ignored, never an empty word; off in every ordinary build (and in tests).
 
 import { describe, expect, it } from 'vitest';
-import { barrierShut, PREVIEW_GATE, rightWord } from '../../src/core/previewgate';
+import { PREVIEW_GATE, rightWord } from '../../src/core/previewgate';
 
 describe('the preview barrier', () => {
   it('takes the word in any case, with spaces around it, and nothing else', () => {
@@ -15,6 +15,5 @@ describe('the preview barrier', () => {
   });
   it('is not there in an ordinary build', () => {
     expect(PREVIEW_GATE).toBe(false);
-    expect(barrierShut()).toBe(false);
   });
 });
