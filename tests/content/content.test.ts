@@ -145,6 +145,17 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace("when: 'commands >= 2'", "when: 'comands >= 2'"))).toMatch(/observability\.incidents\[0\]\.when/);
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('{metric: up, type: gauge, value: 1}', '{metric: up, type: gauge}'))).toMatch(/a gauge needs a value/);
   }, 60000);
+  it('observability: nothing that could hang the game, and every effect and panel touches real data', () => {
+    const { withObs } = obsYaml();
+    const logs = (line: string) => (s: string) => withObs(s) + `  logs:\n    api_prefix: /api/v1\n    streams:\n      - labels: {app: a}\n        lines:\n          - ${line}\n`;
+    expect(errorsAfter('quests/disk-full/scenario.yaml', logs('{every: 0s, text: x}'))).toMatch(/a log line every 0s; the shortest is 1s/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', logs('{every: 1s, from: "-6h", text: x}'))).toMatch(/makes 21600 lines; at most 5000/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('duration: 30m', 'duration: 8d'))).toMatch(/a replay window is at most 7 days/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('{metric: http_requests_total, factor: 5}', '{metric: http_requests_total, labels: {code: "503"}, factor: 5}'))).toMatch(/an effect on "http_requests_total" with labels \{"code":"503"\} matches no series/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('sum(rate(http_requests_total[5m]))', 'sum(rate(http_request_total[5m]))'))).toMatch(/panels\[0\] \(errors\): shows no data when the terminal opens/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'promql_found("code", "503")')))).toMatch(/promql_found\("code", "503"\): no series of this scenario has code="503"/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'promql_found("instance", "x")')))).toMatch(/no series of this scenario has the label "instance"/);
+  }, 90000);
   it('observability: its facts need the section and name what it has', () => {
     const { withObs } = obsYaml();
     expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'dashboard_viewed("latency")')))).toMatch(/dashboard_viewed\("latency"\): no such panel/);

@@ -55,7 +55,12 @@ import { has, own } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
 import { NODES } from '../../src/sim/shell/kubectl';
 import { parseRule, SIZES } from '../../src/sim/cloud';
-import { parse as parsePromQL } from '../../src/sim/obs/promql';
+import { parse as parsePromQL, parseDuration as parsePromDuration, query as queryPromQL, RETENTION } from '../../src/sim/obs/promql';
+import { relTime, seriesSource } from '../../src/sim/obs/series';
+import { REPLAY_MAX } from '../../src/sim/obs/clock';
+
+/** The most lines one log line of a scenario may make over its span. */
+const OBS_MAX_LINES = 5000;
 import { loadConfig as loadTofuConfig } from '../../src/sim/tofu/config';
 import { TYPE_OF_KIND } from '../../src/sim/tofu/schema';
 import { BATTLE_FACTS, PROGRESS_FACTS, SCENARIO_FACTS } from '../../src/rules/registries';
@@ -1671,6 +1676,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
             if (!o) return `this scenario has no observability section`;
             if (name.startsWith('logql_') && !o.logs) return `this scenario has no logs (observability.logs)`;
             if (name === 'dashboard_viewed' && !(o.dashboard?.panels ?? []).some((p) => p.id === arg)) return `no such panel on this scenario's dashboard`;
+            if ((name === 'promql_found' || name === 'promql_top') && !o.metrics.series.some((x) => Object.hasOwn(x.labels ?? {}, arg))) return `no series of this scenario has the label "${arg}"`;
             if (name.startsWith('alert_') && o.metrics.rules_dir === undefined) return `this scenario's metrics server has no rules folder (observability.metrics.rules_dir)`;
           }
           return null;
@@ -1689,6 +1695,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const src of allExprs) {
         if (!scenario.observability && /\b(promql_queries|promql_errors|logql_limited)\b/.test(src)) err(sFile, `${src}: this scenario has no observability section`);
         // alert_replay's second argument is a dataset of observability.replay
+        for (const m of src.matchAll(/\bpromql_found\s*\(\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\)/g)) if (scenario.observability && !scenario.observability.metrics.series.some((x) => x.labels?.[m[1]!] === m[2])) err(sFile, `promql_found("${m[1]}", "${m[2]}"): no series of this scenario has ${m[1]}="${m[2]}"`);
         for (const m of src.matchAll(/\balert_replay\s*\(\s*"[^"]*"\s*,\s*"([^"]*)"\s*\)/g)) if (!Object.hasOwn(scenario.observability?.replay ?? {}, m[1]!)) err(sFile, `alert_replay(..., "${m[1]}"): no such dataset in observability.replay`);
         if (!scenario.case && /\b(case_solved|accusations)\b/.test(src)) err(sFile, `${src}: this scenario has no case`);
         if (!scenario.shift && /\b(shift_minute|shift_up|shift_full)\b/.test(src)) err(sFile, `${src}: this scenario has no shift`);
@@ -1753,7 +1760,33 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           }
         });
         const effects = [...(o.incidents ?? []).flatMap((x) => x.effects ?? []), ...Object.values(o.replay ?? {}).flatMap((x) => x.effects ?? [])];
-        for (const e of effects) if (!series.has(e.metric)) err(sFile, `observability: an effect changes "${e.metric}", which is no series of observability.metrics`);
+        for (const e of effects) {
+          if (!series.has(e.metric)) err(sFile, `observability: an effect changes "${e.metric}", which is no series of observability.metrics`);
+          else if (!o.metrics.series.some((x) => x.metric === e.metric && Object.entries(e.labels ?? {}).every(([k, v]) => x.labels?.[k] === v))) err(sFile, `observability: an effect on "${e.metric}" with labels ${JSON.stringify(e.labels ?? {})} matches no series`);
+        }
+        // nothing may make the game loop for ever or generate millions of lines: steps of 1s or more,
+        // at most OBS_MAX_LINES lines per log line, series and replays within the retention
+        for (const l of (o.incidents ?? []).flatMap((x) => x.logs ?? [])) if ((parsePromDuration(l.every) ?? 0) < 1) err(sFile, `observability: an incident's log line every ${l.every}; the shortest is 1s`);
+        for (const l of (o.logs?.streams ?? []).flatMap((x) => x.lines)) {
+          if (l.every === undefined) continue;
+          const every = parsePromDuration(l.every) ?? 0;
+          // the span up to when the terminal opens; an ongoing line adds a few per command after that
+          const lines = Math.floor(Math.max(0, relTime(l.to, 0) - relTime(l.from, -3600)) / Math.max(every, 1));
+          if (every < 1) err(sFile, `observability: a log line every ${l.every}; the shortest is 1s`);
+          else if (lines > OBS_MAX_LINES) err(sFile, `observability: a log line every ${l.every} makes ${lines} lines; at most ${OBS_MAX_LINES}`);
+        }
+        for (const x of o.metrics.series) if (relTime(x.from, 0) < -RETENTION) err(sFile, `observability: series ${x.metric} starts before the retention of ${RETENTION / 86400} days`);
+        for (const [id, w] of Object.entries(o.replay ?? {})) if ((parsePromDuration(w.duration) ?? 0) > REPLAY_MAX) err(sFile, `observability.replay.${id}: a replay window is at most ${REPLAY_MAX / 86400} days`);
+        // a panel shows something: evaluated at the terminal's opening it has data (catches a misspelt metric or label)
+        const src = seriesSource(o);
+        (o.dashboard?.panels ?? []).forEach((p, i) => {
+          try {
+            const v = queryPromQL(p.expr, src, 0);
+            if ((v.type === 'vector' && v.samples.length === 0) || (v.type === 'scalar' && Number.isNaN(v.value))) err(sFile, `observability.dashboard.panels[${i}] (${p.id}): shows no data when the terminal opens (a metric or label that is not there?)`);
+          } catch {
+            // a parse error is reported above
+          }
+        });
         const incIds = (o.incidents ?? []).map((x) => x.id);
         if (new Set(incIds).size !== incIds.length) err(sFile, 'observability.incidents: ids must be unique');
         (o.incidents ?? []).forEach((inc, i) => {

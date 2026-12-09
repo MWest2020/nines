@@ -131,3 +131,29 @@ describe('PromQL: what the real tool refuses, in its words', () => {
     expect(fmtValue(Infinity)).toBe('+Inf');
   });
 });
+
+describe('PromQL: bounded work, series that start late, escapes, parentheses (review of #107)', () => {
+  it('a huge range reads only what exists; a query that would read too much is refused, fast', () => {
+    const t0 = performance.now();
+    const v = at('up[100000000w]');
+    expect(v.type === 'matrix' && v.series[0]!.points.length).toBe(6 * 240); // from -6h (left-open), every 15 s
+    const old = seriesSource({ metrics: { series: Array.from({ length: 10 }, (_, i) => ({ metric: 'g', type: 'gauge' as const, labels: { i: String(i) }, value: 1, from: '-15d' })) } });
+    expect(() => query('g[100000000w]', old, 0)).toThrow('query processing would load too many samples into memory in query execution');
+    expect(vector('count_over_time(up[1h])')[0]!.value).toBe(240);
+    expect(vector('avg_over_time(up[1d])')[0]!.value).toBe(1);
+    expect(query('count_over_time(g{i="1"}[100w])', old, 0)).toMatchObject({ type: 'vector', samples: [{ value: 15 * 86400 / 15 }] });
+    expect(performance.now() - t0).toBeLessThan(3000);
+  });
+  it('rate and increase count from a series\' first sample when the window starts before it', () => {
+    const inc = vector('increase(http_requests_total{instance="api-3:8080", code="503"}[1d])')[0]!.value;
+    expect(inc).toBeGreaterThan(6 * 3600 * 0.9);
+    expect(vector('rate(http_requests_total{instance="api-3:8080", code="503"}[1d])')[0]!.value).toBeCloseTo(inc / 86400, 9);
+  });
+  it('strings take Go\'s escapes only; a range in parentheses is still a range; filters with on() keep only those labels', () => {
+    expect(refused('up{job=~"5\\d"}')).toBe("1:11: parse error: unknown escape sequence U+0064 'd'");
+    expect(refused('up{job=~"5\\\\d"}')).toBe('');
+    expect(refused('up{job=~`5\\d`}')).toBe('');
+    expect(vector('rate((http_requests_total{code="503"}[5m]))')).toHaveLength(1);
+    expect(vector('http_requests_total{instance="api-3:8080"} > on(instance, code) http_requests_total offset 1h')[0]!.labels).toEqual({ instance: 'api-3:8080', code: '200' });
+  });
+});
