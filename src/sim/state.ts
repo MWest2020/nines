@@ -5,6 +5,8 @@ import type { BrowserSpec, PackageCatalog, PodStatus, ScenarioSpec } from '../co
 import { setOwn } from '../rules/own';
 import { BASE_DIRS, baseFiles, baseLogins, type Login } from './base';
 import { type CloudState, createCloud } from './cloud';
+import { createObs, type ObsState } from './obs/init';
+import { diskRules } from './obs/rules';
 import { createTofu, type TofuState } from './tofu/engine';
 import { manifestId, objectKey } from './manifest';
 import { EMPTY_CATALOG, initialPackages, type PkgState } from './pkg';
@@ -172,6 +174,8 @@ export interface SimState {
   cloud: CloudState | null;
   /** what OpenTofu manages (the `tofu` command, src/sim/shell/tofu.ts), or null */
   tofu: TofuState | null;
+  /** the observability simulator's clock and memory (scenario `observability`, src/sim/obs), or null */
+  obs: ObsState | null;
   /** processes the player killed (by pid), so ps stops listing them */
   killed: number[];
   /** the lines the player typed, for history */
@@ -447,6 +451,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     logins: baseLogins(spec, flags, clock),
     cloud,
     tofu: spec.tofu ? createTofu({ ...spec.tofu, dir: normalize(spec.tofu.dir) }, cloud) : null,
+    obs: spec.observability ? { ...createObs(spec.observability), loaded: initialRules(fs, spec.observability.metrics.rules_dir) } : null,
     killed: [],
     history: [],
     unknown: [],
@@ -559,4 +564,11 @@ export function nodeSpecOf(spec: ScenarioSpec, host: string): ScenarioSpec | nul
     ...(n.services ? { services: n.services } : {}),
     objectives: [],
   };
+}
+
+/** The rules the metrics server loaded when it started: the valid ones in its rules folder. */
+function initialRules(fs: Record<string, FsNode>, dir: string | undefined): ObsState['loaded'] {
+  const d = diskRules(fs, dir);
+  if (Object.keys(d.errors).length > 0) return [];
+  return d.rules.map((r) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels }));
 }

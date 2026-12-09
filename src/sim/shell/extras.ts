@@ -14,6 +14,7 @@ import { formatHuman } from '../size';
 import { isDir, listDir, sizeOf, subtree } from '../vfs';
 import { processes } from './procs';
 import { asText, writeText } from './files';
+import { obsHttp, obsListeners, obsServerAt } from './observe';
 import { abs, type Command, type Ctx, fail, fileLines, flags, isResult, ok, timeOf, USAGE } from './util';
 
 // ------------------------------------------------------------------ tree
@@ -171,8 +172,11 @@ const jq: Command = (ctx, args, stdin) => {
 export function listeners(ctx: Ctx): { port: number; proto: 'tcp' | 'tcp6'; addr: string; prog: string; pid: number }[] {
   const known: Record<string, number> = { nginx: 80, apache2: 80, postgresql: 5432, postgres: 5432, mysql: 3306, mariadb: 3306, redis: 6379, 'redis-server': 6379, sshd: 22 };
   const list = [{ port: 22, proto: 'tcp' as const, addr: '0.0.0.0', prog: 'sshd', pid: 412 }];
+  // the metrics and log servers of an observability scenario, on their own ports (src/sim/shell/observe.ts)
+  const obs = obsListeners(ctx.s, ctx.spec.observability);
+  for (const o of obs) list.push({ port: o.port, proto: 'tcp', addr: '0.0.0.0', prog: o.prog, pid: pidOf(o.prog, 600, 900) });
   for (const [name, svc] of Object.entries(ctx.s.services).sort()) {
-    if (svc.state !== 'active') continue;
+    if (svc.state !== 'active' || obs.some((o) => o.prog === name)) continue;
     const port = own(known, name) ?? 8000 + (pidOf(name, 0, 1000) % 1000);
     list.push({ port, proto: 'tcp', addr: own(known, name) !== undefined ? '0.0.0.0' : '127.0.0.1', prog: name, pid: pidOf(name, 600, 900) });
   }
@@ -201,8 +205,8 @@ interface Http {
 
 type Fetch = { ok: true; res: Http } | { ok: false; code: number; error: string };
 
-function fetchLocal(ctx: Ctx, url: string): Fetch {
-  const m = /^(?:(https?):\/\/)?([^/:]+|\[[^\]]+\])(?::(\d+))?(\/[^\s?#]*)?/.exec(url);
+function fetchLocal(ctx: Ctx, url: string, method = 'GET', data?: string): Fetch {
+  const m = /^(?:(https?):\/\/)?([^/:]+|\[[^\]]+\])(?::(\d+))?(\/[^\s?#]*)?(?:\?([^\s#]*))?/.exec(url);
   if (!m) return { ok: false, code: 3, error: `URL rejected: Malformed input to a URL function` };
   const scheme = m[1] ?? 'http';
   const host = m[2]!;
@@ -212,6 +216,9 @@ function fetchLocal(ctx: Ctx, url: string): Fetch {
   const listening = listeners(ctx).find((l) => l.port === port);
   if (!listening) return { ok: false, code: 7, error: `Failed to connect to ${host} port ${port} after 0 ms: Couldn't connect to server` };
   if (listening.prog === 'sshd') return { ok: false, code: 1, error: 'Received HTTP/0.9 when not allowed' };
+  // the metrics and log servers answer their HTTP APIs (src/sim/shell/observe.ts)
+  const server = obsServerAt(ctx.s, ctx.spec.observability, port);
+  if (server) return { ok: true, res: obsHttp(ctx, server, method, path, m[5] ?? '', data) };
   if (listening.prog !== 'nginx' && listening.prog !== 'apache2') {
     return { ok: true, res: { status: 200, reason: 'OK', type: 'application/json', body: [`{"service":"${listening.prog}","status":"ok"}`] } };
   }
@@ -231,7 +238,9 @@ const curl: Command = (ctx, args) => {
   if (isResult(r)) return r;
   const url = r.rest[0];
   if (!url) return fail(["curl: try 'curl --help' or 'curl --manual' for more information"], 2);
-  const got = fetchLocal(ctx, url);
+  const data = (r.f['d'] ?? r.f['data']) as string | undefined;
+  const method = String(r.f['X'] ?? r.f['request'] ?? (data !== undefined ? 'POST' : r.f['I'] || r.f['head'] ? 'HEAD' : 'GET')).toUpperCase();
+  const got = fetchLocal(ctx, url, method, data);
   const silent = r.f['s'] || r.f['silent'];
   if (!got.ok) return { out: silent && !r.f['S'] ? [] : [`curl: (${got.code}) ${got.error}`], exit: got.code, fail: true };
   const res = got.res;
