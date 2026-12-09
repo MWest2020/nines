@@ -34,6 +34,13 @@ jobs:
         run: npm run build
       - name: Check what ships
         run: npm run check:dist
+      # The observatory preview (release flag observatory on, never into dist/): it builds, ships the
+      # logo file and the two allowed links, and nothing else leaves the allowlist.
+      - name: Build and check the observatory preview
+        run: |
+          NINES_RELEASE=observatory NINES_PREVIEW=observatory npx vite build --outDir test-results/preview-observatory --logLevel warn
+          node tools/check-dist.mjs test-results/preview-observatory --release=observatory
+          ls test-results/preview-observatory/assets | grep -q '^grafana-spiral-orange-.*\.svg$'
       # The three MVP quests, played in a headless browser by typing real commands, offline
       # after the first load (the service worker), with the shop and the Career Trail; then the
       # touch controls and layouts on emulated phones and a tablet. Fails on any request outside

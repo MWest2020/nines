@@ -105,6 +105,15 @@ export const OUTBOUND_LINKS: Readonly<Record<string, readonly string[]>> = {
   observatory: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'],
 };
 
+/**
+ * The logos an info screen may show, per release flag (AGENTS.md rule 2's scoped exception: one
+ * asset that is not CC0, the unaltered Grafana logo). tests/guards.test.ts checks the file against
+ * the sha256 in its SOURCE.txt and ASSETS.md, so it stays byte for byte as downloaded.
+ */
+export const BRAND_LOGOS: Readonly<Record<string, readonly string[]>> = {
+  observatory: ['assets/brand/grafana/grafana-spiral-orange.svg'],
+};
+
 export interface TilesetRef {
   map: string;
   /** the tileset's name in the map */
@@ -1222,6 +1231,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (!(OUTBOUND_LINKS[npc.release ?? ''] ?? []).includes(l.url)) err(file, `info.links: ${l.url} is not a link the release flag ${npc.release ?? '(none)'} allows (OUTBOUND_LINKS in tools/content/load.ts; AGENTS.md rule 3)`);
     }
     if (info?.logo) {
+      if (!(BRAND_LOGOS[npc.release ?? ''] ?? []).includes(info.logo.file)) err(file, `info.logo: ${info.logo.file} is not a logo the release flag ${npc.release ?? '(none)'} allows (BRAND_LOGOS in tools/content/load.ts; AGENTS.md rule 2)`);
       const logo = join(root, ...info.logo.file.split('/'));
       const row = assets.get(info.logo.file);
       if (!existsSync(logo)) err(file, `info.logo: ${info.logo.file} not found`);

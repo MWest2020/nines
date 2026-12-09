@@ -2,11 +2,12 @@
 // easy mistakes impossible to merge.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HELP_ORDER } from '../src/sim/shell/commands';
 import { content, ROOT } from './helpers';
-import { OUTBOUND_LINKS } from '../tools/content/load';
+import { BRAND_LOGOS, OUTBOUND_LINKS } from '../tools/content/load';
+import { createHash } from 'node:crypto';
 
 // Skipped: the Android project's generated output, never committed (Gradle's build dirs, the copy
 // of dist/ that `npx cap sync` puts in, the generated Cordova plugin module). Listed by path, so
@@ -110,6 +111,34 @@ describe('strings live in locale files', () => {
     const missing = [...keys].filter((k) => !(k in locales.en) || !(k in locales.nl));
     expect(missing).toEqual([]);
     expect(keys.size).toBeGreaterThan(50);
+  });
+});
+
+describe('the one asset that is not ours (AGENTS.md rule 2, the observatory logo)', () => {
+  const rows = (): Map<string, string[]> => {
+    const out = new Map<string, string[]>();
+    for (const line of readFileSync(join(ROOT, 'ASSETS.md'), 'utf8').split('\n')) {
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+      const m = /^`([^`]+)`$/.exec(cells[0] ?? '');
+      if (m) out.set(m[1]!, cells);
+    }
+    return out;
+  };
+  it('stays byte for byte as downloaded: its sha256 is the one in SOURCE.txt and ASSETS.md', () => {
+    for (const file of Object.values(BRAND_LOGOS).flat()) {
+      const sha = createHash('sha256').update(readFileSync(join(ROOT, file))).digest('hex');
+      expect(readFileSync(join(ROOT, dirname(file), 'SOURCE.txt'), 'utf8')).toContain(`sha256 ${sha}`);
+      expect(rows().get(file)?.[1]).toContain(sha);
+    }
+  });
+  it('is the only row of ASSETS.md whose licence is not CC0', () => {
+    const notCc0 = [...rows()].filter(([, cells]) => !/^CC0\b/.test(cells[3] ?? '')).map(([f]) => f);
+    expect(notCc0).toEqual(Object.values(BRAND_LOGOS).flat());
+  });
+  it('the validator and check-dist allow the same outbound links', () => {
+    const dist = readFileSync(join(ROOT, 'tools', 'check-dist.mjs'), 'utf8');
+    const links = /observatory:[^\n]*links: (\[[^\]]*\])/.exec(dist)?.[1] ?? '[]';
+    expect(JSON.parse(links.replace(/'/g, '"'))).toEqual([...OUTBOUND_LINKS['observatory']!]);
   });
 });
 

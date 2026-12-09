@@ -3,8 +3,10 @@
 // document overlay, because a logo has to stay sharp and unaltered, which the pixel canvas cannot do.
 //
 // What it shows, top to bottom: the game's own name (always first and largest: a partner's brand is
-// never more prominent than ours), the keeper's logo at a fixed height no taller than that name, with
-// clear space around it, the screen's title, its paragraphs, its links and its attribution. The logo
+// never more prominent than ours), the screen's title, its paragraphs, its links and its attribution.
+// The keeper's logo (a product mark) stands just above the first paragraph, the one about that
+// product, at a fixed height no taller than the game's name, with clear space around it: never next to
+// the title, so it never looks like the building's own logo. The logo
 // is an <img> of a same-origin SVG the build emitted (never inlined, so it is drawn exactly as its
 // owner made it, and an <img> runs no script). A link is a plain link the player taps: it opens in
 // a new tab on the web and in the system browser in the Android app; the page itself fetches nothing
@@ -42,20 +44,25 @@ export function openInfo(info: InfoSpec, key: (k: string) => string, t: Translat
     close.type = 'button';
     head.append(game, close);
     const body = el('div', 'ni-body');
-    if (info.logo && info.logoUrl) {
-      const mark = el('div', 'ni-mark');
-      const img = el('img', 'ni-logo');
-      img.src = info.logoUrl;
-      img.alt = tr(info.logo.alt);
-      img.draggable = false;
-      img.decoding = 'async';
-      mark.append(img);
-      body.append(mark);
-    }
     const title = el('h2', 'ni-title', tr(info.title));
     title.id = 'ni-title';
     body.append(title);
-    for (const p of info.paragraphs) body.append(el('p', 'ni-text', tr(p)));
+    // the logo is a product mark: it stands with the paragraph about that product (the first one),
+    // never with the title, so it never reads as the building's own logo
+    if (info.logo && !info.logoUrl) console.error(`info screen: the logo ${info.logo.file} was not emitted by the build`);
+    info.paragraphs.forEach((p, i) => {
+      if (i === 0 && info.logo && info.logoUrl) {
+        const mark = el('div', 'ni-mark');
+        const img = el('img', 'ni-logo');
+        img.src = info.logoUrl;
+        img.alt = tr(info.logo.alt);
+        img.draggable = false;
+        img.decoding = 'async';
+        mark.append(img);
+        body.append(mark);
+      }
+      body.append(el('p', 'ni-text', tr(p)));
+    });
     if ((info.links ?? []).length > 0) {
       const links = el('p', 'ni-links');
       for (const l of info.links ?? []) {

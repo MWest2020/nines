@@ -6,7 +6,7 @@ idle.2: "Everything on these screens is simulated, so you can break things safel
 info.title: "Grafana® Observatory"
 info.logo_alt: "Grafana® logo"
 info.grafana: "Grafana® dashboards turn metrics, logs and traces into panels you can read at a glance. Grafana software is open source, made by Grafana Labs, and SRE teams use it to see what their systems are doing."
-info.loki: "Loki® log aggregation keeps logs cheap by indexing their labels, not every word. You search Loki logs with LogQL: pick streams by label, then filter their lines."
+info.loki: "Grafana® Loki® log aggregation keeps logs cheap by indexing their labels, not every word. You search Loki logs with LogQL: pick streams by label, then filter their lines."
 info.prometheus: "Prometheus is an open source monitoring system. It scrapes metrics from your services and stores them as time series, which you query with PromQL. Prometheus is a Cloud Native Computing Foundation project."
 info.simulated: "In the game, all of this is simulated. The dashboards, metrics and logs are made up, the queries run inside Nines, and nothing leaves your device unless you tap the link below."
 info.link: "Visit grafana.com"

@@ -48,7 +48,7 @@ function readYamlKeys(file: string): Record<string, true> {
 }
 
 /** Nouns the marks may stand before (adjective use only): English and Dutch, as written in content. */
-const GRAFANA_NOUNS = ['Observatory', 'dashboard', 'dashboards', 'software', 'building', 'gebouw', 'alert', 'alerts', 'panel', 'panels', 'panelen', 'logo', 'Labs', 'documentary', 'documentaire', 'Cloud'];
+const GRAFANA_NOUNS = ['Loki', 'Observatory', 'dashboard', 'dashboards', 'software', 'building', 'gebouw', 'alert', 'alerts', 'panel', 'panels', 'panelen', 'logo', 'Labs', 'documentary', 'documentaire', 'Cloud'];
 const LOKI_NOUNS = ['log', 'logs', 'logaggregatie', 'query', 'queries', 'stream', 'streams', 'labels'];
 
 /**
@@ -63,10 +63,15 @@ export function policyProblems(text: string): string[] {
   const t = text.split(ATTRIBUTION).join(' ').split(DOCUMENTARY).join(' ').replace(/\bgrafana\.com(\/[a-z0-9/-]*)?/g, ' ');
   for (const [mark, nouns] of [['Grafana', GRAFANA_NOUNS], ['Loki', LOKI_NOUNS]] as const) {
     let first = true;
-    for (const m of t.matchAll(new RegExp(`${mark}\\S*`, 'gi'))) {
+    // no letter, digit or hyphen before it either: MijnGrafana, open-source-Grafana are compounds
+    for (const m of t.matchAll(new RegExp(`(?<![\\p{L}\\p{N}-])${mark}\\S*|[\\p{L}\\p{N}]+-?${mark}\\S*`, 'giu'))) {
       const word = m[0];
       const after = t.slice(m.index! + word.length).match(/^\s+([A-Za-zÀ-ÿ-]+)/)?.[1] ?? '';
       const bare = word.replace(/[.,:;!?)"]+$/, '');
+      if (!word.toLowerCase().startsWith(mark.toLowerCase())) {
+        problems.push(`"${word}": the mark is never part of a compound`);
+        continue;
+      }
       if (!new RegExp(`^${mark}®?$`).test(bare)) {
         problems.push(`"${word}": the mark exactly as written (${mark} or ${mark}®), never lower case, plural, possessive, hyphenated or compounded`);
         continue;
@@ -78,8 +83,12 @@ export function policyProblems(text: string): string[] {
     }
   }
   // no sponsorship (Mark's prompt, 6): never sponsored, partner or official, in English or Dutch
-  const sponsor = /\b(sponsor\w*|partner\w*|official\w*|endorse\w*|gesponsord\w*|officie\w*|onderschre\w*|aanbevolen\s+door)\b/i.exec(t);
-  if (sponsor) problems.push(`"${sponsor[0]}": nothing may say or suggest sponsorship, partnership or an official tie`);
+  const sponsor = /\b(sponsor\w*|partner\w*|official\w*|endorse\w*|affiliat\w*|certif\w*|powered\s+by|approved|authori[sz]ed|gesponsord\w*|officie\w*|onderschre\w*|aanbevolen\s+door|samenwerking|erkend\w*|goedgekeurd|gecertific\w*|mogelijk\s+gemaakt\s+door)\b/i.exec(t);
+  if (sponsor) problems.push(`"${sponsor[0]}": nothing may say or suggest sponsorship, partnership, certification or an official tie`);
+  // Grafana Labs' other marks (Tempo®, Mimir, Pyroscope, Faro, k6, OnCall) are not used here: a new
+  // one needs its own rule (a ™ mark carries its symbol on every use) before it appears
+  const other = /\b(Tempo|Mimir|Pyroscope|Faro|OnCall)\b|\bk6\b/.exec(t);
+  if (other) problems.push(`"${other[0]}": another Grafana Labs mark, not covered by this check yet`);
   return problems;
 }
 
@@ -100,11 +109,16 @@ describe('the policy check itself', () => {
     expect(policyProblems('Grafana dashboards')).not.toEqual([]);
     expect(policyProblems('Grafana® dashboards and Loki logs')).not.toEqual([]);
     expect(policyProblems('Grafana® dashboards, Loki® logs')).toEqual([]);
+    expect(policyProblems('MijnGrafana® dashboards')).not.toEqual([]);
+    expect(policyProblems('open-source-Grafana® software')).not.toEqual([]);
+    expect(policyProblems('Grafana® Loki® log aggregation, then Loki logs.')).toEqual([]);
+    expect(policyProblems('Grafana® dashboards and Tempo traces')).not.toEqual([]);
   });
   it('refuses sponsorship words, but not inside the attribution', () => {
     expect(policyProblems('An official Grafana® dashboard.')).not.toEqual([]);
     expect(policyProblems('Our partner made the Grafana® building.')).not.toEqual([]);
     expect(policyProblems('Gesponsord door iemand.')).not.toEqual([]);
+    for (const s of ['We are affiliated with Grafana Labs.', 'Powered by Grafana® dashboards.', 'Certified Grafana® dashboards.', 'In samenwerking met Grafana Labs.']) expect(policyProblems(s), s).not.toEqual([]);
     expect(policyProblems(ATTRIBUTION)).toEqual([]);
   });
 });
@@ -140,7 +154,7 @@ describe("Grafana Labs' trademark policy, on the flagged content", () => {
       expect(OUTBOUND_LINKS['observatory']).toContain(l.url);
     }
     // a link whose text names the mark goes to the homepage (the documentary has its own page)
-    for (const l of links) if (/Grafana/.test(on().locales.en[`npc.${l.npc.id}.${l.text}`]!)) expect(l.url).toBe('https://grafana.com/');
+    for (const l of links) if (/grafana/i.test(on().locales.en[`npc.${l.npc.id}.${l.text}`]!)) expect(l.url).toBe('https://grafana.com/');
   });
   it('rule 5: the logo is only on a keeper in a place that needs no town, no gate and no unlock', () => {
     const b = on();

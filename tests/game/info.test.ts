@@ -23,6 +23,10 @@ describe('the info screen', () => {
     expect(sizes.clear).toBeGreaterThanOrEqual(sizes.logo / 2);
     // the name comes first: in the header, before the body that holds the logo
     expect(ts.indexOf("el('p', 'ni-game'")).toBeLessThan(ts.indexOf("el('img', 'ni-logo')"));
+    // a product mark stands with the paragraph about the product, never with the screen's title
+    // (the brand page: never use a product mark as your own product's logo)
+    expect(ts.indexOf("el('h2', 'ni-title'")).toBeLessThan(ts.indexOf("el('img', 'ni-logo')"));
+    expect(ts).toMatch(/i === 0 && info\.logo && info\.logoUrl/);
   });
   it('draws the logo as an image of the file, scaled only (no filter, no recolouring, no cropping)', () => {
     expect(rule('.ni-logo')).toMatch(/width:\s*auto/);
