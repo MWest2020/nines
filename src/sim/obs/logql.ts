@@ -63,7 +63,11 @@ function lex(src: string): Tok[] {
       let v = '';
       while (j < src.length && src[j] !== c) {
         if (c === '"' && src[j] === '\\' && j + 1 < src.length) {
-          v += src[j + 1];
+          // Go's escapes, as LogQL reads a string; "\d" must be written "\\d" (or in backticks)
+          const known: Record<string, string> = { a: '\x07', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\', '"': '"' };
+          const e = known[src[j + 1]!];
+          if (e === undefined) fail(j + 1, 'invalid char escape');
+          v += e;
           j += 2;
           continue;
         }

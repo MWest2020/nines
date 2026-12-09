@@ -80,3 +80,12 @@ describe('LogQL: what the real one refuses', () => {
     expect(refused('{app="checkout"} |~ "(a+)+"')).toMatch(/invalid regex/);
   });
 });
+
+describe('LogQL: escapes (review of #107)', () => {
+  it('an escape Go does not know is an error; a doubled backslash or backticks are fine', () => {
+    expect(refused('{app="checkout"} |~ "\\d+"')).toMatch(/invalid char escape/);
+    expect(refused('{app="checkout"} |~ "\\\\d+"')).toBe('');
+    expect(refused('{app="checkout"} |~ `\\d+`')).toBe('');
+    expect(log('{app="checkout"} |~ "attempt=\\\\d{3}$"', 5).lines).toHaveLength(5);
+  });
+});
