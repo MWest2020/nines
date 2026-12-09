@@ -25,6 +25,8 @@ for (const f of turnedOn) if (!Object.hasOwn(FLAGS, f)) throw new Error(`--relea
 const RELEASE_ONLY = {
   // the observatory (docs/plans/grafana-observatory.md): Grafana Labs' marks, and the logo file
   observatory: { names: /grafana|\bloki\b/i, files: 'assets/brand/grafana', links: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'] },
+  // the status tower (REVIEW-betterstack.md): Better Stack's name, and the tower's sheet with the plate
+  statustower: { names: /better[\s_-]*stack/i, files: 'assets/tiles/statustower.png', links: [] },
 };
 const isOn = (flag) => FLAGS[flag] === true || turnedOn.includes(flag);
 
@@ -79,7 +81,7 @@ const sha = (b) => createHash('sha256').update(b).digest('hex');
 for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
   if (isOn(flag)) continue;
   const dir = join(ROOT, r.files);
-  const files = existsSync(dir) ? walk(dir).map((f) => readFileSync(f)) : [];
+  const files = existsSync(dir) ? (statSync(dir).isDirectory() ? walk(dir) : [dir]).map((f) => readFileSync(f)) : [];
   const banned = new Set(files.map(sha));
   // the same files inlined as base64 (a data: URL) would slip past the hash
   const inlined = files.map((b) => b.toString('base64').slice(0, 64));
