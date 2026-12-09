@@ -43,9 +43,11 @@ That attribution is our own proposal. Please change it to the wording you prefer
      database on the wrong port. Fix the setting and restart; the monitor turns green.
   3. **The honest page.** The pager rings. Acknowledge the incident before it escalates to the next
      person on call, tell customers on the status page (which still says "All systems operational"),
-     fix the cause, then resolve the incident and the page, in that order. Resolving while the monitor
-     still fails is refused.
-- **Credits.** The game's credits list the attribution, word for word, while the flag is on.
+     fix the cause, then resolve the incident and the page. Resolving the incident while the monitor
+     still fails is refused. The page can be marked resolved too early, as a real one can, but that
+     does not finish the quest: the page must be resolved once checkout passes again.
+- **Credits.** While the flag is on, the game's credits list the tower's name ("Better Stack Status
+  Tower") with the attribution under it, word for word.
 
 ## How to see it
 
@@ -86,7 +88,7 @@ Stack", with a space. So the rules below are our own, and they hold until you gi
 | --- | --- | --- |
 | **No logo, nothing that looks like one.** | The plate is text in the game's font. The tower is our own drawing. No file of Better Stack's is in the repository or the game. | `tests/content/brand.test.ts`: no brand folder or file anywhere, and no logo or link on Uma's info screen. |
 | **The name as you write it, plain.** | "Better Stack": never "BetterStack", lower case, possessive, hyphenated, compounded, or with ® or ™. | The same test, on every string behind the flag, in English and Dutch. |
-| **Only where it is needed.** | Five strings: the plate, the plate's sign text, Uma's info screen (its title, one paragraph and the attribution), and the credits (the attribution). The quests and the simulated tools never name you. | The same test lists exactly those strings. |
+| **Only where it is needed.** | Five strings: the plate (also drawn in the plate's pixels), the plate's sign text, and Uma's info screen (its title, one paragraph and the attribution). The credits show that same title and attribution. The quests and the simulated tools never name you. | The same test lists exactly those strings. |
 | **No claim of partnership, sponsorship or approval.** | The texts say the tools are simulated, and the attribution says we are not affiliated. | The test refuses sponsor, partner, official, endorsed, affiliated, certified, approved, authorized, powered by and the Dutch words, except inside the attribution's own denial. |
 | **No link.** | The game links to nothing of yours. | The content validator and `tools/check-dist.mjs` allow no outbound link for this flag. |
 | **Nothing in a build with the flag off.** | The released game, the website and the app ship no trace of the tower. | `tools/check-dist.mjs` fails a build with the flag off that contains "Better Stack" anywhere, or the tower's image. It fails the Grafana preview the same way. CI runs it on every change. |
