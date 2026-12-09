@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { decodePng, encodePng } from './png.mjs';
 import { drawText, measure, SIGNS_FILE, signLayout } from './signs.mjs';
 import { blockTile, OBS_FILE, obsLayout } from './observatory.mjs';
+import { TOWER_FILE, towerLayout, towerTile } from './statustower.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -89,6 +90,13 @@ export const CHARACTERS = {
     file: 'content/npcs/stella/stella.png',
     styles: ['bun', 'glasses', 'lanyard'],
     colours: { H: P.plum, h: P.shadow, S: P.wood, s: P.bark, C: P.night, c: P.ink, A: P.ice, P: P.slate, p: P.shadow, F: P.ink },
+  },
+  // Uma, the status tower's keeper (content/npcs/uma; behind the release flag statustower): short
+  // dark hair, headphones for the pager, a green jacket
+  uma: {
+    file: 'content/npcs/uma/uma.png',
+    styles: ['short', 'headphones'],
+    colours: { H: P.ink, h: P.shadow, S: P.tan, s: P.tanShade, C: P.forest, c: P.deepGreen, A: P.slate, P: P.shadow, p: P.ink, F: P.ink },
   },
   // Clothes in mist and grey are recoloured at runtime with the npc.yaml `tint`.
   placeholder: {
@@ -881,6 +889,147 @@ export function drawObservatory(layout = obsLayout()) {
   return img;
 }
 
+// ---- the status tower (tools/art/statustower.mjs has the layout): a slim tower with a status beacon
+// on top and a band of lit windows, on a wide base; inside, the uptime board (rows of check dots), a
+// status page screen, a pager and a heartbeat line. Our own drawing in the palette: no logo, no one
+// else's art, nothing that recreates a mark.
+
+export function drawStatusTower(layout = towerLayout()) {
+  const img = image(layout.columns * 16, layout.rows * 16);
+  const at = (i) => [(i % layout.columns) * 16, Math.floor(i / layout.columns) * 16];
+  const blit = (first, w, h, pic) => {
+    for (let ty = 0; ty < h; ty++) {
+      for (let tx = 0; tx < w; tx++) {
+        const [ox, oy] = at(towerTile(first, tx, ty));
+        for (let y = 0; y < 16; y++) img.data.set(pic.data.subarray(((ty * 16 + y) * pic.width + tx * 16) * 4, ((ty * 16 + y) * pic.width + tx * 16 + 16) * 4), ((oy + y) * img.width + ox) * 4);
+      }
+    }
+  };
+
+  // the tower: a beacon cage with a green light, a roof cap, a band of windows with screens glowing in
+  // them, and the shaft in night-blue panels with a lighter left edge
+  {
+    const d = layout.tower;
+    const W = d.width * 16;
+    const H = d.height * 16;
+    const pic = image(W, H);
+    const cx = W / 2;
+    // the beacon: a mast, a cage, the light and its glow
+    rect(pic, cx - 1, 1, 2, 6, P.slate);
+    rect(pic, cx - 5, 6, 10, 9, P.ink);
+    rect(pic, cx - 4, 7, 8, 7, P.deepGreen);
+    rect(pic, cx - 2, 8, 4, 5, P.phosphor);
+    set(pic, cx - 1, 9, P.paper);
+    for (const x of [cx - 4, cx + 3]) rect(pic, x, 7, 1, 7, P.slate);
+    // the roof cap
+    rect(pic, 6, 15, W - 12, 3, P.slate);
+    rect(pic, 4, 18, W - 8, 3, P.ink);
+    rect(pic, 5, 18, W - 10, 1, P.grey);
+    // the shaft
+    rect(pic, 8, 21, W - 16, H - 21, P.night);
+    rect(pic, 8, 21, 2, H - 21, P.water);
+    rect(pic, W - 10, 21, 2, H - 21, P.ink);
+    rect(pic, 7, 21, 1, H - 21, P.ink);
+    rect(pic, W - 8, 21, 1, H - 21, P.ink);
+    // the window band: four windows, three green screens and one red
+    rect(pic, 10, 26, W - 20, 12, P.ink);
+    [P.phosphor, P.phosphor, P.brick, P.phosphor].forEach((c, k) => {
+      const x = 12 + k * 10;
+      rect(pic, x, 28, 7, 8, P.screen);
+      rect(pic, x + 1, 30, 5, 1, c);
+      rect(pic, x + 1, 32, 3, 1, c);
+      rect(pic, x + 1, 34, 4, 1, P.slate);
+    });
+    // panel seams down the shaft, and small lit windows
+    for (let y = 44; y < H; y += 10) rect(pic, 10, y, W - 20, 1, P.shadow);
+    for (let y = 48; y < H - 4; y += 10) for (const x of [16, 30, 44]) if (x < W - 12) rect(pic, x, y, 4, 3, (x + y) % 3 === 0 ? P.gold : P.sky);
+    blit(d.first, d.width, d.height, pic);
+  }
+
+  // the base: pale concrete with a dark plinth and a ribbon of panels
+  {
+    const d = layout.base;
+    const W = d.width * 16;
+    const H = d.height * 16;
+    const pic = image(W, H);
+    rect(pic, 0, 0, W, H, P.mist);
+    rect(pic, 0, 0, W, 2, P.slate);
+    for (let x = 8; x < W; x += 16) rect(pic, x, 3, 1, H - 8, P.grey);
+    rect(pic, 0, H - 5, W, 5, P.slate);
+    rect(pic, 0, H - 5, W, 1, P.grey);
+    rect(pic, 0, 0, 1, H, P.ink);
+    rect(pic, W - 1, 0, 1, H, P.ink);
+    blit(d.first, d.width, d.height, pic);
+  }
+
+  const screen = (i) => {
+    const [ox, oy] = at(i);
+    rect(img, ox + 1, oy + 2, 14, 12, P.ink);
+    rect(img, ox + 2, oy + 3, 12, 10, P.night);
+    rect(img, ox + 2, oy + 3, 12, 1, P.shadow);
+    rect(img, ox + 3, oy + 3, 4, 1, P.grey);
+    rect(img, ox + 6, oy + 14, 4, 1, P.ink);
+    return [ox, oy];
+  };
+  {
+    // uptime dots: rows of checks, one red at the end of a row
+    const [ox, oy] = screen(layout.screens.uptime);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) set(img, ox + 3 + k * 2, oy + 5 + r * 2, r === 2 && k >= 3 ? P.brick : P.phosphor);
+  }
+  {
+    // a status page: a title bar, three rows with a green tick each
+    const [ox, oy] = screen(layout.screens.page);
+    rect(img, ox + 2, oy + 4, 12, 9, P.paper);
+    rect(img, ox + 3, oy + 5, 6, 1, P.slate);
+    for (let r = 0; r < 3; r++) {
+      rect(img, ox + 3, oy + 7 + r * 2, 6, 1, P.grey);
+      set(img, ox + 11, oy + 7 + r * 2, P.grass);
+    }
+  }
+  {
+    // the pager: a small box with a display and a red light
+    const [ox, oy] = at(layout.screens.pager);
+    rect(img, ox + 4, oy + 3, 8, 11, P.ink);
+    rect(img, ox + 5, oy + 4, 6, 4, P.screen);
+    rect(img, ox + 6, oy + 5, 4, 1, P.phosphor);
+    rect(img, ox + 6, oy + 10, 1, 1, P.brick);
+    rect(img, ox + 9, oy + 10, 1, 1, P.grey);
+    rect(img, ox + 6, oy + 12, 4, 1, P.slate);
+  }
+  {
+    // a heartbeat line that goes flat
+    const [ox, oy] = screen(layout.screens.heartbeat);
+    [8, 8, 5, 11, 8, 8, 8, 8, 8, 8].forEach((y, k) => set(img, ox + 3 + k, oy + y, k < 5 ? P.phosphor : P.gold));
+  }
+  {
+    // the uptime board: a wide screen, rows of dots per monitor, one row turning red
+    const b = layout.board;
+    const W = b.width * 16;
+    const H = b.height * 16;
+    const pic = image(W, H);
+    rect(pic, 0, 2, W, H - 4, P.ink);
+    rect(pic, 2, 4, W - 4, H - 8, P.night);
+    rect(pic, 3, 5, 14, 1, P.grey);
+    for (let r = 0; r < 5; r++) {
+      rect(pic, 4, 9 + r * 4, 8, 1, P.mist);
+      for (let k = 0; k < 22; k++) set(pic, 15 + k * 2, 9 + r * 4, r === 2 && k >= 17 ? P.brick : r === 4 && k % 7 === 3 ? P.gold : P.phosphor);
+    }
+    rect(pic, 0, H - 2, W, 2, P.shadow);
+    blit(b.first, b.width, b.height, pic);
+  }
+  for (const l of ['en', 'nl']) {
+    const f = layout.plate;
+    if (l === 'nl' && f.nl === f.en) continue;
+    const plate = image(f.width * 16, 16);
+    drawPlate(plate, 0, 0, f.width, f.text[l], P.shadow);
+    for (let k = 0; k < f.width; k++) {
+      const [tx, ty] = at(f[l] + k);
+      for (let y = 0; y < 16; y++) img.data.set(plate.data.subarray((y * plate.width + k * 16) * 4, (y * plate.width + k * 16 + 16) * 4), ((ty + y) * img.width + tx) * 4);
+    }
+  }
+  return img;
+}
+
 // ---- the Android launcher icon: the player, standing and facing you, on a night-blue ground
 //
 // Whole-number scales only, so the pixels stay square. Per density (mdpi 1x ... xxxhdpi 4x):
@@ -1092,6 +1241,7 @@ export function allArt() {
   out.push([TILES_FILE, drawTiles()]);
   out.push([SIGNS_FILE, drawSigns()]);
   out.push([OBS_FILE, drawObservatory()]);
+  out.push([TOWER_FILE, drawStatusTower()]);
   out.push([SEALS_FILE, drawSeals()]);
   out.push([CARS_FILE, drawCars()]);
   out.push(...drawIcons());

@@ -1,0 +1,18 @@
+# Uma, the status tower's keeper (REVIEW-betterstack.md): she stands in the hall, and talking to her opens
+# her info screen (role: keeper; src/game/ui/InfoOverlay.ts): what the tower is, what uptime monitoring,
+# log search, on-call and status pages are, and the attribution. Text only: no logo and no link, because
+# Better Stack has not approved any use of its marks yet. Behind the release flag statustower.
+schema: 1
+id: uma
+release: statustower
+author: {name: "Nines team"}
+name: npc.name
+sprite: {file: uma.png, frame: 16, source: "own work, Nines team: tools/art/draw-art.mjs", license: CC0-1.0}
+spawn: {map: status-tower, slot: npc-1, facing: left}
+role: keeper
+dialogue:
+  - lines: [idle.1, idle.2]
+info:
+  title: info.title
+  paragraphs: [info.tower, info.monitors, info.oncall, info.simulated]
+  attribution: info.attribution

@@ -1,0 +1,11 @@
+# De naam Better Stack staat er alleen als gewone tekst, nooit als logo, nooit met een claim van
+# samenwerking of goedkeuring (tests/content/brand.test.ts; REVIEW-betterstack.md).
+npc.name: "Uma"
+idle.1: "Welkom in de statustoren. Ik ben Uma. Als er 's nachts iets kapotgaat, komt de pager hier binnen."
+idle.2: "De monitors, logs en statuspagina hier zijn allemaal gesimuleerd, dus oefen zoveel je wilt. Dit is wat je ziet."
+info.title: "Better Stack Status Tower"
+info.tower: "Deze toren is genoemd naar Better Stack, een bedrijf dat uptime-monitoring, logbeheer en statuspagina's maakt voor teams met wachtdienst. Alles wat je binnen gebruikt is onze eigen simulatie, geschreven voor deze game."
+info.monitors: "Een uptime-monitor controleert een adres om de paar seconden vanaf meerdere plekken. Falen de checks, dan wordt de monitor rood en opent hij een incident. Met een zoekopdracht in de logs vind je daarna waarom."
+info.oncall: "Met wachtdienst bevestig je het incident zodat de pager stopt, los je de oorzaak op en houd je de statuspagina eerlijk: vertel klanten wat er mis is zolang het mis is, en zeg het als het opgelost is."
+info.simulated: "In de game is dit allemaal gesimuleerd. De monitors, logs, incidenten en statuspagina zijn verzonnen, de commando's draaien in Nines, en er verlaat niets je apparaat."
+info.attribution: "Better Stack is a trademark of its owner. It is used here only to describe the kind of tools this building is about. World of Nines is not affiliated with, endorsed or sponsored by Better Stack."

@@ -1,0 +1,22 @@
+# The honest page (REVIEW-betterstack.md): the pager rings for incident 4211, checkout down. Acknowledge
+# it before it escalates, tell customers on the status page while it is broken (the page still says all
+# systems operational), fix it (the kernel killed the shop for memory; a restart brings it back), then
+# resolve the incident and the page, in that order. Behind the release flag statustower.
+schema: 1
+id: st-honest-page
+release: statustower
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-first
+requires: [st-red-light]
+giver: uma
+start: {map: status-tower, object: desk-oncall}
+reward: {money: 200, xp: 30}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

@@ -24,6 +24,9 @@ export const SIGN_TILES: Readonly<Record<string, readonly number[] | 'all'>> = {
   // the observatory (tools/art/observatory.mjs): the four wall screens, the telescope, the cinema
   // screen and the name plate (rows 9 and 10, wherever its tiles end)
   'assets/tiles/observatory.png': [48, 49, 50, 51, 52, 53, 56, 57, 58, 64, 65, 66, ...Array.from({ length: 16 }, (_, i) => 72 + i)],
+  // the status tower (tools/art/statustower.mjs): the four screens, the uptime board and the name
+  // plate (rows 10 and 11, wherever its tiles end)
+  'assets/tiles/statustower.png': [70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, ...Array.from({ length: 20 }, (_, i) => 100 + i)],
 };
 
 /** Tile ids (local to their sheet) that look like a door or a doorway. */

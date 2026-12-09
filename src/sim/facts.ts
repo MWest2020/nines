@@ -22,6 +22,7 @@ import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/stor
 import { opsbotSettings, opsbotTools } from './shell/opsbot';
 import { readKey } from './shell/webstorage';
 import { alertRuleState, replays, ruleNamed } from './obs/clock';
+import { monitorState, pageHonest, resolvedHonestly, uptimeNow } from './uptime';
 import { matches as promMatches, type MatchOp } from './obs/promql';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
@@ -107,6 +108,12 @@ export function scenarioEnv(src: FactSource): Env {
       promql_queries: () => s().obs?.ok ?? 0,
       promql_errors: () => s().obs?.errors ?? 0,
       logql_limited: () => s().obs?.limited === true,
+      log_searches: () => s().uptime?.searches ?? 0,
+      logs_limited: () => s().uptime?.limited === true,
+      statuspage_status: () => s().uptime?.page.status ?? 'operational',
+      statuspage_resolved_honestly: () => resolvedHonestly(s()),
+      statuspage_honest: () => (src.spec.uptime ? pageHonest(s(), src.spec.uptime) : true),
+      statuspage_told: () => (s().uptime?.page.updates ?? []).some((x) => x.whileDown && x.status !== 'resolved'),
       nginx_config_ok: () => nginxTest(s())?.ok ?? false,
       cloud_bill: () => {
         const c = s().cloud;
@@ -177,6 +184,16 @@ export function scenarioEnv(src: FactSource): Env {
       },
       promql_top: (label) => own(s().obs?.last ?? undefined, String(label)) ?? '',
       logql_found: (text) => (s().obs?.lines ?? []).some((l) => l.includes(String(text))),
+      monitor_state: (id) => {
+        const m = src.spec.uptime?.monitors.find((x) => x.id === String(id));
+        const u = s().uptime;
+        return m && u ? monitorState(u, m, uptimeNow(s())) : 'up';
+      },
+      monitor_viewed: (id) => s().uptime?.viewed.includes(String(id)) ?? false,
+      logs_found: (text) => (s().uptime?.lines ?? []).some((l) => l.includes(String(text))),
+      incident_state: (id) => own(s().uptime?.incidents, String(id))?.state ?? 'resolved',
+      incident_acked: (id) => own(s().uptime?.incidents, String(id))?.acked !== undefined,
+      incident_escalated: (id) => own(s().uptime?.incidents, String(id))?.escalated === true,
       dashboard_viewed: (panel) => s().obs?.viewed.includes(String(panel)) ?? false,
       alert_rule: (name) => (src.spec.observability ? alertRuleState(s(), src.spec.observability, String(name)) : 'missing'),
       alert_state: (name) => own(s().obs?.alerts, String(name))?.state ?? 'inactive',

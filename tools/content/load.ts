@@ -204,7 +204,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login', 'release', 'promql_found', 'promql_top', 'logql_found', 'dashboard_viewed', 'alert_rule', 'alert_state', 'alert_replay', 'alert_label']);
+const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login', 'release', 'promql_found', 'promql_top', 'logql_found', 'dashboard_viewed', 'alert_rule', 'alert_state', 'alert_replay', 'alert_label', 'monitor_state', 'monitor_viewed', 'logs_found', 'incident_state', 'incident_acked', 'incident_escalated']);
 
 /** The literals a variable is compared with (on_host == "floor2"): each a machine of the scenario. */
 function comparedWith(node: Node, name: string, out: string[] = []): string[] {
@@ -1625,6 +1625,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         ...(scenario.case?.proven_when !== undefined ? [scenario.case.proven_when] : []),
         ...(scenario.shift?.incidents ?? []).flatMap((i) => (i.until !== undefined ? [i.until] : [])),
         ...(scenario.observability?.incidents ?? []).flatMap((i) => [i.when, i.until].filter((x): x is string => x !== undefined)),
+        ...(scenario.uptime?.monitors ?? []).flatMap((m) => (m.up_when !== undefined ? [m.up_when] : [])),
       ];
       // a service a package of this machine's distro brings (httpd) may be named before it is installed
       const services = [...Object.keys(scenario.services ?? {}), ...Object.values(packages?.packages ?? {}).flatMap((p) => (p.service && p[scenario.distro ?? 'debian'] ? [p.service.name] : []))];
@@ -1680,6 +1681,14 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
             if ((name === 'promql_found' || name === 'promql_top') && arg !== '__name__' && !o.metrics.series.some((x) => Object.hasOwn(x.labels ?? {}, arg))) return `no series of this scenario has the label "${arg}"`;
             if (name.startsWith('alert_') && o.metrics.rules_dir === undefined) return `this scenario's metrics server has no rules folder (observability.metrics.rules_dir)`;
           }
+          // the uptime simulator's facts need its section (and logs, incidents)
+          if (name.startsWith('monitor_') || name.startsWith('incident_') || name === 'logs_found') {
+            const u = scenario.uptime;
+            if (!u) return `this scenario has no uptime section`;
+            if (name.startsWith('monitor_') && !u.monitors.some((m) => m.id === arg)) return `no such monitor in this scenario (uptime.monitors)`;
+            if (name.startsWith('incident_') && !(u.incidents ?? []).some((i) => i.id === arg)) return `no such incident in this scenario (uptime.incidents)`;
+            if (name === 'logs_found' && !u.logs) return `this scenario has no logs (uptime.logs)`;
+          }
           return null;
         });
       }
@@ -1695,6 +1704,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
       for (const src of allExprs) {
         if (!scenario.observability && /\b(promql_queries|promql_errors|logql_limited)\b/.test(src)) err(sFile, `${src}: this scenario has no observability section`);
+        if (!scenario.uptime?.logs && /\b(log_searches|logs_limited)\b/.test(src)) err(sFile, `${src}: this scenario has no uptime logs`);
+        if (!scenario.uptime?.statuspage && /\bstatuspage_[a-z_]+\b/.test(src)) err(sFile, `${src}: this scenario has no status page (uptime.statuspage)`);
         // alert_replay's second argument is a dataset of observability.replay
         for (const m of src.matchAll(/\bpromql_found\s*\(\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\)/g)) if (scenario.observability && !scenario.observability.metrics.series.some((x) => x.labels?.[m[1]!] === m[2])) err(sFile, `promql_found("${m[1]}", "${m[2]}"): no series of this scenario has ${m[1]}="${m[2]}"`);
         for (const m of src.matchAll(/\balert_replay\s*\(\s*"[^"]*"\s*,\s*"([^"]*)"\s*\)/g)) if (!Object.hasOwn(scenario.observability?.replay ?? {}, m[1]!)) err(sFile, `alert_replay(..., "${m[1]}"): no such dataset in observability.replay`);
@@ -1802,6 +1813,35 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if ((inc.logs ?? []).length > 0 && !o.logs) err(sFile, `${at}: logs need observability.logs`);
         });
         for (const [id, w] of Object.entries(o.replay ?? {})) for (const e of w.effects ?? []) if (e.from === undefined) err(sFile, `observability.replay.${id}: an effect in a replay window says when it starts (from, an offset into the window)`);
+      }
+      // the uptime simulator (ARCHITECTURE.md, The uptime simulator): monitors, logs, incidents and the
+      // status page name each other by id
+      if (scenario.uptime) {
+        const u = scenario.uptime;
+        const ids = u.monitors.map((m) => m.id);
+        if (new Set(ids).size !== ids.length) err(sFile, 'uptime.monitors: ids must be unique');
+        u.monitors.forEach((m, i) => {
+          if (m.up_when !== undefined) checkExpr(sFile, `uptime.monitors[${i}].up_when`, m.up_when, SCENARIO_FACTS);
+          if (m.down_since !== undefined && !m.down_since.startsWith('-')) err(sFile, `uptime.monitors[${i}] (${m.id}): down_since is a time before the terminal opens, as in -6m`);
+          if (m.paused !== undefined && (m.down_since !== undefined || m.up_when !== undefined)) err(sFile, `uptime.monitors[${i}] (${m.id}): a paused monitor checks nothing (no down_since, no up_when)`);
+        });
+        (u.logs ?? []).forEach((l, i) => {
+          for (const k of Object.keys(l.fields ?? {})) if (['source', 'level', 'message'].includes(k)) err(sFile, `uptime.logs[${i}]: the field "${k}" is built in; name yours differently`);
+          if (l.while_down !== undefined && !ids.includes(l.while_down)) err(sFile, `uptime.logs[${i}]: while_down "${l.while_down}" is no monitor of uptime.monitors`);
+          if ((l.at === undefined) === (l.every === undefined)) err(sFile, `uptime.logs[${i}]: a line has either at (one line) or every (a line every so often)`);
+          if (l.at !== undefined && (l.from !== undefined || l.to !== undefined)) err(sFile, `uptime.logs[${i}]: from and to are for a line with every`);
+          if (l.every !== undefined && (parsePromDuration(l.every) ?? 0) < 5) err(sFile, `uptime.logs[${i}]: a line every ${l.every}; the shortest is 5s`);
+        });
+        const incIds = (u.incidents ?? []).map((x) => x.id);
+        if (new Set(incIds).size !== incIds.length) err(sFile, 'uptime.incidents: ids must be unique');
+        (u.incidents ?? []).forEach((inc, i) => {
+          const m = u.monitors.find((x) => x.id === inc.monitor);
+          if (!m) err(sFile, `uptime.incidents[${i}]: monitor "${inc.monitor}" is no monitor of uptime.monitors`);
+          else if (m.down_since === undefined) err(sFile, `uptime.incidents[${i}]: an incident is open when the terminal opens, so its monitor is down then (down_since)`);
+          if (inc.say !== undefined) need(sFile, inc.say);
+          if (inc.say !== undefined && inc.escalate_after === undefined) err(sFile, `uptime.incidents[${i}]: say is said when it escalates; give escalate_after`);
+        });
+        for (const [i, c] of (u.statuspage?.components ?? []).entries()) if (c.monitor !== undefined && !ids.includes(c.monitor)) err(sFile, `uptime.statuspage.components[${i}]: monitor "${c.monitor}" is no monitor of uptime.monitors`);
       }
       // the ops bot (DESIGN.md, The ops bot): its config is a file and its inbox a folder of this
       // machine; its facts need it

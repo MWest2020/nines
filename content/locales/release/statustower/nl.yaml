@@ -1,0 +1,16 @@
+# Algemene teksten van de statustoren, alleen in een build met de release flag statustower aan
+# (src/core/flags.ts). Better Stack heeft nog geen gebruik van zijn naam goedgekeurd (REVIEW-betterstack.md):
+# de naam staat er alleen als gewone tekst, nooit als logo, nooit met een claim van samenwerking of
+# goedkeuring (tests/content/brand.test.ts).
+sign.statustower.label: "Better Stack Status Tower"
+sign.statustower.text: "De Better Stack Status Tower. Gesimuleerde uptime-monitors, logs, incidenten en een statuspagina, om te oefenen. Uma, de beheerder, is binnen."
+sign.tower-ridge.signpost: "Torenrug. Oost: de statustoren. West: terug naar Observatory Hill."
+sign.statustower.board: "Het uptimebord: een rij stippen per monitor, een stip per check. Groen, groen, groen... en één rij die net rood werd."
+sign.statustower.screen-page: "Een scherm toont de openbare statuspagina, die klanten lezen. Nu staat er: All systems operational. Klopt dat?"
+sign.statustower.screen-pager: "De pager aan de muur. Als een monitor faalt, belt hij wie dienst heeft. Vannacht ben jij dat."
+sign.statustower.screen-heartbeat: "Een hartslaglijn: een taak meldt zich om de paar minuten. Als het stil blijft, is die stilte het alarm."
+sign.statustower.window: "Door het raam zie je het hele dorp. Elk verlicht raam is iemands server, en elke server is iemands pager."
+tester.place.statustower: "Ga naar: Torenrug"
+tester.feature.st-red-light: "Oefenrun: Rood licht"
+tester.feature.st-needle: "Oefenrun: Speld in de logs"
+tester.feature.st-honest-page: "Oefenrun: De eerlijke pagina"

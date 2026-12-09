@@ -4,6 +4,7 @@
 # and deploy it to its own Cloudflare Pages project on *.pages.dev (no custom domain).
 #
 #   tools/preview/deploy.sh observatory
+#   tools/preview/deploy.sh statustower
 #
 # The password is never in git: it comes from ~/.config/nines/preview.env
 # (PREVIEW_PASSWORD_<NAME>=<word>), the Cloudflare token from ~/.config/cloudflare/worldofnines.env.
@@ -12,7 +13,9 @@ set -euo pipefail
 name="${1:-}"
 case "$name" in
   observatory) project=nines-observatory-preview; release=observatory; start=observatory ;;
-  *) echo "usage: $0 observatory" >&2; exit 2 ;;
+  # the status tower is reached through Observatory Hill, so its preview has both (REVIEW-betterstack.md)
+  statustower) project=nines-statustower-preview; release=observatory,statustower; start=statustower ;;
+  *) echo "usage: $0 observatory|statustower" >&2; exit 2 ;;
 esac
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -49,7 +52,10 @@ printf 'User-agent: *\nDisallow: /\n' > "$out/robots.txt"
 
 node tools/check-dist.mjs "$out" --release="$release" --preview-gate
 
-wrangler() { npx --yes wrangler@4.162.0 "$@"; }
+# Wrangler 4 needs Node 22.12 or newer; on an older Node (the agents' host has 20) the last Wrangler 3
+wrangler_version=4.162.0
+node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=12)?0:1)' || wrangler_version=3.114.17
+wrangler() { npx --yes "wrangler@$wrangler_version" "$@"; }
 if ! wrangler pages project list 2>/dev/null | grep -qw "$project"; then
   wrangler pages project create "$project" --production-branch=main
 fi

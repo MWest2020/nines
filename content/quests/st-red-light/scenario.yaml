@@ -1,0 +1,43 @@
+# mon-01, the tower's monitor desk. Five monitors: storefront and images pass, search passes but slowly
+# (degraded, the decoy that matches "the shop is slow"), the blog is paused for maintenance, and checkout
+# fails every check with 502 Bad Gateway since six minutes ago. Done when the player opened checkout's
+# checks and named it in ~/incident.md (src/sim/check.ts choice: checkout, never search or the blog).
+schema: 1
+host: mon-01
+user: dev
+home: /home/dev
+par: 4  # commands a good play types (DESIGN.md, Par); tests/quests/statustower.test.ts
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 4G}
+files:
+  /home/dev/incident.md: |
+    # Shop incident
+
+    Monitor:
+    Error:
+  /home/dev/support-ticket.txt: |
+    From support, 21:52: "Customers say the shop is slow and some can't pay. Can someone look?"
+uptime:
+  monitors:
+    - {id: storefront, name: Storefront, url: "https://shop.example.invalid/", ms: 182}
+    - {id: checkout, name: Checkout, url: "https://shop.example.invalid/checkout", ms: 240, down_since: "-6m", error: 502 Bad Gateway}
+    - {id: search, name: Search, url: "https://shop.example.invalid/search/socks", ms: 1840, threshold: 1000}
+    - {id: images, name: Images, url: "https://img.shop.example.invalid/health", ms: 95}
+    - {id: blog, name: Blog, url: "https://blog.shop.example.invalid/", paused: maintenance window}
+quick:
+  - cat ~/support-ticket.txt
+  - monitors
+  - monitors show checkout
+  - nano ~/incident.md
+  - help monitors
+objectives:
+  - {id: checks, text: obj.checks, done_when: 'monitor_viewed("checkout")'}
+  - id: monitor
+    text: obj.monitor
+    check:
+      file: /home/dev/incident.md
+      choice: {field: Monitor, scale: [checkout, search, storefront, images, blog], accept: [checkout], wrong: check.wrong}
+hints:
+  - {id: list, when: 'commands >= 3 && !ran("monitors")', text: hint.list}
+  - {id: show, when: 'ran("monitors") && !monitor_viewed("checkout") && commands >= 4', text: hint.show}

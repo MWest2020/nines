@@ -1082,3 +1082,91 @@ describe('the observability tools: promtool, logcli, dashboard (src/sim/shell/ob
     expect(Object.keys(COMMANDS)).toEqual(expect.arrayContaining(['promtool', 'logcli', 'dashboard']));
   });
 });
+
+describe('the uptime tools: monitors, logs, incident, statuspage (src/sim/shell/uptime.ts)', () => {
+  const UP: ScenarioSpec = {
+    ...FIXTURE,
+    services: { app: { description: 'App', state: 'failed' } },
+    uptime: {
+      monitors: [
+        { id: 'app', name: 'App', url: 'https://app.example.invalid/', down_since: '-3m', error: '503 Service Unavailable', up_when: 'service("app") == "active"' },
+        { id: 'web', name: 'Web', url: 'https://web.example.invalid/', ms: 120 },
+      ],
+      logs: [
+        { source: 'app', level: 'error', every: '30s', from: '-3m', while_down: 'app', text: 'boom {n}', fields: { code: 503 } },
+        { source: 'web', level: 'info', at: '-1m', text: 'hello' },
+      ],
+      incidents: [{ id: '7', monitor: 'app' }],
+      statuspage: { title: 'Status', url: 'https://status.example.invalid/', components: [{ name: 'App', monitor: 'app' }, { name: 'Web', monitor: 'web' }] },
+    },
+  };
+  it('exist only where the scenario has them', () => {
+    const s = fresh();
+    for (const c of ['monitors', 'logs search x', 'incident', 'statuspage']) expect(run(s, c).exit, c).toBe(127);
+    const m = session({ ...UP, uptime: { monitors: UP.uptime!.monitors } });
+    expect(run(m, 'monitors').exit).toBe(0);
+    for (const c of ['logs search x', 'incident', 'statuspage']) expect(run(m, c).exit, c).toBe(127);
+    expect(sh(session(UP), 'help')).toMatch(/monitors/);
+  });
+  it('monitors: the list, one monitor\'s checks from every region, and the flip when the machine heals', () => {
+    const s = session(UP);
+    expect(sh(s, 'monitors')).toMatch(/app +DOWN .*503 Service Unavailable +down for 3m[\s\S]*web +up .*120 ms[\s\S]*1 monitor failing/);
+    const show = sh(s, 'monitors show app');
+    // 8 checks x 3 regions, back three and a half minutes: the oldest passed, before it went down
+    expect(show.match(/FAIL +503 Service Unavailable/g)?.length).toBe(21);
+    expect(show.match(/ ok +\d+ ms/g)?.length).toBe(3);
+    expect(show).toMatch(/Incident +7 \(triggered\)/);
+    run(s, 'systemctl start app');
+    expect(sh(s, 'monitors')).toMatch(/app +up .*up for 0s/);
+    expect(sh(s, 'monitors show nope')).toMatch(/no monitor "nope"/);
+  });
+  it('logs: search, limits, sources; lines while down stop when it is up', () => {
+    const s = session(UP);
+    expect(sh(s, "logs search 'boom'")).toMatch(/app +ERROR boom 1  code=503[\s\S]*boom 7  code=503[\s\S]*7 matching lines\./);
+    expect(sh(s, "logs search --limit 2 'source:app'")).toMatch(/Showing the newest 2 of 7 matching lines/);
+    expect(sh(s, 'logs sources')).toMatch(/app +\d+\nweb +1/);
+    expect(sh(s, "logs search 'code:<500'")).toMatch(/No lines match/);
+    run(s, 'systemctl start app');
+    for (let i = 0; i < 6; i++) run(s, 'true');
+    expect(sh(s, "logs search --since 30s 'boom'")).toMatch(/No lines match/);
+  });
+  it('incident: ack, resolve refused while down, resolve after the fix', () => {
+    const s = session(UP);
+    expect(sh(s, 'incident ack 7')).toMatch(/acknowledged by you/);
+    expect(sh(s, 'incident ack 7')).toMatch(/already acknowledged/);
+    expect(run(s, 'incident resolve 7').exit).toBe(1);
+    run(s, 'systemctl start app');
+    expect(sh(s, 'incident resolve 7')).toMatch(/resolved by you/);
+    expect(sh(s, 'incident ack 7')).toMatch(/nothing to acknowledge/);
+    expect(sh(s, 'incident show 99')).toMatch(/no incident 99/);
+    expect(run(s, 'incident frobnicate 7').exit).toBe(2);
+  });
+  it('statuspage: what visitors see, updates newest first, the affected component only', () => {
+    const s = session(UP);
+    expect(sh(s, 'statuspage')).toMatch(/App +Operational\n +Web +Operational\n\nAll systems operational\./);
+    sh(s, 'statuspage post identified "App is down; fix coming."');
+    const page = sh(s, 'statuspage');
+    expect(page).toMatch(/App +Identified\n +Web +Operational/);
+    expect(page).toMatch(/Incident: App is down; fix coming\./);
+    run(s, 'systemctl start app');
+    sh(s, 'statuspage post resolved "Fixed."');
+    expect(sh(s, 'statuspage')).toMatch(/All systems operational\.\n\nUPDATES \(newest first\)\n +\d\d:\d\d +Resolved +Fixed\.\n +\d\d:\d\d +Identified +App is down/);
+  });
+  it('the facts read it all', () => {
+    const s = session(UP);
+    const e = () => scenarioEnv({ state: () => s.state, initial: s.initial, spec: s.spec, hintBoost: 0 });
+    expect(e().funcs['monitor_state']!('app')).toBe('down');
+    expect(e().vars['statuspage_honest']!()).toBe(false);
+    run(s, "logs search 'boom'");
+    expect(e().funcs['logs_found']!('boom 3')).toBe(true);
+    expect(e().vars['log_searches']!()).toBe(1);
+    sh(s, 'statuspage post investigating "Looking."');
+    expect(e().vars['statuspage_told']!()).toBe(true);
+    expect(e().vars['statuspage_honest']!()).toBe(true);
+    expect(e().vars['statuspage_status']!()).toBe('investigating');
+    sh(s, 'incident ack 7');
+    expect(e().funcs['incident_state']!('7')).toBe('acknowledged');
+    expect(e().funcs['incident_acked']!('7')).toBe(true);
+    expect(e().funcs['incident_escalated']!('7')).toBe(false);
+  });
+});

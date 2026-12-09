@@ -6,6 +6,7 @@ import { setOwn } from '../rules/own';
 import { BASE_DIRS, baseFiles, baseLogins, type Login } from './base';
 import { type CloudState, createCloud } from './cloud';
 import { createObs, type ObsState } from './obs/init';
+import { createUptime, type UptimeState } from './uptime';
 import { diskRules } from './obs/rules';
 import { createTofu, type TofuState } from './tofu/engine';
 import { manifestId, objectKey } from './manifest';
@@ -176,6 +177,8 @@ export interface SimState {
   tofu: TofuState | null;
   /** the observability simulator's clock and memory (scenario `observability`, src/sim/obs), or null */
   obs: ObsState | null;
+  /** the uptime simulator's monitors, searches, incidents and status page (scenario `uptime`, src/sim/uptime.ts), or null */
+  uptime: UptimeState | null;
   /** processes the player killed (by pid), so ps stops listing them */
   killed: number[];
   /** the lines the player typed, for history */
@@ -452,6 +455,7 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     cloud,
     tofu: spec.tofu ? createTofu({ ...spec.tofu, dir: normalize(spec.tofu.dir) }, cloud) : null,
     obs: spec.observability ? { ...createObs(spec.observability), loaded: initialRules(fs, spec.observability.metrics.rules_dir) } : null,
+    uptime: spec.uptime ? createUptime(spec.uptime, clock.now) : null,
     killed: [],
     history: [],
     unknown: [],
