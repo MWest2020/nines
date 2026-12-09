@@ -487,11 +487,12 @@ function juniorVillage() {
   return m;
 }
 
-// ---- Observatory Hill (docs/plans/grafana-observatory.md): 20 x 15, north of Junior Village, behind
-// the release flag observatory. The dome on the crest, the trail down to the village in the south.
+// ---- Observatory Hill (docs/plans/grafana-observatory.md): 20 x 10, north of Junior Village, behind
+// the release flag observatory. The dome on the crest, the trail down to the village in the south. Ten
+// rows, so the whole dome and the trail fit on one screen (9 Dec 2026, from the review screenshots).
 function observatoryHill() {
   const W = 20;
-  const H = 15;
+  const H = 10;
   const m = mapBuilder(W, H);
   m.tilesets = [...TILESETS, OBS_TILESET];
   m.release = 'observatory';
@@ -501,10 +502,10 @@ function observatoryHill() {
     if (h === 0) m.put('ground', x, y, TT(1));
     else if (h === 7) m.put('ground', x, y, TT(2));
   }
-  // the woods all round, open in the south where the trail comes up from the village
+  // the woods all round, behind the dome in the north, open in the south where the trail comes up
   for (let x = 0; x < W; x++) {
-    tree(m, x, 1, x % 3 === 0 ? 'orange' : 'green');
     m.put('detail', x, 0, x % 2 ? TT(4) : TT(3), true);
+    if (x < 5 || x > 14) tree(m, x, 1, x % 3 === 0 ? 'orange' : 'green');
     if (x !== 9 && x !== 10) tree(m, x, H - 1, x % 4 === 1 ? 'orange' : 'green');
   }
   for (let y = 2; y < H - 1; y++) {
@@ -512,31 +513,31 @@ function observatoryHill() {
     tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
   }
   // the observatory: the dome over a stone drum, the glass door in the middle, the plate above it
-  for (let y = 0; y < OBS.dome.height; y++) for (let x = 0; x < OBS.dome.width; x++) m.put('detail', 6 + x, 2 + y, OB(blockTile(OBS.dome.first, x, y)), true);
-  for (let y = 0; y < OBS.drum.height; y++) for (let x = 0; x < OBS.drum.width; x++) m.put('detail', 6 + x, 6 + y, OB(blockTile(OBS.drum.first, x, y)), true);
-  m.put('detail', 10, 7, U(285)); // the glass door
-  m.solid(10, 7, false);
+  for (let y = 0; y < OBS.dome.height; y++) for (let x = 0; x < OBS.dome.width; x++) m.put('detail', 6 + x, 1 + y, OB(blockTile(OBS.dome.first, x, y)), true);
+  for (let y = 0; y < OBS.drum.height; y++) for (let x = 0; x < OBS.drum.width; x++) m.put('detail', 6 + x, 5 + y, OB(blockTile(OBS.drum.first, x, y)), true);
+  m.put('detail', 10, 6, U(285)); // the glass door
+  m.solid(10, 6, false);
   const px = 6 + Math.floor((OBS.dome.width - OBS.plate.width) / 2);
-  for (let k = 0; k < OBS.plate.width; k++) m.put('props', px + k, 6, OB(OBS.plate.en + k));
-  m.sign('sign-observatory', px, 6, OBS.plate.width, 2, { title: 'sign.observatory.label', text: 'sign.observatory.text' });
+  for (let k = 0; k < OBS.plate.width; k++) m.put('props', px + k, 5, OB(OBS.plate.en + k));
+  m.sign('sign-observatory', px, 5, OBS.plate.width, 2, { title: 'sign.observatory.label', text: 'sign.observatory.text' });
   // the trail from the door down to the woods' edge
-  m.fill('ground', 10, 8, 1, 2, PATH[4]);
-  m.fill('ground', 9, 10, 2, 5, PATH[4]);
-  lamp(m, 8, 9);
-  m.put('detail', 12, 9, U(270), true); // a bench with a view of the dome
-  signAt(m, 'hill-signpost', 'detail', 12, 12, TT(83), 'sign.observatory-hill.signpost');
-  tree(m, 3, 5);
-  tree(m, 16, 5, 'orange');
-  tree(m, 4, 10, 'orange');
-  tree(m, 15, 11);
-  m.put('detail', 5, 12, TT(5), true); // bushes
-  m.put('detail', 16, 8, TT(5), true);
-  m.object('village-trail', 'spawn', 9, 13, { facing: 'up' }); // up from Junior Village
-  m.object('preview-observatory', 'spawn', 10, 10, { facing: 'up' }); // a preview build's new game (NINES_PREVIEW)
-  m.object('observatory-exit', 'spawn', 10, 8, { facing: 'down' });
-  m.object('observatory-door', 'door', 10, 7, { to_map: 'observatory', to_point: 'entrance' });
-  m.object('trail-down-1', 'door', 9, 14, { to_map: 'junior-village', to_point: 'observatory-trail' });
-  m.object('trail-down-2', 'door', 10, 14, { to_map: 'junior-village', to_point: 'observatory-trail' });
+  m.fill('ground', 10, 7, 1, 1, PATH[4]);
+  m.fill('ground', 9, 8, 2, 2, PATH[4]);
+  lamp(m, 8, 8);
+  m.put('detail', 12, 7, U(270), true); // a bench with a view of the dome
+  signAt(m, 'hill-signpost', 'detail', 12, 8, TT(83), 'sign.observatory-hill.signpost');
+  tree(m, 3, 4);
+  tree(m, 16, 4, 'orange');
+  tree(m, 3, 7, 'orange');
+  tree(m, 16, 7);
+  m.put('detail', 5, 8, TT(5), true); // bushes
+  m.put('detail', 15, 2, TT(5), true);
+  m.object('village-trail', 'spawn', 9, 8, { facing: 'up' }); // up from Junior Village
+  m.object('preview-observatory', 'spawn', 10, 8, { facing: 'up' }); // a preview build's new game (NINES_PREVIEW)
+  m.object('observatory-exit', 'spawn', 10, 7, { facing: 'down' });
+  m.object('observatory-door', 'door', 10, 6, { to_map: 'observatory', to_point: 'entrance' });
+  m.object('trail-down-1', 'door', 9, 9, { to_map: 'junior-village', to_point: 'observatory-trail' });
+  m.object('trail-down-2', 'door', 10, 9, { to_map: 'junior-village', to_point: 'observatory-trail' });
   return m;
 }
 

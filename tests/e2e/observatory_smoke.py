@@ -35,6 +35,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from smoke import BASE, ROOT, Grid, Handler, Player, open_terminal, run  # noqa: E402
+from medior_smoke import inked, read_dialogue  # noqa: E402
+
+
+def dialogue_or_panel_open(page: Page) -> bool:
+    """A canvas panel (the menu, the credits) covers the middle of the view with plain ink."""
+    return inked(page, [(120, 60), (120, 80), (100, 70)])
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results" / "observatory-shots"
 OUT = ROOT / "test-results" / "preview-observatory"
@@ -62,6 +68,12 @@ def serve_preview(directory: Path = OUT) -> tuple[http.server.ThreadingHTTPServe
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
 
 
+def close_dialogue(page: Page) -> None:
+    """Close a one-page dialogue box whose text has finished typing: one Enter turns the page away."""
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(500)
+
+
 def dialogue_through(page: Page, presses: int = 6) -> None:
     """Page through a dialogue with Enter until it is gone (or an overlay takes over)."""
     for _ in range(presses):
@@ -80,14 +92,16 @@ def play(page: Page, origin: str, locale: str) -> None:
     p = Player(page, "observatory-hill", (x, y), "up")
     page.screenshot(path=str(SHOTS / f"{locale}-01-hill.png"))
     # read the plate: stand below the drum, face it
-    p.go_to(hill, (9, 8))
+    p.go_to(hill, (9, 7))
     p.face("up")
     page.keyboard.press("Enter")
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(1000)
+    page.keyboard.press("Enter")  # the first page in full
+    page.wait_for_timeout(500)
     page.screenshot(path=str(SHOTS / f"{locale}-02-sign.png"))
-    dialogue_through(page, 3)
+    read_dialogue(page)
     # in through the door
-    p.go_to(hill, (10, 8))
+    p.go_to(hill, (10, 7))
     p.walk(hill, ["up"])
     page.wait_for_function("() => JSON.parse(localStorage.getItem('nines.save')).game.player.map === 'observatory'", timeout=8000)
     page.wait_for_timeout(600)
@@ -100,7 +114,7 @@ def play(page: Page, origin: str, locale: str) -> None:
     p.go_to(hall, (sx + 1, sy))
     p.face("left")
     page.keyboard.press("Enter")
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(1800)
     page.screenshot(path=str(SHOTS / f"{locale}-04-keeper.png"))
     dialogue_through(page, 8)
     info = page.locator(".ni-info")
@@ -111,7 +125,7 @@ def play(page: Page, origin: str, locale: str) -> None:
     facts = page.evaluate(
         """() => {
           const r = (s) => document.querySelector(s).getBoundingClientRect();
-          const links = [...document.querySelectorAll('.ni-info a')].map((a) => ({ href: a.href, target: a.target, rel: a.rel }));
+          const links = [...document.querySelectorAll('.ni-links a')].map((a) => ({ href: a.href, target: a.target, rel: a.rel }));
           return {
             game: document.querySelector('.ni-game').textContent, gameH: r('.ni-game').height, gameTop: r('.ni-game').top,
             logoH: r('.ni-logo').height, logoTop: r('.ni-logo').top, logoLoaded: document.querySelector('.ni-logo').complete && document.querySelector('.ni-logo').naturalWidth > 0,
@@ -156,10 +170,12 @@ def credits(page: Page) -> None:
         page.keyboard.press("ArrowDown")
     page.wait_for_timeout(400)
     page.screenshot(path=str(SHOTS / "en-07-credits.png"))
+    # Escape closes the credits; the menu may still be open behind them, then a second Escape closes it
     page.keyboard.press("Escape")
-    page.wait_for_timeout(400)
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(800)
+    if dialogue_or_panel_open(page):
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(800)
 
 
 def quests(page: Page, p: Player, hall: Grid) -> None:
@@ -181,24 +197,29 @@ def quests(page: Page, p: Player, hall: Grid) -> None:
         print(f"  {desk}: {expect!r} on screen")
 
 
-def night_call(page: Page, origin: str) -> None:
-    """The night call: with Night watch done in the save, the next map entered rings the pager."""
-    page.evaluate(
-        """() => { const s = JSON.parse(localStorage.getItem('nines.save'));
-          s.game.quests['obs-night-watch'] = 'done'; localStorage.setItem('nines.save', JSON.stringify(s)); }"""
-    )
-    page.reload()
-    page.wait_for_timeout(2500)
+def night_call(browser, page: Page, origin: str) -> None:
+    """The night call: with Night watch done in the save, the next map entered rings the pager. The save
+    is carried into a fresh page (the old one saves its own state when it unloads)."""
+    import json as _json
+
+    save = _json.loads(page.evaluate("() => localStorage.getItem('nines.save')"))
+    save["game"]["quests"]["obs-night-watch"] = "done"
+    ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US")
+    ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {_json.dumps(_json.dumps(save))}); sessionStorage.setItem('seeded', '1'); }}")
+    fresh = ctx.new_page()
+    fresh.goto(origin + BASE)
+    fresh.wait_for_timeout(2500)
     hall = Grid("observatory")
-    pos = page.evaluate("() => JSON.parse(localStorage.getItem('nines.save')).game.player")
+    pos = fresh.evaluate("() => JSON.parse(localStorage.getItem('nines.save')).game.player")
+    assert pos.get("map") == "observatory", pos
+    p = Player(fresh, "observatory", (pos["x"], pos["y"]), pos.get("facing", "up"))
     _, ex, ey = hall.objects["entrance"]
-    p = Player(page, "observatory", (ex, ey), "up")
-    if pos.get("map") == "observatory":
-        p.go_to(hall, (ex, ey))
-        p.walk(hall, ["down"])
-    page.wait_for_selector(".nb-battle", timeout=10000)
-    page.wait_for_timeout(800)
-    page.screenshot(path=str(SHOTS / "en-12-night-call.png"))
+    p.go_to(hall, (ex, ey))
+    p.walk(hall, ["down"])
+    fresh.wait_for_selector(".nb-battle", timeout=10000)
+    fresh.wait_for_timeout(1200)
+    fresh.screenshot(path=str(SHOTS / "en-12-night-call.png"))
+    ctx.close()
     print("  the night call: the page opened the incident call")
 
 
@@ -237,7 +258,7 @@ def main() -> None:
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 play(page, origin, locale)
                 if locale == "en":
-                    night_call(page, origin)
+                    night_call(browser, page, origin)
                 ctx.close()
             off, off_origin = serve_preview(OFF)
             try:
