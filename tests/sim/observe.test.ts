@@ -26,10 +26,12 @@ describe('promql_found: the player found it, by the result, not by naming it', (
     expect(fn(s, 'promql_found', 'instance', 'api-3:8080')).toBe(false);
     run(s, q('rate(http_requests_total{instance="api-3:8080"}[5m])'));
     run(s, q('sum by (instance) (rate(http_requests_total{instance=~"api-3.*", code=~"5.."}[5m]))'));
+    // absent() of a metric that does not exist names the value outright: no find either
+    run(s, q('absent(nope{instance="api-3:8080"})'));
     expect(fn(s, 'promql_found', 'instance', 'api-3:8080')).toBe(false);
     expect(fn(s, 'promql_top', 'instance')).toBe('api-3:8080');
     expect(run(s, q('sum by (instance) (rate(http_requests_total{code=~"5.."}[5m]))')).objectives[0]!.done).toBe(true);
-    expect(v(s, 'promql_queries')).toBe(4);
+    expect(v(s, 'promql_queries')).toBe(5);
     expect(v(s, 'promql_errors')).toBe(0);
     run(s, q('rate(http_requests_total)'));
     expect(v(s, 'promql_errors')).toBe(1);

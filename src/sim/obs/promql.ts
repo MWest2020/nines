@@ -593,7 +593,9 @@ export function narrowingMatchers(n: Node, src: SeriesSource): Matcher[] {
     const candidates = all.filter((s) => sel.name === '' || s.labels['__name__'] === sel.name);
     for (const m of sel.matchers) {
       const values = new Set(candidates.map((s) => s.labels[m.name]).filter((v): v is string => v !== undefined && v !== ''));
-      if ([...values].some((v) => !matches(m, v))) out.push(m);
+      // no series to compare with (a metric that does not exist, as in absent(nope{instance="x"})):
+      // an equality or regex matcher then names the value outright, and counts as selecting it
+      if (values.size === 0 ? m.op === '=' || m.op === '=~' : [...values].some((v) => !matches(m, v))) out.push(m);
     }
   }
   return out;
