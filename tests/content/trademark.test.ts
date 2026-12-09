@@ -48,7 +48,7 @@ function readYamlKeys(file: string): Record<string, true> {
 }
 
 /** Nouns the marks may stand before (adjective use only): English and Dutch, as written in content. */
-const GRAFANA_NOUNS = ['Loki', 'Observatory', 'dashboard', 'dashboards', 'software', 'building', 'gebouw', 'alert', 'alerts', 'panel', 'panels', 'panelen', 'logo', 'Labs', 'documentary', 'documentaire', 'Cloud'];
+const GRAFANA_NOUNS = ['Loki', 'Observatory', 'project', 'dashboard', 'dashboards', 'software', 'building', 'gebouw', 'alert', 'alerts', 'panel', 'panels', 'panelen', 'logo', 'Labs', 'documentary', 'documentaire', 'Cloud'];
 const LOKI_NOUNS = ['log', 'logs', 'logaggregatie', 'query', 'queries', 'stream', 'streams', 'labels'];
 
 /**
@@ -159,6 +159,25 @@ describe("Grafana Labs' trademark policy, on the flagged content", () => {
     }
     // a link whose text names the mark goes to the homepage (the documentary has its own page)
     for (const l of links) if (/grafana/i.test(on().locales.en[`npc.${l.npc.id}.${l.text}`]!)) expect(l.url).toBe('https://grafana.com/');
+  });
+  it('the documentary: a text card and a link to its own page, no footage, no embed, no download', () => {
+    const stella = on().npcs.find((n) => n.id === 'stella')!;
+    expect(stella.info!.card!.link.url).toBe('https://grafana.com/story-of-grafana/');
+    expect(on().locales.en[`npc.stella.${stella.info!.card!.title}`]).toBe('The Story of Grafana');
+    // the card's link names no mark (a link in the mark's name goes to the homepage)
+    for (const l of ['en', 'nl'] as LocaleId[]) expect(on().locales[l][`npc.stella.${stella.info!.card!.link.text}`]).not.toMatch(/Grafana/);
+    // nothing of the film is in the repository or the bundle: no media file in the flagged folders,
+    // no video or audio anywhere in content, no frame or embed in the info screen's code
+    const media = /\.(mp4|webm|mov|m4v|mkv|avi|ogv|mp3|ogg|wav|m4a|aac|flac|gif|apng)$/i;
+    // the flagged folders hold exactly what they should: YAML, Stella's sprite, the logo and its note
+    const flagged = [...on().quests.filter((q) => q.quest.release === 'observatory').map((q) => join(CONTENT_DIR, 'quests', q.id)), join(CONTENT_DIR, 'npcs', 'stella'), join(ROOT, 'assets', 'brand')];
+    const expected = /(\.ya?ml|npcs\/stella\/stella\.png|assets\/brand\/grafana\/(grafana-spiral-orange\.svg|SOURCE\.txt))$/;
+    expect(flagged.flatMap(walk).map((f) => relative(ROOT, f).split('\\').join('/')).filter((f) => !expected.test(f))).toEqual([]);
+    // no video or audio anywhere in the repository (node_modules and build output aside)
+    const repo = (dir: string): string[] => readdirSync(dir).flatMap((n) => (['node_modules', '.git', 'test-results', 'dist', 'dist-site', 'android'].includes(n) ? [] : statSync(join(dir, n)).isDirectory() ? repo(join(dir, n)) : [join(dir, n)]));
+    expect(repo(ROOT).filter((f) => media.test(f)).map((f) => relative(ROOT, f))).toEqual([]);
+    expect(JSON.stringify(on())).not.toMatch(/\.(mp4|webm|m3u8|mov)\b|youtube|vimeo/i);
+    expect(readFileSync(join(ROOT, 'src', 'game', 'ui', 'InfoOverlay.ts'), 'utf8')).not.toMatch(/iframe|<video|createElement\('video'\)|createElement\('audio'\)/);
   });
   it('rule 5: the logo is only on a keeper in a place that needs no town, no gate and no unlock', () => {
     const b = on();

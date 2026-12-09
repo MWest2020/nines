@@ -10,7 +10,7 @@ sign.observatory.screen-traffic: "Een wandscherm: requests per seconde per insta
 sign.observatory.screen-uptime: "Een wandscherm: 99,9 in grote groene cijfers. De beschikbaarheid van deze maand, voorlopig."
 sign.observatory.screen-logs: "Een wandscherm: de nieuwste logregels schuiven voorbij, vooral retries en health checks."
 sign.observatory.telescope: "De telescoop. Er hangt een briefje aan: \"Kijk eerst naar de data, dan pas naar de sterren.\""
-sign.observatory.cinema: "Het bioscoopscherm in de lobby. Er draait nog niets."
+sign.observatory.cinema: "Het bioscoopscherm in de lobby toont een tekstkaart: The Story of Grafana, een documentaire van Grafana Labs. Stella heeft de link."
 tester.place.observatory: "Ga naar: Sterrenwachtheuvel"
 tester.feature.obs-first-light: "Oefenronde: Eerste licht"
 tester.feature.obs-reading-stars: "Oefenronde: Sterren lezen"
