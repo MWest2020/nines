@@ -1,0 +1,22 @@
+# Night watch's page, answered (the observatory plan in docs/plans/grafana-observatory.md, section 3):
+# the alert the player wrote in obs-night-watch fires for real, and the page opens an incident call,
+# a war-room battle on the battle engine as it is. Who leads, mitigate before root cause, when to
+# resolve, the postmortem. Behind the release flag observatory.
+schema: 1
+id: obs-night-call
+release: observatory
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-pager
+requires: [obs-night-watch]
+giver: stella
+start: {map: observatory, object: npc-1}
+reward: {money: 200, xp: 30}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

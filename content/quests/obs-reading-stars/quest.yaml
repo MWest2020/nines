@@ -1,0 +1,21 @@
+# Reading the stars (the observatory plan, section 3): one of three API instances behind the load
+# balancer returns 5xx. Find it with a PromQL query (decoys: api-1 has the most traffic, api-2 the
+# most 4xx), then take it out of the nginx upstream. Behind the release flag observatory.
+schema: 1
+id: obs-reading-stars
+release: observatory
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-first
+requires: []
+giver: stella
+start: {map: observatory, object: desk-queries}
+reward: {money: 175, xp: 25}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

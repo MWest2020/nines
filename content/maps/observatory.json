@@ -272,6 +272,82 @@
     {
      "height": 0,
      "id": 9,
+     "name": "desk-dashboard",
+     "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "dash-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "terminal",
+     "visible": true,
+     "width": 0,
+     "x": 40,
+     "y": 72
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "desk-queries",
+     "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "lb-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "terminal",
+     "visible": true,
+     "width": 0,
+     "x": 72,
+     "y": 72
+    },
+    {
+     "height": 0,
+     "id": 11,
+     "name": "desk-logs",
+     "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "checkout-01"
+      }
+     ],
+     "rotation": 0,
+     "type": "terminal",
+     "visible": true,
+     "width": 0,
+     "x": 168,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "desk-alerts",
+     "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "mon-02"
+      }
+     ],
+     "rotation": 0,
+     "type": "terminal",
+     "visible": true,
+     "width": 0,
+     "x": 200,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 13,
      "name": "npc-1",
      "point": true,
      "properties": [
@@ -297,7 +373,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 10,
+ "nextobjectid": 14,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

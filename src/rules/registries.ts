@@ -85,6 +85,9 @@ export const SCENARIO_FACTS: Registry = {
     /** the config the running nginx loaded (at start, or its last successful start, restart or
      *  reload) contains the text: a fix on disk that was never loaded does not count */
     nginx_loaded_contains: { args: ['string'], returns: 'boolean' },
+    /** the loaded config's upstream block (name) sends traffic to this server ("api-3:8080"): a
+     *  server directive not marked down or backup; a commented-out line is no directive */
+    nginx_upstream_has: { args: ['string', 'string'], returns: 'boolean' },
     /** the cluster's copy of an object ("configmap/shop/shop-api-config") contains the text */
     applied_contains: { args: ['string', 'string'], returns: 'boolean' },
     /** the value of a `key: value` line in the cluster's copy of an object, or "" */

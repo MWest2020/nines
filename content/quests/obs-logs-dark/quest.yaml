@@ -1,0 +1,22 @@
+# Logs in the dark (the observatory plan, section 3): checkout is down. The journal only says it
+# exited; the reason is in the app's own logs on the log server, one line among a flood of retry
+# warnings: a typo in the payments host. Find it with LogQL (logcli), fix the setting, restart.
+# Behind the release flag observatory.
+schema: 1
+id: obs-logs-dark
+release: observatory
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-first
+requires: []
+giver: stella
+start: {map: observatory, object: desk-logs}
+reward: {money: 175, xp: 25}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

@@ -746,7 +746,20 @@ grafana.com and Grafana Labs' attribution word for word (also in the credits). J
 so the logo is never behind the supporter gate. The words follow Grafana Labs' trademark policy: the
 marks only as adjectives before a noun, ® on the first use in each string, Loki® the same, Prometheus
 by name only, and nothing that says or suggests sponsorship, partnership or anything official
-(`tests/content/trademark.test.ts`). The quests come in their own pull requests.
+(`tests/content/trademark.test.ts`).
+
+Five quests, all from Stella, the first four open from the start (each at its own desk in the hall):
+**First light** (the dashboard: checkout is slow, and payments-db's p99 rose six minutes before
+checkout-api's, which waits on it), **Reading the stars** (PromQL: the instance that returns 5xx,
+while the busiest one and the one with the most 404s are innocent; then out of nginx's upstream),
+**Logs in the dark** (LogQL: one `no such host` line under a flood of retry warnings, found only with
+a line filter, then the setting fixed and checkout restarted), **Night watch** (an alert rule that
+fires on last week's incident and not on a normal night's blip, with `severity: page`; once loaded, a
+canary breaks checkout, the alert goes pending, then pages, and a rollback resolves it) and **The
+night call** (the page opens an incident call: who leads, roll back before the root cause, resolve on
+the data, a plain update for support, a blameless postmortem). Success is checked on results, so any
+fair query or rule passes (`tests/quests/observatory.test.ts`). The four quests light the Junior
+incident stones; the Junior Trail has no room for a row of their own, and the trail is not flagged.
 
 ### Signs and doors
 

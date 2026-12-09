@@ -1,0 +1,22 @@
+# First light (the observatory plan, docs/plans/grafana-observatory.md, section 3): checkout is slow.
+# Open the dashboard, find the latency panel and name the culprit: payments-db rises first,
+# checkout-api follows six minutes later because it waits on the database (the decoy). Behind the
+# release flag observatory.
+schema: 1
+id: obs-first-light
+release: observatory
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-first
+requires: []
+giver: stella
+start: {map: observatory, object: desk-dashboard}
+reward: {money: 150, xp: 25}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

@@ -558,10 +558,12 @@ function observatory() {
   m.put('detail', 7, 3, OB(OBS.telescope.top), true);
   m.put('detail', 7, 4, OB(OBS.telescope.bottom), true);
   m.sign('telescope', 7, 3, 1, 2, { text: 'sign.observatory.telescope' });
-  // four desks with a monitor each
-  for (const [x, y] of [[2, 4], [4, 4], [10, 5], [12, 5]]) {
+  // four desks with a monitor each: the quests' terminals (First light, Reading the stars, Logs in the
+  // dark, Night watch)
+  for (const [name, x, y, host] of [['desk-dashboard', 2, 4, 'dash-01'], ['desk-queries', 4, 4, 'lb-01'], ['desk-logs', 10, 5, 'checkout-01'], ['desk-alerts', 12, 5, 'mon-02']]) {
     table(m, x, y, { chair: false });
     m.put('props', x, y, N(14));
+    m.object(name, 'terminal', x, y, { host });
   }
   m.put('detail', 13, 8, IN(17), true); // a plant by the door
   m.object('npc-1', 'spawn', 5, 7, { facing: 'right' }); // Stella, the keeper, by the door

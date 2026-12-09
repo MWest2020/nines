@@ -1,0 +1,82 @@
+# lb-01: nginx balances the API over api-1, api-2 and api-3; Prometheus scrapes all three. api-3
+# answers about one request in eleven with 500 or 503. api-3 is neither the busiest nor the quietest,
+# so ranking by total traffic (topk or bottomk, a threshold) never lands on it by luck. Done when a query the player ran put api-3 on
+# top without selecting api-3 itself (promql_found: code=~"5..", "5.*", explicit codes, an error
+# ratio, topk, increase all do; no code matcher puts api-1 on top, code!~"2.." api-2), and nginx no
+# longer sends traffic to api-3 (nginx_upstream_has on the loaded config: removed, commented out or
+# marked down, then reloaded). The upstream is called api.invalid so the config's proxy_pass URL
+# can never name a real host (tools/check-dist.mjs allows only .invalid hosts as display text).
+schema: 1
+host: lb-01
+user: dev
+home: /home/dev
+par: 7  # commands a good play types (DESIGN.md, Par); tests/quests/observatory.test.ts
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 4G}
+packages: {installed: [curl]}
+dirs: [/var/www/html]
+files:
+  /etc/nginx/nginx.conf: |
+    user www-data;
+    events {}
+    http {
+      include /etc/nginx/conf.d/*.conf;
+    }
+  /etc/nginx/conf.d/api.conf: |
+    upstream api.invalid {
+      server api-1:8080;
+      server api-2:8080;
+      server api-3:8080;
+    }
+
+    server {
+      listen 80;
+      server_name api.example.test;
+      location / {
+        proxy_pass http://api.invalid;
+      }
+    }
+  /home/dev/notes.txt: |
+    Support: "some API calls fail with a server error, maybe one in twenty".
+    Prometheus runs on this box: localhost:9090
+    promtool query instant localhost:9090 '<PromQL>'
+    (the upstream is called api.invalid: .invalid names never leave this box)
+services:
+  nginx: {description: A high performance web server and a reverse proxy server, state: active}
+  prometheus: {description: Monitoring system and time series database, state: active}
+observability:
+  step: 60
+  metrics:
+    series:
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-1:8080", code: "200"}, rate: 50, wobble: 0.05}
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-2:8080", code: "200"}, rate: 20, wobble: 0.05}
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-2:8080", code: "404"}, rate: 6, wobble: 0.05}
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-2:8080", code: "429"}, rate: 2}
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-3:8080", code: "200"}, rate: 30, wobble: 0.05}
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-3:8080", code: "500"}, rate: 2}
+      - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-3:8080", code: "503"}, rate: 1}
+      - {metric: up, type: gauge, labels: {job: api, instance: "api-1:8080"}, value: 1}
+      - {metric: up, type: gauge, labels: {job: api, instance: "api-2:8080"}, value: 1}
+      - {metric: up, type: gauge, labels: {job: api, instance: "api-3:8080"}, value: 1}
+quick:
+  - cat ~/notes.txt
+  - "promtool query instant localhost:9090 'up'"
+  - cat /etc/nginx/conf.d/api.conf
+  - nginx -t
+  - systemctl reload nginx
+  - help promtool
+objectives:
+  - {id: found, text: obj.found, done_when: 'promql_found("instance", "api-3:8080")'}
+  - {id: drained, text: obj.drained, done_when: 'service("nginx") == "active" && !nginx_upstream_has("api.invalid", "api-3:8080") && nginx_upstream_has("api.invalid", "api-1:8080") && nginx_upstream_has("api.invalid", "api-2:8080")'}
+hints:
+  - {id: start, when: 'commands >= 3 && promql_queries == 0 && promql_errors == 0', text: hint.start}
+  - {id: rate, when: 'promql_errors >= 2 && !promql_found("instance", "api-3:8080")', text: hint.rate}
+  - {id: all, when: 'promql_top("instance") == "api-1:8080" && !promql_found("instance", "api-3:8080")', text: hint.all}
+  - {id: client, when: 'promql_top("instance") == "api-2:8080" && !promql_found("instance", "api-3:8080")', text: hint.client}
+  - {id: fold, when: 'promql_queries >= 2 && promql_top("instance") == "" && !promql_found("instance", "api-3:8080")', text: hint.fold}
+  - {id: upstream, when: 'promql_found("instance", "api-3:8080") && nginx_upstream_has("api.invalid", "api-3:8080") && commands >= 10', text: hint.upstream}
+events:
+  - id: all-out
+    when: '!nginx_upstream_has("api.invalid", "api-1:8080") && !nginx_upstream_has("api.invalid", "api-2:8080") && service("nginx") == "active"'
+    say: event.all_out

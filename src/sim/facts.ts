@@ -11,7 +11,7 @@ import { manifestQuantity, manifestValue } from './manifest';
 import { endpointCount } from './shell/kubectl';
 import { pendingFor } from './shell/tofu';
 import { driftCount } from './tofu/engine';
-import { nginxTest } from './shell/nginx';
+import { nginxTest, upstreamServers } from './shell/nginx';
 import { isUnder, join } from './path';
 import { signature, type SimState } from './state';
 import { diskUsage, sizeOf } from './vfs';
@@ -148,6 +148,7 @@ export function scenarioEnv(src: FactSource): Env {
       storage_value: (b, o, k) => own(own(own(s().browser?.stores, String(b)), String(o)), String(k)) ?? '',
       removed: (p) => src.initial.fs[String(p)] !== undefined && s().fs[String(p)] === undefined,
       nginx_loaded_contains: (text) => s().nginxLoaded.includes(String(text)),
+      nginx_upstream_has: (name, server) => upstreamServers(s().nginxLoaded, String(name)).includes(String(server)),
       file_contains: (p, needle) => {
         const n = s().fs[String(p)];
         return n?.type === 'file' && (n.content ?? '').includes(String(needle));

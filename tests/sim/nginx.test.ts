@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScenarioSpec } from '../../src/content/types';
 import { createSession, run, saveFile } from '../../src/sim/session';
+import { upstreamServers } from '../../src/sim/shell/nginx';
 import { content, FIXTURE, session, sh, t } from '../helpers';
 
 const conf = (files: Record<string, string>, state: 'active' | 'failed' = 'active'): ScenarioSpec => ({
@@ -107,5 +108,14 @@ describe('nginx in the quests', () => {
     expect(sh(s, 'nginx -t')).toMatch(/test is successful/);
     const r = run(s, 'systemctl restart nginx');
     expect(r.justWon).toBe(true);
+  });
+});
+
+describe('nginx_upstream_has: who an upstream sends traffic to (the observatory, Reading the stars)', () => {
+  const conf = 'upstream api {\n  server api-1:8080;\n  server api-2:8080 weight=2;\n  # server api-3:8080;\n  server api-4:8080 down;\n  server api-5:8080 backup;\n}\nserver { listen 80; location / { proxy_pass http://api; } }\n';
+  it('counts server directives, not comments, down or backup servers', () => {
+    expect(upstreamServers(conf, 'api')).toEqual(['api-1:8080', 'api-2:8080']);
+    expect(upstreamServers(conf, 'other')).toEqual([]);
+    expect(upstreamServers('upstream api { server "unterminated', 'api')).toEqual([]);
   });
 });

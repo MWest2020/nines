@@ -75,6 +75,36 @@ function tokenize(text: string, file: string): Token[] {
   return out;
 }
 
+/**
+ * The servers an `upstream <name> { ... }` block of a config sends traffic to: each `server`
+ * directive's address, without the ones marked `down` or `backup` (comments are not directives).
+ * [] when there is no such block or the text does not tokenize.
+ */
+export function upstreamServers(text: string, name: string): string[] {
+  let tokens: Token[];
+  try {
+    tokens = tokenize(text, 'nginx.conf');
+  } catch {
+    return [];
+  }
+  const out: string[] = [];
+  for (let i = 0; i + 2 < tokens.length; i++) {
+    if (tokens[i]!.text !== 'upstream' || tokens[i + 1]!.text !== name || tokens[i + 2]!.text !== '{') continue;
+    let depth = 1;
+    let stmt: string[] = [];
+    for (let j = i + 3; j < tokens.length && depth > 0; j++) {
+      const t = tokens[j]!.text;
+      if (t === '{') depth++;
+      else if (t === '}') depth--;
+      else if (t === ';') {
+        if (depth === 1 && stmt[0] === 'server' && stmt[1] !== undefined && !stmt.slice(2).some((p) => p === 'down' || p === 'backup')) out.push(stmt[1]);
+        stmt = [];
+      } else stmt.push(t);
+    }
+  }
+  return out;
+}
+
 /** Test the configuration as `nginx -t` does. */
 /** What a (re)loading nginx reads now: its files joined, or what it ran before when the test fails. */
 export function nginxConfigText(s: SimState): string {
