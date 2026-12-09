@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, Handler, run, serve  # noqa: E402
+from smoke import BASE, ROOT, run, serve, tester_yaml, Handler  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 OUT = ROOT / "test-results" / "dist-tester"
@@ -187,7 +187,7 @@ def main() -> int:
         route_row(page)
         # Disk full's row: its place in content/tester.yaml (places first), six rows a page
         # (src/core/tester.ts PAGE_SIZE), so a new place never breaks this test
-        ids = re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text())
+        ids = re.findall(r"\{id: ([a-z0-9-]+),", tester_yaml())
         at = ids.index("disk-full")
         for _ in range(at // 6):
             for _ in range(6):  # down to More...

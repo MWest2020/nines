@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, serve  # noqa: E402
+from smoke import BASE, ROOT, serve, tester_yaml  # noqa: E402
 from tester_smoke import VERSION_AT, build_test_copy, hold, open_menu, route_row, serve_test_copy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
@@ -34,7 +34,7 @@ def open_entry(page: Page, entry: str) -> None:
     if page.evaluate("() => localStorage.getItem('nines.tester')") != "1":
         hold(page, *VERSION_AT, 1300)
     route_row(page)
-    at = re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text()).index(entry)
+    at = re.findall(r"\{id: ([a-z0-9-]+),", tester_yaml()).index(entry)
     for _ in range(at // 6):
         for _ in range(6):
             page.keyboard.press("ArrowDown")
