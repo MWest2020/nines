@@ -75,6 +75,18 @@ export function openInfo(info: InfoSpec, key: (k: string) => string, t: Translat
       }
       body.append(links);
     }
+    if (info.card) {
+      // a text card for what the game does not show (the documentary: no footage, no embed)
+      const card = el('section', 'ni-card');
+      card.append(el('h3', 'ni-card-title', tr(info.card.title)), el('p', 'ni-text', tr(info.card.text)));
+      const a = el('a', 'ni-link', tr(info.card.link.text));
+      a.href = info.card.link.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.referrerPolicy = 'no-referrer';
+      card.append(a);
+      body.append(card);
+    }
     body.append(el('p', 'ni-attribution', tr(info.attribution)));
     win.append(head, body);
     root.append(win);

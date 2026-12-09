@@ -364,6 +364,8 @@ export interface InfoSpec {
   logo?: { file: string; alt: string };
   paragraphs: string[];
   links?: { url: string; text: string }[];
+  /** a text card with a link (a placeholder: the observatory's documentary) */
+  card?: { title: string; text: string; link: { url: string; text: string } };
   attribution: string;
   /** added by the build: the logo's same-origin URL in dist/ */
   logoUrl?: string;

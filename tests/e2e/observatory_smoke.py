@@ -8,7 +8,10 @@ new game, in English and in Dutch:
      no taller than it, the title, the paragraphs, one link to https://grafana.com/ and the
      attribution word for word;
   4. the credits list the attribution;
-  5. no request leaves the page's origin, and the link opens nothing by itself.
+  5. each quest's machine opens at its desk and answers (the dashboard panel, a PromQL query, a
+     LogQL query, promtool check rules), and the night call's battle opens on the page;
+  6. no request leaves the page's origin, and the link opens nothing by itself.
+A flag-off build (test-results/dist-off) shows the trail ending at the shut barrier.
 
 Screenshots go to the directory given (REVIEW.md uses them). By hand, under the memory cap from
 AGENTS.md:
@@ -31,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, Grid, Handler, Player  # noqa: E402
+from smoke import BASE, ROOT, Grid, Handler, Player, open_terminal, run  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results" / "observatory-shots"
 OUT = ROOT / "test-results" / "preview-observatory"
@@ -41,15 +44,20 @@ ATTRIBUTION = (
 )
 
 
+OFF = ROOT / "test-results" / "dist-off"
+
+
 def build_preview() -> None:
     env = {k: v for k, v in os.environ.items() if not k.startswith("NINES_")}
+    # the flag-off build as it would ship (into test-results/, never dist/)
+    subprocess.run(["npx", "vite", "build", "--outDir", str(OFF), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=env, check=True)
     env["NINES_RELEASE"] = "observatory"
     env["NINES_PREVIEW"] = "observatory"
     subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=env, check=True)
 
 
-def serve_preview() -> tuple[http.server.ThreadingHTTPServer, str]:
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(OUT)))
+def serve_preview(directory: Path = OUT) -> tuple[http.server.ThreadingHTTPServer, str]:
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(directory)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
 
@@ -120,8 +128,96 @@ def play(page: Page, origin: str, locale: str) -> None:
     assert [l["href"] for l in facts["links"]] == ["https://grafana.com/"], facts
     assert all(l["target"] == "_blank" and "noopener" in l["rel"] and "noreferrer" in l["rel"] for l in facts["links"]), facts
     assert facts["attribution"] == ATTRIBUTION, facts
+    card = page.evaluate("() => [...document.querySelectorAll('.ni-card a')].map((a) => a.href)")
+    assert card == ["https://grafana.com/story-of-grafana/"], card
+    page.evaluate("() => { const b = document.querySelector('.ni-body'); b.scrollTop = b.scrollHeight; }")
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(SHOTS / f"{locale}-06-info-end.png"))
     page.keyboard.press("Escape")
     info.wait_for(state="detached", timeout=3000)
+    if locale != "en":
+        return
+    credits(page)
+    p = Player(page, "observatory", (sx + 1, sy), "left")
+    quests(page, p, hall)
+
+
+def credits(page: Page) -> None:
+    """The menu's Credits (top right of the HUD, then the right column's first row), scrolled to the end."""
+    box = page.locator("canvas").bounding_box()
+    scale = box["width"] / 240
+    page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
+    page.wait_for_timeout(400)
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(120)
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(600)
+    for _ in range(400):
+        page.keyboard.press("ArrowDown")
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SHOTS / "en-07-credits.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(400)
+
+
+def quests(page: Page, p: Player, hall: Grid) -> None:
+    """Each quest's machine at its desk: a first command that shows what the quest is about."""
+    plays = [
+        ("desk-dashboard", "dashboard panel latency", "payments-db", "en-08-first-light.png"),
+        ("desk-queries", "promtool query instant localhost:9090 'sum by (instance) (rate(http_requests_total{code=~\"5..\"}[5m]))'", "api-3:8080", "en-09-reading-stars.png"),
+        ("desk-logs", "logcli query '{app=\"checkout\"} |= \"error\"'", "no such host", "en-10-logs-dark.png"),
+        ("desk-alerts", "cat ~/last-week.txt", "Sleep through the second", "en-11-night-watch.png"),
+    ]
+    for desk, line, expect, shot in plays:
+        open_terminal(page, p, hall, desk)
+        run(page, line, expect)
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(SHOTS / shot))
+        run(page, "exit")
+        page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
+        page.wait_for_timeout(400)
+        print(f"  {desk}: {expect!r} on screen")
+
+
+def night_call(page: Page, origin: str) -> None:
+    """The night call: with Night watch done in the save, the next map entered rings the pager."""
+    page.evaluate(
+        """() => { const s = JSON.parse(localStorage.getItem('nines.save'));
+          s.game.quests['obs-night-watch'] = 'done'; localStorage.setItem('nines.save', JSON.stringify(s)); }"""
+    )
+    page.reload()
+    page.wait_for_timeout(2500)
+    hall = Grid("observatory")
+    pos = page.evaluate("() => JSON.parse(localStorage.getItem('nines.save')).game.player")
+    _, ex, ey = hall.objects["entrance"]
+    p = Player(page, "observatory", (ex, ey), "up")
+    if pos.get("map") == "observatory":
+        p.go_to(hall, (ex, ey))
+        p.walk(hall, ["down"])
+    page.wait_for_selector(".nb-battle", timeout=10000)
+    page.wait_for_timeout(800)
+    page.screenshot(path=str(SHOTS / "en-12-night-call.png"))
+    print("  the night call: the page opened the incident call")
+
+
+def barrier(browser, origin: str) -> None:
+    """The flag-off build: the trail north of the village ends at a shut barrier with no name."""
+    ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US")
+    page = ctx.new_page()
+    page.goto(origin + BASE)
+    page.wait_for_timeout(2500)
+    village = Grid("junior-village")
+    _, x, y = village.objects["player-start"]
+    p = Player(page, "junior-village", (x, y), "down")
+    p.go_to(village, (11, 3))
+    p.walk(village, ["up"])
+    p.face("up")
+    page.wait_for_timeout(400)
+    page.screenshot(path=str(SHOTS / "off-00-barrier.png"))
+    ctx.close()
+    print("  flag off: the trail ends at the barrier")
 
 
 def main() -> None:
@@ -140,7 +236,14 @@ def main() -> None:
                 page = ctx.new_page()
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 play(page, origin, locale)
+                if locale == "en":
+                    night_call(page, origin)
                 ctx.close()
+            off, off_origin = serve_preview(OFF)
+            try:
+                barrier(browser, off_origin)
+            finally:
+                off.shutdown()
             browser.close()
     finally:
         httpd.shutdown()

@@ -1222,13 +1222,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const checkNpc = (dir: string, npc: NpcSpec, local: LocaleMap | null, questId?: string) => {
     const file = join(dir, 'npc.yaml');
     const info = npc.info;
-    const infoKeys = info ? [info.title, ...info.paragraphs, info.attribution, ...(info.links ?? []).map((l) => l.text), ...(info.logo ? [info.logo.alt] : [])] : [];
+    const infoKeys = info ? [info.title, ...info.paragraphs, info.attribution, ...(info.links ?? []).map((l) => l.text), ...(info.logo ? [info.logo.alt] : []), ...(info.card ? [info.card.title, info.card.text, info.card.link.text] : [])] : [];
     const keys = [npc.name, ...npc.dialogue.flatMap((d) => [...d.lines, ...(d.choices ?? []).flatMap((c) => [c.text, ...(c.lines ?? [])])]), ...infoKeys];
     // a keeper's info screen (src/game/ui/InfoOverlay.ts; docs/plans/grafana-observatory.md section 6)
     if ((npc.role === 'keeper') !== (info !== undefined)) err(file, 'a keeper (role: keeper) has an info screen (info), and only a keeper has one');
     if (info && questId !== undefined) err(file, 'an info screen belongs to a world npc (content/npcs), not a quest giver folder');
-    if (info && npc.release === undefined && (info.logo !== undefined || (info.links ?? []).length > 0)) err(file, 'an info screen with a logo or links is behind a release flag (release:), so a build without the flag ships neither');
-    for (const l of info?.links ?? []) {
+    if (info && npc.release === undefined && (info.logo !== undefined || (info.links ?? []).length > 0 || info.card !== undefined)) err(file, 'an info screen with a logo, links or a card is behind a release flag (release:), so a build without the flag ships none of them');
+    for (const l of [...(info?.links ?? []), ...(info?.card ? [info.card.link] : [])]) {
       if (!(OUTBOUND_LINKS[npc.release ?? ''] ?? []).includes(l.url)) err(file, `info.links: ${l.url} is not a link the release flag ${npc.release ?? '(none)'} allows (OUTBOUND_LINKS in tools/content/load.ts; AGENTS.md rule 3)`);
     }
     if (info?.logo) {

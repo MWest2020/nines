@@ -75,6 +75,25 @@
             }
           }
         },
+        "card": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["title", "text", "link"],
+          "description": "a text card under the paragraphs: a placeholder for something the game may not show yet (the observatory's documentary: no footage, no embed, a link only)",
+          "properties": {
+            "title": { "$ref": "common.schema.json#/$defs/localeKey" },
+            "text": { "$ref": "common.schema.json#/$defs/localeKey" },
+            "link": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["url", "text"],
+              "properties": {
+                "url": { "type": "string", "pattern": "^https://[a-z0-9.-]+/[a-z0-9/-]*$", "maxLength": 100 },
+                "text": { "$ref": "common.schema.json#/$defs/localeKey" }
+              }
+            }
+          }
+        },
         "attribution": { "$ref": "common.schema.json#/$defs/localeKey" }
       }
     },

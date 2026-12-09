@@ -10,7 +10,7 @@ sign.observatory.screen-traffic: "A wall screen: requests per second per instanc
 sign.observatory.screen-uptime: "A wall screen: 99.9 in big green digits. The month's availability, for now."
 sign.observatory.screen-logs: "A wall screen: the newest log lines scroll by, mostly retries and health checks."
 sign.observatory.telescope: "The telescope. Someone left a note on it: \"Look at the data before you look at the stars.\""
-sign.observatory.cinema: "The lobby's cinema screen. Nothing is showing yet."
+sign.observatory.cinema: "The lobby's cinema screen shows a text card: The Story of Grafana, a documentary by Grafana Labs. Stella has the link."
 tester.place.observatory: "Go to: Observatory Hill"
 tester.feature.obs-first-light: "Practice run: First light"
 tester.feature.obs-reading-stars: "Practice run: Reading the stars"

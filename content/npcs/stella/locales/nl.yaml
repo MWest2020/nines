@@ -11,4 +11,7 @@ info.loki: "Grafana® Loki® logaggregatie houdt logs goedkoop door alleen hun l
 info.prometheus: "Prometheus is een open source monitoringsysteem. Het haalt metrics op bij je services en bewaart ze als tijdreeksen, die je bevraagt met PromQL. Prometheus is een project van de Cloud Native Computing Foundation."
 info.simulated: "In de game is dit allemaal gesimuleerd. De dashboards, metrics en logs zijn verzonnen, de queries draaien in Nines, en er verlaat niets je apparaat tenzij je op de link hieronder tikt."
 info.link: "Naar grafana.com"
+info.doc.title: "The Story of Grafana"
+info.doc.text: "Een documentaire van Grafana Labs over de mensen en de geschiedenis achter het Grafana® project. Er zit niets van in de game: het bioscoopscherm in de lobby toont alleen deze kaart. De link opent de pagina van de documentaire."
+info.doc.link: "De documentaire op grafana.com"
 info.attribution: "The Grafana Labs Marks are trademarks of Grafana Labs, and are used with Grafana Labs' permission. We are not affiliated with, endorsed or sponsored by Grafana Labs or its affiliates."

@@ -10,4 +10,7 @@ info.loki: "Grafana® Loki® log aggregation keeps logs cheap by indexing their 
 info.prometheus: "Prometheus is an open source monitoring system. It scrapes metrics from your services and stores them as time series, which you query with PromQL. Prometheus is a Cloud Native Computing Foundation project."
 info.simulated: "In the game, all of this is simulated. The dashboards, metrics and logs are made up, the queries run inside Nines, and nothing leaves your device unless you tap the link below."
 info.link: "Visit grafana.com"
+info.doc.title: "The Story of Grafana"
+info.doc.text: "A documentary by Grafana Labs about the people and the history behind the Grafana® project. None of it is in the game: the lobby's cinema screen only shows this card. The link opens the documentary's page."
+info.doc.link: "The documentary on grafana.com"
 info.attribution: "The Grafana Labs Marks are trademarks of Grafana Labs, and are used with Grafana Labs' permission. We are not affiliated with, endorsed or sponsored by Grafana Labs or its affiliates."

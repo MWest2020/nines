@@ -18,4 +18,9 @@ info:
   paragraphs: [info.grafana, info.loki, info.prometheus, info.simulated]
   links:
     - {url: "https://grafana.com/", text: info.link}
+  # the documentary (Mark's prompt, 4: "not yet allowed"): a text card and a link, no footage
+  card:
+    title: info.doc.title
+    text: info.doc.text
+    link: {url: "https://grafana.com/story-of-grafana/", text: info.doc.link}
   attribution: info.attribution
