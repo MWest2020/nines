@@ -43,6 +43,13 @@ KEYS = {"up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "Arr
 NPC_SLOT = re.compile(r"^(npc|cameo)-[0-9]+$|^gate-[a-z0-9-]+$")
 
 
+def tester_yaml() -> str:
+    """content/tester.yaml as a build with every release flag off lists it: an entry marked
+    `release: <flag>` (src/core/flags.ts) is left out of the test route while its flag is off."""
+    text = (ROOT / "content" / "tester.yaml").read_text()
+    return "\n".join(line for line in text.splitlines() if "release:" not in line)
+
+
 # ---------------------------------------------------------------- serving dist/ at /nines/
 
 class Handler(http.server.SimpleHTTPRequestHandler):

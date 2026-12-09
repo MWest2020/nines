@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, run, serve  # noqa: E402
+from smoke import BASE, ROOT, run, serve, tester_yaml  # noqa: E402
 from tester_smoke import hold, open_menu, route_row, save  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
@@ -47,7 +47,7 @@ SOLUTION = [
 
 
 def route_index(entry: str) -> int:
-    text = (ROOT / "content" / "tester.yaml").read_text()
+    text = tester_yaml()
     head, tail = text.split("\nfeatures:")
     ids = re.findall(r"^  - \{id: ([a-z0-9-]+),", head, re.M) + re.findall(r"^  - \{id: ([a-z0-9-]+),", tail, re.M)
     return ids.index(entry)
