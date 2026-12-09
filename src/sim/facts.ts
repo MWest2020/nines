@@ -21,6 +21,8 @@ import { currentMachine, liveNode } from './ssh';
 import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/storage';
 import { opsbotSettings, opsbotTools } from './shell/opsbot';
 import { readKey } from './shell/webstorage';
+import { alertRuleState, replays, ruleNamed } from './obs/clock';
+import { matches as promMatches, type MatchOp } from './obs/promql';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
   if (!spec.git?.pipeline || !s.git) return null;
@@ -102,6 +104,9 @@ export function scenarioEnv(src: FactSource): Env {
       shift_minute: () => s().shift?.minute ?? 0,
       shift_up: () => s().shift?.up ?? 0,
       shift_full: () => s().shift?.full ?? 0,
+      promql_queries: () => s().obs?.ok ?? 0,
+      promql_errors: () => s().obs?.errors ?? 0,
+      logql_limited: () => s().obs?.limited === true,
       nginx_config_ok: () => nginxTest(s())?.ok ?? false,
       cloud_bill: () => {
         const c = s().cloud;
@@ -160,6 +165,26 @@ export function scenarioEnv(src: FactSource): Env {
         return v === 0 && k.startsWith('requests.') ? manifestQuantity(text, `limits.${k.slice('requests.'.length)}`) : v;
       },
       endpoints: (svc) => endpointCount(s(), String(svc)),
+      promql_found: (label, value) => {
+        const l = String(label);
+        const v = String(value);
+        return (s().obs?.queries ?? []).some((q) => own(q.top ?? undefined, l) === v && !q.matchers.some(([n, op, x]) => n === l && promMatches({ name: n, op: op as MatchOp, value: x }, v)));
+      },
+      promql_top: (label) => own(s().obs?.last ?? undefined, String(label)) ?? '',
+      logql_found: (text) => (s().obs?.lines ?? []).some((l) => l.includes(String(text))),
+      dashboard_viewed: (panel) => s().obs?.viewed.includes(String(panel)) ?? false,
+      alert_rule: (name) => (src.spec.observability ? alertRuleState(s(), src.spec.observability, String(name)) : 'missing'),
+      alert_state: (name) => own(s().obs?.alerts, String(name))?.state ?? 'inactive',
+      alert_replay: (name, window) => {
+        const o = src.spec.observability;
+        const r = o ? ruleNamed(s(), o, String(name)) : null;
+        return o !== undefined && r !== null && replays(o, r, String(window));
+      },
+      alert_label: (name, key) => {
+        const o = src.spec.observability;
+        const r = o ? ruleNamed(s(), o, String(name)) : null;
+        return (r ? own(r.labels, String(key)) : undefined) ?? '';
+      },
       cloud_exists: (id) => own(s().cloud?.resources, String(id)) !== undefined,
       cloud_destroyed: (id) => s().cloud?.destroyed.includes(String(id)) ?? false,
       cloud_value: (id, key) => valueOf(own(s().cloud?.resources, String(id)), String(key)),

@@ -117,6 +117,54 @@ describe('the validator rejects broken content', () => {
     expect(errorsAfter('quests/disk-full/quest.yaml', (s) => s.replace('requires: []', 'requires: [nope]'))).toMatch(/requires unknown quest/);
     expect(errorsAfter('quests/disk-full/npc.yaml', (s) => s.replace('slot: npc-1', 'slot: npc-2'))).toMatch(/spawn slot junior-village\/npc-2 is taken twice/);
   });
+  // the observability simulator (src/sim/obs): its section and its facts
+  const obsYaml = () => {
+    const OBS_YAML = `observability:
+  metrics:
+    rules_dir: /etc/prometheus/rules
+    series:
+      - {metric: up, type: gauge, value: 1}
+      - {metric: http_requests_total, type: counter, labels: {code: "500"}, rate: 1}
+  dashboard:
+    title: T
+    panels:
+      - {id: errors, title: Errors, expr: "sum(rate(http_requests_total[5m]))"}
+  incidents:
+    - {id: blip, when: 'commands >= 2', after: 1, effects: [{metric: http_requests_total, factor: 5}], until: 'commands >= 6'}
+  replay:
+    incident: {duration: 30m, effects: [{metric: http_requests_total, factor: 5, from: 5m}]}
+`;
+    const withObs = (s: string) => s + OBS_YAML;
+    return { withObs };
+  };
+  it('observability: a valid section loads; panels, incidents, effects and series are checked', () => {
+    const { withObs } = obsYaml();
+    expect(errorsAfter('quests/disk-full/scenario.yaml', withObs)).toBe('');
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('sum(rate(http_requests_total[5m]))', 'rate(up)'))).toMatch(/observability\.dashboard\.panels\[0\] \(errors\): 1:1: parse error: expected type range vector in call to function "rate"/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('{metric: http_requests_total, factor: 5}', '{metric: http_errors_total, factor: 5}'))).toMatch(/an effect changes "http_errors_total", which is no series/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace("when: 'commands >= 2'", "when: 'comands >= 2'"))).toMatch(/observability\.incidents\[0\]\.when/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('{metric: up, type: gauge, value: 1}', '{metric: up, type: gauge}'))).toMatch(/a gauge needs a value/);
+  }, 60000);
+  it('observability: nothing that could hang the game, and every effect and panel touches real data', () => {
+    const { withObs } = obsYaml();
+    const logs = (line: string) => (s: string) => withObs(s) + `  logs:\n    api_prefix: /api/v1\n    streams:\n      - labels: {app: a}\n        lines:\n          - ${line}\n`;
+    expect(errorsAfter('quests/disk-full/scenario.yaml', logs('{every: 0s, text: x}'))).toMatch(/a log line every 0s; the shortest is 1s/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', logs('{every: 1s, from: "-6h", text: x}'))).toMatch(/makes 21600 lines; at most 5000/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('duration: 30m', 'duration: 8d'))).toMatch(/a replay window is at most 7 days/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('{metric: http_requests_total, factor: 5}', '{metric: http_requests_total, labels: {code: "503"}, factor: 5}'))).toMatch(/an effect on "http_requests_total" with labels \{"code":"503"\} matches no series/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s).replace('sum(rate(http_requests_total[5m]))', 'sum(rate(http_request_total[5m]))'))).toMatch(/panels\[0\] \(errors\): shows no data when the terminal opens/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'promql_found("code", "503")')))).toMatch(/promql_found\("code", "503"\): no series of this scenario has code="503"/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'promql_found("instance", "x")')))).toMatch(/no series of this scenario has the label "instance"/);
+  }, 90000);
+  it('observability: its facts need the section and name what it has', () => {
+    const { withObs } = obsYaml();
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'dashboard_viewed("latency")')))).toMatch(/dashboard_viewed\("latency"\): no such panel/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'alert_replay("CheckoutErrors", "normal")')))).toMatch(/alert_replay\(\.\.\., "normal"\): no such dataset/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'alert_state("CheckoutErrors") == "firing"')))).toBe('');
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'alert_state("CheckoutErrors") == "burning"')))).toMatch(/never a value/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => s.replace('disk_usage("/var") < 80', 'promql_found("instance", "api-3:8080")'))).toMatch(/this scenario has no observability section/);
+    expect(errorsAfter('quests/disk-full/scenario.yaml', (s) => withObs(s.replace('disk_usage("/var") < 80', 'logql_found("no such host")')))).toMatch(/this scenario has no logs/);
+  }, 60000);
   it('the content folder holds data only', () => {
     copy();
     writeFileSync(join(dir, 'quests', 'disk-full', 'hack.js'), 'fetch("https://example.com")');

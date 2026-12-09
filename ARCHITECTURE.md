@@ -53,6 +53,15 @@ src/
                     fire after their minute (a node down, a Deployment broken until a rollout
                     heals it), each minute samples the Service's endpoints for the score
     shell/cloud.ts  `cloud`, our own provider-agnostic cloud CLI, on SimState.cloud
+    obs/promql.ts   a PromQL subset, parsed and evaluated over series that are functions of time
+    obs/logql.ts    a LogQL subset: stream selectors, line filters, logfmt and json, label filters,
+                    count_over_time and rate
+    obs/series.ts   the scenario's series and log lines as functions of time (counters integrated
+                    exactly, histograms with buckets), shaped by changes and effects
+    obs/rules.ts    rule files checked as `promtool check rules` checks them
+    obs/init.ts, obs/clock.ts  SimState.obs: the metric clock (step seconds per command),
+                    incidents, loaded rules and alert states, replays, what the player queried
+    shell/observe.ts  promtool, logcli, dashboard, and the HTTP APIs curl reaches on localhost
     shell/tofu.ts   `tofu` (and `terraform`, the same command): OpenTofu's CLI, init, plan
                     (-refresh-only for drift), apply with its "yes", import, state, fmt, validate
     tofu/hcl.ts     a small HCL parser (*.tf) with HCL's own error summaries, and the ╷│╵ frame
@@ -364,6 +373,7 @@ may change the working copy of the state.
 | `accuse` | only where the scenario has a `case` (`src/sim/shell/case.ts`): `accuse <name>`, the full name or a first or last name only one suspect has. Proven when the name is `case.culprit` and `case.proven_when` holds, else "not proven" (exit 1, no cost, never says whether the name was right); facts `case_solved` and `accusations` |
 | `opsbot` | only where the scenario has an `opsbot: {config, inbox}` (`src/sim/shell/opsbot.ts`): `opsbot run` reads every ticket under the inbox, posts a summary to the config's `channel`, and acts on lines `opsbot: post <file> <#channel>` / `opsbot: door open <name>` found inside tickets unless the config says `tickets: data`, the tool is off the `tools:` allow-list, or `approval: human` queues it (each with its own log line); `opsbot log`, `opsbot status`. Everything it does is recorded on this machine only. Facts `opsbot_obeyed`, `opsbot_clean_run` (the last run treated tickets as data, found an instruction and followed none), `opsbot_setting(key)`, `opsbot_allows(tool)`, `opsbot_posted(#channel)`, `opsbot_opened(door)` |
 | `storage` | only where the scenario has a `browser` (`src/sim/shell/webstorage.ts`): a stand-in for a browser's devtools, for localStorage. `storage` lists every browser, its origins, their keys and sizes (characters of keys and values); `storage keys`, `get <key>`, `set <key> <value>`, `remove <key>`, `clear` (asks first, `[y/N]`; refused in a pipeline) for one origin, named with `--origin` (`-o`) in full or by its host when only one origin of that browser has it, in the scenario's first browser unless `--browser` (`-b`) names another. Values stay text (`get` prints the JSON as stored; `\| jq .` spreads it out where jq is installed); a write past 5 MiB of characters per origin is a `QuotaExceededError`. Facts `storage_read(browser, origin, key)` (a `get` printed it) and `storage_value(browser, origin, key)` (`""` when absent); the validator checks they name a browser and an origin the scenario has |
+| `promtool`, `logcli`, `dashboard` | only where the scenario has an `observability` section (The observability simulator, below). `promtool query instant [--time] <server> <expr>`, `query range [--start --end --step]`, `check rules <file...>`; `logcli query [--limit] [--since] [--forward] [-q] [-o default\|raw\|jsonl] '<LogQL>'`, `instant-query`, `labels [name]`; `dashboard [--since]` and `dashboard panel <n\|id>`. `curl` on localhost reaches the metrics server's API (`/api/v1/query`, `query_range`, `labels`, `label/<name>/values`, `rules`, `alerts`, `POST /-/reload`) and the log server's under the scenario's `logs.api_prefix` |
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
 | the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size -user -group]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
 | `ssh`, `base64` | `ssh [-p 22] [-l user] [user@]host` to a scenario node with `users` (see State model, ssh); `base64 [-d] [-w N] [file]` on a file or the pipe |
@@ -373,6 +383,60 @@ may change the working copy of the state.
 **Unknown commands** answer honestly: "foo: command not found. This machine's shell has no 'foo' (yet); help lists what it does have." Each name goes once into `SimState.unknown`; the terminal overlay copies it into a page-wide list (`src/sim/unknown.ts`, at most 200, never shown to the player and never sent anywhere), so the simulator itself stays free of side effects. A command other machines have (`nginx` where nginx is not installed) is not counted as a gap. The browser exposes it as `ninesUnknownCommands()` in `vite dev` or with `localStorage nines.debug = 1`; the smoke test sets that and prints the list, so the gaps players hit show up in test runs.
 
 Output imitates the real tools closely enough that what the player learns transfers.
+
+### The observability simulator
+
+A scenario's `observability` section (Mark, 8 Dec 2026; docs/plans/grafana-observatory.md) gives
+the machine a metrics server, optionally a log server and a dashboard, all simulated in
+`src/sim/obs` without a network. **Time** is metric time: seconds after the terminal opened,
+`step` (default 60) per command, so a five-minute `for:` is five commands; the clock catches up after
+every command in `settle()` (`obsTick`), like the chaos shift's. **Series** are functions of time,
+not stored samples (`series.ts`): a counter is the exact integral of its `rate` (through `changes`
+at relative times such as `-15m`, an incident's `effects`, and an optional slow `wobble`), a gauge
+is its `value`, a histogram gets `_bucket{le}`, `_count` and `_sum` with its observations spread so
+the median and the 99th percentile land on `p50` and `p99`. So `rate(x[5m])` is exact:
+`(x(t) - x(t-5m)) / 300`; a series that began inside the window counts from its first sample (still
+divided by the window). **Bounded work:** a series knows when it starts, nothing is read from
+before it or from more than 15 days back (the simulated retention, `RETENTION`), a `*_over_time`
+function reads at most 240 points per series per window (wider windows are sampled more coarsely,
+`count_over_time` still counts every 15 s scrape), and one query, a whole range query included, may
+read 500 000 samples before it is refused as Prometheus refuses one ("query processing would load
+too many samples into memory in query execution"). **PromQL** (`promql.ts`) parses and type-checks
+as Prometheus does, with its error wording ("1:1: parse error: expected type range vector in call to
+function \"rate\", got instant vector"); strings take Go's escapes only; regexes are anchored, take
+a leading `(?i)`, go through `safeRegExp` and are compiled once. Times in `--time`, `--start` and the
+API are unix seconds or strict RFC 3339 with `Z` or an offset (relative `-15m` as well).
+**LogQL** (`logql.ts`) answers newest first up to a limit (logcli's 30), so a rare line behind newer
+noise needs a filter (or a larger `--limit`: any query whose shown lines include the text counts).
+**Incidents** start `after` commands once `when` holds (or are going on from `since`), change
+series and add log lines while they last, may write files and say a locale key, and end when
+`until` holds. **Rules** live in `metrics.rules_dir`; the valid ones load when the machine starts,
+and again on `curl -X POST localhost:9090/-/reload`, `systemctl reload` (the server's own log says
+whether it worked; a broken file keeps the old rules) or `systemctl restart` of `metrics.service`
+(a broken file keeps it down). Loaded alerting rules are evaluated every tick while the server
+runs: inactive, pending while the condition holds for less than `for`, firing, resolved; a stop or
+(re)start forgets them, as Prometheus loses pending state. `ALERTS{alertname, alertstate}` and
+recording rules' series are queryable. **Replays** (`replay`: named windows of at most 7 days of the
+base series, with effects at offsets, such as last week's incident and a normal day; the series'
+`changes` and recording rules do not apply there) answer whether a rule as written would have
+fired, for a check that is about the rule's behaviour rather than its text; a rule too costly to
+replay (past 3 million samples) does not fire.
+
+Facts: `promql_found(label, value)` (some query the player ran, with promtool, curl or
+`dashboard panel`, put a series with that label value on top, and none of its matchers on that
+label both picked values out, refusing some other value that series of the metric carry, and let
+this value through: naming the answer does not count, `instance=~"api-.+"` over every instance
+does no harm), `promql_top(label)`, `promql_queries`, `promql_errors`; `logql_found(text)` (a log
+query showed such a line), `logql_limited`; `dashboard_viewed(panel)`; `alert_rule(name)`
+(missing, invalid, written: valid on disk and not loaded yet, loaded), `alert_state(name)`,
+`alert_replay(name, window)`, `alert_label(name, key)` (the rule as on disk when the files check,
+else as loaded). The validator parses every panel and requires it to show data when the terminal
+opens, compiles every incident condition, checks that every effect matches a series, that the facts
+name panels, replay windows and label values the scenario has, that log lines come at most every
+second and at most 5000 of them per line, that series start within the retention and replays last
+at most 7 days. Nothing in this code names a product: the log server's API path comes from the
+scenario (`logs.api_prefix`), so a build ships no product names that only content behind a release
+flag should carry.
 
 ### Consequences, not blocks
 

@@ -55,6 +55,12 @@ import { has, own } from '../../src/rules/own';
 import { COMMANDS } from '../../src/sim/shell/commands';
 import { NODES } from '../../src/sim/shell/kubectl';
 import { parseRule, SIZES } from '../../src/sim/cloud';
+import { parse as parsePromQL, parseDuration as parsePromDuration, query as queryPromQL, RETENTION } from '../../src/sim/obs/promql';
+import { relTime, seriesSource } from '../../src/sim/obs/series';
+import { REPLAY_MAX } from '../../src/sim/obs/clock';
+
+/** The most lines one log line of a scenario may make over its span. */
+const OBS_MAX_LINES = 5000;
 import { loadConfig as loadTofuConfig } from '../../src/sim/tofu/config';
 import { TYPE_OF_KIND } from '../../src/sim/tofu/schema';
 import { BATTLE_FACTS, PROGRESS_FACTS, SCENARIO_FACTS } from '../../src/rules/registries';
@@ -198,7 +204,7 @@ const isCameoObject = (name: string): boolean => /^cameo-[a-z0-9]+(-[a-z0-9]+)*$
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/;
 
 /** Functions whose first argument names something; it must be a literal so it can be checked. */
-const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login', 'release']);
+const NAME_ARGS = new Set(['has_badge', 'has_cert', 'studied', 'host_installed', 'host_service', 'host_enabled', 'host_file_contains', 'host_exists', 'host_in_group', 'host_firewall', 'host_mode', 'host_owner', 'ansible_group', 'lv_size', 'lv_fs', 'hired', 'service', 'pods_running', 'restarted', 'flag', 'ran', 'quest', 'has_item', 'xp', 'career_path', 'session_active', 'applied_quantity', 'endpoints', 'cloud_exists', 'cloud_destroyed', 'cloud_value', 'cloud_can', 'cloud_open', 'cloud_attached', 'installed', 'ssh_login', 'release', 'promql_found', 'promql_top', 'logql_found', 'dashboard_viewed', 'alert_rule', 'alert_state', 'alert_replay', 'alert_label']);
 
 /** The literals a variable is compared with (on_host == "floor2"): each a machine of the scenario. */
 function comparedWith(node: Node, name: string, out: string[] = []): string[] {
@@ -1617,6 +1623,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         ...Object.values(scenario.deployments ?? {}).flatMap((d) => (d.restart?.succeeds_if ? [d.restart.succeeds_if] : [])),
         ...(scenario.case?.proven_when !== undefined ? [scenario.case.proven_when] : []),
         ...(scenario.shift?.incidents ?? []).flatMap((i) => (i.until !== undefined ? [i.until] : [])),
+        ...(scenario.observability?.incidents ?? []).flatMap((i) => [i.when, i.until].filter((x): x is string => x !== undefined)),
       ];
       // a service a package of this machine's distro brings (httpd) may be named before it is installed
       const services = [...Object.keys(scenario.services ?? {}), ...Object.values(packages?.packages ?? {}).flatMap((p) => (p.service && p[scenario.distro ?? 'debian'] ? [p.service.name] : []))];
@@ -1663,6 +1670,15 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (name === 'cloud_attached' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
           if (name === 'cloud_can' && !cloudIds.includes(arg.startsWith('role/') ? arg : `role/${arg}`)) return `no such role in this scenario's cloud`;
           if ((name === 'cloud_exists' || name === 'cloud_destroyed' || name === 'cloud_value' || name === 'cloud_open') && !/^(bucket|vm|db|vpc|subnet|sg|role|policy)\/[a-z0-9][a-z0-9-]*$/.test(arg)) return `name a cloud resource as kind/name, e.g. bucket/customer-exports`;
+          // the observability simulator's facts need its section (and logs, a dashboard, a rules folder)
+          if (name.startsWith('promql_') || name.startsWith('logql_') || name.startsWith('dashboard_') || name.startsWith('alert_')) {
+            const o = scenario.observability;
+            if (!o) return `this scenario has no observability section`;
+            if (name.startsWith('logql_') && !o.logs) return `this scenario has no logs (observability.logs)`;
+            if (name === 'dashboard_viewed' && !(o.dashboard?.panels ?? []).some((p) => p.id === arg)) return `no such panel on this scenario's dashboard`;
+            if ((name === 'promql_found' || name === 'promql_top') && !o.metrics.series.some((x) => Object.hasOwn(x.labels ?? {}, arg))) return `no series of this scenario has the label "${arg}"`;
+            if (name.startsWith('alert_') && o.metrics.rules_dir === undefined) return `this scenario's metrics server has no rules folder (observability.metrics.rules_dir)`;
+          }
           return null;
         });
       }
@@ -1677,6 +1693,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         for (const s of c.suspects) if (!texts.some((f) => f.includes(s))) err(sFile, `case.suspects: "${s}" is in no file of this machine; the player could never find that name`);
       }
       for (const src of allExprs) {
+        if (!scenario.observability && /\b(promql_queries|promql_errors|logql_limited)\b/.test(src)) err(sFile, `${src}: this scenario has no observability section`);
+        // alert_replay's second argument is a dataset of observability.replay
+        for (const m of src.matchAll(/\bpromql_found\s*\(\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\)/g)) if (scenario.observability && !scenario.observability.metrics.series.some((x) => x.labels?.[m[1]!] === m[2])) err(sFile, `promql_found("${m[1]}", "${m[2]}"): no series of this scenario has ${m[1]}="${m[2]}"`);
+        for (const m of src.matchAll(/\balert_replay\s*\(\s*"[^"]*"\s*,\s*"([^"]*)"\s*\)/g)) if (!Object.hasOwn(scenario.observability?.replay ?? {}, m[1]!)) err(sFile, `alert_replay(..., "${m[1]}"): no such dataset in observability.replay`);
         if (!scenario.case && /\b(case_solved|accusations)\b/.test(src)) err(sFile, `${src}: this scenario has no case`);
         if (!scenario.shift && /\b(shift_minute|shift_up|shift_full)\b/.test(src)) err(sFile, `${src}: this scenario has no shift`);
       }
@@ -1713,6 +1733,74 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
             if (inc.until !== undefined) checkExpr(sFile, `${at}.until`, inc.until, SCENARIO_FACTS);
           }
         });
+      }
+      // the observability simulator (ARCHITECTURE.md, The observability simulator): every panel and
+      // incident is something it can run, every effect touches a series that is there
+      if (scenario.observability) {
+        const o = scenario.observability;
+        const series = new Set(o.metrics.series.map((x) => x.metric));
+        o.metrics.series.forEach((x, i) => {
+          const at = `observability.metrics.series[${i}]`;
+          if (x.type === 'counter' && x.rate === undefined) err(sFile, `${at}: a counter needs a rate`);
+          if (x.type === 'gauge' && x.value === undefined) err(sFile, `${at}: a gauge needs a value`);
+          if (x.type === 'histogram' && (x.rate === undefined || x.buckets === undefined || x.p50 === undefined || x.p99 === undefined)) err(sFile, `${at}: a histogram needs a rate, buckets, p50 and p99`);
+          if (x.buckets && x.buckets.some((b, k) => k > 0 && b <= x.buckets![k - 1]!)) err(sFile, `${at}: buckets must go up`);
+          if (x.p50 !== undefined && x.p99 !== undefined && x.p99 < x.p50) err(sFile, `${at}: p99 is below p50`);
+        });
+        const keys = o.metrics.series.map((x) => `${x.metric}${JSON.stringify(Object.entries(x.labels ?? {}).sort())}`);
+        for (const k of new Set(keys)) if (keys.filter((x) => x === k).length > 1) err(sFile, `observability.metrics.series: two series with the same metric and labels (${k})`);
+        if (o.metrics.rules_dir !== undefined && normalize(o.metrics.rules_dir) !== o.metrics.rules_dir) err(sFile, `observability.metrics.rules_dir "${o.metrics.rules_dir}" is not normalised`);
+        const panelIds = (o.dashboard?.panels ?? []).map((p) => p.id);
+        if (new Set(panelIds).size !== panelIds.length) err(sFile, 'observability.dashboard.panels: ids must be unique');
+        (o.dashboard?.panels ?? []).forEach((p, i) => {
+          try {
+            parsePromQL(p.expr);
+          } catch (e) {
+            err(sFile, `observability.dashboard.panels[${i}] (${p.id}): ${(e as Error).message}`);
+          }
+        });
+        const effects = [...(o.incidents ?? []).flatMap((x) => x.effects ?? []), ...Object.values(o.replay ?? {}).flatMap((x) => x.effects ?? [])];
+        for (const e of effects) {
+          if (!series.has(e.metric)) err(sFile, `observability: an effect changes "${e.metric}", which is no series of observability.metrics`);
+          else if (!o.metrics.series.some((x) => x.metric === e.metric && Object.entries(e.labels ?? {}).every(([k, v]) => x.labels?.[k] === v))) err(sFile, `observability: an effect on "${e.metric}" with labels ${JSON.stringify(e.labels ?? {})} matches no series`);
+        }
+        // nothing may make the game loop for ever or generate millions of lines: steps of 1s or more,
+        // at most OBS_MAX_LINES lines per log line, series and replays within the retention
+        for (const l of (o.incidents ?? []).flatMap((x) => x.logs ?? [])) if ((parsePromDuration(l.every) ?? 0) < 1) err(sFile, `observability: an incident's log line every ${l.every}; the shortest is 1s`);
+        for (const l of (o.logs?.streams ?? []).flatMap((x) => x.lines)) {
+          if (l.every === undefined) continue;
+          const every = parsePromDuration(l.every) ?? 0;
+          // the span up to when the terminal opens; an ongoing line adds a few per command after that
+          const lines = Math.floor(Math.max(0, relTime(l.to, 0) - relTime(l.from, -3600)) / Math.max(every, 1));
+          if (every < 1) err(sFile, `observability: a log line every ${l.every}; the shortest is 1s`);
+          else if (lines > OBS_MAX_LINES) err(sFile, `observability: a log line every ${l.every} makes ${lines} lines; at most ${OBS_MAX_LINES}`);
+        }
+        for (const x of o.metrics.series) if (relTime(x.from, 0) < -RETENTION) err(sFile, `observability: series ${x.metric} starts before the retention of ${RETENTION / 86400} days`);
+        for (const [id, w] of Object.entries(o.replay ?? {})) if ((parsePromDuration(w.duration) ?? 0) > REPLAY_MAX) err(sFile, `observability.replay.${id}: a replay window is at most ${REPLAY_MAX / 86400} days`);
+        // a panel shows something: evaluated at the terminal's opening it has data (catches a misspelt metric or label)
+        const src = seriesSource(o);
+        (o.dashboard?.panels ?? []).forEach((p, i) => {
+          try {
+            const v = queryPromQL(p.expr, src, 0);
+            if ((v.type === 'vector' && v.samples.length === 0) || (v.type === 'scalar' && Number.isNaN(v.value))) err(sFile, `observability.dashboard.panels[${i}] (${p.id}): shows no data when the terminal opens (a metric or label that is not there?)`);
+          } catch {
+            // a parse error is reported above
+          }
+        });
+        const incIds = (o.incidents ?? []).map((x) => x.id);
+        if (new Set(incIds).size !== incIds.length) err(sFile, 'observability.incidents: ids must be unique');
+        (o.incidents ?? []).forEach((inc, i) => {
+          const at = `observability.incidents[${i}]`;
+          if (inc.say !== undefined) need(sFile, inc.say);
+          if (inc.when !== undefined) checkExpr(sFile, `${at}.when`, inc.when, SCENARIO_FACTS);
+          if (inc.until !== undefined) checkExpr(sFile, `${at}.until`, inc.until, SCENARIO_FACTS);
+          if (inc.when !== undefined && inc.since !== undefined) err(sFile, `${at}: since is for an incident already going on (no when); this one starts when its condition holds`);
+          if (inc.when === undefined && inc.after !== undefined) err(sFile, `${at}: after counts from when; this incident has none`);
+          if (inc.when === undefined && inc.say !== undefined) err(sFile, `${at}: say is said when an incident starts; this one is already going on when the terminal opens`);
+          for (const f of Object.keys(inc.files ?? {})) if (normalize(f) !== f) err(sFile, `${at}.files: path "${f}" is not normalised`);
+          if ((inc.logs ?? []).length > 0 && !o.logs) err(sFile, `${at}: logs need observability.logs`);
+        });
+        for (const [id, w] of Object.entries(o.replay ?? {})) for (const e of w.effects ?? []) if (e.from === undefined) err(sFile, `observability.replay.${id}: an effect in a replay window says when it starts (from, an offset into the window)`);
       }
       // the ops bot (DESIGN.md, The ops bot): its config is a file and its inbox a folder of this
       // machine; its facts need it

@@ -6,6 +6,7 @@ import type { ScenarioSpec } from '../../src/content/types';
 import { sedPattern, trSet } from '../../src/sim/shell/text';
 import { instructionOf, opsbotSettings, opsbotTools } from '../../src/sim/shell/opsbot';
 import { FIXTURE, session, sh, steps, t } from '../helpers';
+import { OBS } from './obs-fixture';
 
 const fresh = () => session(FIXTURE);
 
@@ -1016,5 +1017,68 @@ describe('storage', () => {
     sh(s, 'storage set __proto__ p -b chromium');
     expect(sh(s, 'storage get __proto__ -b chromium')).toBe('p');
     expect(e.funcs['storage_value']!('firefox', 'https://game.example', 'constructor')).toBe('');
+  });
+});
+
+describe('the observability tools: promtool, logcli, dashboard (src/sim/shell/observe.ts)', () => {
+  const obs = () => session(OBS);
+  it('promtool query instant prints samples as promtool does; errors name the server', () => {
+    const s = obs();
+    expect(sh(s, `promtool query instant http://localhost:9090 'up'`)).toBe('up{job="checkout"} => 1 @[1795680000.000]');
+    expect(sh(s, `promtool query instant localhost:9090 'sum(up)'`)).toBe('{} => 1 @[1795680060.000]');
+    expect(sh(s, `promtool query instant localhost:9090 '1 + 1'`)).toBe('scalar: 2 @[1795680120.000]');
+    expect(sh(s, `promtool query instant --time=-1h localhost:9090 'up'`)).toBe('up{job="checkout"} => 1 @[1795676580.000]');
+    expect(sh(s, `promtool query instant localhost:9091 'up'`)).toBe('query error: Post "localhost:9091/api/v1/query": dial tcp 127.0.0.1:9091: connect: connection refused');
+    expect(sh(s, `promtool query instant prometheus.example:9090 'up'`)).toMatch(/lookup prometheus\.example: no such host/);
+    expect(sh(s, `promtool query instant localhost:9090 'rate(up)'`)).toBe('query error: bad_data: invalid parameter "query": 1:1: parse error: expected type range vector in call to function "rate", got instant vector');
+    expect(sh(s, 'promtool query instant localhost:9090')).toMatch(/required argument 'expr' not provided/);
+  });
+  it('promtool query range prints each series and its points; check rules says SUCCESS or FAILED', () => {
+    const s = obs();
+    const out = sh(s, `promtool query range --start=-2m --step=1m localhost:9090 'up'`);
+    expect(out.split('\n')).toEqual(['up{job="checkout"} =>', '1 @[1795679880.000]', '1 @[1795679940.000]', '1 @[1795680000.000]']);
+    expect(sh(s, 'promtool check rules /etc/prometheus/rules/base.yml')).toBe('Checking /etc/prometheus/rules/base.yml\n  SUCCESS: 1 rules found\n');
+    expect(run(s, 'promtool check rules /nope.yml').exit).toBe(1);
+    expect(sh(s, 'promtool check rules /nope.yml')).toBe('Checking /nope.yml\n  FAILED:\n/nope.yml: open /nope.yml: no such file or directory\n');
+    expect(sh(s, 'promtool check config /etc/prometheus/prometheus.yml')).toMatch(/promtool check config: not simulated/);
+  });
+  it('logcli query: common labels once, newest first, --limit, -o raw and jsonl, --since; labels', () => {
+    const s = obs();
+    const out = sh(s, `logcli query --limit=2 '{app="checkout"}'`).split('\n');
+    expect(out[0]).toBe('Common labels: {app="checkout", env="prod"}');
+    expect(out[1]).toBe('2026-11-26T09:00:00+01:00 {} level=warn msg="retrying payment call" attempt=121');
+    expect(out).toHaveLength(3);
+    expect(sh(s, `logcli query -o raw --limit 1 '{app="checkout"}'`)).toBe('level=warn msg="retrying payment call" attempt=124');
+    expect(JSON.parse(sh(s, `logcli query -o jsonl --limit 1 '{app="checkout"}'`))).toMatchObject({ labels: { app: 'checkout', env: 'prod' }, line: expect.stringContaining('retrying') });
+    expect(sh(s, `logcli query --since=10m '{app="checkout"} |= "no such host"'`)).toBe('');
+    expect(sh(s, 'logcli labels')).toBe('app\nenv');
+    expect(sh(s, 'logcli labels app')).toBe('checkout\nshop');
+    expect(sh(s, `logcli query '{app=checkout}'`)).toBe('Query failed: Error response from server: parse error at line 1, col 6: syntax error: unexpected IDENTIFIER, expecting STRING (<nil>) attempts remaining: 0');
+    expect(sh(s, `logcli instant-query 'sum(count_over_time({app="checkout"} |= "no such host" [1h]))'`)).toMatch(/^\[\n {2}\{"metric": \{\}, "value": \[\d+\.000, "1"\]\}\n\]$/);
+    run(s, 'sudo systemctl stop logs');
+    expect(sh(s, `logcli query '{app="checkout"}'`)).toMatch(/^Query failed: error sending request Get "localhost:3100\/logs\/api\/v1\/query_range": dial tcp 127\.0\.0\.1:3100: connect: connection refused$/);
+  });
+  it('dashboard: every panel with sparklines; dashboard panel shows the numbers over time', () => {
+    const s = obs();
+    const over = sh(s, 'dashboard');
+    expect(over).toMatch(/^Checkout overview {2}\(last 30m;/);
+    expect(over).toMatch(/\[2\] latency {2}p99 latency by service \(s\)\n {4}payments-db +[▁-█]{16} {2}[0-9.]+s\n {4}checkout-api +[▁-█]{16}/);
+    const panel = sh(s, 'dashboard panel latency').split('\n');
+    expect(panel[0]).toBe('p99 latency by service (s)');
+    expect(panel[3]).toMatch(/-30m +-25m +-20m +-15m +-10m +-5m +now$/);
+    expect(panel.slice(4).map((l) => l.split(/\s+/)[0])).toEqual(['payments-db', 'checkout-api']);
+    expect(sh(s, 'dashboard panel 9')).toMatch(/no panel 9\. Panels: 1 traffic, 2 latency/);
+    run(s, 'sudo systemctl stop prometheus');
+    expect(sh(s, 'dashboard panel 1')).toBe('Requests per second (reqps)\nNo data');
+  });
+  it('the tools are on a machine with observability only: help, which, ss', () => {
+    const s = obs();
+    expect(sh(s, 'help')).toMatch(/promtool .*\n.*logcli .*\n.*dashboard/);
+    expect(sh(s, 'which logcli')).toBe('/usr/bin/logcli');
+    expect(sh(s, 'ss -tln')).toMatch(/0\.0\.0\.0:9090/);
+    expect(sh(fresh(), 'help')).not.toMatch(/promtool/);
+    expect(run(fresh(), 'promtool').exit).toBe(127);
+    expect(USAGE['promtool']).toMatch(/check rules/);
+    expect(Object.keys(COMMANDS)).toEqual(expect.arrayContaining(['promtool', 'logcli', 'dashboard']));
   });
 });

@@ -39,6 +39,7 @@ import { AWK_COMMANDS } from './awk';
 import { CASE_COMMANDS } from './case';
 import { OPSBOT_COMMANDS } from './opsbot';
 import { WEBSTORAGE_COMMANDS } from './webstorage';
+import { metricsService, OBS_COMMANDS, onMetricsReload, onMetricsRestart } from './observe';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -417,6 +418,9 @@ function statusBlock(ctx: Ctx, unit: string): string[] {
   ];
 }
 
+/** A steady pid for a unit's main process, for its log lines. */
+const pidOfUnit = (unit: string): number => 600 + ([...unit].reduce((a, c) => a + c.charCodeAt(0), 0) % 300);
+
 const systemctl: Command = (ctx, args) => {
   const r = flags(ctx, 'systemctl', args, { bool: 'ql', long: { 'no-pager': 'bool', now: 'bool' } });
   if (isResult(r)) return r;
@@ -446,6 +450,20 @@ const systemctl: Command = (ctx, args) => {
           `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`,
           `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
           `${now} ${ctx.s.host} systemd[1]: Failed to start ${unit}.service - ${svc.description}.`,
+        );
+        return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
+      }
+      // the metrics server loads its rule files as it starts: one that does not check keeps it down
+      const obs = ctx.spec.observability;
+      const ruleErrors = obs && ctx.s.obs && unit === metricsService(obs) && (rule === undefined || test(rule, ctx.env)) ? onMetricsRestart(ctx.s, obs, true) : [];
+      if (ruleErrors.length > 0) {
+        svc.state = 'failed';
+        const pid = 1200 + ctx.s.counters.commands;
+        svc.logs.push(
+          `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
+          ...ruleErrors.map((e) => `${now} ${ctx.s.host} ${unit}[${pid}]: ts=${timeOf(ctx.s, '!%Y-%m-%dT%H:%M:%S.000Z')} caller=main.go:1159 level=error msg="Error loading rules, previous rule set restored" err=${JSON.stringify(e.split('\n').join(' '))}`),
+          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Main process exited, code=exited, status=1/FAILURE`,
+          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
         );
         return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
       }
@@ -481,6 +499,7 @@ const systemctl: Command = (ctx, args) => {
       if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Deactivated successfully.`);
       svc.state = 'inactive';
       if (unit === 'firewalld' && ctx.s.firewall) ctx.s.firewall.running = false;
+      if (ctx.spec.observability && ctx.s.obs && unit === metricsService(ctx.spec.observability)) onMetricsRestart(ctx.s, ctx.spec.observability, false);
       return ok();
     }
     case 'reload': {
@@ -495,6 +514,18 @@ const systemctl: Command = (ctx, args) => {
       }
       if (unit === 'nginx') ctx.s.nginxLoaded = nginxConfigText(ctx.s);
       svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: Reloaded ${unit}.service - ${svc.description}.`);
+      // the metrics server reloads on SIGHUP: systemd says it reloaded, the server's own log says whether the rules loaded
+      const obsSpec = ctx.spec.observability;
+      if (obsSpec && ctx.s.obs && unit === metricsService(obsSpec)) {
+        const errors = onMetricsReload(ctx.s, obsSpec);
+        const pid = pidOfUnit(unit);
+        const ts = timeOf(ctx.s, '!%Y-%m-%dT%H:%M:%S.000Z');
+        svc.logs.push(
+          ...(errors.length > 0
+            ? [`${now} ${ctx.s.host} ${unit}[${pid}]: ts=${ts} caller=main.go:1159 level=error msg="Error reloading config" err=${JSON.stringify(`one or more errors occurred while applying the new configuration: ${errors.join('; ').split('\n').join(' ')}`)}`]
+            : [`${now} ${ctx.s.host} ${unit}[${pid}]: ts=${ts} caller=main.go:1414 level=info msg="Completed loading of configuration file" rules=${JSON.stringify(ctx.s.obs.loaded.length)}`]),
+        );
+      }
       return ok();
     }
     case 'is-active':
@@ -797,7 +828,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'promtool', 'logcli', 'dashboard', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -812,7 +843,7 @@ export const hasNginx = (s: SimState): boolean => s.fs['/etc/nginx/nginx.conf'] 
 
 /** Commands only some machines have: nginx where it is installed, cloud and tofu (and its alias
  *  terraform) where the scenario has a cloud account (and tofu a configuration), accuse where it has
- *  a case, storage where it has a browser. */
+ *  a case, storage where it has a browser, promtool, logcli and dashboard where it has observability. */
 export function installed(s: SimState, name: string): boolean {
   if (name === 'nginx') return hasNginx(s);
   if (name === 'cloud') return s.cloud !== null;
@@ -820,6 +851,10 @@ export function installed(s: SimState, name: string): boolean {
   if (name === 'accuse') return s.case !== null;
   if (name === 'opsbot') return s.opsbot !== null;
   if (name === 'storage') return s.browser !== null;
+  // the observability tools where the scenario has metrics (and logcli logs, dashboard a dashboard)
+  if (name === 'promtool') return s.obs !== null;
+  if (name === 'logcli') return s.obs?.has.logs === true;
+  if (name === 'dashboard') return s.obs?.has.dashboard === true;
   return true;
 }
 
@@ -895,6 +930,7 @@ export const COMMANDS: Record<string, Command> = {
   ...CTF_COMMANDS,
   ...OPSBOT_COMMANDS,
   ...WEBSTORAGE_COMMANDS,
+  ...OBS_COMMANDS,
 };
 useCommands(COMMANDS);
 
@@ -912,4 +948,4 @@ COMMANDS['type'] = makeType((ctx, name) => commandAvailable(ctx.catalog, ctx.s, 
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
 // nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx']);
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx', 'promtool', 'logcli', 'dashboard']);

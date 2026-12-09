@@ -3,6 +3,7 @@
 // Phaser, no clock, no randomness. The UI layer renders RunResult and applies money changes.
 
 import { shiftView, tick, type ShiftView } from './chaos';
+import { obsTick, type ObsRules } from './obs/clock';
 import type { Translate } from '../core/i18n';
 import { PASS_MARK, passes, percentOf } from '../core/pass';
 import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
@@ -81,6 +82,8 @@ interface CompiledScenario {
   deploymentRules: Record<string, Compiled | undefined>;
   /** a chaos shift's incidents: id -> the condition that heals what it broke */
   shiftRules: Record<string, Compiled | undefined>;
+  /** the observability incidents' conditions (src/sim/obs/clock.ts) */
+  obsRules: ObsRules;
   /** the whodunit's proven_when (null: naming the culprit is enough, or no case) */
   caseRule: Compiled | null;
 }
@@ -126,8 +129,11 @@ export function compileScenario(spec: ScenarioSpec): CompiledScenario {
   }
   const shiftRules: Record<string, Compiled | undefined> = {};
   for (const i of spec.shift?.incidents ?? []) shiftRules[i.id] = i.until !== undefined ? c(i.until) : undefined;
+  const obsRules: ObsRules = {};
+  for (const i of spec.observability?.incidents ?? []) obsRules[i.id] = { ...(i.when !== undefined ? { when: c(i.when) } : {}), ...(i.until !== undefined ? { until: c(i.until) } : {}) };
   return {
     shiftRules,
+    obsRules,
     objectives: spec.objectives.map((o) => ({
       id: o.id,
       text: o.text,
@@ -307,6 +313,8 @@ function resetMachine(session: Session, work: SimState): SimState {
   // a chaos shift's clock and score run on through a reset, and so does the cluster: the machine
   // that broke is the NOC desk, not the cluster it talks to
   fresh.shift = work.shift;
+  // the metrics and logs run on through a reset too: the clock, the incidents, what was queried
+  fresh.obs = work.obs;
   if (work.shift) {
     fresh.pods = work.pods;
     fresh.rollouts = work.rollouts;
@@ -353,6 +361,8 @@ function settle(session: Session, work: SimState, out: string[], exit: number, u
   // a chaos shift's clock (src/sim/chaos.ts): the minutes catch up with the commands, and the
   // incidents of those minutes fire, said in the terminal like an event (they cost nothing)
   if (work.shift) for (const inc of tick(makeCtx(session, work))) events.push({ id: `shift.${inc.id}`, say: inc.say, scope: 'quest', money: 0, karma: 0, reset: false });
+  // the observability clock (src/sim/obs/clock.ts): incidents start and end, alerts move on
+  if (work.obs) for (const inc of obsTick(makeCtx(session, work), session.compiled.obsRules)) events.push({ id: `obs.${inc.id}`, say: inc.say, scope: 'quest', money: 0, karma: 0, reset: false });
   for (const e of session.compiled.events) {
     if (work.firedEvents.includes(e.id) || !test(e.when, env)) continue;
     // An event that resets the machine stays armed: the reset makes its condition false
