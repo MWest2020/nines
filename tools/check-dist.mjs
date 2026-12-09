@@ -4,6 +4,8 @@
 //
 // A preview build (NINES_RELEASE, vite.config.ts) is checked the same way, with the flags it turned on:
 //   node tools/check-dist.mjs test-results/preview-observatory --release=observatory
+// and a preview with a password on the barrier (NINES_PREVIEW_PASSWORD, docs/how-to/preview.md) with
+// --preview-gate as well. Without it, a build that carries the password screen fails.
 
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -25,6 +27,11 @@ const RELEASE_ONLY = {
   observatory: { names: /grafana|\bloki\b/i, files: 'assets/brand/grafana', links: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'] },
 };
 const isOn = (flag) => FLAGS[flag] === true || turnedOn.includes(flag);
+
+// the password screen of a preview put online (src/game/previewgate.ts): only in a build made with
+// NINES_PREVIEW_PASSWORD, which the bundler gives the screen's own chunk; every other build has none of it
+const previewGate = args.includes('--preview-gate');
+const GATE_MARKS = /PreviewGateOverlay|nines-pvg|Nog even geduld/;
 
 // Strings Phaser carries that are not requests: its console banner (we turn it off) and two
 // XML namespace identifiers.
@@ -88,6 +95,18 @@ for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
     if (said) problems.push(`${name}: says ${said[0]}, which only the release flag ${flag} may ship (it is off)`);
     if (inlined.some((b) => text.includes(b))) problems.push(`${name}: inlines a file of ${r.files}, but the release flag ${flag} is off`);
   }
+}
+// the preview's password screen: present with --preview-gate, absent without it
+{
+  let found = false;
+  for (const file of walk(DIST)) {
+    const name = relative(DIST, file);
+    const hit = GATE_MARKS.test(name) || (!/\.(png|webp|jpe?g|gif|ico|woff2?|ttf|otf|ogg|mp3|wav)$/i.test(name) && GATE_MARKS.test(readFileSync(file, 'latin1')));
+    if (!hit) continue;
+    found = true;
+    if (!previewGate) problems.push(`${name}: carries the preview's password screen (NINES_PREVIEW_PASSWORD), which only a preview put online may ship (--preview-gate)`);
+  }
+  if (previewGate && !found) problems.push("--preview-gate: the build has no password screen; was it built with NINES_PREVIEW_PASSWORD?");
 }
 // the marks are never in the game's name, page title, metadata or manifest, flag on or off (Grafana
 // Labs' trademark policy; the observatory plan, section 5, rule 4)
