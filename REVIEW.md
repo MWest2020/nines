@@ -5,7 +5,7 @@ The observatory sits behind a release flag that is **off** in every build that p
 website, the Android app on Google Play and the app's test tracks. It stays off until Grafana Labs
 says in writing that it is fine, and Mark Westerweel, who makes the game, gives the go. The game's
 source repository is public, so this page and its screenshots can be seen there; the game itself
-does not show the observatory to anyone.
+does not show the observatory to anyone outside the password-protected preview that Mark sends you.
 
 World of Nines (Nines) is a small pixel-art game for people who work in terminals. Players walk
 around a town and fix simulated servers with real commands. Grafana Labs pays us nothing, and we do
@@ -76,7 +76,7 @@ Taken from the preview build by `tests/e2e/observatory_smoke.py`, in a browser a
 | | |
 | --- | --- |
 | ![Observatory Hill: the dome, the plate and the trail](docs/review/observatory/en-01-hill.png) | ![The plate's sign, read in the game](docs/review/observatory/en-02-sign.png) |
-| The hill, where a preview's new game starts | The plate, read in the game's dialogue box |
+| The hill, where a local preview build's new game starts | The plate, read in the game's dialogue box |
 | ![Inside: wall screens, the telescope, the cinema screen and the desks](docs/review/observatory/en-03-inside.png) | ![Stella, the keeper](docs/review/observatory/en-04-keeper.png) |
 | Inside the observatory | Stella's first line; her info screen opens after it |
 | ![The info screen: the game's name, the logo, the text](docs/review/observatory/en-05-info.png) | ![The info screen's end: the documentary card and the attribution](docs/review/observatory/en-06-info-end.png) |

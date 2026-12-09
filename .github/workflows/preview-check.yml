@@ -21,11 +21,16 @@ jobs:
         env:
           URL: ${{ inputs.url }}
         run: |
-          case "$URL" in https://*.pages.dev/) ;; *) echo "::error::give a https://<project>.pages.dev/ address"; exit 1 ;; esac
+          printf '%s\n' "$URL" | grep -qE '^https://[a-z0-9-]+\.pages\.dev/$' || { echo "::error::give a https://<project>.pages.dev/ address"; exit 1; }
           curl -fsS -D headers.txt -o index.html "$URL"
+          # the server's answer is printed as data: no workflow commands from it
+          token="stop-$RANDOM$RANDOM"
+          echo "::stop-commands::$token"
           cat headers.txt
           grep -qi '^x-robots-tag: noindex' headers.txt || { echo "::error::no X-Robots-Tag: noindex"; exit 1; }
-          curl -fsS "${URL}robots.txt" | tee robots.txt
+          curl -fsS -o robots.txt "${URL}robots.txt"
+          cat robots.txt
+          echo "::$token::"
           grep -qx 'Disallow: /' robots.txt || { echo "::error::robots.txt lets crawlers in"; exit 1; }
           if grep -qi 'cloudflareinsights\|beacon.min.js' index.html; then echo "::error::the Cloudflare Web Analytics beacon is injected"; exit 1; fi
           echo "no beacon, noindex, robots.txt refuses crawlers"

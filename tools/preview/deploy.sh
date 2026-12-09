@@ -29,7 +29,12 @@ password="${!var:-}"
 
 out="test-results/preview-online-$name"
 rm -rf "$out"
-NINES_RELEASE="$release" NINES_PREVIEW="$start" NINES_PREVIEW_PASSWORD="$password" npx vite build --outDir "$out" --logLevel warn
+# a clean environment: no other NINES_* setting of this shell (the test route, a paygate test key)
+# may reach a build that goes online
+clean=()
+while IFS='=' read -r k _; do clean+=(-u "$k"); done < <(env | grep '^NINES_')
+env "${clean[@]}" NINES_RELEASE="$release" NINES_PREVIEW="$start" NINES_PREVIEW_PASSWORD="$password" npx vite build --outDir "$out" --logLevel warn
+grep -q '"testRoute"' "$out/version.json" && { echo "the build has the test route" >&2; exit 1; }
 
 # not for search engines: a header on every response, and a robots.txt that refuses every crawler
 cat > "$out/_headers" <<'HEADERS'
@@ -56,7 +61,11 @@ for i in 1 2 3 4 5 6; do
   if curl -fsS -o /dev/null "$url"; then break; fi
   sleep 10
 done
-curl -fsSI "$url" | grep -qi '^x-robots-tag: noindex' || { echo "no X-Robots-Tag: noindex on $url" >&2; exit 1; }
-curl -fsS "${url}robots.txt" | grep -qx 'Disallow: /' || { echo "robots.txt does not refuse crawlers" >&2; exit 1; }
-if curl -fsS "$url" | grep -qi 'cloudflareinsights'; then echo "the Web Analytics beacon is injected on $url" >&2; exit 1; fi
+tmp="$(mktemp -d)"
+curl -fsS -D "$tmp/headers" -o "$tmp/index.html" "$url"
+curl -fsS -o "$tmp/robots.txt" "${url}robots.txt"
+grep -qi '^x-robots-tag: noindex' "$tmp/headers" || { echo "no X-Robots-Tag: noindex on $url" >&2; exit 1; }
+grep -qx 'Disallow: /' "$tmp/robots.txt" || { echo "robots.txt does not refuse crawlers" >&2; exit 1; }
+if grep -qi 'cloudflareinsights\|beacon.min.js' "$tmp/index.html"; then echo "the Web Analytics beacon is injected on $url" >&2; exit 1; fi
+rm -rf "$tmp"
 echo "online: $url"
