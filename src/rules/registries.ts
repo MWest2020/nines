@@ -52,6 +52,13 @@ export const SCENARIO_FACTS: Registry = {
     /** ... minutes the shift's Service had at least one endpoint, and minutes it had all of them */
     shift_up: { args: [], returns: 'number' },
     shift_full: { args: [], returns: 'number' },
+    // ---- the observability simulator (scenario `observability`, src/sim/obs)
+    /** PromQL queries the player ran that worked (promtool, curl to the API, dashboard panels) */
+    promql_queries: { args: [], returns: 'number' },
+    /** ... and ones that did not parse or evaluate */
+    promql_errors: { args: [], returns: 'number' },
+    /** the last LogQL log query matched more lines than its limit, so it showed only the newest */
+    logql_limited: { args: [], returns: 'boolean' },
   },
   funcs: {
     disk_usage: { args: ['string'], returns: 'number', pathArgs: [0] },
@@ -176,6 +183,25 @@ export const SCENARIO_FACTS: Registry = {
     ssh_login: { args: ['string'], returns: 'boolean' },
     /** the project's inventory (scenario `ansible.dir`: its ansible.cfg, else ./inventory) puts the host in the group */
     ansible_group: { args: ['string', 'string'], returns: 'boolean' },
+    // ---- the observability simulator (scenario `observability`, src/sim/obs)
+    /** some PromQL query the player ran put a series with label = value on top (the highest value),
+     *  and that query did not pick the value by hand: no matcher on that label that the value meets */
+    promql_found: { args: ['string', 'string'], returns: 'boolean' },
+    /** that label's value on the top series of the last query that worked ("" for none) */
+    promql_top: { args: ['string'], returns: 'string' },
+    /** a LogQL log query the player ran showed a line containing the text (within its limit) */
+    logql_found: { args: ['string'], returns: 'boolean' },
+    /** `dashboard panel <id>` showed this panel */
+    dashboard_viewed: { args: ['string'], returns: 'boolean' },
+    /** an alerting rule: missing, invalid (its file fails promtool check rules), written (valid on
+     *  disk, not loaded yet) or loaded (the metrics server runs it: a reload or restart since) */
+    alert_rule: { args: ['string'], returns: 'string', values: ['missing', 'invalid', 'written', 'loaded'] },
+    /** a loaded alert now: inactive, pending (its condition holds, for less than `for`), firing, or resolved (it fired, and its condition stopped) */
+    alert_state: { args: ['string'], returns: 'string', values: ['inactive', 'pending', 'firing', 'resolved'] },
+    /** the rule as written (on disk, else as loaded) would fire when replayed on the scenario's dataset (observability.replay) */
+    alert_replay: { args: ['string', 'string'], returns: 'boolean' },
+    /** a label of the rule as written (on disk, else as loaded), "" when it has none */
+    alert_label: { args: ['string', 'string'], returns: 'string' },
   },
 };
 
