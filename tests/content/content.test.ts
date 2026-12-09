@@ -435,7 +435,7 @@ describe('the validator rejects broken content', () => {
     // off, a broken flagged folder is not read at all
     expect(load(OFF).errors).toEqual([]);
   });
-  it('release flags: a flagged door is a shut barrier while the flag is off, and lifts it while it is on', () => {
+  it('release flags: a flagged door is a shut barrier while the flag is off, and a door with its barrier for the world to lift while it is on', () => {
     copy();
     // the road to Medior City's first barrier, as if it guarded a flagged map
     edit('maps/junior-village.json', (s) => s.replace(/("name": "road-to-medior-1",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'));
@@ -453,8 +453,10 @@ describe('the validator rejects broken content', () => {
     expect(on.errors).toEqual([]);
     const onMap = JSON.stringify(on.bundle!.maps.find((x) => x.id === 'junior-village')!.map);
     expect(onMap).toContain('road-to-medior-1');
-    expect(onMap).not.toContain('"release"');
-    expect(at(on.bundle, 'props')).toBe(0);
+    // the door keeps its release and its barrier: the world lifts it (src/world/grid.ts closedGates),
+    // unless a preview's password keeps it shut (src/core/previewgate.ts)
+    expect(onMap).toContain('"release"');
+    expect(at(on.bundle, 'props')).not.toBe(0);
   });
   it('release flags: a flagged quest folder ships only while its flag is on; its giver carries no flag of its own', () => {
     copy();

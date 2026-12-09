@@ -177,7 +177,12 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
     const onKey = (e: KeyboardEvent): void => {
       // keys typed here are ours: the world and the HUD never see them (typing still works)
       e.stopPropagation();
-      if (e.key === 'Escape') {
+      // this listener captures on the window, so the code field's own Enter listener never hears it
+      const field = e.target instanceof HTMLInputElement && e.target.classList.contains('pg-code') ? e.target : null;
+      if (e.key === 'Enter' && field) {
+        e.preventDefault();
+        void redeem(field.value);
+      } else if (e.key === 'Escape') {
         e.preventDefault();
         done();
       }

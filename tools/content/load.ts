@@ -814,8 +814,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const map = read<TiledMap>(file, 'map');
     if (!map) continue;
     // a door marked with a release flag (the trail to a flagged map): while the flag is off the door
-    // is left out and its tile is solid, a shut barrier with no name; while it is on, the barrier
-    // drawn on its tile's props layer is lifted and the door leads on
+    // is left out and its tile is solid, a shut barrier with no name; while it is on, the door keeps
+    // its release and the barrier drawn on its tile's props layer, which the world lifts as the map
+    // opens (src/world/grid.ts closedGates), unless a preview's password keeps it shut for now
+    // (src/game/previewgate.ts)
     delete map.properties;
     for (const l of map.layers) {
       if (l.type !== 'objectgroup') continue;
@@ -830,9 +832,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         const tile = objectTile(o);
         const at = tile.y * map.width + tile.x;
         if (on) {
-          o.properties = (o.properties ?? []).filter((x) => x.name !== 'release');
           const props = tileLayer(map, 'props');
-          if (props && at < props.data.length) props.data[at] = 0;
+          if (!props || at >= props.data.length || props.data[at] === 0) err(file, `door "${o.name}": a release door needs its barrier on the props layer, for the world to lift`);
           return true;
         }
         const solid = map.tilesets.flatMap((ts) => (ts.tiles ?? []).filter((t) => t.properties.some((x) => x.name === 'collides' && x.value === true)).map((t) => ts.firstgid + t.id))[0];
@@ -915,7 +916,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         o.type === 'spawn'
           ? ['facing']
           : o.type === 'door'
-            ? ['to_map', 'to_point', 'facing', 'town']
+            ? ['to_map', 'to_point', 'facing', 'town', 'release']
             : o.type === 'terminal'
               ? ['host']
               : o.type === 'sign'

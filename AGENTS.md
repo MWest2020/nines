@@ -132,7 +132,9 @@ browsers.
   then `./gradlew --stop`. Check `pgrep -f 'GradleDaemon|gradlew'` first and wait if one runs.
 - The app id is `work.westerweel.nines` (Mark, 26 Nov 2026), configurable with `NINES_APP_ID`.
 - GitHub Pages deploys main to https://mwest2020.github.io/nines/ (Mark's "mag openbaar", 26 Nov
-  2026). Any other new public surface needs his explicit go-ahead.
+  2026). The observatory preview on its own Cloudflare Pages project (`*.pages.dev`, noindex, a password
+  on the barrier; Mark, 9 Dec 2026) is the one other; docs/how-to/preview.md. Any other new public
+  surface needs his explicit go-ahead.
 - Hints cost AI tokens (DESIGN.md, AI tokens). A new hint in content costs the player a token,
   so it must be worth one: point the way, never just print the answer.
 

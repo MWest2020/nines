@@ -56,6 +56,18 @@ export function releaseFlags(on: readonly string[]): Record<string, boolean> {
   return Object.fromEntries(Object.entries(flags).map(([k, v]) => [k, v === true || on.includes(k)]));
 }
 
+/**
+ * NINES_PREVIEW_PASSWORD's value, upper case: "" or a word of 3 to 32 letters and digits, only in a
+ * preview build (NINES_PREVIEW set). Throws on anything else. The barrier compares without case.
+ */
+export function parsePreviewPassword(value: string, preview: string): string {
+  const v = value.trim();
+  if (v === '') return '';
+  if (preview === '') throw new Error('NINES_PREVIEW_PASSWORD is for a preview build only: set NINES_PREVIEW (and NINES_RELEASE) too');
+  if (!/^[A-Za-z0-9]{3,32}$/.test(v)) throw new Error('NINES_PREVIEW_PASSWORD: 3 to 32 letters and digits');
+  return v.toUpperCase();
+}
+
 /** NINES_PREVIEW's value: "" or one flag that NINES_RELEASE turns on. Throws on anything else. */
 export function parsePreviewEnv(value: string, release: readonly string[]): string {
   const v = value.trim();
