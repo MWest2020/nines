@@ -6,6 +6,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HELP_ORDER } from '../src/sim/shell/commands';
 import { content, ROOT } from './helpers';
+import { OUTBOUND_LINKS } from '../tools/content/load';
 
 // Skipped: the Android project's generated output, never committed (Gradle's build dirs, the copy
 // of dist/ that `npx cap sync` puts in, the generated Cordova plugin module). Listed by path, so
@@ -37,6 +38,22 @@ describe('no network at runtime', () => {
     const banned = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|navigator\.connection|importScripts|https?:\/\/|['"`]\/\/[a-z0-9]|openWindow|\.navigate\s*\(/i;
     const hits = srcFiles.filter((f) => banned.test(source(f))).map((f) => relative(ROOT, f));
     expect(hits).toEqual([]);
+  });
+  it('content links out only to the two allowed pages, from content behind the observatory flag (AGENTS.md rule 3)', () => {
+    // every http(s) URL in content: display-only .invalid hosts (package mirrors), or one of the
+    // observatory's two outbound links, in a folder whose YAML says release: observatory
+    const files = walk(join(ROOT, 'content')).filter((f) => /\.(ya?ml|json)$/.test(f));
+    const bad: string[] = [];
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8');
+      for (const m of text.matchAll(/https?:\/\/[^\s"'<>)]*/g)) {
+        const url = m[0];
+        if (/^https?:\/\/[a-z0-9.-]+\.invalid(\/|:|$)/.test(url)) continue;
+        const flagged = /^release: observatory$/m.test(text) && /content[/\\](npcs|quests)[/\\]/.test(f);
+        if (!flagged || !OUTBOUND_LINKS['observatory']!.includes(url)) bad.push(`${relative(ROOT, f)}: ${url}`);
+      }
+    }
+    expect(bad).toEqual([]);
   });
   it('src/ never evaluates strings as code', () => {
     const banned = /\beval\s*\(|\bFunction\s*\(|setTimeout\s*\(\s*['"`]|setInterval\s*\(\s*['"`]/;

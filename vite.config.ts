@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { parseReleaseEnv } from './src/core/flags';
+import { parsePreviewEnv, parseReleaseEnv } from './src/core/flags';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
 // builds set none of these: the gate and its notice follow src/core/paywall.json, and codes are
@@ -46,6 +46,8 @@ const testRouteDefine = (): Plugin => ({
 // It is a build for someone to review, never the website or the app: the guard below refuses it in
 // dist/, like a paygate test build.
 const release = parseReleaseEnv(process.env['NINES_RELEASE'] ?? '');
+// NINES_PREVIEW=<flag>: a new game starts at the spawn point preview-<flag> (src/core/flags.ts PREVIEW)
+const preview = parsePreviewEnv(process.env['NINES_PREVIEW'] ?? '', release);
 
 // The version the menu shows (src/core/version.ts): package.json's version (the Android
 // versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
@@ -80,7 +82,7 @@ const versionFile = (): Plugin => ({
 const testBuildGuard = (): Plugin => ({
   name: 'nines-test-build-guard',
   configResolved(c) {
-    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY', 'NINES_RELEASE'].filter((n) => (process.env[n] ?? '') !== '');
+    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY', 'NINES_RELEASE', 'NINES_PREVIEW'].filter((n) => (process.env[n] ?? '') !== '');
     const intoDist = c.command === 'build' && resolve(c.root, c.build.outDir) === resolve(import.meta.dirname, 'dist');
     if (intoDist && overrides.length > 0) {
       throw new Error(`${overrides.join(', ')} set: a test build never goes into dist/ (use --outDir test-results/...), unset them for a real build`);
@@ -104,6 +106,7 @@ export default defineConfig({
     __NINES_UNLOCK_KEY__: JSON.stringify(testKey),
     __NINES_BUILD__: JSON.stringify(build),
     __NINES_RELEASE__: JSON.stringify(release),
+    __NINES_PREVIEW__: JSON.stringify(preview),
   },
   plugins: [testBuildGuard(), testRouteDefine(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
   build: {

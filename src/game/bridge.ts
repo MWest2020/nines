@@ -12,7 +12,8 @@
 // its text, or for a server rack the rack id and the hosts in it (DESIGN.md, Signs and doors).
 //
 // The career coach (an npc with role: coach) opens the career screen after her lines, and speaks
-// again when the player chose or changed a path there (her lines name the mentor).
+// again when the player chose or changed a path there (her lines name the mentor). A keeper (role:
+// keeper, the observatory's Stella) opens her info screen after her lines, every time.
 
 import Phaser from 'phaser';
 import { questKey } from '../content/types';
@@ -37,6 +38,8 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
     const run = async (): Promise<void> => {
       const c = await api.talk(e.npc.id);
       if (c?.battle) return openBattle(game, api, c.battle);
+      // a keeper: her info screen after her lines (an offer is accepted first, as with anyone)
+      if (e.npc.role === 'keeper' && e.npc.info) return api.openInfo(e.npc.id);
       // the career coach: her screen after her lines; a new choice gets her word on the mentor
       if (e.npc.role === 'coach' && !c?.offer) {
         const before = api.store.game.path;

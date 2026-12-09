@@ -30,7 +30,7 @@ export function ninesContent(release: readonly string[] = []): Plugin {
         const p = join(contentDir, f);
         if (statSync(p).isFile()) this.addWatchFile(p);
       }
-      const { bundle, errors, sprites, tilesets } = loadContent(contentDir, schemaDir, { root, release: releaseFlags(release) });
+      const { bundle, errors, sprites, tilesets, brand } = loadContent(contentDir, schemaDir, { root, release: releaseFlags(release) });
       if (!bundle) {
         this.error(`content is invalid:\n  ${errors.join('\n  ')}`);
       }
@@ -49,7 +49,10 @@ export function ninesContent(release: readonly string[] = []): Plugin {
           `(bundle.maps.find((m) => m.id === ${JSON.stringify(t.map)}).images ??= {})[${JSON.stringify(t.name)}] = tiles${files.indexOf(t.file)};`,
       );
       for (const f of files) this.addWatchFile(f);
-      return [...imports, ...tileImports, `const bundle = ${JSON.stringify(bundle)};`, ...assigns, ...tileAssigns, 'export default bundle;'].join('\n');
+      // a keeper's logo (only in a build with its release flag on): emitted as a file, never inlined
+      const brandImports = brand.map((b, i) => `import brand${i} from ${JSON.stringify(`${b.file}?url`)};`);
+      const brandAssigns = brand.map((b, i) => `bundle.npcs.find((n) => n.id === ${JSON.stringify(b.npc)}).info.logoUrl = brand${i};`);
+      return [...imports, ...tileImports, ...brandImports, `const bundle = ${JSON.stringify(bundle)};`, ...assigns, ...tileAssigns, ...brandAssigns, 'export default bundle;'].join('\n');
     },
   };
 }

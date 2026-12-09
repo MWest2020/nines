@@ -32,6 +32,15 @@
 import flags from './flags.json';
 
 declare const __NINES_RELEASE__: readonly string[] | undefined;
+declare const __NINES_PREVIEW__: string | undefined;
+
+/**
+ * A preview build's starting point (NINES_PREVIEW=<flag>, with that flag in NINES_RELEASE;
+ * vite.config.ts): a new game starts at the spawn point preview-<flag> instead of player-start, so a
+ * reviewer lands in front of what the flag adds. Progress, gates and the supporter gate work as in
+ * production. "" in every other build.
+ */
+export const PREVIEW: string = typeof __NINES_PREVIEW__ === 'string' ? __NINES_PREVIEW__ : '';
 
 /** Release flags a preview build turns on (NINES_RELEASE); none in an ordinary build. */
 export const RELEASE_OVERRIDES: readonly string[] = typeof __NINES_RELEASE__ !== 'undefined' && Array.isArray(__NINES_RELEASE__) ? __NINES_RELEASE__ : [];
@@ -45,6 +54,14 @@ export const RELEASE_FLAGS: Readonly<Record<string, boolean>> = releaseFlags(REL
 /** The release flags of src/core/flags.json, with `on` turned on as well. */
 export function releaseFlags(on: readonly string[]): Record<string, boolean> {
   return Object.fromEntries(Object.entries(flags).map(([k, v]) => [k, v === true || on.includes(k)]));
+}
+
+/** NINES_PREVIEW's value: "" or one flag that NINES_RELEASE turns on. Throws on anything else. */
+export function parsePreviewEnv(value: string, release: readonly string[]): string {
+  const v = value.trim();
+  if (v === '') return '';
+  if (!release.includes(v)) throw new Error(`NINES_PREVIEW: "${v}" must be a release flag that NINES_RELEASE turns on (${release.join(', ') || 'none'})`);
+  return v;
 }
 
 /**

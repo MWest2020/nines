@@ -6,6 +6,15 @@ import Phaser from 'phaser';
 import content from 'virtual:nines-content';
 import { getGameApi } from './api';
 import { createSprites, drawOutfit, PLAYER_KEY, preloadSprites } from './world/sprites';
+import { PREVIEW } from '../core/flags';
+import { previewPoint } from '../world/grid';
+import type { WorldStart } from './world/events';
+
+/** A new game in a preview build (NINES_PREVIEW) starts in front of what it previews; else at player-start. */
+function previewStart(): WorldStart {
+  const at = PREVIEW === '' ? null : previewPoint(content.maps, PREVIEW);
+  return at ? { map: at.map, point: at.point } : {};
+}
 
 export const VIEW = { width: 240, height: 160 } as const;
 
@@ -34,6 +43,6 @@ export class BootScene extends Phaser.Scene {
     // Back where the save says, once the player has entered a map (positions are only saved
     // on arrival, so they are always a spawn point or a door's landing).
     const { game } = store;
-    this.scene.start('world', game.ticks > 0 ? { ...game.player } : {});
+    this.scene.start('world', game.ticks > 0 ? { ...game.player } : previewStart());
   }
 }

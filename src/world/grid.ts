@@ -388,3 +388,10 @@ function readableFrom(
   }
   return best;
 }
+
+/** The spawn point preview-<flag> and its map, for a preview build's new game (src/core/flags.ts PREVIEW). */
+export function previewPoint(maps: readonly { id: string; map: TiledMap }[], flag: string): { map: string; point: string } | null {
+  const point = `preview-${flag}`;
+  for (const m of maps) if (readMap(m.id, m.map).objects.some((o) => o.type === 'spawn' && o.name === point)) return { map: m.id, point };
+  return null;
+}

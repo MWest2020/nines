@@ -1,0 +1,21 @@
+# Stella, the observatory's keeper (docs/plans/grafana-observatory.md): she stands in the lobby, and
+# talking to her opens her info screen (role: keeper; src/game/ui/InfoOverlay.ts), with the unaltered
+# Grafana logo, what Grafana, Loki and Prometheus are, a link to grafana.com and Grafana Labs'
+# attribution. Behind the release flag observatory: a build with it off has no Stella and no logo.
+schema: 1
+id: stella
+release: observatory
+author: {name: "Nines team"}
+name: npc.name
+sprite: {file: stella.png, frame: 16, source: "own work, Nines team: tools/art/draw-art.mjs", license: CC0-1.0}
+spawn: {map: observatory, slot: npc-1, facing: right}
+role: keeper
+dialogue:
+  - lines: [idle.1, idle.2]
+info:
+  title: info.title
+  logo: {file: assets/brand/grafana/grafana-spiral-orange.svg, alt: info.logo_alt}
+  paragraphs: [info.grafana, info.loki, info.prometheus, info.simulated]
+  links:
+    - {url: "https://grafana.com/", text: info.link}
+  attribution: info.attribution

@@ -55,8 +55,9 @@ that breaks one.
    keeper's info screen may carry outbound links to Grafana Labs' site: https://grafana.com/ and the
    documentary's page, https://grafana.com/story-of-grafana/, and no others. A link is a plain link
    that the player taps and that opens in the system browser. The game itself still makes no request:
-   nothing is fetched, embedded or prefetched, and the CSP stays as it is. `tools/check-dist.mjs` allows
-   exactly these two URLs, and only in a build with the flag on.
+   nothing is fetched, embedded or prefetched, and the CSP stays as it is. The content validator
+   (`OUTBOUND_LINKS` in `tools/content/load.ts`), `tests/guards.test.ts` and `tools/check-dist.mjs`
+   allow exactly these two URLs, and only behind the flag.
    Every network feature is opt-in (off until the player turns it on), documented in
    ARCHITECTURE.md and PLAY_STORE.md (Data safety) before it ships, and approved by Mark when it
    adds a server or a public endpoint. Until such a feature lands the game makes no requests

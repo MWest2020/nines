@@ -1,0 +1,14 @@
+# De merken van Grafana Labs volgen hun trademark policy (tests/content/trademark.test.ts): "Grafana"
+# en "Loki" alleen voor een zelfstandig naamwoord, ® bij het eerste gebruik per tekst, nooit vertaald
+# of samengesteld. De attributie staat er letterlijk, in het Engels.
+npc.name: "Stella"
+idle.1: "Welkom in de Grafana® Observatory. Ik ben Stella, ik zorg dat alles hier blijft draaien."
+idle.2: "Alles op deze schermen is gesimuleerd, dus je kunt veilig dingen stukmaken. Dit is waar je naar kijkt."
+info.title: "Grafana® Observatory"
+info.logo_alt: "Grafana® logo"
+info.grafana: "Grafana® dashboards maken van metrics, logs en traces panelen die je in één oogopslag leest. Grafana software is open source, gemaakt door Grafana Labs, en SRE-teams gebruiken het om te zien wat hun systemen doen."
+info.loki: "Loki® logaggregatie houdt logs goedkoop door alleen hun labels te indexeren, niet elk woord. Je doorzoekt Loki logs met LogQL: kies streams op label en filter dan hun regels."
+info.prometheus: "Prometheus is een open source monitoringsysteem. Het haalt metrics op bij je services en bewaart ze als tijdreeksen, die je bevraagt met PromQL. Prometheus is een project van de Cloud Native Computing Foundation."
+info.simulated: "In de game is dit allemaal gesimuleerd. De dashboards, metrics en logs zijn verzonnen, de queries draaien in Nines, en er verlaat niets je apparaat tenzij je op de link hieronder tikt."
+info.link: "Naar grafana.com"
+info.attribution: "The Grafana Labs Marks are trademarks of Grafana Labs, and are used with Grafana Labs' permission. We are not affiliated with, endorsed or sponsored by Grafana Labs or its affiliates."

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator, defaultLocale, interpolate } from '../../src/core/i18n';
 import { progressEnv, questState } from '../../src/core/progress';
-import { parseReleaseEnv, releaseFlags } from '../../src/core/flags';
+import { parsePreviewEnv, parseReleaseEnv, releaseFlags } from '../../src/core/flags';
 import { BACKUP_PREFIX, deserialize, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo, serialize } from '../../src/core/save';
 import { compile, test } from '../../src/rules/expr';
 import { PROGRESS_FACTS } from '../../src/rules/registries';
@@ -107,6 +107,12 @@ describe('progress facts', () => {
     expect(() => parseReleaseEnv('toString')).toThrow(/not a release flag/);
     expect(releaseFlags(['observatory'])).toMatchObject({ observatory: true, cloudSave: false, wildEncounters: true });
     expect(releaseFlags([]).observatory).toBe(false);
+  });
+  it('NINES_PREVIEW names one flag that NINES_RELEASE turns on, or nothing', () => {
+    expect(parsePreviewEnv('', [])).toBe('');
+    expect(parsePreviewEnv('observatory', ['observatory'])).toBe('observatory');
+    expect(() => parsePreviewEnv('observatory', [])).toThrow(/NINES_RELEASE turns on/);
+    expect(() => parsePreviewEnv('cloudSave', ['observatory'])).toThrow(/NINES_RELEASE turns on/);
   });
   it('answers dialogue conditions', () => {
     const g = { ...newGame('en'), money: 300, items: ['raspberry-pi'] };

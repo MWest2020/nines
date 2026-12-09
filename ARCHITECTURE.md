@@ -165,8 +165,9 @@ src/
                     cabinet), CtfScene (Kabelgoot's CTF board: pick a square, its machine opens),
                     BoundaryOverlay.ts + boundary.css (Boundary: the board on a pixel canvas and the
                     settings), PuzzleOverlay.ts + puzzle.css (One-liner and Reverse: a DOM overlay
-                    with a real input for typing), the pixel font (glyphs.json, shared with the art
-                    scripts)
+                    with a real input for typing), InfoOverlay.ts + info.css (a keeper's info screen:
+                    the game's name, a logo used with permission, text, links the player taps), the
+                    pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), ime.ts (a phone keyboard's changes as keys),
                     terminal.css, wire.ts (to the GameApi)
@@ -587,6 +588,25 @@ content plugin and the game (`__NINES_RELEASE__`, `src/core/flags.ts RELEASE_FLA
 holds, per flag, the names and files a build with the flag off may not ship (for `observatory`:
 "Grafana", "Loki" and the files of `assets/brand/grafana/`) and fails `dist/` when one is there;
 `node tools/check-dist.mjs <dir> --release=<flag>` checks a preview build with that flag's links allowed.
+`NINES_PREVIEW=<flag>` (with that flag in `NINES_RELEASE`) makes a new game start at the spawn point
+`preview-<flag>` (`src/core/flags.ts PREVIEW`, `grid.ts previewPoint`, `BootScene`), so a reviewer lands
+in front of what the flag adds; gates and the supporter gate work as in production, and there is no
+test route.
+
+**A keeper's info screen** (the observatory's Stella). An NPC with `role: keeper` has an `info` block:
+a title, paragraphs, an attribution, and optionally a logo and links. After her lines (an offer is
+accepted first, as with anyone) `bridge.ts` opens `InfoOverlay.ts`, a DOM overlay like the document
+overlay, because a logo must stay sharp and unaltered. The game's name comes first and largest
+(28 px); the logo is an `<img>` of the SVG at 24 px with 12 px of clear space; links are plain
+`<a target="_blank" rel="noopener noreferrer">` that the player taps (a new tab on the web, the system
+browser in the app); the page fetches nothing. The validator holds an info screen with a logo or links
+to a release flag, each URL to `OUTBOUND_LINKS[flag]`, and a logo to an SVG under `assets/brand/<owner>/`
+with no script, handler or link in it, a `SOURCE.txt` beside it and a row in ASSETS.md; the build emits
+the file only when the keeper ships (`brand` in `LoadResult`, `info.logoUrl`). The credits list each
+keeper's title and attribution. `tests/content/trademark.test.ts` holds the observatory's strings to
+Grafana Labs' trademark policy (adjective use, ® first in each string, never translated, no
+sponsorship words, the attribution word for word, links, the logo only where no gate or unlock is
+needed), `tests/game/info.test.ts` the info screen's sizes.
 
 ## The condition language
 
@@ -815,6 +835,11 @@ spawn: {map: junior-village, slot: npc-1, facing: down}
 dialogue: [{when?: '<progress condition>', lines: [..], intro?: true, choices?: [{text, lines?, karma?, set_flag?}]}]   # first match is spoken;
                                    # an intro entry that holds is also said before a quest offer
 role?: coach                       # the career coach: her lines, then the career screen
+role?: keeper                      # a keeper: her lines, then her info screen (InfoOverlay.ts)
+release?: observatory              # a release flag: the folder ships only while it is on
+info?:                             # a keeper's info screen; a logo or links need release
+  {title, paragraphs: [..], attribution, logo?: {file: assets/brand/<owner>/<name>.svg, alt},
+   links?: [{url, text}]}          # url: one of OUTBOUND_LINKS[release] (tools/content/load.ts)
 
 # locales/en.yaml (flat; same keys and {placeholders} in nl.yaml)
 title: "Disk full"

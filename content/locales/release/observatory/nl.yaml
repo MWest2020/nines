@@ -1,0 +1,13 @@
+# Globale teksten van de sterrenwacht (docs/plans/grafana-observatory.md), alleen in een build met de
+# release flag observatory aan (src/core/flags.ts). De merken van Grafana Labs volgen hun trademark
+# policy (tests/content/trademark.test.ts): "Grafana" en "Loki" alleen voor een zelfstandig naamwoord,
+# met ® bij het eerste gebruik per tekst, nooit vertaald of samengesteld; Prometheus alleen bij naam.
+sign.observatory.label: "Grafana® Observatory"
+sign.observatory.text: "De Grafana® Observatory. Gesimuleerde dashboards, metrics en logs om storingsdienst te oefenen. Stella, de beheerder, is binnen."
+sign.observatory-hill.signpost: "Sterrenwachtheuvel. Noord: de sterrenwacht. Zuid: terug naar Junior Village."
+sign.observatory.screen-latency: "Een wandscherm: p99-latency per service over het afgelopen uur. Twee lijnen stijgen; één begon eerder."
+sign.observatory.screen-traffic: "Een wandscherm: requests per seconde per instance, gestapeld per statuscode."
+sign.observatory.screen-uptime: "Een wandscherm: 99,9 in grote groene cijfers. De beschikbaarheid van deze maand, voorlopig."
+sign.observatory.screen-logs: "Een wandscherm: de nieuwste logregels schuiven voorbij, vooral retries en health checks."
+sign.observatory.telescope: "De telescoop. Er hangt een briefje aan: \"Kijk eerst naar de data, dan pas naar de sterren.\""
+sign.observatory.cinema: "Het bioscoopscherm in de lobby. Er draait nog niets."

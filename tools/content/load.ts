@@ -86,7 +86,24 @@ export interface LoadResult {
   sprites: SpriteRef[];
   /** tileset images of the maps, for the bundler to emit as assets */
   tilesets: TilesetRef[];
+  /** logos on keepers' info screens (absolute paths), for the bundler to emit as assets */
+  brand: BrandRef[];
 }
+
+export interface BrandRef {
+  /** the keeper (a world npc) whose info screen shows it */
+  npc: string;
+  file: string;
+}
+
+/**
+ * The outbound links an info screen may carry, per release flag (AGENTS.md rule 3's scoped exception,
+ * Mark, 8 Dec 2026): exactly these URLs, and only behind that flag. Keep in step with RELEASE_ONLY in
+ * tools/check-dist.mjs, which allows the same links in a build with the flag on.
+ */
+export const OUTBOUND_LINKS: Readonly<Record<string, readonly string[]>> = {
+  observatory: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'],
+};
 
 export interface TilesetRef {
   map: string;
@@ -305,6 +322,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const errors: string[] = [];
   const sprites: SpriteRef[] = [];
   const tilesets: TilesetRef[] = [];
+  const brand: BrandRef[] = [];
   const root = options.root ?? join(contentDir, '..');
   const rel = (p: string) => relative(join(contentDir, '..'), p);
   const err = (file: string, msg: string) => errors.push(`${rel(file)}: ${msg}`);
@@ -1193,7 +1211,30 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const carriedFlags: { file: string; flag: string }[] = [];
   const checkNpc = (dir: string, npc: NpcSpec, local: LocaleMap | null, questId?: string) => {
     const file = join(dir, 'npc.yaml');
-    const keys = [npc.name, ...npc.dialogue.flatMap((d) => [...d.lines, ...(d.choices ?? []).flatMap((c) => [c.text, ...(c.lines ?? [])])])];
+    const info = npc.info;
+    const infoKeys = info ? [info.title, ...info.paragraphs, info.attribution, ...(info.links ?? []).map((l) => l.text), ...(info.logo ? [info.logo.alt] : [])] : [];
+    const keys = [npc.name, ...npc.dialogue.flatMap((d) => [...d.lines, ...(d.choices ?? []).flatMap((c) => [c.text, ...(c.lines ?? [])])]), ...infoKeys];
+    // a keeper's info screen (src/game/ui/InfoOverlay.ts; docs/plans/grafana-observatory.md section 6)
+    if ((npc.role === 'keeper') !== (info !== undefined)) err(file, 'a keeper (role: keeper) has an info screen (info), and only a keeper has one');
+    if (info && questId !== undefined) err(file, 'an info screen belongs to a world npc (content/npcs), not a quest giver folder');
+    if (info && npc.release === undefined && (info.logo !== undefined || (info.links ?? []).length > 0)) err(file, 'an info screen with a logo or links is behind a release flag (release:), so a build without the flag ships neither');
+    for (const l of info?.links ?? []) {
+      if (!(OUTBOUND_LINKS[npc.release ?? ''] ?? []).includes(l.url)) err(file, `info.links: ${l.url} is not a link the release flag ${npc.release ?? '(none)'} allows (OUTBOUND_LINKS in tools/content/load.ts; AGENTS.md rule 3)`);
+    }
+    if (info?.logo) {
+      const logo = join(root, ...info.logo.file.split('/'));
+      const row = assets.get(info.logo.file);
+      if (!existsSync(logo)) err(file, `info.logo: ${info.logo.file} not found`);
+      else {
+        const svg = readFileSync(logo, 'utf8');
+        // an unaltered vector logo: an SVG and nothing that runs, loads or links
+        if (!/^\s*(<\?xml[^>]*>\s*)?<svg[\s>]/.test(svg)) err(file, `info.logo: ${info.logo.file} is not an SVG`);
+        if (/<script|<foreignObject|\bon[a-z]+\s*=|(xlink:)?href\s*=|url\(\s*['"]?(https?:|\/\/)/i.test(svg)) err(file, `info.logo: ${info.logo.file} has a script, an event handler or a link`);
+        brand.push({ npc: npc.id, file: logo });
+      }
+      if (!row || !row[1] || !row[3]) err(file, `info.logo: ${info.logo.file} has no row with a source and a licence in ASSETS.md`);
+      if (!existsSync(join(dirname(logo), 'SOURCE.txt'))) err(file, `info.logo: no SOURCE.txt next to ${info.logo.file} (where it came from, and the terms it is used under)`);
+    }
     // a dialogue choice may set a progress flag: conditions and carried flags may ask about it
     for (const d of npc.dialogue) for (const c of d.choices ?? []) if (c.set_flag) progressFlags.add(c.set_flag);
     for (const k of keys) if (local && !has(local, k)) err(file, `unknown locale key "${k}"`);
@@ -2040,7 +2081,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     }
   }
 
-  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !badges || !certificates || !library || !companies || !arcade || !tester) return { bundle: null, errors, sprites, tilesets };
+  if (errors.length > 0 || !global || !roadmap || !shop || !packages || !wardrobe || !cafe || !badges || !certificates || !library || !companies || !arcade || !tester) return { bundle: null, errors, sprites, tilesets, brand };
 
   // ---- credits, from author fields
   const credits = new Map<string, Credit>();
@@ -2060,5 +2101,6 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     errors,
     sprites,
     tilesets,
+    brand,
   };
 }

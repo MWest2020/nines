@@ -1,0 +1,173 @@
+// Grafana Labs' trademark policy, as Mark's prompt of 8 Dec 2026 lists it and the observatory plan
+// maps it (docs/plans/grafana-observatory.md, section 5): every rule that a test can hold, held here
+// on the content as it ships with the release flag observatory on. The rest (how the screens look)
+// is in REVIEW.md, with screenshots.
+
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { ContentBundle, LocaleId } from '../../src/content/types';
+import { releaseFlags } from '../../src/core/flags';
+import { townOpen } from '../../src/core/game';
+import { newGame } from '../../src/core/save';
+import { openMaps, readMap } from '../../src/world/grid';
+import { loadContent, OUTBOUND_LINKS } from '../../tools/content/load';
+import { CONTENT_DIR, ROOT, SCHEMA_DIR } from '../helpers';
+
+/** The attribution, word for word (Mark's prompt: "Add this attribution statement verbatim"). */
+export const ATTRIBUTION =
+  "The Grafana Labs Marks are trademarks of Grafana Labs, and are used with Grafana Labs' permission. We are not affiliated with, endorsed or sponsored by Grafana Labs or its affiliates.";
+/** The documentary's own title, which names the mark as a noun: quoted as a title, never our words. */
+const DOCUMENTARY = 'The Story of Grafana';
+
+let cached: ContentBundle | null = null;
+const on = (): ContentBundle => {
+  if (!cached) {
+    const r = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags(['observatory']) });
+    if (!r.bundle) throw new Error(r.errors.join('\n'));
+    cached = r.bundle;
+  }
+  return cached;
+};
+
+/** Locale keys that come from content behind the flag: flagged NPCs and quests, and the flag's global strings. */
+function flaggedKeys(b: ContentBundle): string[] {
+  const npcs = b.npcs.filter((n) => n.release === 'observatory').map((n) => `npc.${n.id}.`);
+  const quests = b.quests.filter((q) => q.quest.release === 'observatory').map((q) => `quest.${q.id}.`);
+  const global = Object.keys(readYamlKeys(join(CONTENT_DIR, 'locales', 'release', 'observatory', 'en.yaml')));
+  return Object.keys(b.locales.en).filter((k) => global.includes(k) || [...npcs, ...quests].some((p) => k.startsWith(p)));
+}
+
+function readYamlKeys(file: string): Record<string, true> {
+  const out: Record<string, true> = {};
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const m = /^([a-z0-9_.-]+):/.exec(line);
+    if (m) out[m[1]!] = true;
+  }
+  return out;
+}
+
+/** Nouns the marks may stand before (adjective use only): English and Dutch, as written in content. */
+const GRAFANA_NOUNS = ['Observatory', 'dashboard', 'dashboards', 'software', 'building', 'gebouw', 'alert', 'alerts', 'panel', 'panels', 'panelen', 'logo', 'Labs', 'documentary', 'documentaire', 'Cloud'];
+const LOKI_NOUNS = ['log', 'logs', 'logaggregatie', 'query', 'queries', 'stream', 'streams', 'labels'];
+
+/**
+ * What one string does wrong under the policy, or [] when nothing: each use of a mark is the mark as
+ * written (capital, never translated, compounded, plural or possessive), followed by a noun; the first
+ * use in the string carries ® (each string is a screen of its own: a dialogue page, a sign, a
+ * paragraph); "Grafana Labs" is the company's name and needs none. The attribution and the
+ * documentary's title are quoted as they are; a domain name (grafana.com) is an address, not a use.
+ */
+export function policyProblems(text: string): string[] {
+  const problems: string[] = [];
+  const t = text.split(ATTRIBUTION).join(' ').split(DOCUMENTARY).join(' ').replace(/\bgrafana\.com(\/[a-z0-9/-]*)?/g, ' ');
+  for (const [mark, nouns] of [['Grafana', GRAFANA_NOUNS], ['Loki', LOKI_NOUNS]] as const) {
+    let first = true;
+    for (const m of t.matchAll(new RegExp(`${mark}\\S*`, 'gi'))) {
+      const word = m[0];
+      const after = t.slice(m.index! + word.length).match(/^\s+([A-Za-zÀ-ÿ-]+)/)?.[1] ?? '';
+      const bare = word.replace(/[.,:;!?)"]+$/, '');
+      if (!new RegExp(`^${mark}®?$`).test(bare)) {
+        problems.push(`"${word}": the mark exactly as written (${mark} or ${mark}®), never lower case, plural, possessive, hyphenated or compounded`);
+        continue;
+      }
+      if (bare !== word || !nouns.includes(after)) problems.push(`"${word} ${after}": ${mark} is an adjective before a noun (${nouns.join(', ')})`);
+      const company = mark === 'Grafana' && after === 'Labs';
+      if (first && !company && !bare.endsWith('®')) problems.push(`"${word} ${after}": the first use in a screen is ${mark}®`);
+      if (!company) first = false;
+    }
+  }
+  // no sponsorship (Mark's prompt, 6): never sponsored, partner or official, in English or Dutch
+  const sponsor = /\b(sponsor\w*|partner\w*|official\w*|endorse\w*|gesponsord\w*|officie\w*|onderschre\w*|aanbevolen\s+door)\b/i.exec(t);
+  if (sponsor) problems.push(`"${sponsor[0]}": nothing may say or suggest sponsorship, partnership or an official tie`);
+  return problems;
+}
+
+describe('the policy check itself', () => {
+  it('accepts adjective use with ® first, and the quoted exceptions', () => {
+    expect(policyProblems('The Grafana® Observatory has Grafana dashboards.')).toEqual([]);
+    expect(policyProblems('Loki® logs, then more Loki logs.')).toEqual([]);
+    expect(policyProblems(`Credits: ${ATTRIBUTION}`)).toEqual([]);
+    expect(policyProblems(`A documentary: ${DOCUMENTARY}. More at grafana.com.`)).toEqual([]);
+    expect(policyProblems('Made by Grafana Labs. Grafana® software is open source.')).toEqual([]);
+  });
+  it('refuses a noun, a verb, a plural, a possessive, lower case, compounds and a missing ®', () => {
+    expect(policyProblems('Open Grafana® now.')).not.toEqual([]);
+    expect(policyProblems("Grafana®'s dashboards")).not.toEqual([]);
+    expect(policyProblems('two Grafanas')).not.toEqual([]);
+    expect(policyProblems('grafana® dashboards')).not.toEqual([]);
+    expect(policyProblems('het Grafana®-dashboard')).not.toEqual([]);
+    expect(policyProblems('Grafana dashboards')).not.toEqual([]);
+    expect(policyProblems('Grafana® dashboards and Loki logs')).not.toEqual([]);
+    expect(policyProblems('Grafana® dashboards, Loki® logs')).toEqual([]);
+  });
+  it('refuses sponsorship words, but not inside the attribution', () => {
+    expect(policyProblems('An official Grafana® dashboard.')).not.toEqual([]);
+    expect(policyProblems('Our partner made the Grafana® building.')).not.toEqual([]);
+    expect(policyProblems('Gesponsord door iemand.')).not.toEqual([]);
+    expect(policyProblems(ATTRIBUTION)).toEqual([]);
+  });
+});
+
+describe("Grafana Labs' trademark policy, on the flagged content", () => {
+  it('there is flagged content to check, in both languages', () => {
+    expect(flaggedKeys(on()).length).toBeGreaterThan(10);
+  });
+  it('rules 1, 2 and 8: every flagged string uses the marks as adjectives, ® first, no sponsorship', () => {
+    const bad: string[] = [];
+    for (const l of ['en', 'nl'] as LocaleId[]) {
+      for (const k of flaggedKeys(on())) for (const p of policyProblems(on().locales[l][k]!)) bad.push(`${l} ${k}: ${p}`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it('rule 1: the building keeps its English name in Dutch (the mark is never translated or compounded)', () => {
+    expect(on().locales.nl['sign.observatory.label']).toBe('Grafana® Observatory');
+    expect(on().locales.en['sign.observatory.label']).toBe('Grafana® Observatory');
+  });
+  it('rule 6: the info screen and the credits carry the attribution word for word, in both languages', () => {
+    const keepers = on().npcs.filter((n) => n.info);
+    expect(keepers.map((n) => n.id)).toEqual(['stella']);
+    for (const n of keepers) for (const l of ['en', 'nl'] as LocaleId[]) expect(on().locales[l][`npc.${n.id}.${n.info!.attribution}`]).toBe(ATTRIBUTION);
+    // the credits screen lists every keeper's attribution (src/game/ui/CreditsScene.ts)
+    expect(readFileSync(join(ROOT, 'src', 'game', 'ui', 'CreditsScene.ts'), 'utf8')).toMatch(/npc\.info\.attribution/);
+  });
+  it('rule 7: links go to grafana.com only, from the flagged keeper only, and every mark link to the homepage', () => {
+    expect(OUTBOUND_LINKS['observatory']).toEqual(['https://grafana.com/', 'https://grafana.com/story-of-grafana/']);
+    const links = on().npcs.flatMap((n) => (n.info?.links ?? []).map((l) => ({ npc: n, ...l })));
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) {
+      expect(l.npc.release).toBe('observatory');
+      expect(OUTBOUND_LINKS['observatory']).toContain(l.url);
+    }
+    // a link whose text names the mark goes to the homepage (the documentary has its own page)
+    for (const l of links) if (/Grafana/.test(on().locales.en[`npc.${l.npc.id}.${l.text}`]!)) expect(l.url).toBe('https://grafana.com/');
+  });
+  it('rule 5: the logo is only on a keeper in a place that needs no town, no gate and no unlock', () => {
+    const b = on();
+    const worlds = b.maps.map((m) => readMap(m.id, m.map));
+    // every town shut, every gate closed: what is still reachable needs no supporter unlock either
+    const free = openMaps(worlds, () => false);
+    const logos = b.npcs.filter((n) => n.info?.logo);
+    expect(logos.length).toBe(1);
+    for (const n of logos) {
+      expect(free.has(n.spawn.map)).toBe(true);
+      expect(n.spawn.map).toBe('observatory');
+    }
+    // the observatory belongs to Junior Village, the free town: reachable on a new game, no gate won
+    const g = newGame('en', 1);
+    expect(townOpen(g, b, 'junior', true)).toBe(true);
+    // and the logo is on nothing else: no map, no quest, no other npc names it
+    expect(JSON.stringify({ ...b, npcs: b.npcs.filter((n) => !n.info) })).not.toMatch(/brand\/grafana/);
+  });
+  it("rule 4: the marks are not in the game's name, URL, metadata, store listing, website or app manifest", () => {
+    const files = [join(ROOT, 'index.html'), join(ROOT, 'package.json'), join(ROOT, 'capacitor.config.ts'), join(ROOT, 'PLAY_STORE.md'), ...walk(join(ROOT, 'web')), ...walk(join(ROOT, 'site')), ...walk(join(ROOT, 'android', 'app', 'src', 'main', 'res', 'values')), join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml')];
+    const text = files.filter((f) => /\.(html|json|ts|mjs|js|css|md|xml)$/.test(f));
+    expect(text.length).toBeGreaterThan(5);
+    const hits = text.filter((f) => /grafana|\bloki\b/i.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f));
+    expect(hits).toEqual([]);
+    // the flag and the folders that hold the content have neutral names
+    expect(Object.keys(releaseFlags([])).join(' ')).not.toMatch(/grafana|loki/i);
+  });
+});
+
+const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]));
