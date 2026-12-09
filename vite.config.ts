@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { parsePreviewEnv, parseReleaseEnv } from './src/core/flags';
+import { parsePreviewEnv, parsePreviewPassword, parseReleaseEnv } from './src/core/flags';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
 // builds set none of these: the gate and its notice follow src/core/paywall.json, and codes are
@@ -49,6 +49,10 @@ const testRouteDefine = (): Plugin => ({
 const release = process.env['VITEST'] ? [] : parseReleaseEnv(process.env['NINES_RELEASE'] ?? '');
 // NINES_PREVIEW=<flag>: a new game starts at the spawn point preview-<flag> (src/core/flags.ts PREVIEW)
 const preview = process.env['VITEST'] ? '' : parsePreviewEnv(process.env['NINES_PREVIEW'] ?? '', release);
+// NINES_PREVIEW_PASSWORD=<word>: a preview put online for a few people (docs/how-to/preview.md) starts
+// in front of the barrier on the trail, which asks for this word before it lifts (src/game/previewgate.ts).
+// A speed bump, not security: the word is in the page's code. Only with NINES_PREVIEW; never in git.
+const previewPassword = process.env['VITEST'] ? '' : parsePreviewPassword(process.env['NINES_PREVIEW_PASSWORD'] ?? '', preview);
 
 // The version the menu shows (src/core/version.ts): package.json's version (the Android
 // versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
@@ -83,7 +87,7 @@ const versionFile = (): Plugin => ({
 const testBuildGuard = (): Plugin => ({
   name: 'nines-test-build-guard',
   configResolved(c) {
-    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY', 'NINES_RELEASE', 'NINES_PREVIEW'].filter((n) => (process.env[n] ?? '') !== '');
+    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY', 'NINES_RELEASE', 'NINES_PREVIEW', 'NINES_PREVIEW_PASSWORD'].filter((n) => (process.env[n] ?? '') !== '');
     const outDir = resolve(c.root, c.build.outDir);
     const intoDist = c.command === 'build' && outDir === resolve(import.meta.dirname, 'dist');
     // a test or preview build goes only under test-results/: never into dist/ or anything inside it,
@@ -112,6 +116,7 @@ export default defineConfig({
     __NINES_BUILD__: JSON.stringify(build),
     __NINES_RELEASE__: JSON.stringify(release),
     __NINES_PREVIEW__: JSON.stringify(preview),
+    __NINES_PREVIEW_PASSWORD__: JSON.stringify(previewPassword),
   },
   plugins: [testBuildGuard(), testRouteDefine(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
   build: {

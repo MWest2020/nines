@@ -217,13 +217,16 @@ export function doorTiles(w: WorldMap): Set<string> {
 /**
  * Gate doors that are still shut, as "x,y" keys: a door with a `town` property is the road to that
  * town and stays closed (a wall, for walking and for tap paths) until `open(town)` says the road
- * is open, which is when its gate battle has been won (core/game.ts townOpen).
+ * is open, which is when its gate battle has been won (core/game.ts townOpen). A door with a
+ * `release` property (the trail to a map behind a release flag that is on; tools/content/load.ts)
+ * is open, unless `locked` says a preview's password still keeps it shut (src/game/previewgate.ts).
  */
-export function closedGates(w: WorldMap, open: (town: string) => boolean): Set<string> {
+export function closedGates(w: WorldMap, open: (town: string) => boolean, locked = false): Set<string> {
   const out = new Set<string>();
   for (const o of w.objects) {
-    const town = o.type === 'door' ? own(o.props, 'town') : undefined;
-    if (town !== undefined && !open(town)) out.add(key(o.x, o.y));
+    if (o.type !== 'door') continue;
+    const town = own(o.props, 'town');
+    if ((town !== undefined && !open(town)) || (locked && own(o.props, 'release') !== undefined)) out.add(key(o.x, o.y));
   }
   return out;
 }
@@ -391,7 +394,11 @@ function readableFrom(
 
 /** The spawn point preview-<flag> and its map, for a preview build's new game (src/core/flags.ts PREVIEW). */
 export function previewPoint(maps: readonly { id: string; map: TiledMap }[], flag: string): { map: string; point: string } | null {
-  const point = `preview-${flag}`;
+  return spawnPoint(maps, `preview-${flag}`);
+}
+
+/** The map with the spawn point `point`, or null: `preview-gate`, where a preview with a password starts. */
+export function spawnPoint(maps: readonly { id: string; map: TiledMap }[], point: string): { map: string; point: string } | null {
   for (const m of maps) if (readMap(m.id, m.map).objects.some((o) => o.type === 'spawn' && o.name === point)) return { map: m.id, point };
   return null;
 }

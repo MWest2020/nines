@@ -1,0 +1,101 @@
+/* The barrier's password screen in a preview put online (src/game/ui/PreviewGateOverlay.ts): the gate
+   screen's window (paygate.css), smaller. Palette from DESIGN.md; the device's own fonts; every button
+   at least 48 CSS px. */
+
+.nines-pvg {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, var(--inset-top)) max(8px, var(--inset-right)) max(8px, var(--inset-bottom)) max(8px, var(--inset-left));
+  box-sizing: border-box;
+  background: rgba(16, 24, 32, 0.72);
+  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, 'DejaVu Sans', sans-serif;
+  color: #f8f0d8;
+  -webkit-text-size-adjust: 100%;
+}
+
+.pvg-window {
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  background: #101820;
+  border: 2px solid #f8d070;
+  box-sizing: border-box;
+}
+
+.pvg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 2px solid #283840;
+}
+
+.pvg-title {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.pvg-body {
+  padding: 8px 12px 12px;
+}
+
+.pvg-sign {
+  margin: 6px 0;
+  color: #d8d0b8;
+}
+
+.pvg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.pvg-btn {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 2px solid #788890;
+  background: #283840;
+  color: #f8f0d8;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pvg-primary {
+  border-color: #f8d070;
+}
+
+.pvg-word {
+  flex: 1 1 10em;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 2px solid #485860;
+  background: #f8f0d8;
+  color: #101820;
+  font: 16px/1.35 ui-monospace, 'DejaVu Sans Mono', monospace;
+  letter-spacing: 0.08em;
+}
+
+.pvg-btn:focus-visible,
+.pvg-word:focus-visible {
+  outline: 2px solid #f8d070;
+  outline-offset: 2px;
+}
+
+.pvg-msg {
+  min-height: 1.45em;
+  margin: 8px 0 0;
+}
+
+.pvg-msg.bad {
+  color: #f89858;
+}

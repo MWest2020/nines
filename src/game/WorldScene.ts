@@ -47,6 +47,7 @@ import { type GameApi, getGameApi } from './api';
 import { PAD_EVENTS, padState } from './touch/pad';
 import { BAND, VIEW } from './ui/theme';
 import { freshKeys } from './ui/widgets';
+import { askPassword, barrierShut, PREVIEW_GATE } from './previewgate';
 import { isUsable, TESTER_TRAVEL, WORLD_EVENTS, type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, type WorldStart } from './world/events';
 import { PlaceholderDialogue } from './world/PlaceholderDialogue';
 import { testerOn } from '../core/tester';
@@ -227,9 +228,9 @@ export class WorldScene extends Phaser.Scene {
    */
   private updateGates(): void {
     const { store } = this.api;
-    this.gates = closedGates(this.world, (town) => townOpen(store.game, store.content, town));
+    this.gates = closedGates(this.world, (town) => townOpen(store.game, store.content, town), barrierShut());
     for (const o of this.world.objects) {
-      if (o.type !== 'door' || own(o.props, 'town') === undefined || this.gates.has(`${o.x},${o.y}`)) continue;
+      if (o.type !== 'door' || (own(o.props, 'town') === undefined && own(o.props, 'release') === undefined) || this.gates.has(`${o.x},${o.y}`)) continue;
       this.tilemap?.removeTileAt(o.x, o.y, true, true, 'props');
     }
   }
@@ -454,7 +455,7 @@ export class WorldScene extends Phaser.Scene {
       const at = `${to.x},${to.y}`;
       if (this.bumped !== at) {
         this.bumped = at;
-        this.paygateAt(to.x, to.y);
+        this.gateAt(to.x, to.y);
       }
       return false;
     }
@@ -517,7 +518,31 @@ export class WorldScene extends Phaser.Scene {
       this.talk(across);
       return;
     }
-    this.paygateAt(at.x, at.y);
+    this.gateAt(at.x, at.y);
+  }
+
+  /** A shut gate walked into or used: a preview's password barrier, else the supporter gate. */
+  private gateAt(x: number, y: number): void {
+    if (!this.previewGateAt(x, y)) this.paygateAt(x, y);
+  }
+
+  /**
+   * The barrier on the trail in a preview with a password (src/game/previewgate.ts): its screen asks
+   * for the word; the right one lifts the barrier at once. False in every other build.
+   */
+  private previewGateAt(x: number, y: number): boolean {
+    if (!PREVIEW_GATE || !this.gates.has(`${x},${y}`) || this.waiting()) return false;
+    const door = objectsAt(this.world, x, y).find((o) => o.type === 'door');
+    if (!door || own(door.props, 'release') === undefined) return false;
+    this.busy = true;
+    this.player.sprite.stop();
+    void askPassword(this.api.store.game.locale)
+      .catch(() => undefined)
+      .finally(() => {
+        this.updateGates();
+        this.release();
+      });
+    return true;
   }
 
   /**

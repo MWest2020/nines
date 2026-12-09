@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator, defaultLocale, interpolate } from '../../src/core/i18n';
 import { progressEnv, questState } from '../../src/core/progress';
-import { parsePreviewEnv, parseReleaseEnv, releaseFlags } from '../../src/core/flags';
+import { parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags } from '../../src/core/flags';
 import { BACKUP_PREFIX, deserialize, loadFrom, newGame, SAVE_KEY, SAVE_VERSION, saveTo, serialize } from '../../src/core/save';
 import { compile, test } from '../../src/rules/expr';
 import { PROGRESS_FACTS } from '../../src/rules/registries';
@@ -113,6 +113,13 @@ describe('progress facts', () => {
     expect(parsePreviewEnv('observatory', ['observatory'])).toBe('observatory');
     expect(() => parsePreviewEnv('observatory', [])).toThrow(/NINES_RELEASE turns on/);
     expect(() => parsePreviewEnv('cloudSave', ['observatory'])).toThrow(/NINES_RELEASE turns on/);
+  });
+  it('NINES_PREVIEW_PASSWORD is a plain word for a preview build only, kept in upper case', () => {
+    expect(parsePreviewPassword('', '')).toBe('');
+    expect(parsePreviewPassword(' faith ', 'observatory')).toBe('FAITH');
+    expect(() => parsePreviewPassword('faith', '')).toThrow(/preview build only/);
+    expect(() => parsePreviewPassword('no spaces', 'observatory')).toThrow(/letters and digits/);
+    expect(() => parsePreviewPassword('ab', 'observatory')).toThrow(/letters and digits/);
   });
   it('answers dialogue conditions', () => {
     const g = { ...newGame('en'), money: 300, items: ['raspberry-pi'] };

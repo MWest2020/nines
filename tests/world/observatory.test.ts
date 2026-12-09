@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ContentBundle, TiledTileLayer } from '../../src/content/types';
 import { releaseFlags } from '../../src/core/flags';
-import { canEnter, objectNamed, openMaps, previewPoint, readMap } from '../../src/world/grid';
+import { canEnter, closedGates, objectNamed, openMaps, previewPoint, readMap, spawnPoint } from '../../src/world/grid';
 import { loadContent } from '../../tools/content/load';
 import { CONTENT_DIR, SCHEMA_DIR } from '../helpers';
 
@@ -39,9 +39,13 @@ describe('the trail to the observatory', () => {
     const w = village(b);
     expect(w.objects.filter((o) => o.type === 'door' && o.props.to_map === 'observatory-hill').map((o) => o.name)).toEqual(['observatory-trail-1', 'observatory-trail-2']);
     expect(canEnter(w, 11, 1)).toBe(true);
-    // the barrier is lifted: nothing is drawn on the props layer at the trail's end
+    // the barrier stays drawn on the props layer for the world to lift: an open door, unless a
+    // preview's password keeps it shut (src/game/previewgate.ts)
     const props = b.maps.find((m) => m.id === 'junior-village')!.map.layers.find((l) => l.name === 'props') as TiledTileLayer;
-    expect(props.data[1 * w.width + 11]).toBe(0);
+    expect(props.data[1 * w.width + 11]).not.toBe(0);
+    expect(closedGates(w, () => false).size).toBe(2); // the road to Medior City, shut
+    expect([...closedGates(w, () => true, true)].sort()).toEqual(['11,1', '12,1']);
+    expect(closedGates(w, () => true).size).toBe(0);
     const free = openMaps(b.maps.map((m) => readMap(m.id, m.map)), () => false);
     expect(free.has('observatory-hill')).toBe(true);
     expect(free.has('observatory')).toBe(true);
@@ -56,5 +60,11 @@ describe('the trail to the observatory', () => {
   it("a preview build's new game starts on the hill, in front of the dome; without the flag there is no such point", () => {
     expect(previewPoint(load(true).maps, 'observatory')).toEqual({ map: 'observatory-hill', point: 'preview-observatory' });
     expect(previewPoint(load(false).maps, 'observatory')).toBeNull();
+  });
+  it('a preview with a password starts below the barrier, facing it', () => {
+    const b = load(true);
+    expect(spawnPoint(b.maps, 'preview-gate')).toEqual({ map: 'junior-village', point: 'preview-gate' });
+    const gate = objectNamed(village(b), 'preview-gate')!;
+    expect({ x: gate.x, y: gate.y, facing: gate.props.facing }).toEqual({ x: 11, y: 3, facing: 'up' });
   });
 });

@@ -7,12 +7,16 @@ import content from 'virtual:nines-content';
 import { getGameApi } from './api';
 import { createSprites, drawOutfit, PLAYER_KEY, preloadSprites } from './world/sprites';
 import { PREVIEW } from '../core/flags';
-import { previewPoint } from '../world/grid';
+import { previewPoint, spawnPoint } from '../world/grid';
+import { barrierShut } from './previewgate';
 import type { WorldStart } from './world/events';
 
-/** A new game in a preview build (NINES_PREVIEW) starts in front of what it previews; else at player-start. */
+/**
+ * A new game in a preview build (NINES_PREVIEW) starts in front of what it previews; one with a
+ * password (src/game/previewgate.ts) in front of the barrier that asks for it; else at player-start.
+ */
 function previewStart(): WorldStart {
-  const at = PREVIEW === '' ? null : previewPoint(content.maps, PREVIEW);
+  const at = PREVIEW === '' ? null : barrierShut() ? spawnPoint(content.maps, 'preview-gate') : previewPoint(content.maps, PREVIEW);
   return at ? { map: at.map, point: at.point } : {};
 }
 

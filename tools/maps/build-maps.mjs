@@ -468,6 +468,7 @@ function juniorVillage() {
   m.object('observatory-trail-1', 'door', 11, 1, { to_map: 'observatory-hill', to_point: 'village-trail', release: 'observatory' });
   m.object('observatory-trail-2', 'door', 12, 1, { to_map: 'observatory-hill', to_point: 'village-trail', release: 'observatory' });
   m.object('observatory-trail', 'spawn', 11, 2, { facing: 'down' }); // back from Observatory Hill
+  m.object('preview-gate', 'spawn', 11, 3, { facing: 'up' }); // a preview with a password starts here, facing the barrier (src/game/previewgate.ts)
   m.object('library-exit', 'spawn', 17, 33, { facing: 'down' });
 
   // a livelier village (DESIGN.md, A livelier world): posters on the walls, two more Ctrl+Cabs
