@@ -366,6 +366,7 @@ describe('env_value: a setting as a program reads an env file', () => {
     expect(envValue('A=1\n# A=2\n', 'A')).toBe('1');
     expect(envValue('export A="x y"\n', 'A')).toBe('x y');
     expect(envValue("A='q'\nA=r # note\n", 'A')).toBe('r');
+    expect(envValue('A="q" # fixed\n', 'A')).toBe('q');
     expect(envValue('AB=1\n', 'A')).toBe('');
     expect(envValue('', 'A')).toBe('');
   });

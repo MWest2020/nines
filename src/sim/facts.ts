@@ -325,7 +325,8 @@ export function envValue(text: string, key: string): string {
     const eq = line.indexOf('=');
     if (eq <= 0 || line.slice(0, eq).trim() !== key) continue;
     let v = line.slice(eq + 1).trim();
-    if (v.length >= 2 && (v[0] === '"' || v[0] === "'") && v.at(-1) === v[0]) v = v.slice(1, -1);
+    const close = v[0] === '"' || v[0] === "'" ? v.indexOf(v[0], 1) : -1;
+    if (close > 0) v = v.slice(1, close); // a quoted value, whatever comment follows it
     else v = v.replace(/\s+#.*$/, '');
     value = v;
   }
