@@ -23,6 +23,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIGNS_FILE, signLayout } from '../art/signs.mjs';
+import { blockTile, OBS_FILE, obsLayout } from '../art/observatory.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = 16;
@@ -73,6 +74,21 @@ const TILESETS = [
     gid += ts.tilecount;
   }
 }
+// the observatory's own sheet (tools/art/observatory.mjs), only in its two maps, after the shared ones
+const OBS = obsLayout();
+const OBS_TILESET = {
+  name: 'observatory',
+  image: `../../${OBS_FILE}`,
+  imagewidth: OBS.columns * 16,
+  imageheight: OBS.rows * 16,
+  columns: OBS.columns,
+  tilecount: OBS.tilecount,
+  spacing: 0,
+  firstgid: TILESETS.at(-1).firstgid + TILESETS.at(-1).tilecount,
+  // a Dutch plate only when the name differs (it does not: Grafana® Observatory in both languages)
+  ...(OBS.plate.nl !== OBS.plate.en ? { tiles: Array.from({ length: OBS.plate.width }, (_, k) => ({ id: OBS.plate.en + k, properties: [{ name: 'nl', type: 'int', value: OBS.plate.nl + k }] })) } : {}),
+};
+const OB = (i) => OBS_TILESET.firstgid + i; // the observatory's tiles
 const U = (i) => TILESETS[0].firstgid + i; // RPG Urban Pack
 const TT = (i) => TILESETS[1].firstgid + i; // Tiny Town
 const IN = (i) => TILESETS[2].firstgid + i; // Roguelike Indoors
@@ -94,7 +110,9 @@ const WALLS = {
 
 function mapBuilder(width, height) {
   const layer = () => new Array(width * height).fill(0);
-  const m = { width, height, ground: layer(), detail: layer(), props: layer(), above: layer(), collision: layer(), objects: [] };
+  // tilesets: the shared ones; a flagged map adds its own. release: a release flag (src/core/flags.ts)
+  // that the whole map belongs to (tools/content/load.ts leaves it out while the flag is off)
+  const m = { width, height, ground: layer(), detail: layer(), props: layer(), above: layer(), collision: layer(), objects: [], tilesets: TILESETS, release: undefined };
   m.put = (name, x, y, gid, solid = false) => {
     if (x < 0 || y < 0 || x >= width || y >= height) throw new Error(`(${x},${y}) is outside the map`);
     m[name][y * width + x] = gid;
@@ -294,11 +312,24 @@ function juniorVillage() {
   // street furniture
   for (const x of [3, 12, 24, 35]) lamp(m, x, 13);
   for (const x of [8, 20, 31]) lamp(m, x, 17);
-  m.put('detail', 11, 13, U(280), true); // bin
+  m.put('detail', 31, 13, U(280), true); // bin (moved off the trail's mouth, 9 Dec 2026)
   m.put('detail', 25, 13, U(301), true); // planter
   m.put('detail', 34, 13, U(302), true);
   m.put('detail', 23, 16, U(270), true); // bench
   m.put('detail', 13, 16, U(271), true);
+
+  // the trail north to Observatory Hill (docs/plans/grafana-observatory.md), between the data centre
+  // and the office: a path through the trees to a barrier at the edge of the woods. The way through is
+  // two doors with release: observatory: while that release flag is off (src/core/flags.ts) they are
+  // left out and the barrier stays shut, with no name on it; while it is on, it lifts
+  // (tools/content/load.ts)
+  m.fill('ground', 11, 2, 2, 11, PATH[4]);
+  for (const x of [11, 12]) {
+    m.put('detail', x, 1, 0); // the trunks give way; their crowns still meet overhead
+    m.solid(x, 1, false);
+    m.put('ground', x, 1, PATH[4]);
+    m.put('props', x, 1, U(222)); // the barrier, lifted while the observatory is open
+  }
 
   // the road to Medior City is closed until the interview: the two barriers on the road itself
   // are the gate (doors with town: medior), drawn on the props layer, which the world clears
@@ -434,6 +465,9 @@ function juniorVillage() {
   m.object('taxi', 'taxi', 35, 16, { town: 'junior' });
   m.object('taxi-stand', 'spawn', 35, 15, { facing: 'down' });
   m.object('library-door', 'door', 17, 32, { to_map: 'library', to_point: 'entrance' });
+  m.object('observatory-trail-1', 'door', 11, 1, { to_map: 'observatory-hill', to_point: 'village-trail', release: 'observatory' });
+  m.object('observatory-trail-2', 'door', 12, 1, { to_map: 'observatory-hill', to_point: 'village-trail', release: 'observatory' });
+  m.object('observatory-trail', 'spawn', 11, 2, { facing: 'down' }); // back from Observatory Hill
   m.object('library-exit', 'spawn', 17, 33, { facing: 'down' });
 
   // a livelier village (DESIGN.md, A livelier world): posters on the walls, two more Ctrl+Cabs
@@ -450,6 +484,87 @@ function juniorVillage() {
   parkedCab(m, 'cab-library', 30, 34, 'ctrl'); // on the library lane
   lane(m, 'lane-east', 0, 37, 15, 'right', 2);
   lane(m, 'lane-west', 16, 36, 14, 'left', 1);
+  return m;
+}
+
+// ---- Observatory Hill (docs/plans/grafana-observatory.md): 20 x 15, north of Junior Village, behind
+// the release flag observatory. The dome on the crest, the trail down to the village in the south.
+function observatoryHill() {
+  const W = 20;
+  const H = 15;
+  const m = mapBuilder(W, H);
+  m.tilesets = [...TILESETS, OBS_TILESET];
+  m.release = 'observatory';
+  m.fill('ground', 0, 0, W, H, TT(0));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const h = (x * 41 + y * 113) % 19;
+    if (h === 0) m.put('ground', x, y, TT(1));
+    else if (h === 7) m.put('ground', x, y, TT(2));
+  }
+  // the woods all round, open in the south where the trail comes up from the village
+  for (let x = 0; x < W; x++) {
+    tree(m, x, 1, x % 3 === 0 ? 'orange' : 'green');
+    m.put('detail', x, 0, x % 2 ? TT(4) : TT(3), true);
+    if (x !== 9 && x !== 10) tree(m, x, H - 1, x % 4 === 1 ? 'orange' : 'green');
+  }
+  for (let y = 2; y < H - 1; y++) {
+    tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
+    tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
+  }
+  // the observatory: the dome over a stone drum, the glass door in the middle, the plate above it
+  for (let y = 0; y < OBS.dome.height; y++) for (let x = 0; x < OBS.dome.width; x++) m.put('detail', 6 + x, 2 + y, OB(blockTile(OBS.dome.first, x, y)), true);
+  for (let y = 0; y < OBS.drum.height; y++) for (let x = 0; x < OBS.drum.width; x++) m.put('detail', 6 + x, 6 + y, OB(blockTile(OBS.drum.first, x, y)), true);
+  m.put('detail', 10, 7, U(285)); // the glass door
+  m.solid(10, 7, false);
+  const px = 6 + Math.floor((OBS.dome.width - OBS.plate.width) / 2);
+  for (let k = 0; k < OBS.plate.width; k++) m.put('props', px + k, 6, OB(OBS.plate.en + k));
+  m.sign('sign-observatory', px, 6, OBS.plate.width, 2, { title: 'sign.observatory.label', text: 'sign.observatory.text' });
+  // the trail from the door down to the woods' edge
+  m.fill('ground', 10, 8, 1, 2, PATH[4]);
+  m.fill('ground', 9, 10, 2, 5, PATH[4]);
+  lamp(m, 8, 9);
+  m.put('detail', 12, 9, U(270), true); // a bench with a view of the dome
+  signAt(m, 'hill-signpost', 'detail', 12, 12, TT(83), 'sign.observatory-hill.signpost');
+  tree(m, 3, 5);
+  tree(m, 16, 5, 'orange');
+  tree(m, 4, 10, 'orange');
+  tree(m, 15, 11);
+  m.put('detail', 5, 12, TT(5), true); // bushes
+  m.put('detail', 16, 8, TT(5), true);
+  m.object('village-trail', 'spawn', 9, 13, { facing: 'up' }); // up from Junior Village
+  m.object('preview-observatory', 'spawn', 10, 10, { facing: 'up' }); // a preview build's new game (NINES_PREVIEW)
+  m.object('observatory-exit', 'spawn', 10, 8, { facing: 'down' });
+  m.object('observatory-door', 'door', 10, 7, { to_map: 'observatory', to_point: 'entrance' });
+  m.object('trail-down-1', 'door', 9, 14, { to_map: 'junior-village', to_point: 'observatory-trail' });
+  m.object('trail-down-2', 'door', 10, 14, { to_map: 'junior-village', to_point: 'observatory-trail' });
+  return m;
+}
+
+// ---- the observatory: the dome's hall, 15 x 10. Wall screens with dashboard-like panels on the back
+// wall, the telescope in the middle, the lobby's cinema screen, Stella the keeper by the door and four
+// desks (the quests' terminals, docs/plans/grafana-observatory.md section 3)
+function observatory() {
+  const m = interior(WOOD, { to_map: 'observatory-hill', to_point: 'observatory-exit' });
+  m.tilesets = [...TILESETS, OBS_TILESET];
+  m.release = 'observatory';
+  signAt(m, 'screen-latency', 'detail', 2, 1, OB(OBS.screens.latency), 'sign.observatory.screen-latency');
+  signAt(m, 'screen-traffic', 'detail', 3, 1, OB(OBS.screens.traffic), 'sign.observatory.screen-traffic');
+  signAt(m, 'screen-uptime', 'detail', 4, 1, OB(OBS.screens.uptime), 'sign.observatory.screen-uptime');
+  signAt(m, 'screen-logs', 'detail', 5, 1, OB(OBS.screens.logs), 'sign.observatory.screen-logs');
+  // the cinema screen on the back wall, right of the telescope
+  for (let y = 0; y < OBS.cinema.height; y++) for (let x = 0; x < OBS.cinema.width; x++) m.put('detail', 10 + x, y, OB(blockTile(OBS.cinema.first, x, y)), true);
+  m.sign('cinema', 10, 0, OBS.cinema.width, OBS.cinema.height, { text: 'sign.observatory.cinema' });
+  // the telescope under the slit
+  m.put('detail', 7, 3, OB(OBS.telescope.top), true);
+  m.put('detail', 7, 4, OB(OBS.telescope.bottom), true);
+  m.sign('telescope', 7, 3, 1, 2, { text: 'sign.observatory.telescope' });
+  // four desks with a monitor each
+  for (const [x, y] of [[2, 4], [4, 4], [10, 5], [12, 5]]) {
+    table(m, x, y, { chair: false });
+    m.put('props', x, y, N(14));
+  }
+  m.put('detail', 13, 8, IN(17), true); // a plant by the door
+  m.object('npc-1', 'spawn', 5, 7, { facing: 'right' }); // Stella, the keeper, by the door
   return m;
 }
 
@@ -1539,6 +1654,8 @@ export const MAPS = {
   lighthouse,
   hackerspace,
   'prompt-tower': promptTower,
+  'observatory-hill': observatoryHill,
+  observatory,
 };
 
 function toTiled(m) {
@@ -1609,7 +1726,8 @@ function toTiled(m) {
     renderorder: 'right-down',
     tiledversion: '1.10.2',
     tileheight: T,
-    tilesets: TILESETS.map((ts) => ({
+    ...(m.release ? { properties: [{ name: 'release', type: 'string', value: m.release }] } : {}),
+    tilesets: m.tilesets.map((ts) => ({
       columns: ts.columns,
       firstgid: ts.firstgid,
       image: ts.image,

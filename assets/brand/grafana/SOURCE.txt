@@ -1,0 +1,27 @@
+grafana-spiral-orange.svg
+
+What it is: the Grafana logo (the spiral mark, orange), the product mark that Grafana Labs' brand
+page lists for "Grafana: Visualization and dashboards". A trademark of Grafana Labs.
+
+Source: https://explore.grafana.com/brand (Product logos, Grafana, SVG), downloaded on
+9 December 2026 from https://explore.grafana.com/brand/assets/grafana-spiral-orange.svg.
+The same file is in the brand page's logo pack (grafana-logos.zip, downloaded 8 December 2026).
+sha256 f817b0baa0a04fca72ca12b9b18f1e74e417bcab109dd98416350d086050d63c
+
+Unaltered: byte for byte as downloaded. The game only scales it (no recolouring, cropping,
+redrawing or pixelating), and shows it at 24 px or more with clear space, on a near-black
+ground, as the brand page asks.
+
+Terms: not ours and not CC0. Used with Grafana Labs' permission (their mail of 8 December 2026),
+in line with the Grafana Labs trademark policy,
+https://grafana.com/trademark-policy/, and the brand guidelines on the page above. Downloading
+it grants no ownership or unrestricted use. Do not reuse it outside Nines.
+
+Where it is used: only on the observatory keeper's info screen (src/game/ui/InfoOverlay.ts),
+only in a build with the release flag observatory on (src/core/flags.ts), only in Junior
+Village, which is free (never behind the supporter gate). AGENTS.md rule 2 has the scoped
+exception that allows this one file.
+
+Attribution shown with it: "The Grafana Labs Marks are trademarks of Grafana Labs, and are used
+with Grafana Labs' permission. We are not affiliated with, endorsed or sponsored by Grafana Labs
+or its affiliates."

@@ -729,6 +729,25 @@ across it, the way the shop counter works. Tapping them walks to whichever side 
 Counters are tiles marked `counter: true` in the tilesets; the validator checks that everyone
 standing behind one can be talked to from its front.
 
+### The observatory (behind a release flag)
+
+Mark, 8 Dec 2026 (docs/plans/grafana-observatory.md, issue #104): a building themed on Grafana Labs'
+observability tools, on a hill north of Junior Village, for Grafana Labs to review before it ships.
+It sits behind the release flag `observatory`, off: a build without it has a trail between the data
+centre and the office that ends at a shut barrier with no name on it, and no trace of the brand.
+
+With the flag on, the barrier lifts into Observatory Hill: a white dome with a slit and a telescope
+on a stone drum, the plate "Grafana® Observatory" (a text plate like every other, the same height and
+frame; the name is English in both languages, because the mark is never translated or compounded).
+Inside: four wall screens with dashboard-like panels, the telescope, the lobby's cinema screen and
+Stella, the keeper. Talking to her opens her info screen, the only place the unaltered logo appears:
+the game's name first and larger, then the logo, what Grafana, Loki and Prometheus are, a link to
+grafana.com and Grafana Labs' attribution word for word (also in the credits). Junior Village is free,
+so the logo is never behind the supporter gate. The words follow Grafana Labs' trademark policy: the
+marks only as adjectives before a noun, ® on the first use in each string, Loki® the same, Prometheus
+by name only, and nothing that says or suggests sponsorship, partnership or anything official
+(`tests/content/trademark.test.ts`). The quests come in their own pull requests.
+
 ### Signs and doors
 
 Mark, 28 Nov 2026: "elk bordje moet leesbaar zijn. elk gebouw te bewandelen. bordje op

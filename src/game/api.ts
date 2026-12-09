@@ -71,6 +71,8 @@ export interface GameApi {
   openDoc(doc: DocId): Promise<void>;
   /** The career coach's screen: choose a path, or change it for a fee. */
   openCareer(): Promise<void>;
+  /** A keeper's info screen (an npc with role: keeper; InfoOverlay.ts). */
+  openInfo(npcId: string): Promise<void>;
   /** Transfer progress: the save to another device as a file, QR codes or text, and back
    *  (TransferOverlay.ts). An import reloads the page. */
   openTransfer(): Promise<void>;

@@ -9,13 +9,18 @@ import { ellipsize, FONT, GLYPHS, measure, paginate, sanitize, wrap } from '../.
 import { navigate } from '../../src/game/ui/nav';
 import { GameStore, type Change } from '../../src/game/store';
 import { trailRows } from '../../src/core/game';
-import { content } from '../helpers';
+import { content, CONTENT_DIR, SCHEMA_DIR } from '../helpers';
+import { loadContent } from '../../tools/content/load';
+import { releaseFlags } from '../../src/core/flags';
 
 describe('the pixel font', () => {
-  it('has a glyph for every character in every locale string', () => {
+  it('has a glyph for every character in every locale string, release flags on as well', () => {
     const missing = new Set<string>();
-    for (const l of LOCALES) {
-      for (const v of Object.values(content().locales[l])) for (const c of v.normalize('NFC')) if (!GLYPHS.has(c) && c !== '\n') missing.add(c);
+    const flagged = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags(Object.keys(releaseFlags([]))) }).bundle!;
+    for (const b of [content(), flagged]) {
+      for (const l of LOCALES) {
+        for (const v of Object.values(b.locales[l])) for (const c of v.normalize('NFC')) if (!GLYPHS.has(c) && c !== '\n') missing.add(c);
+      }
     }
     expect([...missing]).toEqual([]);
   });

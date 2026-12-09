@@ -354,12 +354,26 @@ export interface DialogueChoice {
   set_flag?: string;
 }
 
+/** A keeper's info screen (src/game/ui/InfoOverlay.ts): locale keys of the NPC, an unaltered logo
+ *  used with permission, links the player may tap. Only behind a release flag. */
+export interface InfoSpec {
+  title: string;
+  logo?: { file: string; alt: string };
+  paragraphs: string[];
+  links?: { url: string; text: string }[];
+  attribution: string;
+  /** added by the build: the logo's same-origin URL in dist/ */
+  logoUrl?: string;
+}
+
 export interface NpcSpec {
   schema: 1;
   id: string;
   author: Author;
   /** a release flag (src/core/flags.json): the NPC is in a build only while it is on */
   release?: string;
+  /** keeper (role): her info screen */
+  info?: InfoSpec;
   name: string;
   sprite?: { file: string; frame: 16 | 32; source: string; license: 'CC0-1.0' };
   tint?: string;
@@ -367,7 +381,7 @@ export interface NpcSpec {
   /** intro: also said before a quest's offer, when it holds (src/core/talk.ts) */
   dialogue: { when?: string; lines: string[]; intro?: boolean; choices?: DialogueChoice[] }[];
   /** coach: talking opens the career coach's screen after the lines (DESIGN.md, Career paths) */
-  role?: 'coach';
+  role?: 'coach' | 'keeper';
   /** Set by the build for a world npc with a sheet: a same-origin URL in dist/. */
   spriteUrl?: string;
 }
