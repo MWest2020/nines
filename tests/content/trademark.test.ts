@@ -64,7 +64,9 @@ export function policyProblems(text: string): string[] {
   for (const [mark, nouns] of [['Grafana', GRAFANA_NOUNS], ['Loki', LOKI_NOUNS]] as const) {
     let first = true;
     // no letter, digit or hyphen before it either: MijnGrafana, open-source-Grafana are compounds
-    for (const m of t.matchAll(new RegExp(`(?<![\\p{L}\\p{N}-])${mark}\\S*|[\\p{L}\\p{N}]+-?${mark}\\S*`, 'giu'))) {
+    // (a capital mark inside a word or after a hyphen; a word that merely holds the letters, such as
+    // "blokindeling", is no use of the mark)
+    for (const m of [...t.matchAll(new RegExp(`(?<![\\p{L}\\p{N}_-])${mark}\\S*`, 'giu')), ...t.matchAll(new RegExp(`[\\p{L}\\p{N}_]+-?${mark}\\S*|(?<=\\s)-${mark}\\S*`, 'gu'))].sort((a, b) => a.index! - b.index!)) {
       const word = m[0];
       const after = t.slice(m.index! + word.length).match(/^\s+([A-Za-zÀ-ÿ-]+)/)?.[1] ?? '';
       const bare = word.replace(/[.,:;!?)"]+$/, '');
@@ -111,6 +113,8 @@ describe('the policy check itself', () => {
     expect(policyProblems('Grafana® dashboards, Loki® logs')).toEqual([]);
     expect(policyProblems('MijnGrafana® dashboards')).not.toEqual([]);
     expect(policyProblems('open-source-Grafana® software')).not.toEqual([]);
+    expect(policyProblems('my_Grafana® dashboards')).not.toEqual([]);
+    expect(policyProblems('De blokindeling van Grafana® dashboards.')).toEqual([]);
     expect(policyProblems('Grafana® Loki® log aggregation, then Loki logs.')).toEqual([]);
     expect(policyProblems('Grafana® dashboards and Tempo traces')).not.toEqual([]);
   });
