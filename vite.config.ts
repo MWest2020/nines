@@ -50,7 +50,7 @@ const release = process.env['VITEST'] ? [] : parseReleaseEnv(process.env['NINES_
 // NINES_PREVIEW=<flag>: a new game starts at the spawn point preview-<flag> (src/core/flags.ts PREVIEW)
 const preview = process.env['VITEST'] ? '' : parsePreviewEnv(process.env['NINES_PREVIEW'] ?? '', release);
 // NINES_PREVIEW_PASSWORD=<word>: a preview put online for a few people (docs/how-to/preview.md) starts
-// in front of the barrier on the trail, which asks for this word before it lifts (src/game/previewgate.ts).
+// in front of the barrier on the trail, which asks for this word before it lifts (src/core/previewgate.ts).
 // A speed bump, not security: the word is in the page's code. Only with NINES_PREVIEW; never in git.
 const previewPassword = process.env['VITEST'] ? '' : parsePreviewPassword(process.env['NINES_PREVIEW_PASSWORD'] ?? '', preview);
 

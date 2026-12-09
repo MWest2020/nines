@@ -1,8 +1,8 @@
-// The password on the barrier of a preview put online (src/game/previewgate.ts, docs/how-to/preview.md):
+// The password on the barrier of a preview put online (src/core/previewgate.ts, docs/how-to/preview.md):
 // any case, spaces around it ignored, never an empty word; off in every ordinary build (and in tests).
 
 import { describe, expect, it } from 'vitest';
-import { barrierShut, PREVIEW_GATE, rightWord } from '../../src/game/previewgate';
+import { barrierShut, PREVIEW_GATE, rightWord } from '../../src/core/previewgate';
 
 describe('the preview barrier', () => {
   it('takes the word in any case, with spaces around it, and nothing else', () => {

@@ -58,7 +58,7 @@ export function openPreviewGate(locale: string, check: (typed: string) => boolea
     input.autocomplete = 'off';
     input.autocapitalize = 'characters';
     input.spellcheck = false;
-    input.maxLength = 32;
+    input.maxLength = 40; // a word of up to 32, with room for spaces around a pasted one
     input.setAttribute('aria-label', t.label);
     input.placeholder = t.label;
     const go = el('button', 'pvg-btn pvg-primary', t.open);
@@ -89,17 +89,15 @@ export function openPreviewGate(locale: string, check: (typed: string) => boolea
       setTimeout(done, 1400);
     };
     go.addEventListener('click', tryWord);
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        tryWord();
-      }
-    });
 
     const onKey = (e: KeyboardEvent): void => {
-      // keys typed here are ours: the world and the HUD never see them
+      // keys typed here are ours: the world and the HUD never see them. This listener captures on the
+      // window, so the field's own listeners never hear a key: Enter in the field is handled here
       e.stopPropagation();
-      if (e.key === 'Escape') {
+      if (e.key === 'Enter' && e.target === input) {
+        e.preventDefault();
+        tryWord();
+      } else if (e.key === 'Escape') {
         e.preventDefault();
         done();
       }

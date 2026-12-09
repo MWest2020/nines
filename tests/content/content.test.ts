@@ -454,7 +454,7 @@ describe('the validator rejects broken content', () => {
     const onMap = JSON.stringify(on.bundle!.maps.find((x) => x.id === 'junior-village')!.map);
     expect(onMap).toContain('road-to-medior-1');
     // the door keeps its release and its barrier: the world lifts it (src/world/grid.ts closedGates),
-    // unless a preview's password keeps it shut (src/game/previewgate.ts)
+    // unless a preview's password keeps it shut (src/core/previewgate.ts)
     expect(onMap).toContain('"release"');
     expect(at(on.bundle, 'props')).not.toBe(0);
   });

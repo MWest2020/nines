@@ -40,7 +40,7 @@ describe('the trail to the observatory', () => {
     expect(w.objects.filter((o) => o.type === 'door' && o.props.to_map === 'observatory-hill').map((o) => o.name)).toEqual(['observatory-trail-1', 'observatory-trail-2']);
     expect(canEnter(w, 11, 1)).toBe(true);
     // the barrier stays drawn on the props layer for the world to lift: an open door, unless a
-    // preview's password keeps it shut (src/game/previewgate.ts)
+    // preview's password keeps it shut (src/core/previewgate.ts)
     const props = b.maps.find((m) => m.id === 'junior-village')!.map.layers.find((l) => l.name === 'props') as TiledTileLayer;
     expect(props.data[1 * w.width + 11]).not.toBe(0);
     expect(closedGates(w, () => false).size).toBe(2); // the road to Medior City, shut
