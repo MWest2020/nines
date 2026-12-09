@@ -1,6 +1,6 @@
 // The content validator: `npm run validate:content` runs this file, CI runs it on every push.
 
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -366,8 +366,8 @@ describe('the validator rejects broken content', () => {
   it('release flags: global strings in locales/release/<flag> ship only while it is on, and may not shadow a key', () => {
     copy();
     mkdirSync(join(dir, 'locales', 'release', 'observatory'), { recursive: true });
-    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'sign.flagged.text: "A flagged sign."\n');
-    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'sign.flagged.text: "Een bord achter een vlag."\n');
+    appendFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'sign.flagged.text: "A flagged sign."\n');
+    appendFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'sign.flagged.text: "Een bord achter een vlag."\n');
     const off = load(OFF);
     expect(off.errors).toEqual([]);
     expect(JSON.stringify(off.bundle)).not.toContain('sign.flagged');
@@ -378,11 +378,11 @@ describe('the validator rejects broken content', () => {
   it('release flags: flagged global strings need both languages and may not shadow a key; off, they are not read', () => {
     copy();
     mkdirSync(join(dir, 'locales', 'release', 'observatory'), { recursive: true });
-    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'sign.flagged.text: "A flagged sign."\n');
-    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'sign.other.text: "x"\n');
+    appendFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'sign.flagged.text: "A flagged sign."\n');
+    appendFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'sign.other.text: "x"\n');
     expect(load(ON).errors.join('\n')).toMatch(/missing key "sign\.flagged\.text"/);
-    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'ui.menu.title: "x"\n');
-    writeFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'ui.menu.title: "x"\n');
+    appendFileSync(join(dir, 'locales', 'release', 'observatory', 'en.yaml'), 'ui.menu.title: "x"\n');
+    appendFileSync(join(dir, 'locales', 'release', 'observatory', 'nl.yaml'), 'ui.menu.title: "x"\n');
     expect(load(ON).errors.join('\n')).toMatch(/"ui\.menu\.title" is also a key of content\/locales\/en\.yaml/);
     // off, a broken flagged folder is not read at all
     expect(load(OFF).errors).toEqual([]);
