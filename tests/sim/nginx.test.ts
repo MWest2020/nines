@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScenarioSpec } from '../../src/content/types';
 import { createSession, run, saveFile } from '../../src/sim/session';
+import { upstreamServers } from '../../src/sim/shell/nginx';
 import { content, FIXTURE, session, sh, t } from '../helpers';
 
 const conf = (files: Record<string, string>, state: 'active' | 'failed' = 'active'): ScenarioSpec => ({
@@ -107,5 +108,18 @@ describe('nginx in the quests', () => {
     expect(sh(s, 'nginx -t')).toMatch(/test is successful/);
     const r = run(s, 'systemctl restart nginx');
     expect(r.justWon).toBe(true);
+  });
+});
+
+describe('nginx_upstream_has: who an upstream sends traffic to (the observatory, Reading the stars)', () => {
+  const conf = 'upstream api {\n  server api-1:8080;\n  server api-2:8080 weight=2;\n  # server api-3:8080;\n  server api-4:8080 down;\n  server api-5:8080 backup;\n}\nserver { listen 80; location / { proxy_pass http://api; } }\n';
+  it('counts server directives, not comments, down or backup servers', () => {
+    expect(upstreamServers(conf, 'api')).toEqual(['api-1:8080', 'api-2:8080']);
+    expect(upstreamServers(conf, 'other')).toEqual([]);
+    expect(upstreamServers('upstream api { server "unterminated', 'api')).toEqual([]);
+    // IPv6, unix sockets, quoted addresses, and two blocks of one name (nginx -t refuses that, but the
+    // parser still reads both)
+    const more = 'upstream api { server [::1]:8080 max_fails=3; server unix:/run/api.sock; server "api-6:8080"; }\nupstream api { server api-7:8080; }\nupstream other { server api-8:8080; }\n';
+    expect(upstreamServers(more, 'api')).toEqual(['[::1]:8080', 'unix:/run/api.sock', 'api-6:8080', 'api-7:8080']);
   });
 });

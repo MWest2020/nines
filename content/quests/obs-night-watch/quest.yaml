@@ -1,0 +1,24 @@
+# Night watch (the observatory plan, section 3): write the alert rule that pages you for checkout's
+# errors, check it with promtool and load it. Replayed on last week's incident it must fire, on a
+# normal night it must stay quiet, and it must carry severity: page. Then, a few commands later, a
+# canary breaks checkout for real: the alert goes pending, then firing, the pager rings, and a
+# rollback resolves it. The incident call that follows is obs-night-call. Behind the release flag
+# observatory.
+schema: 1
+id: obs-night-watch
+release: observatory
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-pager
+requires: []
+giver: stella
+start: {map: observatory, object: desk-alerts}
+reward: {money: 200, xp: 30}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

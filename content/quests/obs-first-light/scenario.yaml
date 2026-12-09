@@ -1,0 +1,60 @@
+# dash-01, the observatory's dashboard desk: checkout has been slow for a quarter of an hour. The
+# dashboard (the `dashboard` command, a text stand-in for the web UI) has four panels; on the latency
+# panel payments-db's p99 jumps 15 minutes ago, checkout-api's 9 minutes ago (it waits on the
+# database). Culprit graded on ~/incident.md: payments, never checkout (src/sim/check.ts choice).
+schema: 1
+host: dash-01
+user: dev
+home: /home/dev
+par: 6  # commands a good play types (DESIGN.md, Par); tests/quests/observatory.test.ts
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 4G}
+files:
+  /home/dev/incident.md: |
+    # Checkout is slow
+
+    Culprit:
+    Evidence:
+  /home/dev/README: |
+    The checkout team's dashboard runs on this desk: type dashboard for the overview,
+    dashboard panel <id> for the numbers behind one panel.
+services:
+  prometheus: {description: Monitoring system and time series database, state: active}
+observability:
+  step: 60
+  metrics:
+    series:
+      - {metric: http_requests_total, type: counter, labels: {service: checkout-api, code: "200"}, rate: 40, wobble: 0.05}
+      - {metric: http_requests_total, type: counter, labels: {service: checkout-api, code: "500"}, rate: 0.2}
+      - {metric: http_requests_total, type: counter, labels: {service: payments-db, code: "200"}, rate: 22, wobble: 0.05}
+      - {metric: http_requests_total, type: counter, labels: {service: cart, code: "200"}, rate: 30, wobble: 0.05}
+      - {metric: http_requests_total, type: counter, labels: {service: search, code: "200"}, rate: 55, wobble: 0.05}
+      - {metric: http_request_duration_seconds, type: histogram, labels: {service: payments-db}, rate: 22, buckets: [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 4], p50: 0.02, p99: 0.08, changes: [{at: "-15m", p50: 0.6, p99: 1.9}]}
+      - {metric: http_request_duration_seconds, type: histogram, labels: {service: checkout-api}, rate: 40, buckets: [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 4], p50: 0.05, p99: 0.22, changes: [{at: "-9m", p50: 0.7, p99: 1.8}]}
+      - {metric: http_request_duration_seconds, type: histogram, labels: {service: cart}, rate: 30, buckets: [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 4], p50: 0.03, p99: 0.12}
+      - {metric: http_request_duration_seconds, type: histogram, labels: {service: search}, rate: 55, buckets: [0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 4], p50: 0.02, p99: 0.09}
+  dashboard:
+    title: Checkout overview
+    range: 30m
+    panels:
+      - {id: traffic, title: Requests per second by service, unit: reqps, legend: service, expr: 'sum by (service) (rate(http_requests_total[5m]))'}
+      - {id: errors, title: 5xx per second by service, unit: reqps, legend: service, expr: 'sum by (service) (rate(http_requests_total{code=~"5.."}[5m]))'}
+      - {id: latency, title: p99 latency by service, unit: s, legend: service, expr: 'histogram_quantile(0.99, sum by (le, service) (rate(http_request_duration_seconds_bucket[5m])))'}
+      - {id: median, title: p50 latency by service, unit: s, legend: service, expr: 'histogram_quantile(0.5, sum by (le, service) (rate(http_request_duration_seconds_bucket[5m])))'}
+quick:
+  - dashboard
+  - dashboard panel latency
+  - cat ~/incident.md
+  - nano ~/incident.md
+  - help dashboard
+objectives:
+  - {id: panel, text: obj.panel, done_when: 'dashboard_viewed("latency") || dashboard_viewed("median")'}
+  - id: culprit
+    text: obj.culprit
+    check:
+      file: /home/dev/incident.md
+      choice: {field: Culprit, scale: [payments, payment, checkout, cart, search], accept: [payments, payment], wrong: check.wrong}
+hints:
+  - {id: open-dashboard, when: 'commands >= 3 && !ran("dashboard")', text: hint.dashboard}
+  - {id: open-panel, when: 'ran("dashboard") && !dashboard_viewed("latency") && !dashboard_viewed("median") && commands >= 4', text: hint.panel}

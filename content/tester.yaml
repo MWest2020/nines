@@ -18,6 +18,7 @@ places:
   - {id: prompt-tower, title: tester.place.prompt-tower, map: prompt-tower, point: entrance}
   - {id: ctf-board, title: tester.place.ctf-board, map: hackerspace, point: ctf-board-front}
   - {id: library, title: tester.place.library, map: library, point: entrance}
+  - {id: observatory, title: tester.place.observatory, map: observatory-hill, point: preview-observatory, release: observatory}
   - {id: building-site, title: tester.place.building-site, map: junior-village, point: building-site}
 features:
   - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
@@ -40,3 +41,9 @@ features:
   - {id: chaos-shift, title: tester.feature.chaos-shift, quest: chaos-shift}
   - {id: one-liner-junior, title: tester.feature.one-liner-junior, arcade: one-liner-junior}
   - {id: browser-save, title: tester.feature.browser-save, quest: browser-save}
+  # the observatory (release flag observatory; listed only while it is on)
+  - {id: obs-first-light, title: tester.feature.obs-first-light, quest: obs-first-light, release: observatory}
+  - {id: obs-reading-stars, title: tester.feature.obs-reading-stars, quest: obs-reading-stars, release: observatory}
+  - {id: obs-logs-dark, title: tester.feature.obs-logs-dark, quest: obs-logs-dark, release: observatory}
+  - {id: obs-night-watch, title: tester.feature.obs-night-watch, quest: obs-night-watch, release: observatory}
+  - {id: obs-night-call, title: tester.feature.obs-night-call, quest: obs-night-call, release: observatory}

@@ -1,0 +1,84 @@
+# The incident call after Night watch's page: CheckoutHighErrorRate fired on a bad canary of
+# checkout 1.42.0. Facts checked: one incident commander and named roles, mitigate (roll back)
+# before root cause, verify before resolving, resolve on the data and not on a hunch, update the
+# people who are waiting, and a blameless postmortem with action items.
+schema: 1
+kind: incident
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: pager, when: 'quest("obs-night-watch") == "done"', chance: 100}
+opponent: {name: opponent.name, meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: lead
+    type: tradeoff
+    attack: lead.attack
+    prompt: [lead.prompt.1, lead.prompt.2]
+    stakes: 20
+    options:
+      - {id: commander, grade: best, text: lead.commander.text, why: lead.commander.why}
+      - {id: everyone, grade: weak, text: lead.everyone.text, why: lead.everyone.why}
+      - {id: deployer, grade: fair, text: lead.deployer.text, why: lead.deployer.why}
+      - {id: manager, grade: weak, text: lead.manager.text, why: lead.manager.why}
+  - id: mitigate
+    type: tradeoff
+    attack: mitigate.attack
+    prompt: [mitigate.prompt.1, mitigate.prompt.2]
+    stakes: 20
+    options:
+      - {id: rollback, grade: best, text: mitigate.rollback.text, why: mitigate.rollback.why}
+      - {id: scale, grade: fair, text: mitigate.scale.text, why: mitigate.scale.why}
+      - {id: debug, grade: weak, text: mitigate.debug.text, why: mitigate.debug.why}
+      - {id: silence, grade: weak, text: mitigate.silence.text, why: mitigate.silence.why}
+  - id: steps
+    type: order
+    attack: steps.attack
+    crit: true
+    prompt: [steps.prompt.1]
+    stakes: 20
+    items:
+      - {id: declare, text: steps.declare.text, why: steps.declare.why, rank: 1}
+      - {id: rollback, text: steps.rollback.text, why: steps.rollback.why, rank: 2}
+      - {id: status, text: steps.status.text, why: steps.status.why, rank: 2}
+      - {id: verify, text: steps.verify.text, why: steps.verify.why, rank: 3}
+      - {id: cause, text: steps.cause.text, why: steps.cause.why, rank: 4}
+      - {id: postmortem, text: steps.postmortem.text, why: steps.postmortem.why, rank: 5}
+  - id: resolve
+    type: tradeoff
+    attack: resolve.attack
+    prompt: [resolve.prompt.1, resolve.prompt.2]
+    stakes: 20
+    options:
+      - {id: data, grade: best, text: resolve.data.text, why: resolve.data.why}
+      - {id: now, grade: weak, text: resolve.now.text, why: resolve.now.why}
+      - {id: cause, grade: fair, text: resolve.cause.text, why: resolve.cause.why}
+      - {id: morning, grade: weak, text: resolve.morning.text, why: resolve.morning.why}
+  - id: update
+    type: tradeoff
+    attack: update.attack
+    prompt: [update.prompt.1, update.prompt.2]
+    stakes: 20
+    options:
+      - {id: plain, grade: best, text: update.plain.text, why: update.plain.why}
+      - {id: technical, grade: fair, text: update.technical.text, why: update.technical.why}
+      - {id: nothing, grade: weak, text: update.nothing.text, why: update.nothing.why}
+      - {id: blame, grade: weak, text: update.blame.text, why: update.blame.why}
+  - id: blame
+    type: flaw
+    attack: blame.attack
+    prompt: [blame.prompt.1, blame.prompt.2]
+    stakes: 20
+    proposal: [blame.proposal.1, blame.proposal.2]
+    options:
+      - {id: blameless, grade: best, text: blame.blameless.text, why: blame.blameless.why, crit: true}
+      - {id: fine, grade: weak, text: blame.fine.text, why: blame.fine.why}
+      - {id: alert, grade: weak, text: blame.alert.text, why: blame.alert.why}
+      - {id: short, grade: weak, text: blame.short.text, why: blame.short.why}
+hints:
+  - {id: lead, round: lead, when: 'attempts >= 1', text: hint.lead}
+  - {id: mitigate, round: mitigate, when: 'attempts >= 1', text: hint.mitigate}
+  - {id: steps, round: steps, when: 'attempts >= 1', text: hint.steps}
+  - {id: resolve, round: resolve, when: 'attempts >= 1', text: hint.resolve}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

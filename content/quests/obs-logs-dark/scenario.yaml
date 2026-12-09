@@ -1,0 +1,83 @@
+# checkout-01: checkout went down 14 minutes ago, after a config change. The journal has systemd's
+# side only. The log server holds the app's lines: the one that explains it, 14 minutes ago (lookup
+# payments.internl: no such host), and since then a crash loop's retry warning every 5 seconds (168
+# lines, so an unfiltered logcli query stops at its limit of 30, all retries); the retries stop once
+# checkout runs again. Done when a log query returned that line (logql_found; a bigger --limit is a
+# fair way too) and checkout runs (restart.succeeds_if: PAYMENTS_HOST, as an env file reads it).
+# The logs API path is the real tool's, as the scenario's data (observability.logs.api_prefix).
+schema: 1
+host: checkout-01
+user: dev
+home: /home/dev
+par: 7  # commands a good play types (DESIGN.md, Par); tests/quests/observatory.test.ts
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 4G}
+packages: {installed: [curl]}
+files:
+  /etc/checkout/checkout.env: |
+    # checkout settings (changed 15 minutes ago: "move payments to the new internal DNS name")
+    PORT=8080
+    PAYMENTS_HOST=payments.internl
+    PAYMENTS_TIMEOUT=2s
+    LOG_LEVEL=info
+  /home/dev/handover.txt: |
+    Checkout is down since about 15 minutes ago. The journal only says it exits.
+    Its own logs go to the log server on this box (localhost:3100): logcli query '{app="checkout"}'
+services:
+  checkout:
+    description: Checkout service
+    state: failed
+    logs:
+      - "@{-15m} checkout-01 systemd[1]: Started checkout.service - Checkout service."
+      - "@{-14m} checkout-01 systemd[1]: checkout.service: Main process exited, code=exited, status=1/FAILURE"
+      - "@{-14m} checkout-01 systemd[1]: checkout.service: Failed with result 'exit-code'."
+      - "@{-13m} checkout-01 systemd[1]: checkout.service: Scheduled restart job, restart counter is at 5."
+      - "@{-13m} checkout-01 systemd[1]: Failed to start checkout.service - Checkout service."
+    restart:
+      succeeds_if: 'env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") == "payments.internal"'
+      logs_on_success:
+        - "@{now} checkout-01 checkout[2210]: level=info msg=\"payments reachable\" host=payments.internal"
+      logs_on_failure:
+        - "@{now} checkout-01 systemd[1]: checkout.service: Main process exited, code=exited, status=1/FAILURE"
+  logs: {description: Log aggregation system, state: active}
+  prometheus: {description: Monitoring system and time series database, state: active}
+observability:
+  step: 60
+  metrics:
+    series:
+      - {metric: up, type: gauge, labels: {job: checkout, instance: "checkout-01:8080"}, value: 0}
+  logs:
+    service: logs
+    api_prefix: /loki/api/v1
+    streams:
+      - labels: {app: checkout, env: prod}
+        lines:
+          - {every: 1m, from: "-40m", to: "-15m", text: 'level=info msg="payment ok" provider=payments.internal'}
+          - {at: "-15m", text: 'level=info msg="config reloaded" file=/etc/checkout/checkout.env'}
+          - {at: "-14m", text: 'level=error msg="payments client: dial tcp: lookup payments.internl: no such host" fatal=true'}
+      - labels: {app: cart, env: prod}
+        lines:
+          - {every: 1m, from: "-40m", text: 'level=info msg="served" path=/cart status=200'}
+  # the crash loop: systemd starts checkout again and again, and each start retries the payments call
+  # until it gives up; the retries stop once checkout runs with the right host
+  incidents:
+    - id: crash-loop
+      since: "-14m"
+      until: 'service("checkout") == "active"'
+      logs: [{labels: {app: checkout, env: prod}, every: 5s, text: 'level=warn msg="retrying payment call" attempt={n} backoff=2s'}]
+quick:
+  - cat ~/handover.txt
+  - systemctl status checkout
+  - journalctl -u checkout
+  - "logcli query '{app=\"checkout\"}'"
+  - systemctl restart checkout
+  - help logcli
+objectives:
+  - {id: found, text: obj.found, done_when: 'logql_found("no such host")'}
+  - {id: up, text: obj.up, done_when: 'service("checkout") == "active"'}
+hints:
+  - {id: start, when: 'commands >= 4 && !ran("logcli") && !ran("curl") && service("checkout") == "failed"', text: hint.start}
+  - {id: limit, when: 'logql_limited && !logql_found("no such host")', text: hint.limit}
+  - {id: setting, when: 'logql_found("no such host") && !opened("/etc/checkout/checkout.env") && env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") != "payments.internal" && commands >= 6', text: hint.setting}
+  - {id: again, when: 'restarted("checkout") && service("checkout") == "failed" && env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") != "payments.internal"', text: hint.again}

@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, serve  # noqa: E402
+from smoke import BASE, ROOT, serve, tester_yaml  # noqa: E402
 from tester_smoke import VERSION_AT, build_test_copy, hold, open_menu, route_row, serve_test_copy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
@@ -33,7 +33,7 @@ PAGE = 6  # src/core/tester.ts PAGE_SIZE
 
 def route_ids() -> list[str]:
     """The test route's entries in order: places, then features (content/tester.yaml)."""
-    return re.findall(r"\{id: ([a-z0-9-]+),", (ROOT / "content" / "tester.yaml").read_text())
+    return re.findall(r"\{id: ([a-z0-9-]+),", tester_yaml())
 
 
 def best_picks(quest: str) -> list[str]:
