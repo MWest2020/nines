@@ -39,14 +39,21 @@ files:
     }
   /home/dev/notes.txt: |
     Support: "some API calls fail with a server error, maybe one in twenty".
-    Prometheus runs on this box: localhost:9090
-    promtool query instant localhost:9090 '<PromQL>'
+    Prometheus runs on this box: localhost:9090. Ask it with either tool:
+      promtool query instant localhost:9090 '<PromQL>'
+      gcx datasources prometheus query '<PromQL>'          (through the dashboards server)
     (the upstream is called api.invalid: .invalid names never leave this box)
 services:
   nginx: {description: A high performance web server and a reverse proxy server, state: active}
   prometheus: {description: Monitoring system and time series database, state: active}
 observability:
   step: 60
+  cli:
+    api_group: grafana.app
+    legacy: grafanactl
+    context: observatory
+    datasources:
+      - {uid: prometheus, name: Prometheus, type: prometheus, serves: metrics}
   metrics:
     series:
       - {metric: http_requests_total, type: counter, labels: {job: api, instance: "api-1:8080", code: "200"}, rate: 50, wobble: 0.05}
@@ -62,6 +69,7 @@ observability:
 quick:
   - cat ~/notes.txt
   - "promtool query instant localhost:9090 'up'"
+  - "gcx datasources prometheus query 'up'"
   - cat /etc/nginx/conf.d/api.conf
   - nginx -t
   - systemctl reload nginx

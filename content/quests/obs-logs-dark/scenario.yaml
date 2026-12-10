@@ -23,7 +23,10 @@ files:
     LOG_LEVEL=info
   /home/dev/handover.txt: |
     Checkout is down since about 15 minutes ago. The journal only says it exits.
-    Its own logs go to the log server on this box (localhost:3100): logcli query '{app="checkout"}'
+    Its own logs go to the log server on this box (localhost:3100). Ask it with either tool:
+      logcli query '{app="checkout"}'
+      gcx datasources loki query '{app="checkout"}'       (through the dashboards server)
+    logcli series '{env="prod"}' lists the streams there are.
 services:
   checkout:
     description: Checkout service
@@ -44,6 +47,13 @@ services:
   prometheus: {description: Monitoring system and time series database, state: active}
 observability:
   step: 60
+  cli:
+    api_group: grafana.app
+    legacy: grafanactl
+    context: observatory
+    datasources:
+      - {uid: prometheus, name: Prometheus, type: prometheus, serves: metrics}
+      - {uid: logs, name: Logs, type: loki, serves: logs}
   metrics:
     series:
       - {metric: up, type: gauge, labels: {job: checkout, instance: "checkout-01:8080"}, value: 0}
@@ -71,13 +81,15 @@ quick:
   - systemctl status checkout
   - journalctl -u checkout
   - "logcli query '{app=\"checkout\"}'"
+  - "logcli series '{env=\"prod\"}'"
+  - "gcx datasources loki query '{app=\"checkout\"}'"
   - systemctl restart checkout
   - help logcli
 objectives:
   - {id: found, text: obj.found, done_when: 'logql_found("no such host")'}
   - {id: up, text: obj.up, done_when: 'service("checkout") == "active"'}
 hints:
-  - {id: start, when: 'commands >= 4 && !ran("logcli") && !ran("curl") && service("checkout") == "failed"', text: hint.start}
+  - {id: start, when: 'commands >= 4 && !ran("logcli") && !ran("gcx") && !ran("curl") && service("checkout") == "failed"', text: hint.start}
   - {id: limit, when: 'logql_limited && !logql_found("no such host")', text: hint.limit}
   - {id: setting, when: 'logql_found("no such host") && !opened("/etc/checkout/checkout.env") && env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") != "payments.internal" && commands >= 6', text: hint.setting}
   - {id: again, when: 'restarted("checkout") && service("checkout") == "failed" && env_value("/etc/checkout/checkout.env", "PAYMENTS_HOST") != "payments.internal"', text: hint.again}

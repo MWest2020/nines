@@ -371,3 +371,92 @@ describe('env_value: a setting as a program reads an env file', () => {
     expect(envValue('', 'A')).toBe('');
   });
 });
+
+// Mark, 10 Dec 2026: "net als betterstack wil je toch de cli van de vendor? grafanactl, promql-cli etc?
+// dat wil ik demoen." Every quest is solved with the real tools as well as with the dashboard: gcx
+// (and its predecessor's name), promtool, logcli and amtool, with the same checks and decoys.
+describe('the CLI path: every quest solved with the vendors\' own tools', () => {
+  const LATENCY = 'histogram_quantile(0.99, sum by (le, service) (rate(http_request_duration_seconds_bucket[5m])))';
+  it('First light with gcx: the panel query from the dashboard, drawn over 30 minutes, then the culprit (par)', () => {
+    const s = open('obs-first-light');
+    const yaml = sh(s, 'gcx dashboards get checkout-overview -o yaml');
+    expect(yaml).toContain(`expr: ${LATENCY}`);
+    const g = run(s, `gcx datasources prometheus query '${LATENCY}' --since 30m -o graph`);
+    expect(g.out.join('\n')).toMatch(/\{service="payments-db"\} +▁+█+/);
+    expect(done(g)).toEqual(['panel']);
+    // the graph shows the order: payments-db's line jumps earlier than checkout-api's
+    const row = (svc: string) => g.out.find((l) => l.startsWith(`{service="${svc}"}`))!;
+    expect(row('payments-db').indexOf('█')).toBeLessThan(row('checkout-api').indexOf('█'));
+    const won = saveFile(s, '/home/dev/incident.md', file(s, '/home/dev/incident.md').replace('Culprit:', 'Culprit: payments-db'));
+    expect(won.won).toBe(true);
+    parFits('obs-first-light', 3);
+  });
+  it('First light: promtool query range of the panel counts too; the older CLI pulls the dashboard as code', () => {
+    const s = open('obs-first-light');
+    expect(done(run(s, `promtool query range --start=-30m --step=1m localhost:9090 '${LATENCY}'`))).toEqual(['panel']);
+    const t = open('obs-first-light');
+    expect(sh(t, 'grafanactl resources pull dashboards')).toMatch(/^1 resource pulled, 0 errors\n {2}\.\/resources\/dashboards\.v1\.dashboard\.grafana\.app\/checkout-overview\.json$/);
+    expect(sh(t, 'gcx resources validate')).toMatch(/checkout-overview\.json: valid/);
+    // a hint points from gcx to the panel's query when the player has gcx but no panel yet
+    const u = open('obs-first-light');
+    for (const l of ['gcx dashboards list', 'gcx datasources list', 'ls', 'pwd']) run(u, l);
+    expect(hintsOf(run(u, 'id'), 'obs-first-light')).toEqual(['hint.cli']);
+  });
+  it('Reading the stars with gcx: the 5xx query finds api-3, the decoys do not', () => {
+    const s = open('obs-reading-stars');
+    expect(done(run(s, `gcx datasources prometheus query 'sum by (instance) (rate(http_requests_total{code=~"5.."}[5m]))'`))).toEqual(['found']);
+    const t = open('obs-reading-stars');
+    const r = run(t, `gcx datasources prometheus query 'sum by (instance) (rate(http_requests_total[5m]))'`);
+    expect(done(r)).toEqual([]);
+    expect(hintsOf(r, 'obs-reading-stars')).toEqual(['hint.all']);
+  });
+  it('Logs in the dark with gcx and logcli: the streams, the filtered line, the fix (par)', () => {
+    const s = open('obs-logs-dark');
+    expect(sh(s, `logcli series '{env="prod"}'`)).toBe('{app="cart", env="prod"}\n{app="checkout", env="prod"}');
+    const all = run(s, `gcx datasources loki query '{app="checkout"}'`);
+    expect(done(all)).toEqual([]);
+    expect(hintsOf(all, 'obs-logs-dark')).toEqual(['hint.limit']);
+    expect(done(run(s, `gcx datasources loki query '{app="checkout"} |= "error"'`))).toEqual(['found']);
+    saveFile(s, '/etc/checkout/checkout.env', file(s, '/etc/checkout/checkout.env').replace('payments.internl', 'payments.internal'));
+    expect(run(s, 'systemctl restart checkout').won).toBe(true);
+  });
+  it('Night watch with promtool test rules and amtool: the team\'s test, the page, the rollback', () => {
+    const FILE = '/etc/prometheus/rules/checkout.yml';
+    const good = 'groups:\n  - name: checkout\n    rules:\n      - alert: CheckoutHighErrorRate\n        expr: sum(rate(http_requests_total{service="checkout",code=~"5.."}[5m])) / sum(rate(http_requests_total{service="checkout"}[5m])) > 0.05\n        for: 5m\n        labels:\n          severity: page\n        annotations:\n          summary: Checkout is failing requests\n';
+    const s = open('obs-night-watch');
+    saveFile(s, FILE, good);
+    const t = run(s, 'promtool test rules ~/checkout_test.yml');
+    expect(t.out).toEqual(['Processing test file: /home/dev/checkout_test.yml', '  SUCCESS', '']);
+    expect(done(t)).toEqual(['written', 'tuned']);
+    expect(done(run(s, 'curl -X POST localhost:9090/-/reload'))).toEqual(['written', 'tuned', 'loaded']);
+    let paged = false;
+    for (let i = 0; i < 15 && !paged; i++) paged = run(s, 'gcx alert instances list --datasource prometheus').out.join('\n').includes('firing');
+    expect(paged).toBe(true);
+    expect(sh(s, 'amtool alert query')).toMatch(/^CheckoutHighErrorRate +.* UTC +Checkout is failing requests +active$/m);
+    saveFile(s, '/srv/checkout/VERSION', '1.41.0\n');
+    run(s, 'systemctl restart checkout');
+    let won = false;
+    for (let i = 0; i < 15 && !won; i++) won = run(s, 'amtool alert query').won;
+    expect(won).toBe(true);
+    expect(sh(s, 'amtool alert query')).toBe('Alertname  Starts At  Summary  State');
+  });
+  it("Night watch: the team's test tells a noisy rule and a slow one, in promtool's words", () => {
+    const FILE = '/etc/prometheus/rules/checkout.yml';
+    const rule = (forDur: string, thr = '0.05') => `groups:\n  - name: checkout\n    rules:\n      - alert: CheckoutHighErrorRate\n        expr: sum(rate(http_requests_total{service="checkout",code=~"5.."}[5m])) / sum(rate(http_requests_total{service="checkout"}[5m])) > ${thr}\n        for: ${forDur}\n        labels:\n          severity: page\n        annotations:\n          summary: Checkout is failing requests\n`;
+    const s = open('obs-night-watch');
+    saveFile(s, FILE, rule('1m'));
+    // pages on the backup blip: the normal night's group fails
+    expect(sh(s, 'promtool test rules ~/checkout_test.yml')).toMatch(/FAILED:\n {4}name: a normal night with the backup blip,\n {4}alertname: CheckoutHighErrorRate, time: 1[2-7]m, \n {8}exp:\[\], \n {8}got:\[/);
+    saveFile(s, FILE, rule('5m', '0.5'));
+    expect(sh(s, 'promtool test rules ~/checkout_test.yml')).toMatch(/name: last week's incident,\n {4}alertname: CheckoutHighErrorRate, time: 25m, [\s\S]*got:\[\]/);
+    // the hints point at the test file too
+    expect(file(s, '/home/dev/README')).toMatch(/promtool test rules ~\/checkout_test\.yml/);
+  });
+  it('the quick commands suggest edit, never nano, and name the real tools', () => {
+    for (const id of IDS.slice(0, 4)) {
+      const quick = quest(id).scenario!.quick ?? [];
+      expect(quick.join('\n'), id).not.toMatch(/\bnano\b/);
+      expect(quick.join('\n'), id).toMatch(/\b(gcx|amtool|promtool|logcli)\b/);
+    }
+  });
+});
