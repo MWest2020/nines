@@ -13,13 +13,22 @@ const PATTERNS: readonly RegExp[] = [
   // a PEM block on one line (a key pasted into the terminal), and the lines of one split over many
   /-----BEGIN [A-Z0-9 ]+-----[\s\S]*?(-----END [A-Z0-9 ]+-----|$)/g,
   /-----END [A-Z0-9 ]+-----/g,
-  // URL userinfo: scheme://user:password@host
-  /(?<=[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+(?=@)/gi,
+  // URL userinfo: scheme://user:password@host, also with an empty user (redis://:secret@cache)
+  /(?<=[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]*:[^\s/@]+(?=@)/gi,
+  // passwords given on the command line: mysql -pSecret, curl -u user:pass, redis-cli -a x,
+  // sshpass -p x, --password x and --password=x
+  /(?<=\b(?:mysql|mariadb|mysqldump)\b[^\n]*?\s-p)[^\s-][^\s]*/gi,
+  /(?<=\s(?:-u|--user)\s+[^\s:]+:)\S+/g,
+  /(?<=\b(?:redis-cli|sshpass)\b[^\n]*?\s-[ap]\s+)\S+/gi,
+  /(?<=--(?:password|passwd|pass|token|secret)[\s=]+)\S+/gi,
   // Authorization headers and bearer tokens
   /(?<=\bauthorization\s*[:=]\s*)(?:(?:bearer|basic|token)\s+)?\S+/gi,
   /(?<=\bbearer\s+)[A-Za-z0-9._~+/=-]+/gi,
-  // key=value and key: value, for the words that name a secret (also DB_PASSWORD=, --password=)
-  /(?<=\b[A-Za-z0-9_-]*(?:password|passwd|passphrase|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)["']?\s*[:=]\s*["']?)[^\s"',;]+/gi,
+  // key=value and key: value, for the words that name a secret (also DB_PASSWORD=, PASS=, auth:): a
+  // quoted value as a whole, an unquoted one up to the next space
+  /(?<=\b[A-Za-z0-9_-]*(?:password|passwd|passphrase|pass|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|auth|credentials?)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s"',;]+)/gi,
+  // a value that looks like base64 padding (a Kubernetes Secret's data: aHVudGVyMg==)
+  /(?<=[:=]\s*)[A-Za-z0-9+/]{6,}={1,2}(?=\s|$|["',;])/g,
   // JSON Web Tokens
   /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}(?:\.[A-Za-z0-9_-]*)?/g,
   // known key shapes
@@ -29,10 +38,11 @@ const PATTERNS: readonly RegExp[] = [
   /\bgithub_pat_[A-Za-z0-9_]{10,}\b/g,
   /\bxox[abpr]-[A-Za-z0-9-]{8,}/g,
   /\bglpat-[A-Za-z0-9_-]{8,}/g,
-  // e-mail addresses
-  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-  // CTF flags of the game and the usual shapes: flag{...}, NINES{...}
-  /\b[A-Za-z][A-Za-z0-9_]{1,15}\{[^}\s]{1,200}\}/g,
+  // e-mail addresses (not a shell prompt: dev@app-01.shop.internal:~$)
+  /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?![\w.-]*:[~/])/g,
+  // CTF flags of the game and the usual shapes: flag{...}, ctf{...}, NINES{...}, ABC{...}; not a
+  // Prometheus selector (up{job="shop"})
+  /\b(?:[Ff]lag|FLAG|[Cc]tf|CTF|[Nn]ines|[A-Z]{2,}[A-Z0-9_]*)\{[^}\s]{1,200}\}/g,
 ];
 
 /**
@@ -43,6 +53,9 @@ const PATTERNS: readonly RegExp[] = [
  */
 const LONG_RUN = /[A-Za-z0-9+/_=-]{32,}/g;
 function longRun(run: string): string {
+  // what a hint needs to read: a git commit (40 hex), a UUID, a pod's generated name (app-7d9f8b6c5d-x2k4p)
+  if (/^[0-9a-f]{40}$/.test(run) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(run)) return run;
+  if (/^[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{8,10}-[a-z0-9]{5}$/.test(run) || /^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)+$/.test(run)) return run;
   const digit = /[0-9]/.test(run);
   const lower = /[a-z]/.test(run);
   const upper = /[A-Z]/.test(run);

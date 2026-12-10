@@ -28,7 +28,7 @@ describe('the secret stripper', () => {
     ['an e-mail address', 'mail sent to mark.someone@example.org'],
     ['a CTF flag', 'flag{th1s_is_the_flag}'],
     ['the game flag shape', 'NINES{attic-key-42}'],
-    ['a long hex run', 'sha256 d41d8cd98f00b204e9800998ecf8427e1234abcd'],
+    ['a long hex run', 'sha256 d41d8cd98f00b204e9800998ecf8427e1234abcd5678ef90'],
     ['a long base64 run', 'U2FsdGVkX19vR3dWb2tlbnNBcmVTZWNyZXQxMjM0NQ=='],
     ['a PEM block on one line', '-----BEGIN PRIVATE KEY-----MIIEvQIBADANBg-----END PRIVATE KEY-----'],
   ];

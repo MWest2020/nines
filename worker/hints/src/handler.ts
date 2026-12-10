@@ -32,9 +32,9 @@ export interface Env {
 }
 
 export interface Counters {
-  reserve(who: { player: string; ip: string }): Promise<{ ok: true } | { ok: false; reason: Refusal }>;
-  /** settle a reserved call at its cost and count how it ended */
-  finish(usage: Usage | null, cost: number, outcome: 'hint' | Fallback): Promise<void>;
+  reserve(who: { player: string; ip: string }): Promise<{ ok: true; day: string } | { ok: false; reason: Refusal }>;
+  /** settle a call reserved on `day` at its cost (null: unknown, keep the reservation) and count how it ended */
+  finish(day: string, usage: Usage | null, cost: number | null, outcome: 'hint' | Fallback): Promise<void>;
   totals(): Promise<Record<string, Record<string, number>>>;
 }
 
@@ -65,8 +65,53 @@ function cors(origin: string): Record<string, string> {
 
 const NO_STORE = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 
-function fallback(origin: string, why: Fallback | 'not-allowed'): Response {
-  return new Response(null, { status: 204, headers: { ...cors(origin), ...NO_STORE, 'X-Hint-Fallback': why } });
+/** What the caller learns about a fallback: off, cap, invalid or unavailable, never which cap fired or
+ *  why an answer was refused (the day's totals keep the exact reason). */
+export function publicReason(why: Fallback): 'off' | 'cap' | 'invalid' | 'unavailable' {
+  if (why === 'off' || why === 'invalid') return why;
+  return why.startsWith('cap-') ? 'cap' : 'unavailable';
+}
+
+function fallback(origin: string, why: Fallback): Response {
+  return new Response(null, { status: 204, headers: { ...cors(origin), ...NO_STORE, 'X-Hint-Fallback': publicReason(why) } });
+}
+
+/** The body as text, read no further than `max` bytes (a missing or false Content-Length included); null when longer. */
+async function readCapped(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+/** The network an address belongs to, for the per-IP caps: an IPv4 address as it is, an IPv6 address
+ *  by its /64 (one household or one phone gets a whole /64, and can pick any address in it). */
+export function network(ip: string): string {
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (v4) return v4[1]!; // IPv4, also written as ::ffff:1.2.3.4
+  if (!ip.includes(':')) return ip;
+  const [head = '', tail = ''] = ip.toLowerCase().split('::');
+  const h = head === '' ? [] : head.split(':');
+  const t = tail === '' ? [] : tail.split(':');
+  const groups = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
 }
 
 /** The request body, checked field by field; null when anything is off. */
@@ -118,9 +163,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   if (!(req.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) return fallback(origin, 'invalid');
   const declared = Number(req.headers.get('Content-Length') ?? '0');
-  if (declared > MAX_BODY) return fallback(origin, 'invalid');
-  const raw = await req.text();
-  if (new TextEncoder().encode(raw).length > MAX_BODY) return fallback(origin, 'invalid');
+  if (!Number.isFinite(declared) || declared > MAX_BODY) return fallback(origin, 'invalid');
+  const raw = await readCapped(req, MAX_BODY);
+  if (raw === null) return fallback(origin, 'invalid');
   let body: unknown;
   try {
     body = JSON.parse(raw);
@@ -133,25 +178,25 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   // the stripper again: a client that skipped it still sends nothing secret onwards
   request.lines = redactLines(request.lines);
 
-  const now = deps.now();
-  const day = new Date(now).toISOString().slice(0, 10);
+  const day = new Date(deps.now()).toISOString().slice(0, 10);
   const ip = req.headers.get('CF-Connecting-IP') ?? '';
-  const who = { player: await deps.hash(`player:${id}`), ip: await deps.hash(`ip:${deps.salt}:${day}:${ip}`) };
+  const who = { player: await deps.hash(`player:${id}`), ip: await deps.hash(`ip:${deps.salt}:${day}:${network(ip)}`) };
   const gate = await deps.counters.reserve(who);
   if (!gate.ok) return fallback(origin, gate.reason);
 
   const q: PackQuest = deps.pack.quests[request.quest]![request.lang];
   const answer = await deps.callModel(request, q);
-  const cost = answer.usage ? microDollars(answer.usage) : 0;
+  // without usage (a timeout, a lost connection) the API may still bill the call: the reservation stays
+  const cost = answer.usage ? microDollars(answer.usage) : null;
   if (!answer.ok) {
-    await deps.counters.finish(answer.usage, cost, answer.why);
+    await deps.counters.finish(gate.day, answer.usage, cost, answer.why);
     return fallback(origin, answer.why);
   }
-  const checked = checkHint(answer.text, request.level);
+  const checked = checkHint(answer.text, request.level, q.forbid);
   if (!checked.ok) {
-    await deps.counters.finish(answer.usage, cost, 'check');
+    await deps.counters.finish(gate.day, answer.usage, cost, 'check');
     return fallback(origin, 'check');
   }
-  await deps.counters.finish(answer.usage, cost, 'hint');
+  await deps.counters.finish(gate.day, answer.usage, cost, 'hint');
   return Response.json({ hint: checked.hint }, { headers: { ...cors(origin), ...NO_STORE } });
 }
