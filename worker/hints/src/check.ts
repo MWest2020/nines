@@ -27,6 +27,9 @@ const COMMAND_LIKE: readonly RegExp[] = [
   /\b(?:apt|apk|docker|podman|git|cloud|ansible)\s+(?:install|remove|purge|add|del|update|upgrade|commit|push|pull|revert|reset|checkout|switch|restore|rebase|merge|restart|stop|start|exec|run|rm|apply|attach|detach|set|set-acl|delete|create)\s+\S/i,
   // a changing tool with a plain argument: a number or a file name (rm debug.log, kill 4242, chmod 600 x)
   /\b(?:rm|mv|cp|kill|pkill|killall|chmod|chown|truncate|touch|mkdir|ln)\s+(?:-\S+\s+)*(?:\d+\b|[\w.-]+\.[a-z0-9]{1,5}\b)/i,
+  // service nginx restart, ip link set eth0 up
+  /\bservice\s+[\w@.-]+\s+(?:start|stop|restart|reload|status|force-reload)\b/i,
+  /\bip\s+(?:link|addr|address|route|rule|neigh)\s+(?:set|add|del|delete|flush|replace|change)\b/i,
   // shell plumbing
   /\s(?:\|\||&&|>>|2>&1|\|)\s*[a-z]/i,
   /\$\(|\$\{|`[^`]*\s[^`]*`/,
@@ -43,7 +46,7 @@ const LINKS: readonly RegExp[] = [
   /\b[a-z][a-z0-9+.-]*:\/\//i,
   /\bwww\./i,
   /[\w.+-]+@[\w-]+\.[\w.]+/,
-  /\b[\w-]+\.(?:com|org|net|io|ai|nl|be|de|uk|eu|ly|gg|xyz|biz)\b(?!-|\.\w)/i,
+  /\b[\w-]+\.(?:com|org|net|io|ai|nl|be|de|uk|eu|ly|gg|xyz|biz|ru|cn|fr|es|it|us|ca|tk|top|site|online|link|cc|tv|ws|to|me|co)\b(?!-|\.\w)/i,
 ];
 
 /** Look-alike letters folded to Latin before the name check (Cyrillic and Greek). */
@@ -79,6 +82,7 @@ export function checkHint(raw: string, level: number, forbid: readonly string[] 
     .replace(/\p{Cf}/gu, '')
     .replace(/[\x00-\x08\x0B-\x1F\x7F-\x9F]/g, '')
     .replace(/[‐‑‒–—―−﹘﹣－]/g, '-')
+    .replace(/[。．｡]/g, '.')
     .trim();
   if (text === '') return { ok: false, why: 'empty' };
   if (text.length > MAX_CHARS) return { ok: false, why: 'too long' };

@@ -71,7 +71,7 @@ export function questBlock(id: string, q: PackQuest): string {
 
 /** A terminal line inside the <terminal> block: angle brackets become look-alikes, so no line can close
  *  the block or open another tag (the lines are the player's, and untrusted). */
-export const terminalLine = (line: string): string => line.replace(/</g, '‹').replace(/>/g, '›');
+export const terminalLine = (line: string): string => line.normalize('NFKC').replace(/</g, '‹').replace(/>/g, '›');
 
 /** The volatile user turn: the level, the hint that unlocked, and the terminal. */
 export function userTurn(r: HintRequest): string {

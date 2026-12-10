@@ -39,7 +39,7 @@ the day's totals); the game then shows its static hint. Only a checked hint is a
 
 **Stored:** counters only. A player's random id and the IP address are kept only as SHA-256 hashes
 (the IP with a secret salt and the UTC day, so it changes daily). A row expires when its hour or its
-UTC day ends (at most 24 hours), and an hourly alarm deletes expired rows, also while nobody asks; the
+UTC day ends, and an hourly alarm deletes expired rows (so a row lives at most about 25 hours), also while nobody asks; the
 day's totals (hints, fallbacks by reason, tokens, cost) go after 14 days. SQLite-backed Durable Objects
 keep Cloudflare's point-in-time recovery for up to 30 days, so a deleted counter can exist that long in
 Cloudflare's backups; it is a hash and a number. Workers logs and
