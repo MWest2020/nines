@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { mentorHintsOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv } from './src/core/flags';
+import { mentorHintsOn, statustowerOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv } from './src/core/flags';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
 // builds set none of these: the gate and its notice follow src/core/paywall.json, and codes are
@@ -51,6 +51,10 @@ const release = process.env['VITEST'] ? [] : parseReleaseEnv(process.env['NINES_
 // without it carries none of its code; with it, and only then, the page's CSP lets the game reach the
 // one endpoint (AGENTS.md rule 3's scoped exception), and the privacy page has its section.
 const mentorHints = mentorHintsOn(release);
+// The status tower's vendor-shaped command (src/sim/shell/towercli.ts): a build-time constant, so a build
+// without the release flag statustower carries none of it (tools/check-dist.mjs refuses its name there);
+// the unit tests always have it, as they have every command
+const statustowerCli = process.env['VITEST'] ? true : statustowerOn(release);
 export const MENTOR_ENDPOINT = 'https://api.worldofnines.com/v1/hint';
 const mentorCsp = (): Plugin => ({
   name: 'nines-mentor-csp',
@@ -132,6 +136,7 @@ export default defineConfig({
     __NINES_PREVIEW__: JSON.stringify(preview),
     __NINES_PREVIEW_PASSWORD__: JSON.stringify(previewPassword),
     __NINES_MENTOR_HINTS__: JSON.stringify(mentorHints),
+    __NINES_STATUSTOWER__: JSON.stringify(statustowerCli),
   },
   plugins: [testBuildGuard(), testRouteDefine(), mentorCsp(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints }), serviceWorker(import.meta.dirname)],
   build: {
