@@ -83,6 +83,8 @@
   color: #101820;
   font: 16px/1.35 ui-monospace, 'DejaVu Sans Mono', monospace;
   letter-spacing: 0.08em;
+  /* the word as dots on a shared screen, without a password field's "save password?" */
+  -webkit-text-security: disc;
 }
 
 .pvg-btn:focus-visible,
