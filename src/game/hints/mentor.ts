@@ -132,7 +132,6 @@ export async function askMentor(ask: MentorAsk): Promise<string | null> {
         signal: abort.signal,
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
-        cache: 'no-store',
       });
       return mentorAnswer(res.status, res.status === 200 ? await res.json() : null);
     } finally {

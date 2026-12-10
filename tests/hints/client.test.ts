@@ -12,7 +12,9 @@ import { MENTOR_HINTS, mentorHintsOn } from '../../src/core/flags';
 import { MAX_LINE, MAX_LINES, mentorAnswer, mentorRequest, playerId, screenLines } from '../../src/core/mentor';
 import { MENTOR_ATTRIBUTION } from '../../src/game/hints/attribution';
 import { cycleMentor, mentorSetting, setMentor } from '../../src/game/hints/setting';
-import { askMentor } from '../../src/game/hints/mentor';
+// the DOM module, loaded by path: the tests' tsconfig has no DOM types (vitest runs it fine in Node)
+const MENTOR_MODULE = '../../src/game/hints/mentor';
+const { askMentor } = (await import(MENTOR_MODULE)) as { askMentor: (ask: { quest: string; lang: string; level: number; hint: string; screen: readonly string[] }) => Promise<string | null> };
 import { releaseSections } from '../../tools/vite-plugin-site';
 import { ROOT } from '../helpers';
 
@@ -115,17 +117,17 @@ describe('asking the mentor', () => {
   it('posts the request to the one endpoint, without cookies or referrer, and returns the hint', async () => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ hint: 'What does nginx say about why it failed?' }), { status: 200 }));
     expect(await askMentor(ask)).toBe('What does nginx say about why it failed?');
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const [url, init] = fetchMock.mock.calls[0]! as [string, RequestInit & { body: string }];
     expect(url).toBe('https://api.worldofnines.com/v1/hint');
     expect(init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' });
-    const body = JSON.parse(init.body as string);
+    const body = JSON.parse(init.body);
     expect(body).toMatchObject({ quest: 'service-down', lang: 'en', level: 1, hint: 'hint.status' });
     expect(body.lines).toEqual(['dev@app-01:~$ systemctl restart nginx', 'TOKEN=[redacted]']);
     expect(body.id).toMatch(/^[0-9a-f]{32}$/);
     // the same id next time (the caps count per player)
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ hint: 'Again?' }), { status: 200 }));
     await askMentor(ask);
-    expect(JSON.parse(fetchMock.mock.calls[1]![1].body as string).id).toBe(body.id);
+    expect(JSON.parse((fetchMock.mock.calls[1]![1] as { body: string }).body).id).toBe(body.id);
   });
 
   it('falls back on a 204 (a cap, the kill switch, a refused answer), an error and a bad answer', async () => {

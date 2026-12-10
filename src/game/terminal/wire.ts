@@ -22,7 +22,8 @@ function mentorHint(api: GameApi, ask: MentorHostAsk): Promise<{ text: string; n
   // a preview with a password (docs/how-to/preview.md): no mentor until the barrier has been opened
   if (barrierShut()) return Promise.resolve(null);
   const lang = api.store.game.locale === 'nl' ? 'nl' : 'en';
-  return import('../hints/mentor')
+  // the import sits behind the build-time constant itself, so a build without the flag has no chunk
+  return (MENTOR_HINTS ? import('../hints/mentor') : Promise.reject(new Error('no mentor hints in this build')))
     .then((m) => m.askMentor({ ...ask, lang }))
     .then((text) => (text === null ? null : { text, note: MENTOR_ATTRIBUTION[lang] }))
     .catch(() => null);
