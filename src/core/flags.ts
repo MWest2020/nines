@@ -68,6 +68,17 @@ export const RELEASE_OVERRIDES: readonly string[] = typeof __NINES_RELEASE__ !==
 declare const __NINES_MENTOR_HINTS__: boolean | undefined;
 export const MENTOR_HINTS: boolean = typeof __NINES_MENTOR_HINTS__ === 'boolean' ? __NINES_MENTOR_HINTS__ : false;
 
+/** Is the status tower's vendor-shaped command (src/sim/shell/towercli.ts) in this build? A build-time
+ *  constant (vite.config.ts defines __NINES_STATUSTOWER__): true with the release flag statustower and in
+ *  the unit tests, false in every other build, which then carries none of its code or its name. */
+declare const __NINES_STATUSTOWER__: boolean | undefined;
+export const STATUSTOWER_CLI: boolean = typeof __NINES_STATUSTOWER__ === 'boolean' ? __NINES_STATUSTOWER__ : false;
+
+/** Whether a build with these release flags turned on has the status tower (for vite.config.ts). */
+export function statustowerOn(release: readonly string[]): boolean {
+  return flags.statustower === true || release.includes('statustower');
+}
+
 /** Whether a build with these release flags turned on has the mentor hint (for vite.config.ts). */
 export function mentorHintsOn(release: readonly string[]): boolean {
   return flags.mentorHints === true || release.includes('mentorHints');

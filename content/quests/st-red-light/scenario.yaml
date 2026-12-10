@@ -25,12 +25,13 @@ uptime:
     - {id: search, name: Search, url: "https://shop.example.invalid/search/socks", ms: 1840, threshold: 1000}
     - {id: images, name: Images, url: "https://img.shop.example.invalid/health", ms: 95}
     - {id: blog, name: Blog, url: "https://blog.shop.example.invalid/", paused: maintenance window}
+# the tower's vendor-shaped command first (src/sim/shell/towercli.ts); the short form monitors works too
 quick:
   - cat ~/support-ticket.txt
-  - monitors
-  - monitors show checkout
+  - betterstack monitor list
+  - betterstack monitor get checkout
   - edit ~/incident.md
-  - help monitors
+  - betterstack monitor --help
 objectives:
   - {id: checks, text: obj.checks, done_when: 'monitor_viewed("checkout")'}
   - id: monitor
@@ -39,5 +40,5 @@ objectives:
       file: /home/dev/incident.md
       choice: {field: Monitor, scale: [checkout, search, storefront, images, blog], accept: [checkout], wrong: check.wrong}
 hints:
-  - {id: list, when: 'commands >= 3 && !ran("monitors")', text: hint.list}
-  - {id: show, when: 'ran("monitors") && !monitor_viewed("checkout") && commands >= 4', text: hint.show}
+  - {id: list, when: 'commands >= 3 && !ran("monitors") && !ran("betterstack monitor")', text: hint.list}
+  - {id: show, when: '(ran("monitors") || ran("betterstack monitor")) && !monitor_viewed("checkout") && commands >= 4', text: hint.show}
