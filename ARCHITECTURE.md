@@ -1917,6 +1917,22 @@ styles, images and fonts, so nothing loads from another origin; the build fails 
 internal link or a remote resource. Deployed to Cloudflare Pages by the `cloudflare` CI job. The
 how-to, the deploy secrets and the domain steps: docs/how-to/site.md.
 
+## The mentor-hint Worker (api.worldofnines.com)
+
+The game's first server of its own (Mark's go of 10 Dec 2026, issue #114; docs/plans/claude-hints.md):
+a Cloudflare Worker in `worker/hints/` with its own `package.json`, deployed by hand
+(docs/how-to/mentor-hints-worker.md). `POST /v1/hint` takes `{quest, lang, level, hint, lines, id}` from
+an allowed origin and answers a mentor hint written by Claude Haiku 5.5, or a 204 that makes the game
+show its static hint. It holds the quests' text itself (`worker/hints/src/hint-pack.json`, written from
+the content by `tools/hints/write-pack.mjs` and checked by `tests/hints/pack.test.ts`), so the endpoint
+is no general-purpose model. Modules: `handler.ts` (the request, the kill switch `CLAUDE_HINTS`, every
+fallback), `limits.ts` (the caps and the day's totals over a counter store), `counters.ts` (the one
+Durable Object, SQLite), `prompt.ts` (the mentor's rules and the quest block, two cached system blocks),
+`model.ts` (the SDK call), `check.ts` (the answer check), `cost.ts` (Haiku 5.5's prices). The secret
+stripper `src/core/redact.ts` is shared with the game, which runs it before sending. Tests in
+`tests/hints/` with the API mocked. Nothing of a request or an answer is stored or logged: counters
+hold hashes and numbers, and expire.
+
 ## Dependencies
 
 Pinned exactly, each version published at least two weeks before it was added (checked with
@@ -1941,6 +1957,8 @@ Pinned exactly, each version published at least two weeks before it was added (c
 | playwright (Python) | 1.65.1 | e2e only (CI and by hand), never shipped or in package.json | the browser smoke tests in `tests/e2e/`, hash-pinned in `tests/e2e/requirements.txt` |
 | Pillow (Python) | 11.0.0 | by hand only (`uv run --with`), never shipped, not in package.json | encodes the website's screenshots as WebP in `tools/site/shots.py` |
 | wrangler | 4.162.0 | CI only (`cloudflare` job, through `cloudflare/wrangler-action` and `npx`) | deploys `dist-site/` to Cloudflare Pages |
+| @anthropic-ai/sdk | 1.14.0 | the mentor-hint Worker only (`worker/hints/package.json`), never in the game | the official SDK for the one Claude API call (MIT; published 24 Nov 2026); its three small dependencies come with it |
+| wrangler | 3.114.17 | by hand only (`npx`, `worker/hints/deploy.sh`, `tools/preview/deploy.sh`), never in package.json | deploys the Worker and the previews; the last Wrangler 3, because Wrangler 4 needs Node 22.12 and the agents' host runs Node 20 (on Node 22.12+ the scripts take 4.162.0) |
 
 ## Testing and CI
 

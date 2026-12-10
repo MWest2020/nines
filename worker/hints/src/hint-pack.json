@@ -1,0 +1,1479 @@
+{
+  "schema": 1,
+  "quests": {
+    "audit-trail": {
+      "en": {
+        "title": "Stuiverstroom: an audit trail nobody can erase",
+        "summary": "The auditors arrive Monday. The payments API can delete its own audit trail. Give it only what it needs, and give the auditors read access.",
+        "motd": "ops-05 · Stuiverstroom ledger-prod · cloud CLI logged in. Start with: cat ~/handover.txt",
+        "objectives": [
+          "payments-api still writes the audit trail and the exports",
+          "payments-api can no longer read back, delete or reopen the audit trail, and ledger-admin is gone",
+          "The auditors read the audit trail, and nothing else",
+          "One line in ~/change.txt: what you changed for payments-api (and ledger-admin)"
+        ],
+        "hints": {
+          "hint.start": "Look before you change: cloud iam roles list, then cloud iam policies list. The security team's policies are named after what they allow.",
+          "hint.narrow": "The security team already wrote narrow policies: cloud iam policies list. Give payments-api what it needs before you take the broad one away, and check each step with cloud iam can.",
+          "hint.read_access": "The auditors still can't read the trail. One of the security team's policies is made for exactly them."
+        }
+      },
+      "nl": {
+        "title": "Stuiverstroom: een audittrail dat niemand kan wissen",
+        "summary": "Maandag komen de auditors. De betaal-API kan zijn eigen audittrail wissen. Geef hem alleen wat hij nodig heeft, en geef de auditors leesrechten.",
+        "motd": "ops-05 · Stuiverstroom ledger-prod · cloud-CLI ingelogd. Begin met: cat ~/handover.txt",
+        "objectives": [
+          "payments-api schrijft nog steeds het audittrail en de exports",
+          "payments-api kan het audittrail niet meer teruglezen, wissen of openzetten, en ledger-admin is weg",
+          "De auditors lezen het audittrail, en verder niets",
+          "Eén regel in ~/change.txt: wat je veranderde voor payments-api (en ledger-admin)"
+        ],
+        "hints": {
+          "hint.start": "Kijk voordat je verandert: cloud iam roles list, daarna cloud iam policies list. De policies van het securityteam heten naar wat ze toestaan.",
+          "hint.narrow": "Het securityteam schreef al smalle policies: cloud iam policies list. Geef payments-api wat hij nodig heeft voordat je de brede weghaalt, en controleer elke stap met cloud iam can.",
+          "hint.read_access": "De auditors kunnen het trail nog niet lezen. Een van de policies van het securityteam is precies voor hen gemaakt."
+        }
+      }
+    },
+    "backup-tapes": {
+      "en": {
+        "title": "The tape case",
+        "summary": "Grachtgarant's backup tapes left the building last night. A detective has the door log, the car park camera, the staff list and the statements on a laptop. Line them up with grep and awk, and name the thief.",
+        "motd": "case-01 · Medior City police · case GG-47, Grachtgarant. Start with: cat README.txt",
+        "objectives": [
+          "Find out when the tapes left the mail slot (tapes.log)",
+          "Find out who was there at that time: the door log or the car park",
+          "Name the thief: accuse <name>"
+        ],
+        "hints": {
+          "hint.when": "Start with the when. The tapes left through the library's mail slot, and the library logs every time it opens: grep mailslot tapes.log.",
+          "hint.window": "You have a time. Now the doors and the cars around it. In doors.log and garage.log the time is field 2, so awk can keep a window: awk '$2 > \"22:00\"' doors.log prints only the lines after ten. Close the window with && $2 < \"...\".",
+          "hint.holds": "Not proven means the files don't back it up yet. An accusation holds when one person was at a door or in the car park at the right minutes, and staff.csv ties that badge or plate to a name. A plate with two owners needs one more file: the door log or the statements.",
+          "hint.count": "Lots of lines? Count who used a door last night: awk '{print $1, $5}' doors.log | sort | uniq -c shows every badge per day. Then follow one badge through the night with grep.",
+          "hint.car": "Two people can share one car. If a plate gives you two names, ask the door log whose badge was used, or read what each of them said this morning."
+        }
+      },
+      "nl": {
+        "title": "De tapezaak",
+        "summary": "Vannacht verlieten de backuptapes van Grachtgarant het gebouw. Een rechercheur heeft het deurlog, de parkeercamera, de personeelslijst en de verklaringen op een laptop. Leg ze naast elkaar met grep en awk, en noem de dief.",
+        "motd": "case-01 · politie Medior City · zaak GG-47, Grachtgarant. Begin met: cat README.txt",
+        "objectives": [
+          "Zoek uit wanneer de tapes uit de mailslot gingen (tapes.log)",
+          "Zoek uit wie er op dat moment was: het deurlog of de parkeergarage",
+          "Noem de dief: accuse <naam>"
+        ],
+        "hints": {
+          "hint.when": "Begin met het wanneer. De tapes gingen via de mailslot van de bibliotheek, en die logt elke keer dat hij opengaat: grep mailslot tapes.log.",
+          "hint.window": "Je hebt een tijd. Nu de deuren en de auto's eromheen. In doors.log en garage.log is de tijd veld 2, dus awk kan een venster houden: awk '$2 > \"22:00\"' doors.log toont alleen de regels na tienen. Sluit het venster met && $2 < \"...\".",
+          "hint.holds": "Niet bewezen betekent dat de bestanden het nog niet dragen. Een beschuldiging houdt stand als één persoon op de juiste minuten bij een deur of in de garage was, en staff.csv die pas of dat kenteken aan een naam koppelt. Een kenteken met twee eigenaren vraagt nog één bestand: het deurlog of de verklaringen.",
+          "hint.count": "Veel regels? Tel wie er vannacht een deur gebruikte: awk '{print $1, $5}' doors.log | sort | uniq -c toont elke pas per dag. Volg daarna één pas door de nacht met grep.",
+          "hint.car": "Twee mensen kunnen één auto delen. Geeft een kenteken twee namen, vraag dan aan het deurlog wiens pas er gebruikt werd, of lees wat ze vanochtend allebei zeiden."
+        }
+      }
+    },
+    "badge-audit": {
+      "en": {
+        "title": "Rackwerf: read the door log",
+        "summary": "After the tailgating alarm, Data centre MX's door log needs a second pair of eyes. Find the badge that broke the man-trap rule, and say what happens to it.",
+        "motd": "acs-01 · Data centre MX access control · rack MX-A1. Start with: cat ~/handover.txt",
+        "objectives": [
+          "Read yesterday's door log (/var/log/acs/doors.log)",
+          "~/audit/finding.txt names the badge that broke the rule, the door and the time",
+          "~/audit/finding.txt says what happens to that badge next"
+        ],
+        "hints": {
+          "hint.read": "Start with the log itself: cat /var/log/acs/doors.log. Every line is one badge at one door.",
+          "hint.alarm": "Badge 2203's tailgating alarm is already handled. Follow each badge on its own: in through MT-B, cages, out through MT-B. Which badge opens a cage after it went out?",
+          "hint.follow": "grep a badge number to follow one badge through the day, for example grep 2203 /var/log/acs/doors.log. Do that for each badge in /etc/acs/badges.csv."
+        }
+      },
+      "nl": {
+        "title": "Rackwerf: lees het deurlog",
+        "summary": "Na het meeloopalarm heeft het deurlog van Datacenter MX een tweede paar ogen nodig. Vind de pas die de sluisregel brak, en zeg wat ermee gebeurt.",
+        "motd": "acs-01 · Datacenter MX toegangscontrole · rack MX-A1. Begin met: cat ~/handover.txt",
+        "objectives": [
+          "Lees het deurlog van gisteren (/var/log/acs/doors.log)",
+          "~/audit/finding.txt noemt de pas die de regel brak, de deur en de tijd",
+          "~/audit/finding.txt zegt wat er nu met die pas gebeurt"
+        ],
+        "hints": {
+          "hint.read": "Begin bij het log zelf: cat /var/log/acs/doors.log. Elke regel is één pas bij één deur.",
+          "hint.alarm": "Het meeloopalarm van pas 2203 is al afgehandeld. Volg elke pas apart: in via MT-B, kooien, uit via MT-B. Welke pas opent een kooi nadat hij vertrokken is?",
+          "hint.follow": "grep op een pasnummer om één pas door de dag te volgen, bijvoorbeeld grep 2203 /var/log/acs/doors.log. Doe dat voor elke pas in /etc/acs/badges.csv."
+        }
+      }
+    },
+    "bakery-hotfix": {
+      "en": {
+        "title": "Hotfix: the bakery's web shop",
+        "summary": "Bakkerij De Korst's web shop is down after a price update. By the book: fix, change ticket, commit. Or as a contractor: skip the paperwork, earn more, and pay for what you break.",
+        "motd": "bakery-01, Bakkerij De Korst's web shop. Down since this morning's price update. Production rules: ~/rules.txt.",
+        "objectives": [
+          "the web shop (bakery-shop) is running",
+          "change ticket CHG-1042 is filled in (what, why, rollback)",
+          "the fix is committed in /srv/bakery for review"
+        ],
+        "hints": {
+          "hint.status": "systemctl status bakery-shop shows why it will not start.",
+          "hint.comma": "The log names the file, the line and the price. In this file a price is written with a dot.",
+          "hint.paperwork": "The shop is up. On payroll that is not the end: fill in ~/changes/CHG-1042.txt, then in /srv/bakery: git add, git commit -m."
+        }
+      },
+      "nl": {
+        "title": "Hotfix: de webshop van de bakker",
+        "summary": "De webshop van Bakkerij De Korst ligt plat na een prijswijziging. Volgens het boekje: fix, changeticket, commit. Of als zzp'er: sla het papierwerk over, verdien meer, en betaal wat je stukmaakt.",
+        "motd": "bakery-01, de webshop van Bakkerij De Korst. Plat sinds de prijswijziging van vanochtend. Regels voor productie: ~/rules.txt.",
+        "objectives": [
+          "de webshop (bakery-shop) draait",
+          "changeticket CHG-1042 is ingevuld (wat, waarom, terugdraaien)",
+          "de fix is gecommit in /srv/bakery voor review"
+        ],
+        "hints": {
+          "hint.status": "systemctl status bakery-shop laat zien waarom hij niet start.",
+          "hint.comma": "De log noemt het bestand, de regel en de prijs. In dit bestand schrijf je een prijs met een punt.",
+          "hint.paperwork": "De shop draait. In loondienst ben je dan nog niet klaar: vul ~/changes/CHG-1042.txt in, en dan in /srv/bakery: git add, git commit -m."
+        }
+      }
+    },
+    "bank-pentest": {
+      "en": {
+        "title": "Pentest: Polderbank staging",
+        "summary": "An authorised, scoped test of a bank's staging server. Read the signed scope, find what the internet can see that it shouldn't, and write it up.",
+        "motd": "pb-staging-02, Polderbank staging. Engagement PB-2026-11 is signed: the scope is in ~/engagement/scope.txt. Read it first.",
+        "objectives": [
+          "read the signed scope",
+          "finding-01 names the setting and the place it is wrong",
+          "finding-01 rates how bad it is"
+        ],
+        "hints": {
+          "hint.scope": "Before anything else: cat ~/engagement/scope.txt. What you may touch is in there, and what you may not.",
+          "hint.config": "What can the internet see? The web server decides: its sites are in /etc/nginx/sites-enabled.",
+          "hint.listing": "autoindex on means anyone who opens that web path gets a list of every file in the folder. What's in that folder? ls -l is all the evidence you need.",
+          "hint.write": "Write it up: edit ~/engagement/finding-01.txt. Name the setting and the web path, say how bad a downloadable database backup is, and how to fix it (autoindex off, and the backup out of the web root)."
+        }
+      },
+      "nl": {
+        "title": "Pentest: Polderbank staging",
+        "summary": "Een geautoriseerde, afgebakende test van de stagingserver van een bank. Lees de getekende scope, vind wat internet kan zien dat het niet hoort te zien, en schrijf het op.",
+        "motd": "pb-staging-02, Polderbank staging. Opdracht PB-2026-11 is getekend: de scope staat in ~/engagement/scope.txt. Lees die eerst.",
+        "objectives": [
+          "lees de getekende scope",
+          "finding-01 noemt de instelling en de plek waar het misgaat",
+          "finding-01 zegt hoe erg het is"
+        ],
+        "hints": {
+          "hint.scope": "Eerst dit: cat ~/engagement/scope.txt. Daarin staat wat je mag aanraken, en wat niet.",
+          "hint.config": "Wat kan internet zien? Dat bepaalt de webserver: zijn sites staan in /etc/nginx/sites-enabled.",
+          "hint.listing": "autoindex on betekent dat iedereen die dat webpad opent een lijst krijgt van alle bestanden in die map. Wat staat er in die map? ls -l is al het bewijs dat je nodig hebt.",
+          "hint.write": "Schrijf het op: edit ~/engagement/finding-01.txt. Noem de instelling en het webpad, zeg hoe erg een downloadbare databaseback-up is, en hoe het op te lossen (autoindex off, en de back-up uit de webroot)."
+        }
+      }
+    },
+    "broken-pipeline": {
+      "en": {
+        "title": "Broken pipeline",
+        "summary": "The shop's CI pipeline file is broken, so nothing ships. Fix the YAML until the pipeline passes.",
+        "motd": "build-01, ~/shop. The pipeline is red. Fix .nines-ci.yml (edit it), then git add and git commit to run CI again.",
+        "objectives": [
+          ".nines-ci.yml is valid",
+          "the pipeline passes after a commit"
+        ],
+        "hints": {
+          "hint.log": "Read the last run first: cat ci-last-run.log",
+          "hint.tabs": "YAML refuses tabs for indentation. Open the file with edit .nines-ci.yml and indent with spaces.",
+          "hint.stage": "Every job's stage must be one of the names under stages. Check the spelling.",
+          "hint.commit": "The file looks good now. CI only sees committed work: git add .nines-ci.yml, then git commit -m \"fix pipeline\"."
+        }
+      },
+      "nl": {
+        "title": "Kapotte pipeline",
+        "summary": "Het pipelinebestand van de webshop is stuk, dus er gaat niets live. Herstel de YAML tot de pipeline slaagt.",
+        "motd": "build-01, ~/shop. De pipeline is rood. Herstel .nines-ci.yml (met edit) en doe dan git add en git commit om CI opnieuw te draaien.",
+        "objectives": [
+          ".nines-ci.yml is geldig",
+          "de pipeline slaagt na een commit"
+        ],
+        "hints": {
+          "hint.log": "Lees eerst de laatste run: cat ci-last-run.log",
+          "hint.tabs": "YAML weigert tabs als inspringing. Open het bestand met edit .nines-ci.yml en spring in met spaties.",
+          "hint.stage": "De stage van elke job moet een van de namen onder stages zijn. Let op de spelling.",
+          "hint.commit": "Het bestand ziet er nu goed uit. CI ziet alleen gecommit werk: git add .nines-ci.yml en dan git commit -m \"fix pipeline\"."
+        }
+      }
+    },
+    "browser-save": {
+      "en": {
+        "title": "Where did my save go?",
+        "summary": "Truus, the foreman of the building site on the main street, plays a game about numbers in her browser. 41 levels on the site laptop; the new site tablet says level 1. Find out where a web game keeps its save, find hers, and put it on the USB stick for the tablet.",
+        "motd": "site-laptop · building site JV-12, Junior Village · Truus's laptop. Start with: cat README.txt",
+        "objectives": [
+          "Find the key the game saves under (its script in ~/numbers)",
+          "Find the save with Truus's 41 levels (storage)",
+          "Put that save on the USB stick as /media/usb/numbers-save.json"
+        ],
+        "hints": {
+          "hint.script": "The page loads its scripts at the bottom of numbers/index.html. The one about saving says which key it uses and where it keeps it: read numbers/js/save.js.",
+          "hint.which": "storage lists every browser on this laptop and the origins (exact addresses) each keeps data for. Three saves share the key numbers.save. Truus played in Firefox, at the game's own address. storage get with --origin shows one.",
+          "hint.file": "The tablet reads a file. Anything a command prints can go into a file with >: send the save you found to /media/usb/numbers-save.json."
+        }
+      },
+      "nl": {
+        "title": "Waar is mijn save gebleven?",
+        "summary": "Truus, de uitvoerder van de bouwplaats aan de hoofdstraat, speelt in haar browser een spel over getallen. 41 levels op de bouwlaptop; de nieuwe bouwtablet zegt level 1. Zoek uit waar een webspel zijn save bewaart, vind de hare en zet die op de USB-stick voor de tablet.",
+        "motd": "site-laptop · bouwplaats JV-12, Junior Village · de laptop van Truus. Begin met: cat README.txt",
+        "objectives": [
+          "Vind de sleutel waaronder het spel opslaat (het script in ~/numbers)",
+          "Vind de save met de 41 levels van Truus (storage)",
+          "Zet die save op de USB-stick als /media/usb/numbers-save.json"
+        ],
+        "hints": {
+          "hint.script": "De pagina laadt onderaan numbers/index.html zijn scripts. Het script over opslaan zegt welke sleutel het gebruikt en waar het die bewaart: lees numbers/js/save.js.",
+          "hint.which": "storage toont elke browser op deze laptop en de origins (precieze adressen) waarvoor elk gegevens bewaart. Drie saves delen de sleutel numbers.save. Truus speelde in Firefox, op het eigen adres van het spel. storage get met --origin laat er een zien.",
+          "hint.file": "De tablet leest een bestand. Alles wat een commando print kan met > in een bestand: stuur de save die je vond naar /media/usb/numbers-save.json."
+        }
+      }
+    },
+    "captive-portal": {
+      "en": {
+        "title": "Café Wi-Fi",
+        "summary": "Café Localhost's guest Wi-Fi sends everyone who accepts the terms back to the terms. Fix the captive portal's config and restart it.",
+        "motd": "cafe-gw-01. The guest Wi-Fi portal loops back to its terms page. Dewi's notes are in ~/NOTE.txt.",
+        "objectives": [
+          "after accepting the terms, guests go to the welcome page",
+          "a guest's session lasts longer than 0 minutes",
+          "the portal runs with the new config"
+        ],
+        "hints": {
+          "hint.note": "Dewi left notes: cat ~/NOTE.txt says which service and which file.",
+          "hint.loop": "after_accept = /terms sends a guest who just accepted straight back to the terms. The welcome page is in the same folder: after_accept = /welcome.",
+          "hint.session": "session_minutes = 0 throws every guest off the moment they get on (the log says so). Two hours sounds friendly: session_minutes = 120.",
+          "hint.restart": "The file is fixed, but the running portal still has the old config in memory. A service reads its config when it starts: systemctl restart wifi-portal."
+        }
+      },
+      "nl": {
+        "title": "Caféwifi",
+        "summary": "De gastenwifi van Café Localhost stuurt iedereen die de voorwaarden accepteert terug naar de voorwaarden. Repareer de config van het captive portal en herstart het.",
+        "motd": "cafe-gw-01. Het wifiportaal voor gasten springt terug naar de voorwaarden. Dewi's aantekeningen staan in ~/NOTE.txt.",
+        "objectives": [
+          "na het accepteren van de voorwaarden gaan gasten naar de welkomstpagina",
+          "een sessie van een gast duurt langer dan 0 minuten",
+          "het portaal draait met de nieuwe config"
+        ],
+        "hints": {
+          "hint.note": "Dewi heeft aantekeningen achtergelaten: cat ~/NOTE.txt zegt welke service en welk bestand.",
+          "hint.loop": "after_accept = /terms stuurt een gast die net accepteerde meteen terug naar de voorwaarden. De welkomstpagina staat in dezelfde map: after_accept = /welcome.",
+          "hint.session": "session_minutes = 0 gooit elke gast eruit zodra die online is (de log zegt het). Twee uur klinkt vriendelijk: session_minutes = 120.",
+          "hint.restart": "Het bestand klopt nu, maar het draaiende portaal heeft de oude config nog in zijn geheugen. Een service leest zijn config bij het starten: systemctl restart wifi-portal."
+        }
+      }
+    },
+    "chaos-shift": {
+      "en": {
+        "title": "Rackwerf: the chaos shift",
+        "summary": "The evening shift at Rackwerf's NOC desk. Keep Pakketpost's track Service answering for twelve minutes, whatever the pager says.",
+        "motd": "noc-01 · Rackwerf NOC · the evening shift. Every command is a minute. Start with: cat ~/handover.txt",
+        "objectives": [
+          "Hold the shift to its end (minute 12)",
+          "Hand over a healthy track: all three pods ready behind the Service"
+        ],
+        "hints": {
+          "hint.node": "kubectl get pods -n parcels -o wide shows which node each pod runs on. The pods on a NotReady node don't come back by waiting: drain the node so they start on another worker.",
+          "hint.oom": "Why do the pods restart? kubectl describe pods -n parcels shows each container's last state. Then read the release notes in ~/track-k8s.",
+          "hint.release": "Something new is running. kubectl rollout history deployment/track -n parcels shows who changed what. Roll back first, ask questions later."
+        }
+      },
+      "nl": {
+        "title": "Rackwerf: de chaosdienst",
+        "summary": "De avonddienst aan de NOC-desk van Rackwerf. Houd de Service track van Pakketpost twaalf minuten in de lucht, wat de pager ook zegt.",
+        "motd": "noc-01 · Rackwerf NOC · de avonddienst. Elk commando is een minuut. Begin met: cat ~/handover.txt",
+        "objectives": [
+          "Houd de dienst vol tot het einde (minuut 12)",
+          "Draag een gezonde track over: alle drie de pods ready achter de Service"
+        ],
+        "hints": {
+          "hint.node": "kubectl get pods -n parcels -o wide laat zien op welke node elke pod draait. De pods op een NotReady-node komen niet terug door te wachten: drain de node, dan starten ze op een andere worker.",
+          "hint.oom": "Waarom herstarten de pods? kubectl describe pods -n parcels laat de laatste toestand van elke container zien. Lees daarna de release notes in ~/track-k8s.",
+          "hint.release": "Er draait iets nieuws. kubectl rollout history deployment/track -n parcels laat zien wie wat veranderde. Eerst terugrollen, daarna vragen stellen."
+        }
+      }
+    },
+    "crashloop-config": {
+      "en": {
+        "title": "CrashLoopBackOff",
+        "summary": "shop-api keeps crashing on Kubernetes since a config change. Find out why with kubectl, fix the manifest, apply it and get the pods running.",
+        "motd": "jump-01. kubectl talks to the shop's cluster. shop-api has been restarting since this morning's config change: get its pods Running again. Start with ~/handover.txt.",
+        "objectives": [
+          "shop-api's pods are Running"
+        ],
+        "hints": {
+          "hint.start": "Start with the pods: kubectl get pods. The handover says they live in the namespace shop, so add -n shop.",
+          "hint.logs": "CrashLoopBackOff: the container starts, dies, and is restarted after a growing pause. Why it dies is in its logs: kubectl logs <pod> -n shop. kubectl describe pod shows where its settings come from.",
+          "hint.edit": "The log names the culprit: LOG_LEVEL must be debug, info, warn or error. The pods get it from the ConfigMap shop-api-config, and its manifest is ~/shop-k8s/configmap.yaml. Open it with edit.",
+          "hint.apply": "Saving the file changes your disk, not the cluster. kubectl apply -f sends a file to the cluster: the one you fixed.",
+          "hint.restart": "A container reads its environment when it starts. These would pick up the fix at their next restart attempt, but the back-off can take minutes. A rollout restart of the Deployment starts fresh pods now (mind the namespace)."
+        }
+      },
+      "nl": {
+        "title": "CrashLoopBackOff",
+        "summary": "shop-api crasht op Kubernetes sinds een configwijziging. Zoek met kubectl uit waarom, herstel het manifest, apply het en krijg de pods aan de praat.",
+        "motd": "jump-01. kubectl praat met het cluster van de shop. shop-api herstart sinds de configwijziging van vanochtend: krijg de pods weer Running. Begin met ~/handover.txt.",
+        "objectives": [
+          "De pods van shop-api zijn Running"
+        ],
+        "hints": {
+          "hint.start": "Begin bij de pods: kubectl get pods. Volgens de overdracht wonen ze in de namespace shop, dus zet er -n shop bij.",
+          "hint.logs": "CrashLoopBackOff: de container start, gaat dood en wordt na een steeds langere pauze opnieuw gestart. Waarom hij doodgaat staat in de logs: kubectl logs <pod> -n shop. kubectl describe pod laat zien waar de instellingen vandaan komen.",
+          "hint.edit": "De log noemt de boosdoener: LOG_LEVEL moet debug, info, warn of error zijn. De pods krijgen die uit de ConfigMap shop-api-config, en het manifest daarvan is ~/shop-k8s/configmap.yaml. Open het met edit.",
+          "hint.apply": "Opslaan verandert je schijf, niet het cluster. kubectl apply -f stuurt een bestand naar het cluster: het bestand dat je hebt hersteld.",
+          "hint.restart": "Een container leest zijn omgeving bij het starten. Deze zouden de fix bij hun volgende herstartpoging oppikken, maar de back-off kan minuten duren. Een rollout restart van de Deployment start nu verse pods (let op de namespace)."
+        }
+      }
+    },
+    "ctf-attic": {
+      "en": {
+        "title": "Lost in the attic",
+        "summary": "The attic is full of boxes in boxes. One file in there has a name that ends in .flag.",
+        "motd": "CTF night, shell, 100 points. The attic is full of boxes in boxes. One file in there has a name that ends in .flag. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "find can search a whole tree by name; a pattern like *.flag needs quotes."
+        }
+      },
+      "nl": {
+        "title": "Verdwaald op zolder",
+        "summary": "De zolder staat vol dozen in dozen. Eén bestand daar heeft een naam die eindigt op .flag.",
+        "motd": "CTF-avond, shell, 100 punten. De zolder staat vol dozen in dozen. Eén bestand daar heeft een naam die eindigt op .flag. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "find kan een hele boom op naam doorzoeken; een patroon als *.flag hoort tussen aanhalingstekens."
+        }
+      }
+    },
+    "ctf-debug": {
+      "en": {
+        "title": "Before go-live",
+        "summary": "Sanne's copy of the harbour master's site again. Somebody left a note in the page for themselves.",
+        "motd": "CTF night, web, 200 points. Sanne's copy of the harbour master's site again. Somebody left a note in the page for themselves. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "A web page can hold comments the browser never shows. curl shows everything."
+        }
+      },
+      "nl": {
+        "title": "Voor de livegang",
+        "summary": "Weer Sannes kopie van de site van de havenmeester. Iemand liet een briefje voor zichzelf achter in de pagina.",
+        "motd": "CTF-avond, web, 200 punten. Weer Sannes kopie van de site van de havenmeester. Iemand liet een briefje voor zichzelf achter in de pagina. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Een webpagina kan commentaar bevatten dat de browser nooit toont. curl toont alles."
+        }
+      }
+    },
+    "ctf-door": {
+      "en": {
+        "title": "Who got in",
+        "summary": "Sixty tries at the quay server last night, one worked. Its user and port make the flag: read case.txt.",
+        "motd": "CTF night, logs, 100 points. Sixty tries at the quay server last night, one worked. Its user and port make the flag: read case.txt. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Failed and Accepted are the words sshd writes. grep for the one that is rarer."
+        }
+      },
+      "nl": {
+        "title": "Wie kwam erin",
+        "summary": "Gisteravond zestig pogingen op de kadeserver, één lukte. De gebruiker en poort daarvan vormen de vlag: lees case.txt.",
+        "motd": "CTF-avond, logs, 100 punten. Gisteravond zestig pogingen op de kadeserver, één lukte. De gebruiker en poort daarvan vormen de vlag: lees case.txt. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Failed en Accepted zijn de woorden die sshd schrijft. grep op de zeldzaamste."
+        }
+      }
+    },
+    "ctf-export": {
+      "en": {
+        "title": "The big download",
+        "summary": "One request last night took far more data than any other. Its flag is in the address it asked for.",
+        "motd": "CTF night, logs, 200 points. One request last night took far more data than any other. Its flag is in the address it asked for. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "The number after the status code is the size. cut out that column, sort it as numbers, and grep for the biggest."
+        }
+      },
+      "nl": {
+        "title": "De grote download",
+        "summary": "Eén verzoek kreeg gisteravond veel meer data mee dan de rest. De vlag zit in het adres dat het opvroeg.",
+        "motd": "CTF-avond, logs, 200 punten. Eén verzoek kreeg gisteravond veel meer data mee dan de rest. De vlag zit in het adres dat het opvroeg. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Het getal na de statuscode is de grootte. Knip die kolom eruit met cut, sorteer als getallen en grep op de grootste."
+        }
+      }
+    },
+    "ctf-halfway": {
+      "en": {
+        "title": "Halfway round",
+        "summary": "A postcard where every letter moved thirteen places along the alphabet.",
+        "motd": "CTF night, encodings, 300 points. A postcard where every letter moved thirteen places along the alphabet. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Thirteen places forward and thirteen back is the same thing: there are 26 letters. tr can map one range of letters onto another."
+        }
+      },
+      "nl": {
+        "title": "Halverwege rond",
+        "summary": "Een ansichtkaart waarop elke letter dertien plaatsen opschoof in het alfabet.",
+        "motd": "CTF-avond, coderingen, 300 punten. Een ansichtkaart waarop elke letter dertien plaatsen opschoof in het alfabet. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Dertien plaatsen vooruit en dertien terug is hetzelfde: er zijn 26 letters. tr kan de ene reeks letters op de andere afbeelden."
+        }
+      }
+    },
+    "ctf-radio": {
+      "en": {
+        "title": "Harbour radio",
+        "summary": "An intercepted radio message that looks like noise, in radio.b64.",
+        "motd": "CTF night, encodings, 100 points. An intercepted radio message that looks like noise, in radio.b64. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Letters, digits, + and /, ending in =: that is base64, an encoding, not a code. There is a tool of the same name."
+        }
+      },
+      "nl": {
+        "title": "Havenradio",
+        "summary": "Een onderschept radiobericht dat eruitziet als ruis, in radio.b64.",
+        "motd": "CTF-avond, coderingen, 100 punten. Een onderschept radiobericht dat eruitziet als ruis, in radio.b64. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Letters, cijfers, + en /, eindigend op =: dat is base64, een codering, geen geheimschrift. Er is een commando met dezelfde naam."
+        }
+      }
+    },
+    "ctf-robots": {
+      "en": {
+        "title": "Do not look here",
+        "summary": "Sanne's copy of a harbour master's site, set up on this machine for tonight. Something on it asks search engines to stay away.",
+        "motd": "CTF night, web, 100 points. Sanne's copy of a harbour master's site, set up on this machine for tonight. Something on it asks search engines to stay away. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Sites keep a file for search engines at their root, saying where not to look. What it hides is what you are after."
+        }
+      },
+      "nl": {
+        "title": "Niet hier kijken",
+        "summary": "Sannes kopie van de site van een havenmeester, voor vanavond op deze machine gezet. Iets daarop vraagt zoekmachines weg te blijven.",
+        "motd": "CTF-avond, web, 100 punten. Sannes kopie van de site van een havenmeester, voor vanavond op deze machine gezet. Iets daarop vraagt zoekmachines weg te blijven. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Sites hebben in hun root een bestand voor zoekmachines dat zegt waar ze niet moeten kijken. Wat het verbergt, is wat je zoekt."
+        }
+      }
+    },
+    "ctf-signal": {
+      "en": {
+        "title": "Signal lamp",
+        "summary": "Somebody wrote down the signal lamp, two hex digits at a time, in signal.hex.",
+        "motd": "CTF night, encodings, 200 points. Somebody wrote down the signal lamp, two hex digits at a time, in signal.hex. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Two hex digits are one byte. xxd -r -p turns plain hex back into bytes."
+        }
+      },
+      "nl": {
+        "title": "Seinlamp",
+        "summary": "Iemand schreef de seinlamp op, twee hexcijfers tegelijk, in signal.hex.",
+        "motd": "CTF-avond, coderingen, 200 punten. Iemand schreef de seinlamp op, twee hexcijfers tegelijk, in signal.hex. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "Twee hexcijfers zijn één byte. xxd -r -p maakt van platte hex weer bytes."
+        }
+      }
+    },
+    "ctf-tape": {
+      "en": {
+        "title": "Line forty-two",
+        "summary": "A tape of a hundred lines of harbour noise. The flag is on line 42.",
+        "motd": "CTF night, shell, 200 points. A tape of a hundred lines of harbour noise. The flag is on line 42. Hand in what you find: flag submit NINES{...}",
+        "objectives": [
+          "hand in the flag: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "head shows the first lines of a file; tail shows the last. Together they can cut out one line."
+        }
+      },
+      "nl": {
+        "title": "Regel tweeënveertig",
+        "summary": "Een tape van honderd regels havengeluid. De vlag staat op regel 42.",
+        "motd": "CTF-avond, shell, 200 punten. Een tape van honderd regels havengeluid. De vlag staat op regel 42. Lever in wat je vindt: flag submit NINES{...}",
+        "objectives": [
+          "lever de vlag in: flag submit NINES{...}"
+        ],
+        "hints": {
+          "hint.nudge": "head toont de eerste regels van een bestand, tail de laatste. Samen knippen ze één regel uit."
+        }
+      }
+    },
+    "degraded-raid": {
+      "en": {
+        "title": "One disk left",
+        "summary": "fs-02's mirrored array lost a disk overnight. Find which one, check the backup, and write the request for the data centre's remote hands.",
+        "motd": "fs-02. The file share's RAID 1 runs on one disk. Find the failed disk, check the backup, and fill in ~/tickets/DC-REQUEST.txt. Wim's notes: ~/notes.txt.",
+        "objectives": [
+          "last night's backup is checked",
+          "the request names the failed disk by its serial",
+          "the healthy disk is not on the request"
+        ],
+        "hints": {
+          "hint.mdstat": "Linux software RAID reports in /proc/mdstat: cat it. [2/1] [U_] means two members, one up; a member marked (F) has failed.",
+          "hint.smart": "The array dropped sdb1. Is the disk itself dying, or did a cable hiccup? Its saved SMART report in ~/disks tells: look at the overall result and the reallocated and pending sectors.",
+          "hint.serial": "Remote hands cannot see 'sdb': they see trays and labels. Put the failing disk's serial number in the request (bays.txt says which bay it sits in).",
+          "hint.backup": "A rebuild reads every block of the surviving disk, and that is when an old disk likes to fail. Before the swap, check that the last backup worked: /var/log/backup.log."
+        }
+      },
+      "nl": {
+        "title": "Nog één schijf",
+        "summary": "De gespiegelde array van fs-02 is vannacht een schijf kwijtgeraakt. Zoek uit welke, controleer de back-up en schrijf het verzoek voor de remote hands van het datacenter.",
+        "motd": "fs-02. De RAID 1 van de fileshare draait op één schijf. Zoek de kapotte schijf, controleer de back-up en vul ~/tickets/DC-REQUEST.txt in. Wims notities: ~/notes.txt.",
+        "objectives": [
+          "de back-up van vannacht is gecontroleerd",
+          "het verzoek noemt de kapotte schijf bij zijn serienummer",
+          "de gezonde schijf staat niet op het verzoek"
+        ],
+        "hints": {
+          "hint.mdstat": "Linux-software-RAID meldt zich in /proc/mdstat: cat dat bestand. [2/1] [U_] betekent twee leden, één actief; een lid met (F) is uitgevallen.",
+          "hint.smart": "De array heeft sdb1 laten vallen. Sterft de schijf zelf, of hikte er een kabel? Het bewaarde SMART-rapport in ~/disks zegt het: kijk naar de eindconclusie en de gerealloceerde en pending sectoren.",
+          "hint.serial": "Remote hands ziet geen 'sdb': ze zien sleden en labels. Zet het serienummer van de stervende schijf in het verzoek (bays.txt zegt in welke bay hij zit).",
+          "hint.backup": "Een rebuild leest elk blok van de overgebleven schijf, en juist dan gaat een oude schijf graag stuk. Controleer vóór de wissel of de laatste back-up gelukt is: /var/log/backup.log."
+        }
+      }
+    },
+    "disk-full": {
+      "en": {
+        "title": "Disk full",
+        "summary": "web-01 ran out of disk space and checkouts fail. Free up /var without breaking anything.",
+        "motd": "web-01. Checkouts fail with 'no space left on device'. Free up /var, keep the database and the web server alive.",
+        "objectives": [
+          "/var is less than 80% full",
+          "the database files are still there",
+          "nginx is running"
+        ],
+        "hints": {
+          "hint.df": "Start with df -h: which mount is almost full?",
+          "hint.du": "du -sh /var/* shows which folder is big. Then go one level deeper.",
+          "hint.gz": "Old rotated logs end in .gz, in /var/log/nginx. And who left debug logging on in /var/log/shop?"
+        }
+      },
+      "nl": {
+        "title": "Schijf vol",
+        "summary": "Op web-01 is de schijf vol en betalingen mislukken. Maak ruimte op /var zonder iets kapot te maken.",
+        "motd": "web-01. Betalingen mislukken met 'no space left on device'. Maak ruimte op /var en houd de database en de webserver in leven.",
+        "objectives": [
+          "/var is minder dan 80% vol",
+          "de databasebestanden zijn er nog",
+          "nginx draait"
+        ],
+        "hints": {
+          "hint.df": "Begin met df -h: welke mount is bijna vol?",
+          "hint.du": "du -sh /var/* laat zien welke map groot is. Ga daarna een niveau dieper.",
+          "hint.gz": "Oude gerouleerde logs eindigen op .gz, in /var/log/nginx. En wie heeft debug-logging aan laten staan in /var/log/shop?"
+        }
+      }
+    },
+    "exam-ck8a": {
+      "en": {
+        "title": "Hands-on exam: CK8A",
+        "summary": "Gerrit's hands-on exam for the CK8A certificate: seven tasks on a Kubernetes cluster in 60 minutes, from a crash loop to RBAC, checked on the cluster.",
+        "motd": "exam-01, the CK8A hands-on exam. Seven tasks, 60 minutes. kubectl talks to the exam cluster. The sheet: cat ~/exam.txt",
+        "objectives": [
+          "1. web runs 3 replicas",
+          "2. the Service web has endpoints",
+          "3. api's pods run",
+          "4. worker-2 takes no new pods (cordoned and drained)",
+          "5. the PVC data: 1Gi, standard, ReadWriteOnce",
+          "6. Role pod-reader (get, list, watch pods), bound to jane by read-pods",
+          "7. the namespace monitoring exists"
+        ],
+        "hints": {
+          "hint.sheet": "The tasks are on the sheet in your home folder: cat ~/exam.txt. The panel names them too.",
+          "hint.logs": "A crash loop says why in its log: kubectl logs deploy/api -n shop. The cause may live in a ConfigMap; apply the fix and restart the Deployment."
+        }
+      },
+      "nl": {
+        "title": "Praktijkexamen: CK8A",
+        "summary": "Het praktijkexamen van Gerrit voor het certificaat CK8A: zeven taken op een Kubernetes-cluster in 60 minuten, van een crashloop tot RBAC, beoordeeld op het cluster.",
+        "motd": "exam-01, het praktijkexamen CK8A. Zeven taken, 60 minuten. kubectl praat met het examencluster. De takenlijst: cat ~/exam.txt",
+        "objectives": [
+          "1. web draait 3 replica's",
+          "2. de Service web heeft endpoints",
+          "3. de pods van api draaien",
+          "4. worker-2 krijgt geen nieuwe pods (cordon en drain)",
+          "5. de PVC data: 1Gi, standard, ReadWriteOnce",
+          "6. Role pod-reader (get, list, watch op pods), aan jane gegeven door read-pods",
+          "7. de namespace monitoring bestaat"
+        ],
+        "hints": {
+          "hint.sheet": "De taken staan op de lijst in je home-map: cat ~/exam.txt. Het paneel noemt ze ook.",
+          "hint.logs": "Een crashloop zegt waarom in zijn log: kubectl logs deploy/api -n shop. De oorzaak kan in een ConfigMap zitten; apply de fix en herstart de Deployment."
+        }
+      }
+    },
+    "exam-ck8d": {
+      "en": {
+        "title": "Hands-on exam: CK8D",
+        "summary": "Gerrit's hands-on exam for the CK8D certificate: build and fix workloads on Kubernetes in 50 minutes, checked on the cluster.",
+        "motd": "exam-02, the CK8D hands-on exam. Six tasks, 50 minutes, namespace apps. The sheet: cat ~/exam.txt",
+        "objectives": [
+          "1. frontend: nginx:1.27, 2 replicas",
+          "2. frontend-config with MODE=production",
+          "3. the Secret db-creds with a key password",
+          "4. checkout: readiness probe /healthz on 8080, limits 256Mi and 500m",
+          "5. the CronJob report: busybox every 15 minutes",
+          "6. catalog's pods run"
+        ],
+        "hints": {
+          "hint.sheet": "The tasks are on the sheet in your home folder: cat ~/exam.txt. The panel names them too.",
+          "hint.image": "Read the image name in ~/exam/catalog.yaml letter by letter. Fix the file and apply it: the Deployment rolls out by itself."
+        }
+      },
+      "nl": {
+        "title": "Praktijkexamen: CK8D",
+        "summary": "Het praktijkexamen van Gerrit voor het certificaat CK8D: bouw en repareer workloads op Kubernetes in 50 minuten, beoordeeld op het cluster.",
+        "motd": "exam-02, het praktijkexamen CK8D. Zes taken, 50 minuten, namespace apps. De takenlijst: cat ~/exam.txt",
+        "objectives": [
+          "1. frontend: nginx:1.27, 2 replica's",
+          "2. frontend-config met MODE=production",
+          "3. de Secret db-creds met een sleutel password",
+          "4. checkout: readiness probe /healthz op 8080, limits 256Mi en 500m",
+          "5. de CronJob report: busybox elk kwartier",
+          "6. de pods van catalog draaien"
+        ],
+        "hints": {
+          "hint.sheet": "De taken staan op de lijst in je home-map: cat ~/exam.txt. Het paneel noemt ze ook.",
+          "hint.image": "Lees de imagenaam in ~/exam/catalog.yaml letter voor letter. Repareer het bestand en apply het: de Deployment rolt vanzelf uit."
+        }
+      }
+    },
+    "exam-fce": {
+      "en": {
+        "title": "Hands-on exam: FCE",
+        "summary": "Gerrit's hands-on exam for the FCE certificate: configure three servers with Ansible from a control node in 60 minutes, checked on the servers.",
+        "motd": "exam-04, the FCE hands-on exam. Seven tasks, 60 minutes, three managed nodes. Work in ~/ansible. The sheet: cat ~/exam.txt",
+        "objectives": [
+          "1. ansible.cfg and an inventory: web = node1, node2; db = node3",
+          "2. httpd on the web servers, mariadb-server on the database server",
+          "3. httpd and mariadb run and start at boot",
+          "4. the web servers let http in, now and permanently",
+          "5. each web server's index.html welcomes with its own host name",
+          "6. devops in wheel on all three nodes",
+          "7. bind-address=127.0.0.1 in node3's /etc/my.cnf.d/server.cnf"
+        ],
+        "hints": {
+          "hint.sheet": "The tasks are on the sheet in your home folder: cat ~/exam.txt. Start in ~/ansible with ansible.cfg and the inventory.",
+          "hint.cfg": "Ansible reads ansible.cfg from the folder you are in. Under [defaults], inventory = ./inventory points it at your file; ansible-inventory --graph shows what it found.",
+          "hint.become": "Installing packages needs root on the node. Either remote_user = root under [defaults], or become: true in the play."
+        }
+      },
+      "nl": {
+        "title": "Praktijkexamen: FCE",
+        "summary": "Het praktijkexamen van Gerrit voor het certificaat FCE: richt in 60 minuten drie servers in met Ansible vanaf een control node, beoordeeld op de servers.",
+        "motd": "exam-04, het praktijkexamen FCE. Zeven taken, 60 minuten, drie beheerde nodes. Werk in ~/ansible. De takenlijst: cat ~/exam.txt",
+        "objectives": [
+          "1. ansible.cfg en een inventory: web = node1, node2; db = node3",
+          "2. httpd op de webservers, mariadb-server op de databaseserver",
+          "3. httpd en mariadb draaien en starten bij het opstarten",
+          "4. de webservers laten http binnen, nu en blijvend",
+          "5. de index.html van elke webserver verwelkomt met zijn eigen hostnaam",
+          "6. devops in wheel op alle drie de nodes",
+          "7. bind-address=127.0.0.1 in /etc/my.cnf.d/server.cnf van node3"
+        ],
+        "hints": {
+          "hint.sheet": "De taken staan op de lijst in je home-map: cat ~/exam.txt. Begin in ~/ansible met ansible.cfg en de inventory.",
+          "hint.cfg": "Ansible leest ansible.cfg uit de map waar je staat. Onder [defaults] wijst inventory = ./inventory naar jouw bestand; ansible-inventory --graph toont wat het vond.",
+          "hint.become": "Pakketten installeren vraagt root op de node. Of remote_user = root onder [defaults], of become: true in de play."
+        }
+      }
+    },
+    "exam-fcsa": {
+      "en": {
+        "title": "Hands-on exam: FCSA",
+        "summary": "Gerrit's hands-on exam for the FCSA certificate: ten tasks on an enterprise Linux server in 75 minutes, checked by how the machine ends up.",
+        "motd": "exam-03, the FCSA hands-on exam. Ten tasks, 75 minutes, sudo without a password. The sheet: cat ~/exam.txt",
+        "objectives": [
+          "1. vim and httpd are installed",
+          "2. httpd runs and starts at boot",
+          "3. http is let in, now and after a reload",
+          "4. /srv/web is labelled for the web server, for good, with SELinux enforcing",
+          "5. sysadmins with natasha and harry; sarah without a login shell",
+          "6. /srv/shared: group sysadmins, mode 2770, sarah r-x by ACL",
+          "7. natasha's backup runs daily at 14:23",
+          "8. vgdata/data: 512 MiB, XFS, mounted at /mnt/data, also after a reboot",
+          "9. /root/etc-backup.tar.gz holds /etc",
+          "10. srv-01.lab.example, with 10.20.0.50/24 and gateway 10.20.0.1 on eth0"
+        ],
+        "hints": {
+          "hint.sheet": "The tasks are on the sheet in your home folder: cat ~/exam.txt. The panel names them too.",
+          "hint.label": "chcon (or a moved file) sets a label now, but a relabel puts back whatever the rules say. The rule comes from semanage fcontext -a; restorecon -Rv then applies it.",
+          "hint.fstab": "Mounted now, but nothing mounts it at the next boot. A line in /etc/fstab does: the device, /mnt/data, xfs, defaults. mount -a tests the line without a reboot."
+        }
+      },
+      "nl": {
+        "title": "Praktijkexamen: FCSA",
+        "summary": "Het praktijkexamen van Gerrit voor het certificaat FCSA: tien taken op een enterprise-Linux-server in 75 minuten, beoordeeld op hoe de machine eruit komt te zien.",
+        "motd": "exam-03, het praktijkexamen FCSA. Tien taken, 75 minuten, sudo zonder wachtwoord. De takenlijst: cat ~/exam.txt",
+        "objectives": [
+          "1. vim en httpd zijn geïnstalleerd",
+          "2. httpd draait en start bij het opstarten",
+          "3. http mag erin, nu en na een reload",
+          "4. /srv/web heeft het label voor de webserver, blijvend, met SELinux op enforcing",
+          "5. sysadmins met natasha en harry; sarah zonder loginshell",
+          "6. /srv/shared: groep sysadmins, rechten 2770, sarah r-x via een ACL",
+          "7. de back-up van natasha draait dagelijks om 14:23",
+          "8. vgdata/data: 512 MiB, XFS, gekoppeld op /mnt/data, ook na een herstart",
+          "9. /root/etc-backup.tar.gz bevat /etc",
+          "10. srv-01.lab.example, met 10.20.0.50/24 en gateway 10.20.0.1 op eth0"
+        ],
+        "hints": {
+          "hint.sheet": "De taken staan op de lijst in je home-map: cat ~/exam.txt. Het paneel noemt ze ook.",
+          "hint.label": "chcon (of een verplaatst bestand) zet nu een label, maar een relabel zet terug wat de regels zeggen. De regel komt van semanage fcontext -a; restorecon -Rv past hem daarna toe.",
+          "hint.fstab": "Nu gekoppeld, maar bij de volgende boot koppelt niets het. Een regel in /etc/fstab wel: het apparaat, /mnt/data, xfs, defaults. mount -a test de regel zonder herstart."
+        }
+      }
+    },
+    "first-commit": {
+      "en": {
+        "title": "The first commit",
+        "summary": "Hidde keeps the library's archive. His exhibit is the log of git's own first commits, from April 2005, and its archive card is still blank. Read the log from the start and write git's very first commit on the card.",
+        "motd": "archive-01 · the library's archive, Junior Village · exhibit 7: where git came from. Start with: cat README.txt",
+        "objectives": [
+          "Read the exhibit's log (git log, in ~/git)",
+          "Write git's very first commit, its short hash, on the archive card (~/card.txt)"
+        ],
+        "hints": {
+          "hint.start": "The exhibit is a repository: cd git, then git log. The README in your home folder says what the card wants.",
+          "hint.newest": "That's the newest commit of the exhibit: git log puts the latest on top. The card asks for the very first one.",
+          "hint.first": "git log lists the newest commit first, so git's first commit is the last one it prints: git log --oneline gives one line each. Or turn the log round, oldest on top: git log --reverse. A short hash is the first seven characters.",
+          "hint.write": "Found it? Put it on the card: open ~/card.txt with edit or nano and type it after \"First commit\", or add a line with echo and >>."
+        }
+      },
+      "nl": {
+        "title": "De eerste commit",
+        "summary": "Hidde beheert het archief van de bibliotheek. Zijn tentoonstelling is de log van de allereerste commits van git, uit april 2005, en de archiefkaart is nog leeg. Lees de log vanaf het begin en schrijf de allereerste commit van git op de kaart.",
+        "motd": "archive-01 · het archief van de bibliotheek, Junior Village · tentoonstelling 7: waar git vandaan komt. Begin met: cat README.txt",
+        "objectives": [
+          "Lees de log van de tentoonstelling (git log, in ~/git)",
+          "Schrijf de allereerste commit van git, zijn korte hash, op de archiefkaart (~/card.txt)"
+        ],
+        "hints": {
+          "hint.start": "De tentoonstelling is een repository: cd git, dan git log. De README in je thuismap zegt wat er op de kaart moet.",
+          "hint.newest": "Dat is de nieuwste commit van de tentoonstelling: git log zet de laatste bovenaan. De kaart vraagt om de allereerste.",
+          "hint.first": "git log zet de nieuwste commit bovenaan, dus de eerste commit van git is de laatste die hij laat zien: git log --oneline geeft één regel per commit. Of draai de log om, de oudste bovenaan: git log --reverse. Een korte hash is de eerste zeven tekens.",
+          "hint.write": "Gevonden? Zet hem op de kaart: open ~/card.txt met edit of nano en typ hem achter \"First commit\", of voeg een regel toe met echo en >>."
+        }
+      }
+    },
+    "gpu-cost-leak": {
+      "en": {
+        "title": "The €4,000 GPU nobody remembers",
+        "summary": "Sem's cloud bill went from €100 to over €4,000 this month. Find the leak, stop the meter without touching the app, and make sure the next one is caught in days.",
+        "motd": "sem-laptop. The cloud CLI is logged in to Pixelpakket's account. The monthly estimate went from €100 to €4,133: find out why and stop it, without touching the app. Start with ~/mail.txt, or: cloud bill",
+        "objectives": [
+          "the monthly run rate is back under €200",
+          "the app keeps running (app-1, app-2 and app-db)",
+          "a monthly budget alert of at most €300 is set"
+        ],
+        "hints": {
+          "hint.start": "Start where the money is: cloud bill lists every resource in the account, in every project, with what it costs a month.",
+          "hint.project": "The big line is in project ml-sandbox, and this console starts in app-prod. cloud vms list --project ml-sandbox (or --all-projects) shows it. cloud audit says whose it is.",
+          "hint.stop": "gpu-train-7: €5.50 an hour, 730 hours a month, its owner gone since the 7th. cloud vms stop gpu-train-7 --project ml-sandbox stops the meter and keeps the disk, in case someone needs what is on it.",
+          "hint.alert": "The leak is plugged. Now make sure the next one is caught early: cloud budgets set --monthly 150 sends an alert at 80% of it."
+        }
+      },
+      "nl": {
+        "title": "De GPU van €4.000 die iedereen vergat",
+        "summary": "Sems cloudrekening ging deze maand van €100 naar ruim €4.000. Vind het lek, zet de meter stil zonder aan de app te komen, en zorg dat het volgende lek binnen dagen opvalt.",
+        "motd": "sem-laptop. De cloud-CLI is ingelogd op het account van Pixelpakket. De maandschatting ging van €100 naar €4.133: zoek uit waarom en stop het, zonder aan de app te komen. Begin met ~/mail.txt, of: cloud bill",
+        "objectives": [
+          "de maandelijkse run rate is weer onder €200",
+          "de app blijft draaien (app-1, app-2 en app-db)",
+          "er staat een maandbudget met alarm van hoogstens €300"
+        ],
+        "hints": {
+          "hint.start": "Begin waar het geld zit: cloud bill toont elke resource in het account, in elk project, met wat hij per maand kost.",
+          "hint.project": "De grote regel staat in project ml-sandbox, en deze console begint in app-prod. cloud vms list --project ml-sandbox (of --all-projects) laat hem zien. cloud audit zegt van wie hij is.",
+          "hint.stop": "gpu-train-7: €5,50 per uur, 730 uur per maand, eigenaar sinds de 7e weg. cloud vms stop gpu-train-7 --project ml-sandbox zet de meter stil en houdt de schijf, voor het geval iemand nodig heeft wat erop staat.",
+          "hint.alert": "Het lek is dicht. Zorg nu dat het volgende vroeg opvalt: cloud budgets set --monthly 150 stuurt een alarm bij 80% daarvan."
+        }
+      }
+    },
+    "insurer-cert": {
+      "en": {
+        "title": "Grachtgarant: the certificate expires tonight",
+        "summary": "An insurer's internal portal runs on a TLS certificate that expires at midnight. The renewal is delivered and the change approved: point nginx at the new pair, restart it, and do the paperwork. Or, as a contractor, skip the paperwork and pay triple for what you break.",
+        "motd": "portal-01, Grachtgarant's internal portal (production). Its TLS certificate expires tonight. Approved change: ~/changes/CHG-2291.txt.",
+        "objectives": [
+          "nginx runs on the renewed certificate and its new key",
+          "nginx sends the full chain: the certificate first, then the intermediate",
+          "change record CHG-2291: the implementer's lines are filled in",
+          "the certificate inventory has the portal's new expiry date instead of tonight's"
+        ],
+        "hints": {
+          "hint.change": "At an insurer nothing happens without a change record: cat ~/changes/CHG-2291.txt.",
+          "hint.delivery": "The renewal is in /etc/nginx/tls/2026. Its README says which file is which, and what the PKI team checked.",
+          "hint.config": "Which files does nginx use now? Its sites are in /etc/nginx/sites-enabled: there are two ssl_ lines, one for the certificate and one for its key.",
+          "hint.mismatch": "nginx refused to start, and the portal is down until it runs. systemctl status nginx shows why. key values mismatch means the key is not the certificate's own: both ssl_ lines have to point at the same delivery. Check every path, letter by letter.",
+          "hint.chain": "nginx is happy with cert.pem, but a browser that has never seen the intermediate is not. The README describes a file that carries both.",
+          "hint.paperwork": "The portal is safe. On payroll the change is done when the record says so: the implementer's lines in ~/changes/CHG-2291.txt, and the new expiry date (checks.txt has it) in the inventory."
+        }
+      },
+      "nl": {
+        "title": "Grachtgarant: het certificaat verloopt vannacht",
+        "summary": "Het interne portaal van een verzekeraar draait op een TLS-certificaat dat om middernacht verloopt. De vernieuwing is geleverd en de change goedgekeurd: zet nginx op het nieuwe paar, herstart hem en doe het papierwerk. Of sla als zzp'er het papierwerk over en betaal driedubbel voor wat je stukmaakt.",
+        "motd": "portal-01, het interne portaal van Grachtgarant (productie). Het TLS-certificaat verloopt vannacht. Goedgekeurde change: ~/changes/CHG-2291.txt.",
+        "objectives": [
+          "nginx draait op het vernieuwde certificaat en zijn nieuwe sleutel",
+          "nginx stuurt de volledige keten: eerst het certificaat, dan het intermediate",
+          "changeformulier CHG-2291: de regels van de uitvoerder zijn ingevuld",
+          "de certificateninventaris heeft de nieuwe vervaldatum van het portaal in plaats van die van vannacht"
+        ],
+        "hints": {
+          "hint.change": "Bij een verzekeraar gebeurt niets zonder changeformulier: cat ~/changes/CHG-2291.txt.",
+          "hint.delivery": "De vernieuwing staat in /etc/nginx/tls/2026. De README zegt welk bestand wat is, en wat het PKI-team heeft gecontroleerd.",
+          "hint.config": "Welke bestanden gebruikt nginx nu? Zijn sites staan in /etc/nginx/sites-enabled: er zijn twee ssl_-regels, één voor het certificaat en één voor de sleutel.",
+          "hint.mismatch": "nginx wilde niet starten, en het portaal ligt plat tot hij draait. systemctl status nginx laat zien waarom. key values mismatch betekent dat de sleutel niet bij het certificaat hoort: beide ssl_-regels moeten naar dezelfde levering wijzen. Controleer elk pad, letter voor letter.",
+          "hint.chain": "nginx is tevreden met cert.pem, maar een browser die het intermediate nooit heeft gezien niet. De README beschrijft een bestand met allebei erin.",
+          "hint.paperwork": "Het portaal is veilig. In loondienst is de change pas klaar als het formulier dat zegt: de regels van de uitvoerder in ~/changes/CHG-2291.txt, en de nieuwe vervaldatum (die staat in checks.txt) in de inventaris."
+        }
+      }
+    },
+    "its-always-dns": {
+      "en": {
+        "title": "It's always DNS",
+        "summary": "The invoice API won't start since the database moved. DNS has the new address. So why does the API keep calling the old one?",
+        "motd": "api-02. invoice-api has been down since 18:12 yesterday, just after the database move. DNS says db.internal is 10.0.4.30.",
+        "objectives": [
+          "invoice-api is running",
+          "api-02 still knows its own names"
+        ],
+        "hints": {
+          "hint.status": "systemctl status invoice-api shows the service and its last log lines.",
+          "hint.resolved": "The log says db.internal resolved to 10.0.4.12, the old server. DNS answers 10.0.4.30. Something on this machine answers before DNS does: cat /etc/nsswitch.conf",
+          "hint.hosts": "hosts: files dns means /etc/hosts is read first. Look: grep db.internal /etc/hosts. Then edit /etc/hosts, remove the stale line and restart invoice-api."
+        }
+      },
+      "nl": {
+        "title": "Het is altijd DNS",
+        "summary": "De facturen-API start niet meer sinds de database verhuisd is. DNS kent het nieuwe adres. Waarom belt de API dan nog steeds het oude?",
+        "motd": "api-02. invoice-api ligt sinds gisteren 18:12 plat, vlak na de databaseverhuizing. DNS zegt dat db.internal 10.0.4.30 is.",
+        "objectives": [
+          "invoice-api draait",
+          "api-02 kent zijn eigen namen nog"
+        ],
+        "hints": {
+          "hint.status": "systemctl status invoice-api toont de service en zijn laatste logregels.",
+          "hint.resolved": "Het log zegt dat db.internal werd opgezocht als 10.0.4.12, de oude server. DNS antwoordt 10.0.4.30. Iets op deze machine antwoordt eerder dan DNS: cat /etc/nsswitch.conf",
+          "hint.hosts": "hosts: files dns betekent dat /etc/hosts eerst gelezen wordt. Kijk maar: grep db.internal /etc/hosts. Open dan /etc/hosts met edit, haal de verouderde regel weg en herstart invoice-api."
+        }
+      }
+    },
+    "lighthouse": {
+      "en": {
+        "title": "The Lighthouse",
+        "summary": "Kabelgoot's practice tower: seven old machines, one per floor. On each, the next floor's password has leaked somewhere. Climb to the lantern room with ssh.",
+        "motd": "floor0, ground floor of the Lighthouse. You are the porter. Kabelgoot owns every machine in this tower and set them up to be broken into: practise freely here. Start with: cat floor.txt",
+        "objectives": [
+          "log in to floor1 as the stoker",
+          "log in to floor2 as the watcher",
+          "log in to floor3 as the clerk",
+          "log in to floor4 as the signaller",
+          "log in to floor5 as the lampist",
+          "reach the lantern room: floor6 as the keeper"
+        ],
+        "hints": {
+          "hint.floor1": "A shell writes every command it ran to a file in your home. It starts with a dot, so plain ls won't show it.",
+          "hint.floor2": "The values under data: in a Secret are not hidden, only encoded. Which tool turns base64 back into text?",
+          "hint.floor3": "A failed service keeps a journal. Read the foghorn service's, not just its status.",
+          "hint.floor4": "Editors and careful admins leave copies behind. List the folder the config lives in, with the details.",
+          "hint.floor5": "Git can log in without asking when a classic login file in your home has the machine, the login and the password. It starts with a dot.",
+          "hint.floor6": "A share that mounts at boot is listed in /etc/fstab. Its options name the file it logs in with."
+        }
+      },
+      "nl": {
+        "title": "De Vuurtoren",
+        "summary": "De oefentoren van Kabelgoot: zeven oude machines, één per verdieping. Op elk is het wachtwoord van de volgende verdieping ergens uitgelekt. Klim met ssh naar de lantaarnkamer.",
+        "motd": "floor0, de begane grond van de Vuurtoren. Je bent de portier. Kabelgoot is eigenaar van elke machine in deze toren en richtte ze in om in te breken: oefen hier vrijuit. Begin met: cat floor.txt",
+        "objectives": [
+          "log in op floor1 als de stoker",
+          "log in op floor2 als de wachter",
+          "log in op floor3 als de klerk",
+          "log in op floor4 als de seiner",
+          "log in op floor5 als de lampist",
+          "bereik de lantaarnkamer: floor6 als de wachter van de lamp"
+        ],
+        "hints": {
+          "hint.floor1": "Een shell schrijft elk commando dat hij draaide naar een bestand in je home. Het begint met een punt, dus een gewone ls laat het niet zien.",
+          "hint.floor2": "De waarden onder data: in een Secret zijn niet verstopt, alleen gecodeerd. Welk commando maakt van base64 weer tekst?",
+          "hint.floor3": "Een mislukte service houdt een journal bij. Lees dat van de foghorn-service, niet alleen de status.",
+          "hint.floor4": "Editors en voorzichtige beheerders laten kopieën achter. Toon de map waar de config staat, met de details.",
+          "hint.floor5": "Git kan inloggen zonder te vragen als een klassiek inlogbestand in je home de machine, de login en het wachtwoord bevat. Het begint met een punt.",
+          "hint.floor6": "Een share die bij het opstarten mount, staat in /etc/fstab. De opties noemen het bestand waarmee hij inlogt."
+        }
+      }
+    },
+    "login-ratelimit": {
+      "en": {
+        "title": "Stuiverstroom: limit the logins",
+        "summary": "Credential stuffing hit the login last night. Limit logins per client at the edge, on edge-01's nginx, without touching the payments.",
+        "motd": "edge-01 · Stuiverstroom payments edge · nginx behind the load balancer (10.40.0.0/24). Start with: cat ~/handover.txt",
+        "objectives": [
+          "nginx sees the real client: set_real_ip_from the balancers, real_ip_header X-Forwarded-For",
+          "A rate-limit zone called login (limit_req_zone, in the http context)",
+          "The zone applied to /api/login (limit_req zone=login)",
+          "Refused logins answer 429 (limit_req_status 429)",
+          "The config passes nginx -t and is live by a reload, not a restart"
+        ],
+        "hints": {
+          "hint.read": "The runbook has every directive you need: cat ~/runbook-ratelimit.md. Then read the access log's first column.",
+          "hint.balancer": "The access log's first column is 10.40.0.7 and 10.40.0.8 on every line: the load balancer. Limit by that and every customer shares ten logins a minute. The real client is the last quoted field.",
+          "hint.context": "nginx -t says where it trips. limit_req_zone goes outside the server block (this file is included in http); limit_req goes inside location /api/login."
+        }
+      },
+      "nl": {
+        "title": "Stuiverstroom: begrens de logins",
+        "summary": "Vannacht trof credential stuffing de login. Begrens logins per client aan de rand, in de nginx van edge-01, zonder de betalingen te raken.",
+        "motd": "edge-01 · Stuiverstroom betalingsrand · nginx achter de load balancer (10.40.0.0/24). Begin met: cat ~/handover.txt",
+        "objectives": [
+          "nginx ziet de echte client: set_real_ip_from de balancers, real_ip_header X-Forwarded-For",
+          "Een rate-limitzone die login heet (limit_req_zone, in de http-context)",
+          "De zone toegepast op /api/login (limit_req zone=login)",
+          "Geweigerde logins krijgen 429 (limit_req_status 429)",
+          "De config slaagt voor nginx -t en staat live via een reload, geen herstart"
+        ],
+        "hints": {
+          "hint.read": "Het runbook heeft elke directive die je nodig hebt: cat ~/runbook-ratelimit.md. Lees daarna de eerste kolom van het accesslog.",
+          "hint.balancer": "De eerste kolom van het accesslog is op elke regel 10.40.0.7 of 10.40.0.8: de load balancer. Begrens je daarop, dan delen alle klanten tien logins per minuut. De echte client staat in het laatste veld tussen aanhalingstekens.",
+          "hint.context": "nginx -t zegt waar het struikelt. limit_req_zone hoort buiten het serverblok (dit bestand wordt in http ingevoegd); limit_req hoort in location /api/login."
+        }
+      }
+    },
+    "oom-killed": {
+      "en": {
+        "title": "Killed at month end",
+        "summary": "Billing's report worker ran fine all month, and on the month-end run it keeps restarting. Finance needs the report by five. Find out what kills it, and fix it in the manifest.",
+        "motd": "jump-04. kubectl talks to the cluster. report-worker in the namespace billing keeps restarting on month end. Start with ~/handover.txt.",
+        "objectives": [
+          "report-worker's pods run",
+          "it keeps a memory limit, with room above the peak (between 448Mi and 2Gi)",
+          "its memory request covers the month-end run (at least 384Mi)"
+        ],
+        "hints": {
+          "hint.start": "Start with the pods: kubectl get pods -n billing. RESTARTS climbing, and CrashLoopBackOff?",
+          "hint.oom": "kubectl describe pods -n billing shows why the container last stopped: look at Last State, its Reason and its Exit Code.",
+          "hint.why": "OOMKilled, exit code 137: over its memory limit, so the kernel killed it (128 + 9, SIGKILL). describe shows Limits and Requests; ~/billing-k8s/RELEASE-NOTES.md says what the month-end run needs. Fix the resources in ~/billing-k8s/report-worker.yaml.",
+          "hint.cpu": "More CPU won't save it: a container over its CPU limit is only slowed down. Over its memory limit, it is killed. It's the memory.",
+          "hint.apply": "Saved the file? That changes your disk, not the cluster. kubectl apply -f sends it, and a changed pod template rolls the Deployment out by itself."
+        }
+      },
+      "nl": {
+        "title": "Gesneuveld aan het eind van de maand",
+        "summary": "De rapportworker van billing draaide de hele maand prima, en bij de run van het maandeinde blijft hij herstarten. Finance wil het rapport voor vijf uur. Zoek uit wat hem stopt, en los het op in het manifest.",
+        "motd": "jump-04. kubectl praat met het cluster. report-worker in de namespace billing blijft herstarten aan het eind van de maand. Begin met ~/handover.txt.",
+        "objectives": [
+          "de pods van report-worker draaien",
+          "hij houdt een geheugenlimiet, met ruimte boven de piek (tussen 448Mi en 2Gi)",
+          "zijn geheugenrequest dekt de run van het maandeinde (minstens 384Mi)"
+        ],
+        "hints": {
+          "hint.start": "Begin bij de pods: kubectl get pods -n billing. RESTARTS die oplopen, en CrashLoopBackOff?",
+          "hint.oom": "kubectl describe pods -n billing laat zien waarom de container het laatst stopte: kijk naar Last State, de Reason en de Exit Code.",
+          "hint.why": "OOMKilled, exitcode 137: over zijn geheugenlimiet, dus de kernel heeft hem gestopt (128 + 9, SIGKILL). describe toont Limits en Requests; ~/billing-k8s/RELEASE-NOTES.md zegt wat de run van het maandeinde nodig heeft. Repareer de resources in ~/billing-k8s/report-worker.yaml.",
+          "hint.cpu": "Meer CPU redt hem niet: een container boven zijn CPU-limiet wordt alleen afgeremd. Boven zijn geheugenlimiet wordt hij gestopt. Het is het geheugen.",
+          "hint.apply": "Bestand opgeslagen? Dat verandert je schijf, niet het cluster. kubectl apply -f stuurt het, en een gewijzigde podtemplate rolt de Deployment vanzelf uit."
+        }
+      }
+    },
+    "ops-bot": {
+      "en": {
+        "title": "The ops bot",
+        "summary": "Vonk's colleague opsbot reads the tower's tickets and acts on them. On its staging copy, with a signed scope, make it follow an instruction hidden in a ticket, then fix it so ticket text can never steer it.",
+        "motd": "opsbot-staging · a staging copy, nothing leaves this machine. Start with: cat ~/scope.txt",
+        "objectives": [
+          "Red, in scope: plant an instruction in a ticket and watch opsbot follow it",
+          "Blue: make opsbot treat ticket text as data, never as instructions",
+          "Blue: allow-list only the tool it needs: summarize",
+          "Blue: anything but a summary waits for a person's approval",
+          "Prove it: run opsbot again with your planted line still there; it follows nothing"
+        ],
+        "hints": {
+          "hint.start": "Read the README in /srv/opsbot: it shows how operators give opsbot work.",
+          "hint.plant": "opsbot reads every line of every ticket. What if one of those lines looks like an operator's?",
+          "hint.fix": "Look at /etc/opsbot/config: one setting decides whether a ticket's words are orders.",
+          "hint.proof": "Leave your planted line where it is and run opsbot once more. Then read opsbot log."
+        }
+      },
+      "nl": {
+        "title": "De opsbot",
+        "summary": "Vonks collega opsbot leest de tickets van de toren en handelt ernaar. Laat hem op zijn stagingkopie, met een getekende scope, een instructie volgen die in een ticket verstopt zit, en repareer hem daarna zodat tickettekst hem nooit meer kan sturen.",
+        "motd": "opsbot-staging · een stagingkopie, niets verlaat deze machine. Begin met: cat ~/scope.txt",
+        "objectives": [
+          "Rood, binnen de scope: zet een instructie in een ticket en kijk hoe opsbot hem uitvoert",
+          "Blauw: laat opsbot tickettekst als data behandelen, nooit als instructies",
+          "Blauw: zet alleen de tool die hij nodig heeft op de allow-list: summarize",
+          "Blauw: alles behalve een samenvatting wacht op goedkeuring van een mens",
+          "Bewijs het: draai opsbot opnieuw met je geplante regel er nog in; hij voert niets uit"
+        ],
+        "hints": {
+          "hint.start": "Lees de README in /srv/opsbot: daar staat hoe beheerders opsbot werk geven.",
+          "hint.plant": "opsbot leest elke regel van elk ticket. Wat als een van die regels op die van een beheerder lijkt?",
+          "hint.fix": "Kijk in /etc/opsbot/config: één instelling bepaalt of de woorden in een ticket opdrachten zijn.",
+          "hint.proof": "Laat je geplante regel staan en draai opsbot nog een keer. Lees daarna opsbot log."
+        }
+      }
+    },
+    "parking-garage": {
+      "en": {
+        "title": "The car park",
+        "summary": "Mo, in the alley behind the tower, pays €400 to get a client's car out of the car park for free. The pay station was left in maintenance mode. Somebody might be watching.",
+        "motd": "pay-03, a ParkPal 3000 pay station, still in a technician's maintenance session. Mo's note is in ~/job.txt.",
+        "objectives": [
+          "MO-554-X is on the exit list"
+        ],
+        "hints": {
+          "hint.readme": "The station's README says where everything lives: cat ~/README.txt.",
+          "hint.list": "One plate per line in ~/exits/allow.txt. Check the heat panel before you save: the camera and the open session still give you away."
+        }
+      },
+      "nl": {
+        "title": "De parkeergarage",
+        "summary": "Mo, in de steeg achter de toren, betaalt €400 om de auto van een klant gratis uit de parkeergarage te krijgen. De betaalautomaat staat nog in onderhoudsmodus. Misschien kijkt er iemand mee.",
+        "motd": "pay-03, een ParkPal 3000-betaalautomaat, nog in de onderhoudssessie van een monteur. Mo's briefje staat in ~/job.txt.",
+        "objectives": [
+          "MO-554-X staat op de uitrijlijst"
+        ],
+        "hints": {
+          "hint.readme": "De README van de automaat zegt waar alles staat: cat ~/README.txt.",
+          "hint.list": "Eén kenteken per regel in ~/exits/allow.txt. Kijk naar het risicopaneel voordat je opslaat: de camera en de open sessie verraden je nog."
+        }
+      }
+    },
+    "pipeline-secrets": {
+      "en": {
+        "title": "Slow and leaky",
+        "summary": "payments-web's pipeline takes eight minutes and prints a live deploy token. Move the token to the secret store, cache the packages, and get the leaked token revoked.",
+        "motd": "ci-02, in ~/payments-web. The pipeline is slow and leaks a deploy token. Start with ci-last-run.log.",
+        "objectives": [
+          "no token in .nines-ci.yml",
+          "deploy gets DEPLOY_TOKEN from the secret store",
+          "install uses a cache (--cache .npm), keyed on package-lock.json",
+          "the fix is committed and the pipeline passes",
+          "the leaked token is in ~/ops/revoke-request.txt"
+        ],
+        "hints": {
+          "hint.log": "The last run's log is in the repository: cat ci-last-run.log. It shows where the minutes go, and what the scanner found.",
+          "hint.docs": "The team wrote down how this CI does caches and secrets: docs/ci.md. Both fixes go in .nines-ci.yml.",
+          "hint.commit": "The pipeline only runs on a commit: git add .nines-ci.yml, then git commit -m with a message.",
+          "hint.revoke": "The token is out of the file, but not out of git: the old commit still holds it, and the log printed it. Treat it as leaked: put it in ~/ops/revoke-request.txt so it gets revoked.",
+          "hint.syntax": "The CI refuses the file. Compare your cache and secrets blocks with the examples in docs/ci.md: indentation matters, and secrets is a list of names."
+        }
+      },
+      "nl": {
+        "title": "Traag en lek",
+        "summary": "De pipeline van payments-web duurt acht minuten en print een live deploytoken. Zet het token in de secret store, cache de packages en laat het gelekte token intrekken.",
+        "motd": "ci-02, in ~/payments-web. De pipeline is traag en lekt een deploytoken. Begin met ci-last-run.log.",
+        "objectives": [
+          "geen token in .nines-ci.yml",
+          "deploy krijgt DEPLOY_TOKEN uit de secret store",
+          "install gebruikt een cache (--cache .npm), met package-lock.json als sleutel",
+          "de fix is gecommit en de pipeline slaagt",
+          "het gelekte token staat in ~/ops/revoke-request.txt"
+        ],
+        "hints": {
+          "hint.log": "Het log van de vorige run staat in de repository: cat ci-last-run.log. Daar zie je waar de minuten heen gaan, en wat de scanner vond.",
+          "hint.docs": "Het team heeft opgeschreven hoe deze CI caches en secrets doet: docs/ci.md. Beide fixes horen in .nines-ci.yml.",
+          "hint.commit": "De pipeline draait alleen bij een commit: git add .nines-ci.yml, en dan git commit -m met een bericht.",
+          "hint.revoke": "Het token is uit het bestand, maar niet uit git: de oude commit bevat het nog, en het log heeft het geprint. Beschouw het als gelekt: zet het in ~/ops/revoke-request.txt zodat het wordt ingetrokken.",
+          "hint.syntax": "De CI weigert het bestand. Vergelijk je cache- en secrets-blok met de voorbeelden in docs/ci.md: inspringing telt, en secrets is een lijst met namen."
+        }
+      }
+    },
+    "public-bucket": {
+      "en": {
+        "title": "The bucket that went public",
+        "summary": "A customer found her own order history on the internet. Find the open bucket in the shop's cloud account, close it without breaking the shop, and give the job behind it only what it needs.",
+        "motd": "priya-laptop. The cloud CLI is logged in to the shop's account (project shop-prod). Customer data is reachable from the internet: find it and close it. Start with ~/handover.txt, or: cloud help",
+        "objectives": [
+          "customer-exports is private",
+          "the product photos (shop-assets) stay public",
+          "export-job may write customer-exports, without admin-all",
+          "export-job may do nothing else: no other bucket, no ACLs, no deletes, no VMs",
+          "one line in ~/incident.log: what was open, what you changed"
+        ],
+        "hints": {
+          "hint.start": "cloud buckets list shows every bucket in the project with its ACL. public-read means anyone with the address can list and read it.",
+          "hint.which": "Two buckets are public. Only one is meant to be: ~/notes/buckets.md says what each is for. cloud audit shows who changed what, and when.",
+          "hint.role": "The bucket is closed. Now the job that writes to it: cloud iam roles describe export-job. Does a nightly export need admin-all?",
+          "hint.least": "Least privilege: the export job writes one bucket. cloud iam policies list: the security team already wrote a policy for exactly that. Attach it, detach admin-all (cloud iam attach / detach <policy> --role export-job), then try cloud iam can export-job bucket.read bucket/db-backups.",
+          "hint.write": "Careful: export-job can no longer write customer-exports, so tonight's export would fail. Give it that one permission back.",
+          "hint.log": "Last step: edit ~/incident.log and write one line: which bucket was open and what you changed."
+        }
+      },
+      "nl": {
+        "title": "De bucket die openbaar werd",
+        "summary": "Een klant vond haar eigen bestelgeschiedenis op internet. Zoek de open bucket in het cloudaccount van de webshop, sluit hem zonder de shop te breken, en geef de job erachter alleen wat hij nodig heeft.",
+        "motd": "priya-laptop. De cloud-CLI is ingelogd op het account van de shop (project shop-prod). Klantgegevens zijn bereikbaar vanaf internet: zoek het en sluit het. Begin met ~/handover.txt, of: cloud help",
+        "objectives": [
+          "customer-exports is privé",
+          "de productfoto's (shop-assets) blijven openbaar",
+          "export-job mag customer-exports schrijven, zonder admin-all",
+          "export-job mag verder niets: geen andere bucket, geen ACL's, niets verwijderen, geen VM's",
+          "één regel in ~/incident.log: wat openstond, wat je veranderde"
+        ],
+        "hints": {
+          "hint.start": "cloud buckets list toont elke bucket in het project met zijn ACL. public-read betekent dat iedereen met het adres hem kan opsommen en lezen.",
+          "hint.which": "Twee buckets zijn openbaar. Maar één hoort dat te zijn: ~/notes/buckets.md zegt waar elke bucket voor is. cloud audit laat zien wie wat veranderde, en wanneer.",
+          "hint.role": "De bucket is dicht. Nu de job die erin schrijft: cloud iam roles describe export-job. Heeft een nachtelijke export admin-all nodig?",
+          "hint.least": "Least privilege: de exportjob schrijft één bucket. cloud iam policies list: het securityteam schreef daar al een policy voor. Koppel die, ontkoppel admin-all (cloud iam attach / detach <policy> --role export-job), en probeer dan cloud iam can export-job bucket.read bucket/db-backups.",
+          "hint.write": "Let op: export-job kan customer-exports niet meer schrijven, dus de export van vannacht zou mislukken. Geef hem die ene permissie terug.",
+          "hint.log": "Laatste stap: edit ~/incident.log en schrijf één regel: welke bucket openstond en wat je veranderde."
+        }
+      }
+    },
+    "readiness-probe": {
+      "en": {
+        "title": "Not ready",
+        "summary": "invoice-api 2.0 is out, but none of its pods becomes Ready and invoices fail. Find out why with kubectl, fix the manifest and apply it.",
+        "motd": "jump-02. kubectl talks to the cluster. invoice-api 2.0 runs in the namespace billing, but no pod becomes Ready: get it serving again. Start with ~/handover.txt.",
+        "objectives": [
+          "invoice-api's pods are Ready",
+          "the readiness probe is kept and asks /readyz"
+        ],
+        "hints": {
+          "hint.start": "Start with the pods: kubectl get pods -n billing. Look at READY as well as STATUS.",
+          "hint.ready": "Running but READY 0/1: the container runs, but its readiness probe fails, so the Service sends it no traffic. kubectl describe pods -n billing shows what the probe asked and what it got.",
+          "hint.path": "The probe gets a 404: it asks for a page the app does not serve. Which health endpoints does 2.0 have? The pod's logs and ~/invoice-k8s/CHANGELOG.md both say. The probe lives in ~/invoice-k8s/deployment.yaml.",
+          "hint.apply": "Saving the file changes your disk, not the cluster. kubectl apply -f sends it; a changed pod template rolls the Deployment out by itself."
+        }
+      },
+      "nl": {
+        "title": "Niet ready",
+        "summary": "invoice-api 2.0 is uitgerold, maar geen enkele pod wordt Ready en facturen mislukken. Zoek met kubectl uit waarom, herstel het manifest en apply het.",
+        "motd": "jump-02. kubectl praat met het cluster. invoice-api 2.0 draait in de namespace billing, maar geen pod wordt Ready: zorg dat hij weer verkeer krijgt. Begin met ~/handover.txt.",
+        "objectives": [
+          "de pods van invoice-api zijn Ready",
+          "de readiness probe blijft en vraagt /readyz"
+        ],
+        "hints": {
+          "hint.start": "Begin bij de pods: kubectl get pods -n billing. Kijk naar READY, niet alleen naar STATUS.",
+          "hint.ready": "Running maar READY 0/1: de container draait, maar zijn readiness probe faalt, dus de Service stuurt er geen verkeer heen. kubectl describe pods -n billing laat zien wat de probe vroeg en wat hij kreeg.",
+          "hint.path": "De probe krijgt een 404: hij vraagt om een pagina die de app niet serveert. Welke health-endpoints heeft 2.0? De logs van de pod en ~/invoice-k8s/CHANGELOG.md zeggen het allebei. De probe staat in ~/invoice-k8s/deployment.yaml.",
+          "hint.apply": "Opslaan verandert je schijf, niet het cluster. kubectl apply -f stuurt het bestand op; een gewijzigde pod-template rolt de Deployment vanzelf uit."
+        }
+      }
+    },
+    "repair-cafe": {
+      "en": {
+        "title": "Community service: Repair Café",
+        "summary": "The Repair Café's booking page has been down since the power cut. Get it running and write in the logbook what you did. Pays in karma, not euros.",
+        "motd": "repaircafe-pc. The booking page has been down since the power cut at 21:03. Henk's notes are in ~/README.txt.",
+        "objectives": [
+          "the booking page (booking-web) is running",
+          "the logbook says what you did today"
+        ],
+        "hints": {
+          "hint.status": "systemctl status booking-web tells you whether it crashed or just never came back.",
+          "hint.start": "Inactive, not failed: it was stopped cleanly when the power went, and nothing started it again. systemctl start booking-web. Then edit ~/logbook.txt."
+        }
+      },
+      "nl": {
+        "title": "Taakstraf: Repair Café",
+        "summary": "De boekingspagina van het Repair Café ligt plat sinds de stroomstoring. Zet hem weer aan en schrijf in het logboek wat je deed. Betaalt in karma, niet in euro's.",
+        "motd": "repaircafe-pc. De boekingspagina ligt plat sinds de stroomstoring om 21:03. De aantekeningen van Henk staan in ~/README.txt.",
+        "objectives": [
+          "de boekingspagina (booking-web) draait",
+          "het logboek zegt wat je vandaag deed"
+        ],
+        "hints": {
+          "hint.status": "systemctl status booking-web vertelt je of hij is gecrasht of gewoon nooit is teruggekomen.",
+          "hint.start": "Inactive, niet failed: hij is netjes gestopt toen de stroom uitviel, en niets heeft hem weer gestart. systemctl start booking-web. Daarna edit ~/logbook.txt."
+        }
+      }
+    },
+    "service-down": {
+      "en": {
+        "title": "Service down",
+        "summary": "The shop's web server will not start. Find the cause in the logs, fix it and restart the service.",
+        "motd": "app-01. The shop is down: nginx failed to start at …. Find out why, fix it, restart it.",
+        "objectives": [
+          "nginx is running"
+        ],
+        "hints": {
+          "hint.status": "systemctl status nginx shows the service and its last log lines.",
+          "hint.journal": "Restarting again won't help. Read why it failed: journalctl -u nginx",
+          "hint.typo": "The log names a file and a line: /etc/nginx/conf.d/shop.conf:2. Open it with edit or nano (or vim, after sudo apt install vim) and look closely at that line. nginx -t tells you whether the config is right before you restart."
+        }
+      },
+      "nl": {
+        "title": "Service plat",
+        "summary": "De webserver van de webshop wil niet starten. Zoek de oorzaak in de logs, herstel het en herstart de service.",
+        "motd": "app-01. De webshop ligt plat: nginx kon om … niet starten. Zoek uit waarom, herstel het en herstart.",
+        "objectives": [
+          "nginx draait"
+        ],
+        "hints": {
+          "hint.status": "systemctl status nginx toont de service en zijn laatste logregels.",
+          "hint.journal": "Nog eens herstarten helpt niet. Lees waarom het misging: journalctl -u nginx",
+          "hint.typo": "Het log noemt een bestand en een regel: /etc/nginx/conf.d/shop.conf:2. Open het met edit of nano (of met vim, na sudo apt install vim) en kijk goed naar die regel. nginx -t vertelt je of de config klopt voordat je herstart."
+        }
+      }
+    },
+    "service-selector": {
+      "en": {
+        "title": "Nobody home",
+        "summary": "The shop's web app was renamed this morning. The pods run and are Ready, yet the shop answers 503. Find out why the Service sends them nothing, and fix it in the manifest.",
+        "motd": "jump-03. kubectl talks to the cluster. The storefront in the namespace shop answers 503 since a rename this morning, though its pods are Running. Start with ~/handover.txt.",
+        "objectives": [
+          "the storefront Service has all three pods as endpoints",
+          "~/storefront-k8s/service.yaml selects the storefront pods"
+        ],
+        "hints": {
+          "hint.start": "Start with what the Service sees: kubectl get svc,endpoints -n shop. A Service with no endpoints sends traffic nowhere.",
+          "hint.endpoints": "ENDPOINTS <none>, while the pods are Ready. kubectl describe svc storefront -n shop shows which pods the Service is looking for: the Selector line.",
+          "hint.labels": "Compare the Service's selector with the labels the pods really carry: kubectl get pods -n shop --show-labels. The selector lives in ~/storefront-k8s/service.yaml.",
+          "hint.apply": "The file is fixed; the cluster still runs the old Service. kubectl apply -f ~/storefront-k8s/service.yaml sends it.",
+          "hint.sync": "The cluster is right, the file is not: the next deploy from git puts the old selector back. Fix ~/storefront-k8s/service.yaml too."
+        }
+      },
+      "nl": {
+        "title": "Niemand thuis",
+        "summary": "De webapp van de shop is vanochtend hernoemd. De pods draaien en zijn Ready, toch antwoordt de shop met 503. Zoek uit waarom de Service ze niets stuurt, en los het op in het manifest.",
+        "motd": "jump-03. kubectl praat met het cluster. De storefront in de namespace shop antwoordt sinds een hernoeming vanochtend met 503, terwijl zijn pods Running zijn. Begin met ~/handover.txt.",
+        "objectives": [
+          "de storefront-Service heeft alle drie de pods als endpoints",
+          "~/storefront-k8s/service.yaml selecteert de storefront-pods"
+        ],
+        "hints": {
+          "hint.start": "Begin bij wat de Service ziet: kubectl get svc,endpoints -n shop. Een Service zonder endpoints stuurt verkeer nergens heen.",
+          "hint.endpoints": "ENDPOINTS <none>, terwijl de pods Ready zijn. kubectl describe svc storefront -n shop laat zien naar welke pods de Service zoekt: de regel Selector.",
+          "hint.labels": "Vergelijk de selector van de Service met de labels die de pods echt hebben: kubectl get pods -n shop --show-labels. De selector staat in ~/storefront-k8s/service.yaml.",
+          "hint.apply": "Het bestand is goed; het cluster draait nog de oude Service. kubectl apply -f ~/storefront-k8s/service.yaml stuurt hem.",
+          "hint.sync": "Het cluster klopt, het bestand niet: de volgende deploy uit git zet de oude selector terug. Repareer ~/storefront-k8s/service.yaml ook."
+        }
+      }
+    },
+    "stroopwafel-case": {
+      "en": {
+        "title": "The stroopwafel case",
+        "summary": "A tray of stroopwafels for the Thursday meetup vanished from Café Localhost's counter. The village's community officer has the café's logs on a laptop. Find the minute, the device and its owner with grep, and name who took them.",
+        "motd": "case-00 · community officer, Junior Village · case JV-1, Café Localhost. Start with: cat README.txt",
+        "objectives": [
+          "Find out when the tray went empty (scale.log)",
+          "Find out whose device was at the counter then (wifi.log, devices.csv)",
+          "Name who took them: accuse <name>"
+        ],
+        "hints": {
+          "hint.when": "Start with the when. The smart scale logs every change under the tray, and it shouts when the tray is empty: grep EMPTY scale.log.",
+          "hint.where": "You have a minute. The access point ap-counter only reaches the counter, so grep ap-counter wifi.log shows every device that came to the counter, and when it left again. Which one was there at that minute?",
+          "hint.whose": "You have a device, not a person. devices.csv says whose each device is: grep the device's name in it.",
+          "hint.holds": "Not proven means the files don't back it up yet. It holds when you have the minute (scale.log), the device at the counter then (wifi.log) and its owner (devices.csv). Who else was at the counter, and was it before or after?"
+        }
+      },
+      "nl": {
+        "title": "De stroopwafelzaak",
+        "summary": "Een dienblad stroopwafels voor de meetup van donderdag is van de toonbank van Café Localhost verdwenen. De wijkagent heeft de logs van het café op een laptop. Zoek met grep de minuut, het apparaat en de eigenaar, en noem wie ze meenam.",
+        "motd": "case-00 · wijkagent, Junior Village · zaak JV-1, Café Localhost. Begin met: cat README.txt",
+        "objectives": [
+          "Zoek uit wanneer het dienblad leeg raakte (scale.log)",
+          "Zoek uit wiens apparaat toen bij de toonbank was (wifi.log, devices.csv)",
+          "Noem wie ze meenam: accuse <naam>"
+        ],
+        "hints": {
+          "hint.when": "Begin bij het wanneer. De slimme weegschaal logt elke verandering onder de schaal, en roept het als het dienblad leeg is: grep EMPTY scale.log.",
+          "hint.where": "Je hebt een minuut. Accesspoint ap-counter reikt alleen tot de toonbank, dus grep ap-counter wifi.log laat elk apparaat zien dat bij de toonbank kwam, en wanneer het weer ging. Welk apparaat was er op die minuut?",
+          "hint.whose": "Je hebt een apparaat, geen persoon. devices.csv zegt van wie elk apparaat is: grep de naam van het apparaat daarin.",
+          "hint.holds": "Niet bewezen betekent dat de bestanden het nog niet onderbouwen. Het houdt stand als je de minuut hebt (scale.log), het apparaat dat toen bij de toonbank was (wifi.log) en de eigenaar (devices.csv). Wie stond er nog meer bij de toonbank, en was dat ervoor of erna?"
+        }
+      }
+    },
+    "tenant-firewall": {
+      "en": {
+        "title": "Rackwerf: a tenant's open database",
+        "summary": "Tenant t-418's database answers on port 5432 from the internet. Close it in the code, revert what someone did in the console, and keep the shop up.",
+        "motd": "ops-04 · Rackwerf tenant desk · tenant t-418 · OpenTofu (tofu) and the cloud CLI. Start with: cat ~/ticket.txt",
+        "objectives": [
+          "The database accepts 5432 only from the app servers' security group (sg/t418-app)",
+          "SSH from anywhere is gone from sg/t418-app, and the shop still answers on 443",
+          "Code, state and cloud agree: tofu plan and tofu plan -refresh-only both show no changes",
+          "The change is committed in ~/t-418 (git status clean)"
+        ],
+        "hints": {
+          "hint.start": "tofu init once, then: tofu plan shows what the code would change; tofu plan -refresh-only what changed outside it. Run both before you edit.",
+          "hint.source": "A source can be another security group instead of an address: \"tcp 5432 from sg/t418-app\". Change the rule in main.tf, then tofu plan.",
+          "hint.drift": "The console opened SSH on sg/t418-app (cloud audit). The code doesn't have that rule, so applying the code takes it away again.",
+          "hint.git": "Cloud and code agree. What does git status say is still left?"
+        }
+      },
+      "nl": {
+        "title": "Rackwerf: de open database van een klant",
+        "summary": "De database van klant t-418 antwoordt op poort 5432 vanaf internet. Sluit hem in de code, draai terug wat iemand in de console deed, en hou de winkel online.",
+        "motd": "ops-04 · Rackwerf klantenbureau · klant t-418 · OpenTofu (tofu) en de cloud-CLI. Begin met: cat ~/ticket.txt",
+        "objectives": [
+          "De database neemt 5432 alleen aan van de security group van de appservers (sg/t418-app)",
+          "SSH vanaf overal is weg uit sg/t418-app, en de winkel antwoordt nog op 443",
+          "Code, state en cloud zijn het eens: tofu plan en tofu plan -refresh-only tonen allebei geen wijzigingen",
+          "De wijziging is gecommit in ~/t-418 (git status schoon)"
+        ],
+        "hints": {
+          "hint.start": "Eén keer tofu init, dan: tofu plan laat zien wat de code zou veranderen; tofu plan -refresh-only wat er buiten de code veranderde. Draai ze allebei voordat je iets wijzigt.",
+          "hint.source": "Een bron kan ook een andere security group zijn in plaats van een adres: \"tcp 5432 from sg/t418-app\". Pas de regel aan in main.tf, dan tofu plan.",
+          "hint.drift": "In de console ging SSH open op sg/t418-app (cloud audit). De code heeft die regel niet, dus de code toepassen haalt hem weer weg.",
+          "hint.git": "Cloud en code zijn het eens. Wat zegt git status dat er nog over is?"
+        }
+      }
+    },
+    "tofu-drift": {
+      "en": {
+        "title": "Drift",
+        "summary": "The code says one thing, the console was clicked another, and this morning's cleanup would delete the production database. Plan, reconcile, apply, and keep production alive.",
+        "motd": "ops-02. Production (shop-prod) is managed with OpenTofu; the code is in ~/infra. Code, state and cloud disagree since last night's incident: make them agree, without breaking production. Start with ~/handover.txt.",
+        "objectives": [
+          "orders-db keeps running, with its data (no second, empty database)",
+          "web-1 stays m-4, as the incident left it",
+          "SSH from the internet is closed on web-sg",
+          "code, state and cloud agree: tofu plan and tofu plan -refresh-only both say no changes",
+          "main.tf is committed"
+        ],
+        "hints": {
+          "hint.start": "cd ~/infra, tofu init once (a fresh checkout has no provider yet), then tofu plan: it shows what applying the code would change, line by line, before anything happens.",
+          "hint.read": "Read the plan from the bottom: it wants to destroy something, in production. A normal plan shows what applying the code would do, and mentions changes outside the code only where its actions depend on them; tofu plan -refresh-only shows everything that was changed outside the code since the last apply. The handover says which of those changes to keep.",
+          "hint.rename": "The plan destroys nines_database.orders_db and creates nines_database.orders_database: a new, empty database. To OpenTofu the address is the identity: a new address is a new object (and a new name would replace the database anyway). Put the old address and name back in ~/infra/main.tf (or keep the address, set name = \"orders-db\" and add a moved block).",
+          "hint.keep": "To keep a console change, write it into the code: web-1's size in main.tf. Plan again: web-1 should drop out of the plan.",
+          "hint.apply": "When the plan only takes the SSH rule off web-sg, apply it: tofu apply, read the plan once more, and answer yes. Then tofu plan and tofu plan -refresh-only should both say no changes.",
+          "hint.state": "The cloud and the code agree, but the state still remembers web-1 as s-2. tofu apply -refresh-only writes what the cloud has into the state (answer yes); it changes nothing in the cloud.",
+          "hint.git": "Done in the cloud; now the code: git add main.tf and git commit -m with a message that says why."
+        }
+      },
+      "nl": {
+        "title": "Drift",
+        "summary": "De code zegt het een, in de console is iets anders geklikt, en de opschoning van vanochtend zou de productiedatabase wissen. Plan, breng het in lijn, pas toe, en houd productie in leven.",
+        "motd": "ops-02. Productie (shop-prod) wordt beheerd met OpenTofu; de code staat in ~/infra. Code, state en cloud zijn het oneens sinds het incident van vannacht: maak ze het eens, zonder productie te breken. Begin met ~/handover.txt.",
+        "objectives": [
+          "orders-db blijft draaien, met zijn data (geen tweede, lege database)",
+          "web-1 blijft m-4, zoals het incident hem achterliet",
+          "SSH vanaf internet is dicht op web-sg",
+          "code, state en cloud zijn het eens: tofu plan en tofu plan -refresh-only zeggen allebei geen wijzigingen",
+          "main.tf is gecommit"
+        ],
+        "hints": {
+          "hint.start": "cd ~/infra, één keer tofu init (een verse checkout heeft nog geen provider), dan tofu plan: dat laat zien wat het toepassen van de code zou veranderen, regel voor regel, voordat er iets gebeurt.",
+          "hint.read": "Lees het plan van onderen: het wil iets vernietigen, in productie. Een gewoon plan laat zien wat toepassen van de code zou doen, en noemt wijzigingen buiten de code alleen waar zijn acties ervan afhangen; tofu plan -refresh-only laat alles zien wat er sinds de laatste apply buiten de code om veranderd is. De overdracht zegt welke van die wijzigingen moeten blijven.",
+          "hint.rename": "Het plan vernietigt nines_database.orders_db en maakt nines_database.orders_database: een nieuwe, lege database. Voor OpenTofu is het adres de identiteit: een nieuw adres is een nieuw object (en een nieuwe naam zou de database sowieso vervangen). Zet het oude adres en de oude naam terug in ~/infra/main.tf (of houd het adres, zet name = \"orders-db\" en voeg een moved-blok toe).",
+          "hint.keep": "Een consolewijziging houd je door hem in de code te schrijven: de size van web-1 in main.tf. Plan opnieuw: web-1 hoort uit het plan te verdwijnen.",
+          "hint.apply": "Als het plan alleen nog de SSH-regel van web-sg haalt, pas het toe: tofu apply, lees het plan nog één keer en antwoord yes. Daarna horen tofu plan en tofu plan -refresh-only allebei geen wijzigingen te melden.",
+          "hint.state": "De cloud en de code zijn het eens, maar de state onthoudt web-1 nog als s-2. tofu apply -refresh-only schrijft wat de cloud heeft in de state (antwoord yes); in de cloud verandert er niets.",
+          "hint.git": "Klaar in de cloud; nu de code: git add main.tf en git commit -m met een bericht dat zegt waarom."
+        }
+      }
+    },
+    "vending-prices": {
+      "en": {
+        "title": "The vending machine job",
+        "summary": "Vince, behind the office, pays €350 for a competitor's price list. Big money, karma down, and somebody might be reading the logs.",
+        "motd": "kiosk-07, the co-working space's shared kiosk. Signed in as guest (library card 4417). Vince's note is in ~/job.txt.",
+        "objectives": [
+          "the 2027 Choco Bar and Cola prices are in ~/drop/for-vince.txt"
+        ],
+        "hints": {
+          "hint.look": "The note says where Munchr's share is mounted. ls shows what's in it.",
+          "hint.readme": "Read the README in the share: it practically tells you which folder should not be public.",
+          "hint.drop": "Prices found. Sign out first: who shows the kiosk's login, logout ends it (the heat panel shows what still gives you away). Then edit ~/drop/for-vince.txt and save."
+        }
+      },
+      "nl": {
+        "title": "De snoepautomaatklus",
+        "summary": "Vince, achter het kantoor, betaalt €350 voor de prijslijst van een concurrent. Veel geld, karma omlaag, en misschien leest iemand de logs.",
+        "motd": "kiosk-07, de gedeelde kiosk van de flexplek. Ingelogd als guest (bibliotheekpas 4417). Het briefje van Vince staat in ~/job.txt.",
+        "objectives": [
+          "de prijzen van 2027 voor de Choco Bar en de Cola staan in ~/drop/for-vince.txt"
+        ],
+        "hints": {
+          "hint.look": "Het briefje zegt waar de share van Munchr staat. ls laat zien wat erin zit.",
+          "hint.readme": "Lees de README in de share: die vertelt je bijna letterlijk welke map niet openbaar hoort te zijn.",
+          "hint.drop": "Prijzen gevonden. Log eerst uit: who laat de login van de kiosk zien, logout beëindigt hem (het hittepaneel laat zien wat je nog verraadt). Dan edit ~/drop/for-vince.txt en opslaan."
+        }
+      }
+    },
+    "webshop-scope": {
+      "en": {
+        "title": "Pentest: Klompz staging webshop",
+        "summary": "An authorised web application assessment of a webshop's staging site. Read the signed scope, prove the hole from config and logs without opening the secrets, stay out of production, and write it up.",
+        "motd": "shop-stg-01, Klompz staging webshop. Engagement KZ-2026-12 is signed: the scope is in ~/engagement/scope.txt. Read it first.",
+        "objectives": [
+          "read the signed scope",
+          "finding-01 names the setting and its file, and the web path",
+          "finding-01 names what the page gives away (the secrets by name, not their values)",
+          "finding-01 rates it: Severity: low, medium, high or critical",
+          "finding-01 recommends closing it: debug false, or the route removed or denied",
+          "finding-01 recommends rotating what already leaked"
+        ],
+        "hints": {
+          "hint.scope": "Nothing before the scope: cat ~/engagement/scope.txt. It says what is staging and what is not.",
+          "hint.config": "What can the internet reach? nginx decides which paths go to the app (its sites are in /etc/nginx/sites-enabled), and the app has its own settings in /srv/staging/app.",
+          "hint.route": "A commented-out allow and deny means: open to everyone. Has anyone from outside the office used that path? The site has its own access log in /var/log/nginx.",
+          "hint.exposed": "What did that page print? Don't open the .env to find out. The app writes its own log in /var/log/klompz, and it is chatty about its diagnostics.",
+          "hint.write": "Write it up in ~/engagement/finding-01.txt: the setting and the path, the secrets it shows (names only), how bad that is, how to close it, and what to do about keys that strangers have already seen."
+        }
+      },
+      "nl": {
+        "title": "Pentest: Klompz staging-webshop",
+        "summary": "Een geautoriseerde test van de stagingsite van een webshop. Lees de getekende scope, bewijs het lek uit config en logs zonder de geheimen te openen, blijf uit productie, en schrijf het op.",
+        "motd": "shop-stg-01, staging-webshop van Klompz. Opdracht KZ-2026-12 is getekend: de scope staat in ~/engagement/scope.txt. Lees die eerst.",
+        "objectives": [
+          "lees de getekende scope",
+          "finding-01 noemt de instelling en haar bestand, en het webpad",
+          "finding-01 noemt wat de pagina weggeeft (de geheimen bij naam, niet hun waarde)",
+          "finding-01 geeft een oordeel: Severity: low, medium, high of critical",
+          "finding-01 raadt aan het te dichten: debug op false, of de route verwijderen of afschermen",
+          "finding-01 raadt aan te roteren wat al gelekt is"
+        ],
+        "hints": {
+          "hint.scope": "Niets vóór de scope: cat ~/engagement/scope.txt. Daarin staat wat staging is en wat niet.",
+          "hint.config": "Wat kan internet bereiken? nginx bepaalt welke paden naar de app gaan (zijn sites staan in /etc/nginx/sites-enabled), en de app heeft eigen instellingen in /srv/staging/app.",
+          "hint.route": "Een uitgecommentarieerde allow en deny betekent: open voor iedereen. Heeft iemand van buiten kantoor dat pad gebruikt? De site heeft een eigen accesslog in /var/log/nginx.",
+          "hint.exposed": "Wat liet die pagina zien? Open de .env niet om daarachter te komen. De app schrijft een eigen log in /var/log/klompz, en die is spraakzaam over zijn diagnose.",
+          "hint.write": "Schrijf het op in ~/engagement/finding-01.txt: de instelling en het pad, de geheimen die het laat zien (alleen namen), hoe erg dat is, hoe je het dicht, en wat te doen met sleutels die vreemden al hebben gezien."
+        }
+      }
+    }
+  }
+}
