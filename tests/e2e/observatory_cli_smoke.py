@@ -129,7 +129,16 @@ class Driver:
         else:
             self.page.keyboard.press("Enter")
 
+    def events(self) -> None:
+        """An event's line (the canary, the pager) holds the input until Next: read it and go on."""
+        for _ in range(6):
+            box = self.page.locator(".nt-dialog:not(.nt-donebox)")
+            if box.count() == 0 or not box.is_visible():
+                return
+            self.tap_or_click(".nt-dialog:not(.nt-donebox) .nt-primary")
+
     def type_line(self, line: str) -> None:
+        self.events()
         box = self.page.locator(".nt-input")
         if self.t:
             b = box.bounding_box()
@@ -158,13 +167,14 @@ def wait_screen(page: Page, text: str, timeout: int = 8000) -> None:
 
 
 def complete(page: Page, d: Driver, title: str, tag: str) -> None:
-    dialog = page.locator(".nt-dialog")
+    d.events()
+    dialog = page.locator(".nt-dialog.nt-donebox")
     dialog.wait_for(state="visible", timeout=8000)
     text = dialog.inner_text()
     assert "Quest complete" in text, text
     page.screenshot(path=str(SHOTS / f"{tag}-{title.lower().replace(' ', '-')}.png"))
     # Continue closes it; then the giver's done lines in the HUD's dialogue box
-    page.keyboard.press("Enter") if not d.t else d.tap_or_click(".nt-dialog button:focus, .nt-dialog button")
+    d.tap_or_click(".nt-dialog.nt-donebox .nt-primary")
     page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
     for _ in range(12):
         page.wait_for_timeout(450)
@@ -218,7 +228,8 @@ def night_watch(page: Page, d: Driver, hall: Grid, tag: str) -> None:
     d.type_line("sed -i 's/1.42.0-canary/1.41.0/' /srv/checkout/VERSION")
     d.type_line("sudo systemctl restart checkout")
     for _ in range(16):
-        if page.locator(".nt-dialog").count() > 0 and page.locator(".nt-dialog").is_visible():
+        d.events()
+        if page.locator(".nt-dialog.nt-donebox").count() > 0 and page.locator(".nt-dialog.nt-donebox").is_visible():
             break
         d.type_line("amtool alert query")
     complete(page, d, "Night watch", tag)
@@ -295,7 +306,11 @@ def play(browser, origin: str, phone: bool) -> None:
         page.wait_for_timeout(300)
         page.screenshot(path=str(SHOTS / f"{tag}-{desk}.png"))
         complete(page, d, title, tag)
-    night_watch(page, d, hall, tag)
+    try:
+        night_watch(page, d, hall, tag)
+    except Exception:
+        page.screenshot(path=str(SHOTS / f"{tag}-debug-night-watch.png"))
+        raise
     ctx.close()
 
 
