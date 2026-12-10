@@ -35,7 +35,7 @@ how the deck meets each. The game's own checklist is in `REVIEW.md`.
 | ® on first mention | On the title slide, and again on the first mention on every slide that names it (as the game does per screen). Loki® the same. |
 | The attribution, word for word | The closing slide, as its own block: "The Grafana Labs Marks are trademarks of Grafana Labs, and are used with Grafana Labs' permission. We are not affiliated with, endorsed or sponsored by Grafana Labs or its affiliates." |
 | Logos only from explore.grafana.com/brand, never altered | The deck adds no logo file. The only logo is inside one game screenshot (`docs/review/observatory/en-05-info.png`, Stella's info screen), where the game shows the unaltered file from the brand page (`assets/brand/grafana/SOURCE.txt`), below the game's name. |
-| Never more prominent than the World of Nines brand | "WORLD OF NINES" in the game's pixel font opens and closes the deck, and is in the footer of every slide. The one logo is 24 px inside a screenshot, under "Nines". |
+| Never more prominent than the World of Nines brand | The site's big "Nines" wordmark, with its brand mark, opens and closes the deck, and "Nines · worldofnines.com" is in the footer of every slide but the cover. The one logo is 24 px inside a screenshot, under "Nines". |
 | Nothing that suggests sponsorship or endorsement | No "partner", "official", "sponsored" or "powered by". The notes say that Grafana Labs does not sponsor the game. |
 | No clips from the documentary | None. The deck mentions the in-game text card only. |
 | No Claude or Anthropic logo, no endorsement claims | "Built with Claude Code" as plain text on the how-it-is-built slide; no logo, no claim. |
@@ -50,5 +50,9 @@ docs/talks/grafana-amsterdam/build.sh
 ```
 
 Marp CLI 4.5.1 (published 6 Sep 2026) through `npx`, not a dependency of the game. It runs the
-Playwright Chromium under the memory cap from AGENTS.md. The deck uses the game's palette and its
-own pixel font, which `build.sh` generates from `src/game/ui/glyphs.json` (`tools/site/pixel-font.mjs`).
+Playwright Chromium under the memory cap from AGENTS.md. The deck looks like worldofnines.com: the
+tokens, fonts and components (wordmark, chips, the career coach's box, terminal windows, the play
+button, the footer) are copied from `web/assets/site.css` and `web/build.mjs` into the deck's
+style, and `build.sh` generates the site's pixel font (`tools/site/pixel-font.mjs`) and its village
+strip (`web/build.mjs`) into `test-results/talk/`, so nothing binary is committed. The style's first
+comment shows the terminal-window snippet to wrap a screenshot or a code block in.
