@@ -288,7 +288,7 @@ function monitor(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
     const TYPES = ['status', 'expected_status_code', 'keyword', 'keyword_absence', 'ping', 'tcp', 'udp', 'smtp', 'pop', 'imap', 'dns', 'playwright'];
     if (!TYPES.includes(type)) return err([`invalid value "${type}" for --monitor-type: one of ${TYPES.join(', ')}`]);
     if (!['status', 'expected_status_code', 'keyword', 'keyword_absence'].includes(type)) return err([`--monitor-type ${type}: this simulation checks web addresses only; use status`]);
-    if (!/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?(\/\S*)?$/.test(url) || url.length > 200) return err([`--url ${url}: give a web address, as in https://shop.example.invalid/health`]);
+    if (!/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?(\/\S*)?$/.test(url) || url.length > 200) return err([`--url ${url}: give a web address: http or https, a host, a path`]);
     const freq = r.f['check-frequency'] === undefined ? intervalOf(spec) : Number(r.f['check-frequency']);
     if (!Number.isInteger(freq) || freq < 30 || freq > 1800) return err(['--check-frequency: whole seconds from 30 to 1800']);
     const all = allMonitors(spec, u);
