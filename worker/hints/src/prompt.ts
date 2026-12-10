@@ -73,6 +73,13 @@ export function questBlock(id: string, q: PackQuest): string {
  *  the block or open another tag (the lines are the player's, and untrusted). */
 export const terminalLine = (line: string): string => line.normalize('NFKC').replace(/</g, '‹').replace(/>/g, '›');
 
+/** The last line of the user turn: what this level asks for, said where the model reads it last. */
+const LEVEL_ASK = {
+  1: 'Write the hint: one or two short sentences, and the last one is a question that ends with a question mark.',
+  2: 'Write the hint: name what to look at, not what is wrong in it.',
+  3: 'Write the hint: you may name the tool, never its arguments or the fix.',
+} as const;
+
 /** The volatile user turn: the level, the hint that unlocked, and the terminal. */
 export function userTurn(r: HintRequest): string {
   return [
@@ -82,7 +89,7 @@ export function userTurn(r: HintRequest): string {
     '<terminal>',
     ...r.lines.map(terminalLine),
     '</terminal>',
-    'Write the hint.',
+    LEVEL_ASK[Math.min(r.level, 3) as 1 | 2 | 3],
   ].join('\n');
 }
 
