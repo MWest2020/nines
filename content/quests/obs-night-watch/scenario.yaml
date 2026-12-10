@@ -76,7 +76,7 @@ quick:
   - cat ~/README
   - cat ~/last-week.txt
   - cd /etc/prometheus/rules
-  - nano checkout.yml
+  - edit checkout.yml
   - promtool check rules checkout.yml
   - curl -X POST localhost:9090/-/reload
   - help promtool

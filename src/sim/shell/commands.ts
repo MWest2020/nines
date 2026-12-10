@@ -830,7 +830,7 @@ const git: Command = (ctx, argsIn) => {
 
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
-  'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
+  'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'vim',
   'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'promtool', 'logcli', 'dashboard', 'monitors', 'logs', 'incident', 'statuspage', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */

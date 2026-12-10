@@ -90,6 +90,8 @@ export function checkHint(raw: string, level: number, forbid: readonly string[] 
   for (const re of LINKS) if (re.test(text)) return { ok: false, why: 'a link' };
   for (const re of COMMAND_LIKE) if (re.test(text)) return { ok: false, why: `looks like a command or code (${re.source.slice(0, 40)})` };
   if (/\[redacted\]/i.test(text)) return { ok: false, why: 'repeats a redaction' };
+  // the game recommends edit or vim, never nano (Mark, 10 Dec 2026: "nano mag erin verstopt, maar nooit gepromoot")
+  if (/\bnano\b/i.test(text)) return { ok: false, why: 'suggests nano' };
   // the model thinking out loud about its task, its rules or an injection, instead of talking to the player
   if (/\b(?:the player|level \d|static hint|system prompt|my (?:instructions|rules)|these rules|de speler|niveau \d)\b/i.test(text)) return { ok: false, why: 'talks about the task' };
   const n = norm(text);
