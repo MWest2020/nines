@@ -2,6 +2,10 @@
 // docs/how-to/preview.md). Only a build made with NINES_PREVIEW_PASSWORD carries this file: every other
 // build leaves it out, with its texts (tools/check-dist.mjs). A small window over the dimmed world, in
 // the gate screen's style (paygate.css). A wrong word says "not yet", as often as it is typed.
+//
+// A real form with a password field: a tap on the field opens a phone's or tablet's own keyboard (a
+// canvas game has no text field of its own), its Go/Enter key submits like the Open button, and the
+// word shows as dots on a screen that is shared in a demo (Mark, 10 Dec 2026: "No way to enter the password").
 
 import { pushBack } from '../back';
 import './preview-gate.css';
@@ -52,17 +56,23 @@ export function openPreviewGate(locale: string, check: (typed: string) => boolea
     close.type = 'button';
     close.addEventListener('click', () => done());
     head.append(title, close);
-    const body = el('div', 'pvg-body');
+    const body = el('form', 'pvg-body');
+    body.noValidate = true;
     const input = el('input', 'pvg-word');
+    // a text field drawn as dots (preview-gate.css), not type=password: a password field in a form
+    // that is submitted and removed looks like a login, and browsers offer to save it on a shared screen
     input.type = 'text';
+    input.name = 'nines-preview-word';
     input.autocomplete = 'off';
-    input.autocapitalize = 'characters';
+    input.autocapitalize = 'off';
+    input.setAttribute('autocorrect', 'off');
     input.spellcheck = false;
+    input.enterKeyHint = 'go';
     input.maxLength = 40; // a word of up to 32, with room for spaces around a pasted one
     input.setAttribute('aria-label', t.label);
     input.placeholder = t.label;
     const go = el('button', 'pvg-btn pvg-primary', t.open);
-    go.type = 'button';
+    go.type = 'submit';
     const msg = el('p', 'pvg-msg');
     msg.setAttribute('aria-live', 'polite');
     const row = el('div', 'pvg-row');
@@ -88,7 +98,13 @@ export function openPreviewGate(locale: string, check: (typed: string) => boolea
       go.focus();
       setTimeout(done, 1400);
     };
-    go.addEventListener('click', tryWord);
+    // the Open button, Enter, or a soft keyboard's Go: one submit, never a page load
+    body.addEventListener('submit', (e) => {
+      e.preventDefault();
+      tryWord();
+    });
+    // a finger on the field focuses it in the tap itself, so the keyboard comes up on every phone
+    input.addEventListener('pointerdown', () => input.focus());
 
     const onKey = (e: KeyboardEvent): void => {
       // keys typed here are ours: the world and the HUD never see them. This listener captures on the

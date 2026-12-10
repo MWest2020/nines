@@ -7,7 +7,8 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { mentorHintsOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv } from './src/core/flags';
+import { mentorHintsOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags } from './src/core/flags';
+import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
 // builds set none of these: the gate and its notice follow src/core/paywall.json, and codes are
@@ -67,6 +68,8 @@ const preview = process.env['VITEST'] ? '' : parsePreviewEnv(process.env['NINES_
 // in front of the barrier on the trail, which asks for this word before it lifts (src/core/previewgate.ts).
 // A speed bump, not security: the word is in the page's code. Only with NINES_PREVIEW; never in git.
 const previewPassword = process.env['VITEST'] ? '' : parsePreviewPassword(process.env['NINES_PREVIEW_PASSWORD'] ?? '', preview);
+// and the barrier that asks for it must exist in this build: its door's release flag on (tools/preview/barrier.ts)
+if (previewPassword !== '') checkBarrier(readMaps(resolve(import.meta.dirname, 'content', 'maps')), (f) => releaseFlags(release)[f] === true);
 
 // The version the menu shows (src/core/version.ts): package.json's version (the Android
 // versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
