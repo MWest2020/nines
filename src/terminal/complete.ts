@@ -35,6 +35,11 @@ const SUBCOMMANDS: Record<string, string[]> = {
   apk: ['add', 'del', 'info', 'search', 'update', 'upgrade'],
   dnf: ['check-update', 'info', 'install', 'list', 'provides', 'remove', 'repolist', 'search', 'upgrade'],
   yum: ['check-update', 'info', 'install', 'list', 'provides', 'remove', 'repolist', 'search', 'upgrade'],
+  // the observability tools (src/sim/shell/observe.ts, gcx.ts, amtool.ts)
+  promtool: ['check', 'query', 'test'],
+  logcli: ['instant-query', 'labels', 'query', 'series'],
+  gcx: ['alert', 'config', 'dashboards', 'datasources', 'resources', 'version'],
+  amtool: ['alert', 'check-config', 'config', 'silence'],
 };
 
 /** The verbs after a cloud noun, and which kind of resource names come after the verb. */

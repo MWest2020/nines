@@ -158,7 +158,7 @@ export function playerLogQuery(s: SimState, spec: ObservabilitySpec, src: string
 // ---------------------------------------------------------------- rules and alerts
 
 /** Rules as the clock keeps them: plain data. */
-const plain = (r: Rule) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels });
+const plain = (r: Rule) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels, annotations: r.annotations });
 
 /** The metrics server stopped or (re)started: like Prometheus, it forgets which alerts were pending or firing. */
 export function forgetAlerts(s: SimState): void {
