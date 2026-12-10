@@ -1,0 +1,28 @@
+# The mentor-hint Worker (docs/plans/claude-hints.md; docs/how-to/mentor-hints-worker.md).
+# Deploy: worker/hints/deploy.sh. Secrets (never in git): ANTHROPIC_API_KEY, HASH_SALT, STATS_TOKEN.
+name = "nines-hints"
+main = "src/index.ts"
+compatibility_date = "2026-11-20"
+# only the custom domain: no *.workers.dev address, no preview URLs
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "api.worldofnines.com", custom_domain = true }]
+
+# no request logs, no traces: nothing of a request or an answer is kept (the plan, section 5)
+logpush = false
+[observability]
+enabled = false
+
+# The kill switch CLAUDE_HINTS is a secret, not a variable here: `deploy.sh --off` changes it without
+# uploading code, and a Worker without it answers 204 to every hint (anything but "on" is off).
+[vars]
+# who may ask: the preview only, until Mark says production (the plan, section 9)
+ALLOWED_ORIGINS = "https://nines-hints-preview.pages.dev"
+
+[[durable_objects.bindings]]
+name = "COUNTERS"
+class_name = "HintCounters"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["HintCounters"]

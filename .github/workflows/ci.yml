@@ -26,6 +26,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # the mentor-hint Worker's own package (worker/hints: the Anthropic SDK): its tests and types
+      # run with the game's (tests/hints), it is deployed by hand (docs/how-to/mentor-hints-worker.md)
+      - run: npm ci --prefix worker/hints
       - name: Validate content
         run: npm run validate:content
       - name: Test
@@ -202,6 +205,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm ci --prefix worker/hints
       # the menu shows the APK's version code (src/core/version.ts), the run number like Gradle's below
       - name: Build the web game and copy it into the Android project
         env:

@@ -1,0 +1,14 @@
+{
+  "name": "nines-hints-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The mentor-hint endpoint of Nines (docs/plans/claude-hints.md): a Cloudflare Worker at api.worldofnines.com/v1/hint.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0"
+  }
+}
