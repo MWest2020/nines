@@ -46,7 +46,8 @@ describe('the mentor hint in the previews (worker/hints/wrangler.toml)', () => {
     expect(withHints).toEqual(['https://nines-observatory-preview.pages.dev', 'https://nines-statustower-preview.pages.dev', 'https://nines-hints-preview.pages.dev']);
     const toml = readFileSync(join(ROOT, 'worker', 'hints', 'wrangler.toml'), 'utf8');
     const origins = /^ALLOWED_ORIGINS = "(.*)"$/m.exec(toml)![1]!.split(',');
-    expect([...origins].sort()).toEqual([...withHints].sort());
+    // and the status tower's branch build with the betterstack command (PREVIEW_BRANCH=cli, the demo of 11 Dec 2026)
+    expect([...origins].sort()).toEqual([...withHints, 'https://cli.nines-statustower-preview.pages.dev'].sort());
     expect(origins.some((o) => /worldofnines\.com|github\.io/.test(o))).toBe(false);
   });
   it('stays off in production', () => {

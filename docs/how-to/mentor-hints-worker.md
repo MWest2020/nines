@@ -12,7 +12,7 @@ terminal lines go to Anthropic, the API provider.
 | Code | `worker/hints/` (its own `package.json`: `@anthropic-ai/sdk` 1.14.0), the stripper `src/core/redact.ts` |
 | Tests | `tests/hints/` (Vitest, the API mocked), run with `npm test` |
 | Eval | `tools/hints/eval.mjs`, by hand only (it calls the real API) |
-| Who may ask | `ALLOWED_ORIGINS` in `wrangler.toml`: the previews `https://nines-hints-preview.pages.dev`, `https://nines-observatory-preview.pages.dev` and `https://nines-statustower-preview.pages.dev` only (the last two since 10 Dec 2026, Mark: "Can we enable it in the preview for grafana, better stack?"), until Mark says production |
+| Who may ask | `ALLOWED_ORIGINS` in `wrangler.toml`: the previews `https://nines-hints-preview.pages.dev`, `https://nines-observatory-preview.pages.dev` `https://nines-statustower-preview.pages.dev` and its branch build `https://cli.nines-statustower-preview.pages.dev` only (the last two since 10 Dec 2026, Mark: "Can we enable it in the preview for grafana, better stack?"), until Mark says production |
 
 ## What it does
 
