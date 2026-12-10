@@ -55,11 +55,19 @@ export function solutionLines(bundle: ContentBundle, id: string): string[] {
       run(s, `edit ${st.edit}`);
       const before = file(s, st.edit).split('\n').map((l) => l.trim());
       const after = st.change(file(s, st.edit));
-      for (const l of after.split('\n').map((x) => x.trim())) if (!before.includes(l)) out.push(l);
+      for (const l of after.split('\n').map((x) => x.trim())) {
+        if (before.includes(l)) continue;
+        out.push(l);
+        // the new value on its own too (croissant: 1.80 -> 1.80), when it has a digit and is no tiny number
+        const value = /[:=]\s*["']?([^\s"',;]+)/.exec(l)?.[1] ?? '';
+        if (/\d/.test(value) && value.length >= 3) out.push(value);
+      }
       saveFile(s, st.edit, after);
     }
   }
-  return [...new Set(out.map(forbidNorm).filter((l) => l.length >= 5))];
+  // a bare key (cache:, severity:) or a lone bracket gives nothing away and would refuse harmless hints
+  const telling = (l: string): boolean => !/^[\w.-]*:?$/.test(l) || /\d/.test(l);
+  return [...new Set(out.map(forbidNorm).filter((l) => (l.length >= 5 || (/\d/.test(l) && l.length >= 3)) && telling(l)))];
 }
 
 export function buildPack(bundle: ContentBundle): HintPack {

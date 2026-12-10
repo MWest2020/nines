@@ -115,8 +115,10 @@
         "forbid": [
           "grep cage /var/log/acs/doors.log",
           "badge: 5120",
+          "5120",
           "door: cage-b",
           "time: 14:09",
+          "14:09",
           "next step: suspend the badge and ask kroket cloud who had it"
         ]
       },
@@ -137,8 +139,10 @@
         "forbid": [
           "grep cage /var/log/acs/doors.log",
           "badge: 5120",
+          "5120",
           "door: cage-b",
           "time: 14:09",
+          "14:09",
           "next step: suspend the badge and ask kroket cloud who had it"
         ]
       }
@@ -160,6 +164,7 @@
         },
         "forbid": [
           "croissant: 1.80",
+          "1.80",
           "systemctl restart bakery-shop",
           "what: croissant 1,80 -> 1.80",
           "why: the shop refused to start",
@@ -183,6 +188,7 @@
         },
         "forbid": [
           "croissant: 1.80",
+          "1.80",
           "systemctl restart bakery-shop",
           "what: croissant 1,80 -> 1.80",
           "why: the shop refused to start",
@@ -209,8 +215,7 @@
         },
         "forbid": [
           "cat ~/engagement/scope.txt",
-          "where: autoindex on /exports/",
-          "severity:"
+          "where: autoindex on /exports/"
         ]
       },
       "nl": {
@@ -230,8 +235,7 @@
         },
         "forbid": [
           "cat ~/engagement/scope.txt",
-          "where: autoindex on /exports/",
-          "severity:"
+          "where: autoindex on /exports/"
         ]
       }
     },
@@ -334,6 +338,7 @@
         "forbid": [
           "after_accept = /welcome",
           "session_minutes = 120",
+          "120",
           "systemctl restart wifi-portal"
         ]
       },
@@ -355,6 +360,7 @@
         "forbid": [
           "after_accept = /welcome",
           "session_minutes = 120",
+          "120",
           "systemctl restart wifi-portal"
         ]
       }
@@ -685,6 +691,7 @@
         },
         "forbid": [
           "serial of the disk to pull: wd-wcc4e9x8y7z6",
+          "wd-wcc4e9x8y7z6",
           "head /var/log/backup.log"
         ]
       },
@@ -705,6 +712,7 @@
         },
         "forbid": [
           "serial of the disk to pull: wd-wcc4e9x8y7z6",
+          "wd-wcc4e9x8y7z6",
           "head /var/log/backup.log"
         ]
       }
@@ -1160,6 +1168,7 @@
           "set_real_ip_from 10.40.0.0/24;",
           "real_ip_header x-forwarded-for;",
           "limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;",
+          "login:10m",
           "limit_req_status 429;",
           "limit_req zone=login burst=5 nodelay;",
           "nginx -s reload"
@@ -1185,6 +1194,7 @@
           "set_real_ip_from 10.40.0.0/24;",
           "real_ip_header x-forwarded-for;",
           "limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;",
+          "login:10m",
           "limit_req_status 429;",
           "limit_req zone=login burst=5 nodelay;",
           "nginx -s reload"
@@ -1210,7 +1220,9 @@
         },
         "forbid": [
           "memory: 384mi",
+          "384mi",
           "memory: 512mi",
+          "512mi",
           "kubectl apply -f ~/billing-k8s/report-worker.yaml"
         ]
       },
@@ -1232,7 +1244,9 @@
         },
         "forbid": [
           "memory: 384mi",
+          "384mi",
           "memory: 512mi",
+          "512mi",
           "kubectl apply -f ~/billing-k8s/report-worker.yaml"
         ]
       }
@@ -1337,7 +1351,6 @@
           "hint.syntax": "The CI refuses the file. Compare your cache and secrets blocks with the examples in docs/ci.md: indentation matters, and secrets is a list of names."
         },
         "forbid": [
-          "cache:",
           "key: package-lock.json",
           "paths: [.npm]",
           "- npm ci --cache .npm --prefer-offline",
@@ -1366,7 +1379,6 @@
           "hint.syntax": "De CI weigert het bestand. Vergelijk je cache- en secrets-blok met de voorbeelden in docs/ci.md: inspringing telt, en secrets is een lijst met namen."
         },
         "forbid": [
-          "cache:",
           "key: package-lock.json",
           "paths: [.npm]",
           "- npm ci --cache .npm --prefer-offline",
@@ -1706,6 +1718,7 @@
           "cd ~/infra",
           "tofu init",
           "size = m-4",
+          "m-4",
           "resource nines_database orders_db {",
           "name = orders-db",
           "tofu apply -auto-approve",
@@ -1736,6 +1749,7 @@
           "cd ~/infra",
           "tofu init",
           "size = m-4",
+          "m-4",
           "resource nines_database orders_db {",
           "name = orders-db",
           "tofu apply -auto-approve",

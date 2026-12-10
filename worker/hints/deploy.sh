@@ -52,7 +52,8 @@ printf %s "$HASH_SALT" | wrangler secret put HASH_SALT >/dev/null
 printf %s "$STATS_TOKEN" | wrangler secret put STATS_TOKEN >/dev/null
 unset ANTHROPIC_API_KEY
 # the kill switch: put once (on); later deploys leave it as it is (--off / --on)
-if ! wrangler secret list 2>/dev/null | grep -q '"CLAUDE_HINTS"'; then printf on | wrangler secret put CLAUDE_HINTS >/dev/null; fi
+secrets="$(wrangler secret list 2>/dev/null)" || { echo "wrangler secret list failed: CLAUDE_HINTS left as it is" >&2; exit 1; }
+if ! grep -q '"CLAUDE_HINTS"' <<<"$secrets"; then printf on | wrangler secret put CLAUDE_HINTS >/dev/null; fi
 
 # the checks: another origin is refused, the preview's preflight is answered, a malformed request is
 # a 204 (the static hint), and the totals need the token
