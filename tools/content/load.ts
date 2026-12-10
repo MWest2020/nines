@@ -442,7 +442,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // the status tower's betterstack command (src/sim/shell/towercli.ts) is a command of this terminal in a
   // build with the flag; the game's own table has it only there (STATUSTOWER_CLI, a build-time constant
   // that this Node-side loader does not see)
-  COMMANDS = release['statustower'] === true ? { ...BASE_COMMANDS, ...TOWER_CLI_COMMANDS } : BASE_COMMANDS;
+  // (and the unit tests' table always has it: leave it out explicitly when the flag is off)
+  COMMANDS = release['statustower'] === true ? { ...BASE_COMMANDS, ...TOWER_CLI_COMMANDS } : Object.fromEntries(Object.entries(BASE_COMMANDS).filter(([k]) => !has(TOWER_CLI_COMMANDS, k)));
   const knownFlags = releaseFlags([]);
   /** folders and files of content this build leaves out (absolute paths) */
   const leftOut = new Set<string>();

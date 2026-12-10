@@ -192,7 +192,6 @@ const statuspage: Command = (ctx, args) => {
   const page = spec?.statuspage;
   if (!spec || !page) return notFound('statuspage');
   const u = ctx.s.uptime!;
-  const now = uptimeNow(ctx.s);
   const [sub = 'show', status, ...words] = args;
   if (sub === 'show') {
     const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
@@ -214,7 +213,7 @@ const statuspage: Command = (ctx, args) => {
 };
 
 /** Post an update on the status page (statuspage post, and the vendor-shaped status-report create). */
-export function postPage(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, st: Exclude<PageStatus, 'operational'>, text: string, cmd: string): CmdResult {
+export function postPage(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, st: Exclude<PageStatus, 'operational'>, text: string, cmd: string, list = 'monitors'): CmdResult {
   const u = ctx.s.uptime!;
   const now = uptimeNow(ctx.s);
   const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
@@ -224,7 +223,7 @@ export function postPage(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, st: E
   if (!open && u.page.affected.length === 0) u.page.affected = page.components.map((c) => c.name);
   u.page.status = st;
   u.page.updates.push({ at: now, status: st, text, whileDown: down });
-  return ok([`Posted to ${page.url}: ${LABEL[st]}: ${text}`, ...(st === 'resolved' && down ? ['Note: a monitor still fails its checks (monitors).'] : [])]);
+  return ok([`Posted to ${page.url}: ${LABEL[st]}: ${text}`, ...(st === 'resolved' && down ? [`Note: a monitor still fails its checks (${list}).`] : [])]);
 }
 
 export const UPTIME_COMMANDS: Record<string, Command> = { monitors, logs, incident, statuspage };

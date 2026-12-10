@@ -47,7 +47,7 @@ const ROOT_HELP = [
   '',
   'Flags:',
   '  -h, --help         help for any command, as in betterstack monitor --help',
-  '      --json         JSON instead of a table, for list commands',
+  '      --json         after list or get: JSON instead of a table, as in betterstack incident list --json',
   '',
   NOTE,
 ];
@@ -172,8 +172,8 @@ function unknown(word: string, parent: string, known: readonly string[]): CmdRes
 }
 
 /** Flags for one subcommand: --json everywhere, the rest as given. */
-function flagsOf(cmd: string, args: string[], spec: FlagSpec): { f: Record<string, string | true>; rest: string[] } | CmdResult {
-  const r = parseFlags(args, { ...spec, long: { json: 'bool', ...spec.long } });
+function flagsOf(cmd: string, args: string[], spec: FlagSpec, withJson = false): { f: Record<string, string | true>; rest: string[] } | CmdResult {
+  const r = parseFlags(args, { ...spec, long: { ...(withJson ? { json: 'bool' as const } : {}), ...spec.long } });
   if (!r.ok) {
     const bad = r.bad.startsWith('--') ? r.bad.split('=')[0]! : r.bad;
     const known = Object.keys(spec.long ?? {}).length > 0 || spec.value || spec.bool;
@@ -181,6 +181,8 @@ function flagsOf(cmd: string, args: string[], spec: FlagSpec): { f: Record<strin
   }
   return { f: r.flags, rest: r.rest };
 }
+/** A shared action's failure (src/sim/shell/uptime.ts), in this tool's error shape. */
+const asError = (r: CmdResult): CmdResult => (r.exit === 0 ? r : { ...r, out: r.out.map((l, i) => (i === 0 ? `Error: ${l}` : l)) });
 const isRes = (x: unknown): x is CmdResult => typeof x === 'object' && x !== null && 'exit' in x;
 const json = (v: unknown): CmdResult => ok(JSON.stringify(v, null, 2).split('\n'));
 
@@ -230,7 +232,7 @@ function monitor(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   if (!SUBS.includes(sub)) return unknown(sub, `${B} monitor`, SUBS);
   const now = uptimeNow(ctx.s);
   if (sub === 'list') {
-    const r = flagsOf('monitor list', a, {});
+    const r = flagsOf('monitor list', a, {}, true);
     if (isRes(r)) return r;
     if (r.rest.length > 0) return err([`"${B} monitor list" takes no arguments, got ${r.rest.join(' ')}`]);
     const rows = allMonitors(spec, u).map((m) => monitorRow(ctx, spec, m));
@@ -246,7 +248,7 @@ function monitor(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
     ]);
   }
   if (sub === 'get') {
-    const r = flagsOf('monitor get', a, {});
+    const r = flagsOf('monitor get', a, {}, true);
     if (isRes(r)) return r;
     if (r.rest.length > 1) return err([`"${B} monitor get" takes one monitor ID, got ${r.rest.length}`]);
     const m = findMonitor(ctx, spec, r.rest[0], 'monitor get');
@@ -279,7 +281,7 @@ function monitor(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
     return ok(out);
   }
   if (sub === 'create') {
-    const r = flagsOf('monitor create', a, { long: { 'monitor-type': 'value', url: 'value', name: 'value', 'pronounceable-name': 'value', 'check-frequency': 'value' } });
+    const r = flagsOf('monitor create', a, { long: { 'monitor-type': 'value', url: 'value', name: 'value', 'pronounceable-name': 'value' } });
     if (isRes(r)) return r;
     if (r.rest.length > 0) return err([`"${B} monitor create" takes flags only, got ${r.rest.join(' ')}`]);
     const type = String(r.f['monitor-type'] ?? 'status');
@@ -289,8 +291,7 @@ function monitor(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
     if (!TYPES.includes(type)) return err([`invalid value "${type}" for --monitor-type: one of ${TYPES.join(', ')}`]);
     if (!['status', 'expected_status_code', 'keyword', 'keyword_absence'].includes(type)) return err([`--monitor-type ${type}: this simulation checks web addresses only; use status`]);
     if (!/^https?:\/\/[A-Za-z0-9.-]+(:\d+)?(\/\S*)?$/.test(url) || url.length > 200) return err([`--url ${url}: give a web address: http or https, a host, a path`]);
-    const freq = r.f['check-frequency'] === undefined ? intervalOf(spec) : Number(r.f['check-frequency']);
-    if (!Number.isInteger(freq) || freq < 30 || freq > 1800) return err(['--check-frequency: whole seconds from 30 to 1800']);
+    const freq = intervalOf(spec);
     const all = allMonitors(spec, u);
     if (all.length >= 20) return err(['this team has 20 monitors, the most this simulation keeps']);
     const nameIn = r.f['name'] ?? r.f['pronounceable-name'];
@@ -300,11 +301,10 @@ function monitor(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
     for (let n = 2; all.some((m) => m.id === id); n++) id = `${base}-${n}`;
     const m: UptimeMonitorSpec = { id, name, url, ms: 120 + wobble(url) * 3 };
     (u.created ??= []).push(m);
-    if (r.f['json']) return json(monitorRow(ctx, spec, m));
-    return ok([`Created monitor ${id} (${name}).`, `  ${type} checks of ${url} every ${freq}s from ${regionsOf(spec).join(', ')}.`, `  ${B} monitor get ${id} shows its checks.`]);
+        return ok([`Created monitor ${id} (${name}).`, `  ${type} checks of ${url} every ${freq}s from ${regionsOf(spec).join(', ')}.`, `  ${B} monitor get ${id} shows its checks.`]);
   }
   // update, pause, resume
-  const r = flagsOf(`monitor ${sub}`, a, sub === 'update' ? { long: { paused: 'value', name: 'value' } } : {});
+  const r = flagsOf(`monitor ${sub}`, a, sub === 'update' ? { long: { paused: 'value' } } : {});
   if (isRes(r)) return r;
   if (r.rest.length > 1) return err([`"${B} monitor ${sub}" takes one monitor ID, got ${r.rest.length}`]);
   const m = findMonitor(ctx, spec, r.rest[0], `monitor ${sub}`);
@@ -345,7 +345,7 @@ function incident(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const SUBS = ['list', 'get', 'acknowledge', 'resolve'];
   if (sub === undefined) return ok(helpOf('incident'));
   if (!SUBS.includes(sub)) return unknown(sub, `${B} incident`, SUBS);
-  const r = flagsOf(`incident ${sub}`, a, {});
+  const r = flagsOf(`incident ${sub}`, a, {}, sub === 'list' || sub === 'get');
   if (isRes(r)) return r;
   const incidents = spec.incidents ?? [];
   const now = uptimeNow(ctx.s);
@@ -363,8 +363,8 @@ function incident(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   if (r.rest.length !== 1) return err([`"${B} incident ${sub}" takes one incident ID${r.rest.length === 0 ? `; ${B} incident list shows them` : `, got ${r.rest.length}`}`]);
   const i = incidents.find((x) => x.id === r.rest[0]);
   if (!i || !own(u.incidents, i.id)) return err([`incident "${r.rest[0]}" not found (404)${incidents.length > 0 ? `. Incident IDs here: ${incidents.map((x) => x.id).join(', ')}` : ''}`]);
-  if (sub === 'acknowledge') return ackIncident(ctx, i, 'incident');
-  if (sub === 'resolve') return resolveIncident(ctx, spec, i, 'incident');
+  if (sub === 'acknowledge') return asError(ackIncident(ctx, i, 'incident'));
+  if (sub === 'resolve') return asError(resolveIncident(ctx, spec, i, 'incident'));
   const row = incidentRow(ctx, spec, i);
   if (r.f['json']) return json(row);
   const m = spec.monitors.find((x) => x.id === i.monitor);
@@ -384,7 +384,7 @@ function onCall(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const [sub, ...a] = args;
   if (sub === undefined) return ok(helpOf('on-call-schedule'));
   if (sub !== 'list') return unknown(sub, `${B} on-call-schedule`, ['list']);
-  const r = flagsOf('on-call-schedule list', a, {});
+  const r = flagsOf('on-call-schedule list', a, {}, true);
   if (isRes(r)) return r;
   const next = [...new Set((spec.incidents ?? []).map((i) => i.escalate_to ?? 'the next person on call'))].join(', ') || 'nobody';
   const rows = [{ name: 'Primary', on_call_now: `${ctx.s.user} (you)`, escalates_to: next }];
@@ -408,7 +408,7 @@ function statusPage(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const [sub, ...a] = args;
   if (sub === undefined) return ok(helpOf('status-page'));
   if (sub !== 'list' && sub !== 'get') return unknown(sub, `${B} status-page`, ['list', 'get']);
-  const r = flagsOf(`status-page ${sub}`, a, {});
+  const r = flagsOf(`status-page ${sub}`, a, {}, sub === 'list');
   if (isRes(r)) return r;
   const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
   if (sub === 'list') {
@@ -436,7 +436,7 @@ function statusReport(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const [sub, ...a] = args;
   if (sub === undefined) return ok(helpOf('status-report'));
   if (sub !== 'create' && sub !== 'list') return unknown(sub, `${B} status-report`, ['create', 'list']);
-  const r = flagsOf(`status-report ${sub}`, a, { long: { 'status-page': 'value', ...(sub === 'create' ? { status: 'value', message: 'value', title: 'value' } : {}) } });
+  const r = flagsOf(`status-report ${sub}`, a, { long: { 'status-page': 'value', ...(sub === 'create' ? { status: 'value', message: 'value' } : {}) } }, sub === 'list');
   if (isRes(r)) return r;
   const p = pageOf(spec, r.f['status-page']);
   if (isRes(p)) return p;
@@ -453,7 +453,7 @@ function statusReport(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   if (st === undefined || st === true) return err(['required flag "status" not set: investigating, identified, monitoring or resolved', `Usage: ${HELP['status-report']!.examples![0]}`]);
   if (!STATUSES.includes(st as Exclude<PageStatus, 'operational'>)) return err([`invalid value "${st}" for --status: one of ${STATUSES.join(', ')}`]);
   if (msg === '') return err(['required flag "message" not set: what the people reading the page should know, in quotes']);
-  return postPage(ctx, spec, p, st as Exclude<PageStatus, 'operational'>, msg.slice(0, 280), 'status-report create');
+  return asError(postPage(ctx, spec, p, st as Exclude<PageStatus, 'operational'>, msg.slice(0, 280), 'status-report create', `${B} monitor list`));
 }
 
 // ---------------------------------------------------------------- logs: sources, tail, console
@@ -473,7 +473,7 @@ function source(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const [sub, ...a] = args;
   if (sub === undefined) return ok(helpOf('source'));
   if (sub !== 'list') return unknown(sub, `${B} source`, ['list']);
-  const r = flagsOf('source list', a, {});
+  const r = flagsOf('source list', a, {}, true);
   if (isRes(r)) return r;
   const now = uptimeNow(ctx.s);
   const counts = new Map<string, number>(sourcesOf(spec).map((x) => [x, 0]));
@@ -521,7 +521,7 @@ function startOf(v: string | true | undefined): number | null {
   if (v === true) return null;
   const m = /^(?:now-)?(\d+[smhd])$/.exec(v.trim());
   const d = m ? parseDuration(m[1]!) : null;
-  return d === null || d < 1 ? null : d;
+  return d === null || !Number.isFinite(d) || d < 1 ? null : d;
 }
 
 function consoleCmd(ctx: Ctx, spec: UptimeSpec, args: string[], stdin: string[] | null): CmdResult {
@@ -537,7 +537,7 @@ function consoleCmd(ctx: Ctx, spec: UptimeSpec, args: string[], stdin: string[] 
   const sql = (typeof qFlag === 'string' ? qFlag : words.length > 0 ? words.join(' ') : (stdin ?? []).join(' ')).trim();
   if (sql === '') {
     return ok([
-      `Connected to source ${src} (${sourceId(src)}), the last ${back >= 3600 ? `${Math.round(back / 360) / 10}h` : `${Math.round(back / 60)}m`}.`,
+      `Connected to source ${src} (${sourceId(src)}), the last ${Math.min(back, MAX_WINDOW) >= 3600 ? `${Math.round(Math.min(back, MAX_WINDOW) / 360) / 10}h` : `${Math.max(1, Math.round(back / 60))}m`}.`,
       'This terminal has no interactive console: give the query with -q, as in',
       `  ${B} console ${src} -q "SELECT dt, level, message FROM logs ORDER BY dt DESC LIMIT 10"`,
       `${B} console --help shows the columns and what WHERE takes.`,
@@ -603,6 +603,7 @@ const cli: Command = (ctx, argsIn, stdin) => {
   if (cmd === 'help') {
     const topic = rest[0];
     if (topic === undefined) return ok(ROOT_HELP);
+    if (topic === 'help') return ok(ROOT_HELP);
     return own(HELP, topic) ? ok(helpOf(topic)) : unknown(topic, B, GROUPS);
   }
   if (cmd.startsWith('-')) return err([`unknown flag: ${cmd.split('=')[0]}`, `Run '${B} --help' for usage.`]);

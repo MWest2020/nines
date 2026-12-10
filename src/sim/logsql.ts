@@ -91,6 +91,9 @@ export interface Query {
   limit: number | null;
 }
 
+/** How deep brackets and NOTs may nest in WHERE. */
+const MAX_DEPTH = 32;
+
 /** Parse a query; throws SqlError with a reason a player can act on. */
 export function parseSql(src: string): Query {
   if (src.trim() === '') throw new SqlError('an empty query: start with SELECT, as in SELECT dt, message FROM logs LIMIT 10');
@@ -131,13 +134,19 @@ export function parseSql(src: string): Query {
   if (tab?.k !== 'id' || KEYWORDS.has(tab.v.toUpperCase())) throw new SqlError(`expected a table after FROM (logs, or the source's name), found ${where()}`);
   p++;
   let cond: Cond | null = null;
+  let depth = 0;
+  const deeper = (): void => {
+    if (++depth > MAX_DEPTH) throw new SqlError(`the WHERE nests deeper than ${MAX_DEPTH} brackets or NOTs`);
+  };
   const primary = (): Cond => {
     if (kw('NOT')) {
       p++;
+      deeper();
       return { k: 'not', a: primary() };
     }
     if (peek()?.v === '(') {
       p++;
+      deeper();
       const c = orExpr();
       if (peek()?.v !== ')') throw new SqlError(`a ( is not closed: expected ), found ${where()}`);
       p++;
@@ -270,7 +279,7 @@ function cmp(a: string | number | undefined, op: string, b: string | number, col
     x = Number(a);
     if (Number.isNaN(x)) return false;
   } else if (typeof a === 'number' && col !== 'dt') {
-    y = Number(b);
+    y = String(b).trim() === '' ? NaN : Number(b);
     if (Number.isNaN(y)) throw new SqlError(`${col} is a number: compare it with a number, as in ${col} >= 500`);
   } else {
     x = String(a);
@@ -298,6 +307,7 @@ function holds(c: Cond, r: Row): boolean {
     case 'or': return holds(c.a, r) || holds(c.b, r);
     case 'not': return !holds(c.a, r);
     case 'like': {
+      if (c.col === 'dt') throw new SqlError('dt is a time: compare it in the console\'s window instead (--start-time now-30m)');
       const v = r[c.col];
       return v === undefined ? false : like(c.pattern, String(v), c.ci) !== c.not;
     }

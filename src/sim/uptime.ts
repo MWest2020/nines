@@ -98,7 +98,9 @@ export function monitorState(u: UptimeState, m: UptimeMonitorSpec, t: number): M
   return (m.ms ?? 150) > (m.threshold ?? 1000) ? 'degraded' : 'up';
 }
 
-/** A monitor of a component on the status page is failing now: the page should not say all is well. */
+/** A monitor of a component on the status page is failing now: the page should not say all is well.
+ *  Only the scenario's pause counts here, never one the player set (towercli monitor pause): pausing a
+ *  monitor stops its checks, not the outage, so it cannot make a status page honest. */
 export function anyDown(s: SimState, spec: UptimeSpec): boolean {
   const u = s.uptime;
   if (!u) return false;

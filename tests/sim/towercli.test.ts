@@ -70,6 +70,11 @@ describe('the command itself', () => {
     expect(sh(s, 'betterstack --nope')).toMatch(/^Error: unknown flag: --nope/);
     expect(sh(s, 'betterstack monitor --nope')).toMatch(/^Error: unknown flag: --nope/);
     expect(sh(s, 'betterstack terraform migrate')).toMatch(/not part of this simulation/);
+    expect(sh(s, 'betterstack help help')).toBe(sh(s, 'betterstack --help'));
+    // --json only where there is JSON to give: lists and get
+    expect(sh(s, 'betterstack incident acknowledge 4211 --json')).toMatch(/^Error: unknown flag: --json/);
+    expect(sh(s, 'betterstack status-page get --json')).toMatch(/^Error: unknown flag: --json/);
+    expect(sh(s, 'betterstack tail shop --json')).toMatch(/unknown flag: --json|source "shop" not found/);
     expect(exit(s, 'betterstack frobnicate')).toBe(1);
   });
 });
@@ -110,7 +115,7 @@ describe('monitor', () => {
     expect(sh(s, 'betterstack monitor create --monitor-type banana --url https://x.example.invalid/')).toMatch(/invalid value "banana" for --monitor-type/);
     expect(sh(s, 'betterstack monitor create --monitor-type ping --url https://x.example.invalid/')).toMatch(/web addresses only/);
     expect(sh(s, 'betterstack monitor create --url ftp://x')).toMatch(/give a web address/);
-    expect(sh(s, 'betterstack monitor create --url https://x.example.invalid/ --check-frequency 5')).toMatch(/30 to 1800/);
+    expect(sh(s, 'betterstack monitor create --url https://x.example.invalid/ --check-frequency 60')).toMatch(/unknown flag: --check-frequency/);
   });
   it('pause, resume and update --paused', () => {
     const s = open('st-red-light');
@@ -123,6 +128,12 @@ describe('monitor', () => {
     expect(sh(s, 'betterstack monitor update images --paused maybe')).toMatch(/invalid value "maybe" for --paused/);
     expect(sh(s, 'betterstack monitor update images')).toMatch(/nothing to update/);
     expect(sh(s, 'betterstack monitor update images --paused')).toMatch(/flag needs an argument: --paused/);
+    // a pause stops the checks, not the outage: the status page still knows checkout is down
+    const h = open('st-honest-page');
+    run(h, 'betterstack monitor pause checkout');
+    expect(sh(h, 'betterstack monitor list')).toMatch(/checkout +Checkout +paused/);
+    run(h, 'betterstack status-report create --status investigating --message "On it."');
+    expect(sh(h, 'betterstack status-report create --status resolved --message "Done?"')).toMatch(/Note: a monitor still fails its checks/);
   });
 });
 
@@ -137,7 +148,7 @@ describe('incident and on-call-schedule', () => {
     expect(sh(s, 'betterstack incident get 4211')).toMatch(/Acknowledged +\S+ \S+ by you/);
     const r = run(s, 'betterstack incident resolve 4211');
     expect(r.exit).toBe(1);
-    expect(r.out.join('\n')).toMatch(/still fails its checks \(connection refused\)/);
+    expect(r.out.join('\n')).toMatch(/^Error: incident 4211: Checkout still fails its checks \(connection refused\)/);
     run(s, 'systemctl restart shop');
     expect(sh(s, 'betterstack incident resolve 4211')).toMatch(/resolved by you/);
     expect(sh(s, 'betterstack incident get 4211 --json')).toMatch(/"status": "resolved"/);
@@ -169,7 +180,7 @@ describe('status-page and status-report', () => {
     expect(sh(s, 'betterstack status-report create --status investigating --message "Checkout fails; we are on it."')).toMatch(/^Posted to https:\/\/status\.shop\.example\.invalid\/: Investigating: Checkout fails/);
     expect(sh(s, 'betterstack status-page get')).toMatch(/Checkout +Investigating/);
     expect(sh(s, 'betterstack status-page list')).toMatch(/investigating/);
-    expect(sh(s, 'betterstack status-report create --status resolved --message "Early."')).toMatch(/Note: a monitor still fails its checks/);
+    expect(sh(s, 'betterstack status-report create --status resolved --message "Early."')).toMatch(/Note: a monitor still fails its checks \(betterstack monitor list\)/);
     expect(sh(s, 'betterstack status-report list')).toMatch(/^ID +CREATED +STATUS +MESSAGE\n1 +\S+ \S+ +investigating +Checkout fails[\s\S]*\n2 .*resolved +Early\./);
     expect(JSON.parse(sh(s, 'betterstack status-report list --json'))).toHaveLength(2);
   });
@@ -249,6 +260,10 @@ describe('source, tail and console', () => {
     }
     expect(sh(s, 'betterstack console shop --start-time yesterday -q "SELECT dt FROM logs"')).toMatch(/invalid value "yesterday" for --start-time/);
     expect(sh(s, 'betterstack console shop --start-time now-24h -q "SELECT count(*) FROM logs"')).toMatch(/kept for 6h here/);
+    expect(sh(s, 'betterstack console shop --start-time now-999999999999999999999d')).toMatch(/invalid value .* for --start-time|the last 6h/);
+    expect(sh(s, 'betterstack console shop --start-time now-10s')).toMatch(/the last 1m/);
+    const deep = `SELECT dt FROM logs WHERE ${'('.repeat(200)}level = 'x'${')'.repeat(200)}`;
+    expect(sh(s, `betterstack console shop -q "${deep}"`)).toMatch(/^Error: query failed: the WHERE nests deeper than 32/);
   });
   it('a machine without logs has no sources', () => {
     const s = open('st-red-light');
@@ -318,6 +333,9 @@ describe('the SQL subset', () => {
     ] as const) expect(() => parseSql(sql), sql).toThrow(why);
     expect(() => q('SELECT dt FROM logs WHERE dt > 5')).toThrow(/dt is a time/);
     expect(() => q("SELECT dt FROM logs WHERE status = 'abc'")).toThrow(/compare it with a number/);
+    expect(() => q("SELECT dt FROM logs WHERE status = ''")).toThrow(/compare it with a number/);
+    expect(() => q("SELECT dt FROM logs WHERE dt LIKE '%08%'")).toThrow(/dt is a time/);
+    expect(() => parseSql(`SELECT dt FROM logs WHERE ${'NOT '.repeat(100)}level = 'x'`)).toThrow(/nests deeper/);
     expect(() => q('SELECT dt FROM logs LIMIT 5000')).toThrow(/at most 1000/);
     expect(() => q('SELECT nope FROM logs')).toThrow(SqlError);
   });
