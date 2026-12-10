@@ -34,16 +34,22 @@ not ask it to. We use the Grafana name so that the game looks like the tools SRE
   - a text card for the documentary (see below);
   - the attribution, word for word.
 - **Five quests.** The tools are simulated inside the game; no real service is contacted and nothing
-  leaves the device:
+  leaves the device. Each quest can be solved with a dashboard stand-in and with the command-line tools
+  people use for real: `gcx` (Grafana Labs' CLI; `grafanactl`, the tool it replaces, answers its config
+  and resources commands), `promtool`, `logcli` and `amtool`. The commands and flags are the real ones,
+  the output is simulated from the game's own data, and the help texts are in our own words:
   1. **First light.** A dashboard: find the panel where latency rises, and name the service that rose
-     first.
+     first. On the command line: `gcx dashboards get checkout-overview -o yaml` shows the panels and
+     their PromQL, `gcx datasources prometheus query '<expr>' --since 30m -o graph` draws one;
+     `gcx resources pull` and `push` keep the dashboard as code.
   2. **Reading the stars.** A PromQL query to find the instance that returns 5xx; then take it out of
-     the load balancer.
-  3. **Logs in the dark.** A LogQL query (logcli) to find the one line that explains an outage; then
-     fix the setting and restart.
-  4. **Night watch.** Write an alert rule, check it with promtool and load it. It must fire on last
-     week's incident and stay quiet on a normal night. Then a canary breaks checkout, the alert
-     pages, and a rollback resolves it.
+     the load balancer. With `promtool query instant` or `gcx datasources prometheus query`.
+  3. **Logs in the dark.** A LogQL query to find the one line that explains an outage; then fix the
+     setting and restart. With `logcli query` (and `logcli series`) or `gcx datasources loki query`.
+  4. **Night watch.** Write an alert rule, check it with `promtool check rules`, test it with the team's
+     unit test (`promtool test rules`) and load it. It must fire on last week's incident and stay quiet
+     on a normal night. Then a canary breaks checkout, the alert pages (`amtool alert query`,
+     `gcx alert instances list`), and a rollback resolves it.
   5. **The night call.** The page opens an incident call, played as a short war-room battle.
 - **The documentary.** We asked to use short clips from *The Story of Grafana*. That permission is
   not granted, so the game has none: no footage, no download, no embed. The lobby's cinema screen
@@ -106,7 +112,8 @@ game meets it. The tests run on every change in CI.
 | **7. All links to Grafana resolve to https://grafana.com/.** | The info screen's link "Visit grafana.com" goes to https://grafana.com/. The documentary card links to https://grafana.com/story-of-grafana/ (see question 4). These are the game's only outbound links. Each opens in the system browser when the player taps it; the game itself sends no requests. | An allowlist of exactly these two URLs in the content validator, `tests/guards.test.ts` and `tools/check-dist.mjs`, valid only with the flag on. |
 | **8. Nothing says or suggests "sponsored by", "partner" or "official".** | The texts say that the tools are simulated. The attribution's own denial is the only place these words appear. | The policy test refuses sponsor, partner, official, endorsed, affiliated, certified, approved, authorized, powered by, and the Dutch equivalents. |
 | **The logo: unaltered, from your brand page.** | `assets/brand/grafana/grafana-spiral-orange.svg`, byte for byte as downloaded from https://explore.grafana.com/brand (sha256 in `SOURCE.txt`). It is scaled only: no recolouring, cropping, redrawing or pixelating. It is shown at the brand page's minimum of 24 px, with half its height as clear space, on near-black. | A guard test checks the file's sha256, and that it is the only asset in the game that is not our own or CC0. |
-| **Prometheus.** | A Linux Foundation mark: the name only, with no logo and no ®. | |
+| **Prometheus.** | A Linux Foundation mark: the name only, with no logo and no ®. Its tools (`promtool`, `amtool`) are named as commands. | |
+| **Tool names in the terminal.** | `gcx`, `grafanactl`, `logcli`, `promtool` and `amtool` appear only as the commands a player types, and in the simulated tools' output: nominative use, never as a product name of ours, never with ® (a command is typed as it is). The same goes for the API group of a dashboard (`dashboard.grafana.app/v1`) and the data source type `loki` in `gcx datasources loki query`: they are identifiers, like a domain. Their help texts are written by us; no documentation text is copied. The names live in content behind the flag (`observability.cli` in the quests' scenarios), never in the game's code, so a build with the flag off ships none of them. | `tests/content/trademark.test.ts` treats the command name and the API group like the domain; `tools/check-dist.mjs` refuses any of them in a build with the flag off. |
 
 ## Questions for Grafana Labs
 
@@ -125,7 +132,9 @@ game meets it. The tests run on every change in CI.
    Is that fine? Its title is quoted as *The Story of Grafana*, without ®; should it read *The Story
    of Grafana®*? Any clips would only be added after your written permission.
 5. **Terminal output.** The simulated tools print what the real ones print. That includes the log
-   API path `/loki/api/v1` in the logs quest's data, and Prometheus's own messages. Is that fine?
+   API path `/loki/api/v1` in the logs quest's data, Prometheus's own messages, and the command names
+   and identifiers of your CLIs: `gcx`, `grafanactl` (answering as the predecessor of `gcx`), `logcli`,
+   the data source type `loki` and the API group `dashboard.grafana.app`. Is that fine?
 6. **Anything else** you want changed before release: wording, placement, the info screen.
 
 We change what you ask, send you a new preview, and switch the flag on only after your written OK.
