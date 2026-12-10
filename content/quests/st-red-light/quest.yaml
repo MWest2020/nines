@@ -1,0 +1,21 @@
+# Red light (REVIEW-betterstack.md): support says the shop is slow. The uptime monitors show one
+# monitor failing its checks, one slow but passing (search: the decoy), one paused for maintenance.
+# Open the failing monitor's checks and name it in incident.md. Behind the release flag statustower.
+schema: 1
+id: st-red-light
+release: statustower
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: incident
+paths: [sre, platform, devops]
+roadmap_node: incident-first
+requires: []
+giver: uma
+start: {map: status-tower, object: desk-monitors}
+reward: {money: 150, xp: 25}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

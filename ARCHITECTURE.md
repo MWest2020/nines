@@ -438,6 +438,37 @@ at most 7 days. Nothing in this code names a product: the log server's API path 
 scenario (`logs.api_prefix`), so a build ships no product names that only content behind a release
 flag should carry.
 
+### The uptime simulator
+
+The status tower's quests (REVIEW-betterstack.md, behind the release flag `statustower`) run on a scenario
+section `uptime` (`src/sim/uptime.ts`, commands in `src/sim/shell/uptime.ts`). It is plain data on the
+machine's command clock (seven seconds a command, `src/sim/time.ts`); nothing reaches a network, and
+every address is a `.invalid` host (RFC 2606) that is only shown.
+
+- **Monitors** (`monitors`, `monitors show <id>`): each checks an address from three regions every
+  `interval` seconds. Its state is read from `up_when`, a condition, after every command
+  (`uptimeTick`, called from `settle` in `src/sim/session.ts`): when it changes, the monitor flips up
+  or down at that moment. A monitor may be down when the terminal opens (`down_since`), slow but passing
+  (`ms` above `threshold`: degraded) or paused. The checks shown are computed from the flips.
+- **Log search** (`logs search '<query>'`, `logs sources`): lines from several sources (`at` once, or
+  `every` from `from` to `to`; `while_down: <monitor>` only while that monitor is down, so the noise of
+  an outage stops when it is fixed). The query language is small: words and "phrases" match the
+  message in any case, `field:value` with `*`, `field:>=500` and `level:>=warn` compare, `NOT` or `-`
+  negates, `OR` splits. A search shows the newest `--limit` lines (default 20) of the last `--since`
+  (default 1h, at most 6h) and says when it hit its limit.
+- **Incidents** (`incident list|show|ack|resolve`): opened by a monitor that is down when the terminal
+  opens. Nobody acknowledging for `escalate_after` commands sends it to `escalate_to`, said in the
+  terminal (`say`). Resolving while the monitor still fails is refused: it would open again.
+- **Status page** (`statuspage`, `statuspage post <status> <message>`): says only what is posted, as a
+  real one does. An update while a monitor is down marks the components that are down.
+
+Facts (`src/rules/registries.ts`): `monitor_state(id)`, `monitor_viewed(id)`, `logs_found(text)`,
+`logs_limited`, `log_searches`, `incident_state(id)`, `incident_acked(id)`, `incident_escalated(id)`,
+`statuspage_status`, `statuspage_honest` (it does not say all is well while a monitor is down) and
+`statuspage_told` (an update went out while one was). The validator checks the ids they name, and
+that monitors, log lines, incidents and the page name each other correctly. A reset of the machine
+keeps the monitors, incidents and page: they are not on the machine.
+
 ### Consequences, not blocks
 
 Destructive commands are allowed and have effects:

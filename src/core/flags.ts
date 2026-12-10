@@ -26,6 +26,14 @@
 // anyway. A preview build turns it on without changing this file: NINES_RELEASE=observatory, into
 // test-results/ only (vite.config.ts). Turn it on here only after Grafana Labs' written OK and Mark's go.
 //
+// statustower (Mark, 9 Dec 2026: "We need to set up a Better Stack building or town, similar to grafana";
+// REVIEW-betterstack.md): off. A status tower on Tower Ridge, east of Observatory Hill, with uptime,
+// log search and on-call quests, for Better Stack's review. Better Stack has not approved any use of its
+// name yet, so the name is plain text only (no logo, no claims), and a build with the flag off ships no
+// trace of it: content marked `release: statustower` is left out like the observatory's, and
+// tools/check-dist.mjs refuses dist/ when the name or the tower's sheet is in it anyway. The tower is
+// reached through Observatory Hill, so a build with it needs the observatory on as well.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 

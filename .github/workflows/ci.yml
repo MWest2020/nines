@@ -41,6 +41,14 @@ jobs:
           NINES_RELEASE=observatory NINES_PREVIEW=observatory npx vite build --outDir test-results/preview-observatory --logLevel warn
           node tools/check-dist.mjs test-results/preview-observatory --release=observatory
           ls test-results/preview-observatory/assets | grep -q '^grafana-spiral-orange-.*\.svg$'
+      # The status tower's preview (release flags observatory and statustower on; REVIEW-betterstack.md):
+      # it builds and ships the tower's sheet; the observatory preview above, with statustower off, may
+      # not name Better Stack at all (check-dist)
+      - name: Build and check the status tower preview
+        run: |
+          NINES_RELEASE=observatory,statustower NINES_PREVIEW=statustower npx vite build --outDir test-results/preview-statustower --logLevel warn
+          node tools/check-dist.mjs test-results/preview-statustower --release=observatory,statustower
+          ls test-results/preview-statustower/assets | grep -q '^statustower-.*\.png$'
       # The three MVP quests, played in a headless browser by typing real commands, offline
       # after the first load (the service worker), with the shop and the Career Trail; then the
       # touch controls and layouts on emulated phones and a tablet. Fails on any request outside

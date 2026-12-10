@@ -4,6 +4,7 @@
 
 import { shiftView, tick, type ShiftView } from './chaos';
 import { obsTick, type ObsRules } from './obs/clock';
+import { uptimeTick, type UptimeRules } from './uptime';
 import type { Translate } from '../core/i18n';
 import { PASS_MARK, passes, percentOf } from '../core/pass';
 import type { CheckSpec, PackageCatalog, ScenarioSpec } from '../content/types';
@@ -84,6 +85,8 @@ interface CompiledScenario {
   shiftRules: Record<string, Compiled | undefined>;
   /** the observability incidents' conditions (src/sim/obs/clock.ts) */
   obsRules: ObsRules;
+  /** the uptime monitors' up_when (src/sim/uptime.ts) */
+  uptimeRules: UptimeRules;
   /** the whodunit's proven_when (null: naming the culprit is enough, or no case) */
   caseRule: Compiled | null;
 }
@@ -131,9 +134,12 @@ export function compileScenario(spec: ScenarioSpec): CompiledScenario {
   for (const i of spec.shift?.incidents ?? []) shiftRules[i.id] = i.until !== undefined ? c(i.until) : undefined;
   const obsRules: ObsRules = {};
   for (const i of spec.observability?.incidents ?? []) obsRules[i.id] = { ...(i.when !== undefined ? { when: c(i.when) } : {}), ...(i.until !== undefined ? { until: c(i.until) } : {}) };
+  const uptimeRules: UptimeRules = {};
+  for (const m of spec.uptime?.monitors ?? []) if (m.up_when !== undefined) uptimeRules[m.id] = c(m.up_when);
   return {
     shiftRules,
     obsRules,
+    uptimeRules,
     objectives: spec.objectives.map((o) => ({
       id: o.id,
       text: o.text,
@@ -315,6 +321,8 @@ function resetMachine(session: Session, work: SimState): SimState {
   fresh.shift = work.shift;
   // the metrics and logs run on through a reset too: the clock, the incidents, what was queried
   fresh.obs = work.obs;
+  // and so do the monitors, the incidents and the status page: they are not on this machine
+  fresh.uptime = work.uptime;
   if (work.shift) {
     fresh.pods = work.pods;
     fresh.rollouts = work.rollouts;
@@ -363,6 +371,8 @@ function settle(session: Session, work: SimState, out: string[], exit: number, u
   if (work.shift) for (const inc of tick(makeCtx(session, work))) events.push({ id: `shift.${inc.id}`, say: inc.say, scope: 'quest', money: 0, karma: 0, reset: false });
   // the observability clock (src/sim/obs/clock.ts): incidents start and end, alerts move on
   if (work.obs) for (const inc of obsTick(makeCtx(session, work), session.compiled.obsRules)) events.push({ id: `obs.${inc.id}`, say: inc.say, scope: 'quest', money: 0, karma: 0, reset: false });
+  // the uptime clock (src/sim/uptime.ts): monitors flip with the machine, an unanswered page escalates
+  if (work.uptime) for (const inc of uptimeTick(makeCtx(session, work), session.compiled.uptimeRules)) events.push({ id: `uptime.${inc.id}`, say: inc.say, scope: 'quest', money: 0, karma: 0, reset: false });
   for (const e of session.compiled.events) {
     if (work.firedEvents.includes(e.id) || !test(e.when, env)) continue;
     // An event that resets the machine stays armed: the reset makes its condition false

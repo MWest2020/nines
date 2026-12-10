@@ -19,6 +19,7 @@ places:
   - {id: ctf-board, title: tester.place.ctf-board, map: hackerspace, point: ctf-board-front}
   - {id: library, title: tester.place.library, map: library, point: entrance}
   - {id: observatory, title: tester.place.observatory, map: observatory-hill, point: preview-observatory, release: observatory}
+  - {id: statustower, title: tester.place.statustower, map: tower-ridge, point: hill-trail, release: statustower}
   - {id: building-site, title: tester.place.building-site, map: junior-village, point: building-site}
 features:
   - {id: disk-full, title: tester.feature.disk-full, quest: disk-full}
@@ -47,3 +48,7 @@ features:
   - {id: obs-logs-dark, title: tester.feature.obs-logs-dark, quest: obs-logs-dark, release: observatory}
   - {id: obs-night-watch, title: tester.feature.obs-night-watch, quest: obs-night-watch, release: observatory}
   - {id: obs-night-call, title: tester.feature.obs-night-call, quest: obs-night-call, release: observatory}
+  # the status tower (release flag statustower; listed only while it is on)
+  - {id: st-red-light, title: tester.feature.st-red-light, quest: st-red-light, release: statustower}
+  - {id: st-needle, title: tester.feature.st-needle, quest: st-needle, release: statustower}
+  - {id: st-honest-page, title: tester.feature.st-honest-page, quest: st-honest-page, release: statustower}

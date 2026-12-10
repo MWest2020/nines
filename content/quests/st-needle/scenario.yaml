@@ -1,0 +1,72 @@
+# shop-01: the shop app crashed twelve minutes ago, right after a deploy changed its settings, and keeps
+# crashing on restart. The log search (logs, src/sim/uptime.ts) covers every source on the box: nginx's
+# 502 for every request since (every 10s: an unfiltered search for errors stops at its limit, all nginx),
+# the shop's fatal line (dial tcp 127.0.0.1:5433: connection refused), the database's line (listening on
+# port 5432), and noise from search and the mail worker. Done when a search showed the fatal line
+# (logs_found) and the checkout monitor passes again (the shop runs: restart.succeeds_if, DB_PORT=5432).
+schema: 1
+host: shop-01
+user: dev
+home: /home/dev
+par: 6  # commands a good play types (DESIGN.md, Par); tests/quests/statustower.test.ts
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+files:
+  /etc/shop/shop.env: |
+    # shop settings (deploy 2026.12.09-3: "move to the new database settings")
+    PORT=8080
+    DB_HOST=127.0.0.1
+    DB_PORT=5433
+    DB_NAME=shop
+    MAIL_RETRIES=5
+  /home/dev/handover.txt: |
+    Checkout answers 502 since the deploy, about twelve minutes ago.
+    Everything on this box logs to the log search: logs sources lists them,
+    logs search '<query>' searches them all (help logs).
+services:
+  shop:
+    description: Shop web app
+    state: failed
+    logs:
+      - "@{-12m} shop-01 systemd[1]: Started shop.service - Shop web app."
+      - "@{-12m} shop-01 systemd[1]: shop.service: Main process exited, code=exited, status=1/FAILURE"
+      - "@{-11m} shop-01 systemd[1]: shop.service: Scheduled restart job, restart counter is at 5."
+      - "@{-11m} shop-01 systemd[1]: Failed to start shop.service - Shop web app."
+    restart:
+      succeeds_if: 'env_value("/etc/shop/shop.env", "DB_PORT") == "5432"'
+      logs_on_success:
+        - "@{now} shop-01 shop[3120]: connected to database shop on 127.0.0.1:5432"
+      logs_on_failure:
+        - "@{now} shop-01 systemd[1]: shop.service: Main process exited, code=exited, status=1/FAILURE"
+  postgresql: {description: PostgreSQL database server, state: active}
+  nginx: {description: A high performance web server and a reverse proxy server, state: active}
+uptime:
+  monitors:
+    - {id: checkout, name: Checkout, url: "https://shop.example.invalid/checkout", ms: 240, down_since: "-12m", error: 502 Bad Gateway, up_when: 'service("shop") == "active"'}
+    - {id: storefront, name: Storefront, url: "https://shop.example.invalid/", ms: 180}
+  logs:
+    - {source: db, level: info, at: "-55m", text: 'listening on IPv4 address "127.0.0.1", port 5432'}
+    - {source: db, level: info, every: 5m, from: "-60m", text: "checkpoint complete: wrote 112 buffers"}
+    - {source: shop, level: info, every: 1m, from: "-60m", to: "-13m", text: "order placed", fields: {status: 200}}
+    - {source: shop, level: info, at: "-12m", text: "deploy 2026.12.09-3: settings reloaded from /etc/shop/shop.env"}
+    - {source: shop, level: fatal, at: "-12m", text: "cannot open database: dial tcp 127.0.0.1:5433: connect: connection refused"}
+    - {source: shop, level: warn, every: 30s, from: "-12m", while_down: checkout, text: "restarting after a crash (attempt {n})"}
+    - {source: nginx, level: error, every: 10s, from: "-12m", while_down: checkout, text: 'connect() failed (111: Connection refused) while connecting to upstream, upstream: 127.0.0.1:8080, request: "POST /checkout"', fields: {status: 502}}
+    - {source: nginx, level: info, every: 20s, from: "-60m", text: '"GET / HTTP/1.1" 200', fields: {status: 200}}
+    - {source: search, level: warn, every: 2m, from: "-60m", text: "slow query: 1.4s for q=socks"}
+    - {source: worker, level: error, every: 3m, from: "-60m", text: "mail provider timeout, will retry in 60s"}
+quick:
+  - cat ~/handover.txt
+  - logs sources
+  - "logs search 'level:error'"
+  - systemctl restart shop
+  - help logs
+objectives:
+  - {id: found, text: obj.found, done_when: 'logs_found("5433")'}
+  - {id: up, text: obj.up, done_when: 'monitor_state("checkout") == "up"'}
+hints:
+  - {id: start, when: 'commands >= 3 && log_searches == 0', text: hint.start}
+  - {id: symptom, when: 'logs_limited && !logs_found("5433")', text: hint.symptom}
+  - {id: port, when: 'logs_found("5433") && env_value("/etc/shop/shop.env", "DB_PORT") != "5432" && commands >= 6 && !logs_found("port 5432")', text: hint.port}
+  - {id: again, when: 'restarted("shop") && service("shop") == "failed" && env_value("/etc/shop/shop.env", "DB_PORT") != "5432"', text: hint.again}

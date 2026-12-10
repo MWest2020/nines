@@ -24,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SIGNS_FILE, signLayout } from '../art/signs.mjs';
 import { blockTile, OBS_FILE, obsLayout } from '../art/observatory.mjs';
+import { TOWER_FILE, towerLayout, towerTile } from '../art/statustower.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = 16;
@@ -89,6 +90,20 @@ const OBS_TILESET = {
   ...(OBS.plate.nl !== OBS.plate.en ? { tiles: Array.from({ length: OBS.plate.width }, (_, k) => ({ id: OBS.plate.en + k, properties: [{ name: 'nl', type: 'int', value: OBS.plate.nl + k }] })) } : {}),
 };
 const OB = (i) => OBS_TILESET.firstgid + i; // the observatory's tiles
+// the status tower's own sheet (tools/art/statustower.mjs), only in its two maps, after the shared ones
+const TOWER = towerLayout();
+const TOWER_TILESET = {
+  name: 'statustower',
+  image: `../../${TOWER_FILE}`,
+  imagewidth: TOWER.columns * 16,
+  imageheight: TOWER.rows * 16,
+  columns: TOWER.columns,
+  tilecount: TOWER.tilecount,
+  spacing: 0,
+  firstgid: TILESETS.at(-1).firstgid + TILESETS.at(-1).tilecount,
+  ...(TOWER.plate.nl !== TOWER.plate.en ? { tiles: Array.from({ length: TOWER.plate.width }, (_, k) => ({ id: TOWER.plate.en + k, properties: [{ name: 'nl', type: 'int', value: TOWER.plate.nl + k }] })) } : {}),
+};
+const TW = (i) => TOWER_TILESET.firstgid + i; // the status tower's tiles
 const U = (i) => TILESETS[0].firstgid + i; // RPG Urban Pack
 const TT = (i) => TILESETS[1].firstgid + i; // Tiny Town
 const IN = (i) => TILESETS[2].firstgid + i; // Roguelike Indoors
@@ -511,7 +526,7 @@ function observatoryHill() {
   }
   for (let y = 2; y < H - 1; y++) {
     tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
-    tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
+    if (y < 7) tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
   }
   // the observatory: the dome over a stone drum, the glass door in the middle, the plate above it
   for (let y = 0; y < OBS.dome.height; y++) for (let x = 0; x < OBS.dome.width; x++) m.put('detail', 6 + x, 1 + y, OB(blockTile(OBS.dome.first, x, y)), true);
@@ -526,7 +541,15 @@ function observatoryHill() {
   m.fill('ground', 9, 8, 2, 2, PATH[4]);
   lamp(m, 8, 8);
   m.put('detail', 12, 7, U(270), true); // a bench with a view of the dome
-  signAt(m, 'hill-signpost', 'detail', 12, 8, TT(83), 'sign.observatory-hill.signpost');
+  signAt(m, 'hill-signpost', 'detail', 13, 7, TT(83), 'sign.observatory-hill.signpost');
+  // the trail east to Tower Ridge and the status tower, past the signpost: two doors with release:
+  // statustower at the woods' edge, a shut barrier with no name while that flag is off
+  m.fill('ground', 11, 8, 9, 1, PATH[4]);
+  m.fill('ground', 18, 7, 2, 1, PATH[4]);
+  for (const y of [7, 8]) m.put('props', W - 1, y, U(222)); // the barrier, lifted while the tower is open
+  m.object('ridge-trail-1', 'door', W - 1, 7, { to_map: 'tower-ridge', to_point: 'hill-trail', release: 'statustower' });
+  m.object('ridge-trail-2', 'door', W - 1, 8, { to_map: 'tower-ridge', to_point: 'hill-trail', release: 'statustower' });
+  m.object('ridge-trail', 'spawn', W - 2, 8, { facing: 'left' }); // back from Tower Ridge
   tree(m, 3, 4);
   tree(m, 16, 4, 'orange');
   tree(m, 3, 7, 'orange');
@@ -569,6 +592,79 @@ function observatory() {
   }
   m.put('detail', 13, 8, IN(17), true); // a plant by the door
   m.object('npc-1', 'spawn', 5, 7, { facing: 'right' }); // Stella, the keeper, by the door
+  return m;
+}
+
+// ---- Tower Ridge: 20 x 10, east of Observatory Hill, behind the release flag statustower (REVIEW-
+// betterstack.md). The status tower on its base on the crest, the trail in from the hill in the west.
+function towerRidge() {
+  const W = 20;
+  const H = 10;
+  const m = mapBuilder(W, H);
+  m.tilesets = [...TILESETS, TOWER_TILESET];
+  m.release = 'statustower';
+  m.fill('ground', 0, 0, W, H, TT(0));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const h = (x * 37 + y * 101) % 19;
+    if (h === 0) m.put('ground', x, y, TT(1));
+    else if (h === 9) m.put('ground', x, y, TT(2));
+  }
+  // the woods all round, open in the west where the trail comes in
+  for (let x = 0; x < W; x++) {
+    m.put('detail', x, 0, x % 2 ? TT(4) : TT(3), true);
+    if (x < 4 || x > 15) tree(m, x, 1, x % 3 === 1 ? 'orange' : 'green');
+    tree(m, x, H - 1, x % 4 === 2 ? 'orange' : 'green');
+  }
+  for (let y = 2; y < H - 1; y++) {
+    tree(m, W - 1, y, y % 3 === 1 ? 'orange' : 'green');
+    if (y < 7) tree(m, 0, y, y % 4 === 3 ? 'orange' : 'green');
+  }
+  // the tower over its base, the glass door in the middle of the base, the plate above the door
+  const bx = 5;
+  for (let y = 0; y < TOWER.tower.height; y++) for (let x = 0; x < TOWER.tower.width; x++) m.put('detail', bx + 3 + x, y, TW(towerTile(TOWER.tower.first, x, y)), true);
+  for (let y = 0; y < TOWER.base.height; y++) for (let x = 0; x < TOWER.base.width; x++) m.put('detail', bx + x, 5 + y, TW(towerTile(TOWER.base.first, x, y)), true);
+  m.put('detail', bx + 5, 6, U(285)); // the glass door
+  m.solid(bx + 5, 6, false);
+  const px = bx + Math.floor((TOWER.base.width - TOWER.plate.width) / 2);
+  for (let k = 0; k < TOWER.plate.width; k++) m.put('props', px + k, 5, TW(TOWER.plate.en + k));
+  m.sign('sign-statustower', px, 5, TOWER.plate.width, 2, { title: 'sign.statustower.label', text: 'sign.statustower.text' });
+  // the path from the door down and west to the woods' edge
+  m.fill('ground', bx + 5, 7, 1, 1, PATH[4]);
+  m.fill('ground', 0, 8, bx + 6, 1, PATH[4]);
+  m.fill('ground', 0, 7, 2, 1, PATH[4]);
+  lamp(m, 3, 7);
+  signAt(m, 'ridge-signpost', 'detail', 13, 8, TT(83), 'sign.tower-ridge.signpost');
+  m.put('detail', 16, 4, TT(5), true); // bushes
+  m.put('detail', 2, 3, TT(5), true);
+  tree(m, 17, 6, 'orange');
+  m.object('hill-trail', 'spawn', 1, 8, { facing: 'right' }); // in from Observatory Hill
+  m.object('preview-statustower', 'spawn', bx + 5, 8, { facing: 'up' }); // a preview build's new game (NINES_PREVIEW)
+  m.object('tower-exit', 'spawn', bx + 5, 7, { facing: 'down' });
+  m.object('tower-door', 'door', bx + 5, 6, { to_map: 'status-tower', to_point: 'entrance' });
+  m.object('trail-west-1', 'door', 0, 7, { to_map: 'observatory-hill', to_point: 'ridge-trail' });
+  m.object('trail-west-2', 'door', 0, 8, { to_map: 'observatory-hill', to_point: 'ridge-trail' });
+  return m;
+}
+
+// ---- the status tower: its hall, 15 x 10. The uptime board on the back wall, the status page screen,
+// the pager and the heartbeat line beside it, Uma the keeper by the door and three desks (the quests'
+// terminals: Red light, Needle in the logs, The honest page)
+function statusTower() {
+  const m = interior(WOOD, { to_map: 'tower-ridge', to_point: 'tower-exit' });
+  m.tilesets = [...TILESETS, TOWER_TILESET];
+  m.release = 'statustower';
+  for (let y = 0; y < TOWER.board.height; y++) for (let x = 0; x < TOWER.board.width; x++) m.put('detail', 5 + x, y, TW(towerTile(TOWER.board.first, x, y)), true);
+  m.sign('uptime-board', 5, 0, TOWER.board.width, TOWER.board.height, { text: 'sign.statustower.board' });
+  signAt(m, 'screen-page', 'detail', 2, 1, TW(TOWER.screens.page), 'sign.statustower.screen-page');
+  signAt(m, 'screen-pager', 'detail', 11, 1, TW(TOWER.screens.pager), 'sign.statustower.screen-pager');
+  signAt(m, 'screen-heartbeat', 'detail', 12, 1, TW(TOWER.screens.heartbeat), 'sign.statustower.screen-heartbeat');
+  for (const [name, x, y, host] of [['desk-monitors', 3, 4, 'mon-01'], ['desk-logs', 7, 4, 'shop-01'], ['desk-oncall', 11, 4, 'oncall-01']]) {
+    table(m, x, y, { chair: false });
+    m.put('props', x, y, N(14));
+    m.object(name, 'terminal', x, y, { host });
+  }
+  m.put('detail', 1, 8, IN(17), true); // a plant by the door
+  m.object('npc-1', 'spawn', 9, 7, { facing: 'left' }); // Uma, the keeper, by the door
   return m;
 }
 
@@ -1660,6 +1756,8 @@ export const MAPS = {
   'prompt-tower': promptTower,
   'observatory-hill': observatoryHill,
   observatory,
+  'tower-ridge': towerRidge,
+  'status-tower': statusTower,
 };
 
 function toTiled(m) {

@@ -1,0 +1,63 @@
+# oncall-01: incident 4211 is paging: checkout is down since four minutes ago. Nobody acknowledges it
+# for 7 commands, it goes to Sam (escalated: a soft miss, said in the terminal). The status page still
+# says all systems operational (the decoy: it says only what someone posts). The shop was killed by the
+# kernel for memory; systemctl restart shop brings it back. Resolving the incident while the monitor
+# still fails is refused (src/sim/shell/uptime.ts); resolving the page then is allowed, as on a real
+# page, but does not count. Done when the incident was acknowledged, an update went out while checkout
+# was down, checkout passes again, the incident is resolved, and the page was resolved once checkout
+# passed.
+schema: 1
+host: oncall-01
+user: dev
+home: /home/dev
+par: 7  # commands a good play types (DESIGN.md, Par); tests/quests/statustower.test.ts
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+files:
+  /home/dev/runbook.md: |
+    # On call: when the pager rings
+
+    1. Acknowledge the incident (incident ack <id>), so it stops paging and nobody else gets woken.
+    2. Tell customers on the status page what you know, even if it is little (statuspage post ...).
+    3. Fix it. Watch the monitor pass again.
+    4. Resolve the incident, then post the resolution on the status page.
+services:
+  shop:
+    description: Shop web app
+    state: failed
+    logs:
+      - "@{-5m} oncall-01 kernel: Out of memory: Killed process 2210 (shop) total-vm:2148320kB, anon-rss:1903112kB"
+      - "@{-5m} oncall-01 systemd[1]: shop.service: A process of this unit has been killed by the OOM killer."
+      - "@{-5m} oncall-01 systemd[1]: shop.service: Failed with result 'oom-kill'."
+uptime:
+  monitors:
+    - {id: checkout, name: Checkout, url: "https://shop.example.invalid/checkout", ms: 230, down_since: "-4m", error: connection refused, up_when: 'service("shop") == "active"'}
+    - {id: storefront, name: Storefront, url: "https://shop.example.invalid/", ms: 175}
+  incidents:
+    - {id: "4211", monitor: checkout, escalate_after: 7, escalate_to: "Sam (next on call)", say: say.escalated}
+  statuspage:
+    title: Shop status
+    url: "https://status.shop.example.invalid/"
+    components:
+      - {name: Storefront, monitor: storefront}
+      - {name: Checkout, monitor: checkout}
+quick:
+  - cat ~/runbook.md
+  - incident list
+  - incident ack 4211
+  - statuspage
+  - "statuspage post investigating \"Looking into it\""
+  - systemctl status shop
+  - help statuspage
+objectives:
+  - {id: ack, text: obj.ack, done_when: 'incident_acked("4211")'}
+  - {id: tell, text: obj.tell, done_when: 'statuspage_told'}
+  - {id: fix, text: obj.fix, done_when: 'monitor_state("checkout") == "up"'}
+  - {id: close, text: obj.close, done_when: 'incident_state("4211") == "resolved" && statuspage_resolved_honestly && monitor_state("checkout") == "up"'}
+hints:
+  - {id: nudge-ack, when: 'commands >= 3 && !incident_acked("4211")', text: hint.ack}
+  - {id: nudge-page, when: 'incident_acked("4211") && !statuspage_told && commands >= 4', text: hint.page}
+  - {id: nudge-early, when: 'statuspage_status == "resolved" && monitor_state("checkout") == "down"', text: hint.early}
+  - {id: nudge-fix, when: 'statuspage_told && monitor_state("checkout") == "down" && commands >= 7', text: hint.fix}
+  - {id: nudge-close, when: 'monitor_state("checkout") == "up" && incident_state("4211") == "resolved" && !statuspage_resolved_honestly', text: hint.close}
