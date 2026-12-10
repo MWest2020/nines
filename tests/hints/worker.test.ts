@@ -452,7 +452,13 @@ const sqlite = (() => {
 describe.skipIf(sqlite === null)('the counters in SQLite', () => {
   it('upserts, scans by prefix, and purges what expired', () => {
     const db = new sqlite!.DatabaseSync(':memory:');
-    const store = sqlStore({ exec: (q: string, ...b: unknown[]) => ({ toArray: () => db.prepare(q).all(...b) }) });
+    // like Cloudflare's exec: the statement runs at once, toArray() only reads the rows
+    const store = sqlStore({
+      exec: (q: string, ...b: unknown[]) => {
+        const rows = db.prepare(q).all(...b);
+        return { toArray: () => rows };
+      },
+    });
     store.add('p:h:a:1', 1, 100);
     store.add('p:h:a:1', 1, 50);
     store.add('s:2026-12-10:hints', 3, 1000);
