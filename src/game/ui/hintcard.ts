@@ -36,16 +36,24 @@ export function offerText(t: Translate, offer: HintOffer): string {
 /**
  * One element per unlocked hint: its text when it is paid for (or free), else the offer with an
  * "Ask the AI" button. `text` turns a hint key into its sentence; `changed` re-renders after a
- * purchase. `cls` is the overlay's own class for a shown hint, so each keeps its look.
+ * purchase (with the key just paid for). `cls` is the overlay's own class for a shown hint, so each
+ * keeps its look; `note` an optional small line under a shown hint (the mentor hint's attribution).
  */
 export function hintCards(
   keys: readonly string[],
-  opts: { t: Translate; gate?: HintGate; text: (key: string) => string; changed: () => void; cls?: (key: string, i: number) => string },
+  opts: { t: Translate; gate?: HintGate; text: (key: string) => string; changed: (key: string) => void; cls?: (key: string, i: number) => string; note?: (key: string) => string | null },
 ): HTMLElement[] {
   const { t, gate } = opts;
   return keys.map((key, i) => {
     const offer: HintOffer = gate ? gate.offer(key) : { kind: 'free' };
-    if (offer.kind === 'shown' || offer.kind === 'free') return el('p', opts.cls?.(key, i), opts.text(key));
+    if (offer.kind === 'shown' || offer.kind === 'free') {
+      const shown = el('p', opts.cls?.(key, i), opts.text(key));
+      const note = opts.note?.(key) ?? null;
+      if (!note) return shown;
+      const box = el('div');
+      box.append(shown, el('p', 'nh-attribution', note));
+      return box;
+    }
     const card = el('div', offer.kind === 'broke' ? 'nh-card nh-broke' : 'nh-card');
     card.dataset['hint'] = key;
     card.append(el('p', 'nh-ready', t('ui.hint.ready')));
@@ -56,7 +64,7 @@ export function hintCards(
       const b = el('button', 'nh-ask', t('ui.hint.ask'));
       b.type = 'button';
       b.addEventListener('click', () => {
-        if (gate?.ask(key)) opts.changed();
+        if (gate?.ask(key)) opts.changed(key);
       });
       card.append(b);
     }

@@ -437,7 +437,10 @@ function organisationsPage(locale, assets) {
 /** The privacy page: the same text as site/privacy.html (the game ships that file), per language. */
 function privacyPage(locale, assets) {
   const c = COPY[locale].privacy;
-  const src = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8');
+  // a section about a feature behind a release flag (<!-- release:<flag> -->, tools/vite-plugin-site.ts) is
+  // in the game's own copy only in a build with that flag; the website's game never has one, so neither has
+  // this page (the mentor hint's section stays out of worldofnines.com until Mark says production)
+  const src = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8').replace(/<!-- release:([A-Za-z]+) -->[\s\S]*?<!-- \/release:\1 -->\n?/g, '');
   const updated = /<p class="updated">([^<]*)<\/p>/.exec(src)?.[1] ?? '';
   const m = new RegExp(`<section id="${locale}" lang="${locale}">([\\s\\S]*?)</section>`).exec(src);
   if (!m) throw new Error(`site/privacy.html has no <section id="${locale}">`);

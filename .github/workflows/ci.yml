@@ -52,6 +52,15 @@ jobs:
           NINES_RELEASE=observatory,statustower NINES_PREVIEW=statustower npx vite build --outDir test-results/preview-statustower --logLevel warn
           node tools/check-dist.mjs test-results/preview-statustower --release=observatory,statustower
           ls test-results/preview-statustower/assets | grep -q '^statustower-.*\.png$'
+      # The mentor hint's preview (release flag mentorHints on; docs/plans/claude-hints.md): the CSP and
+      # check-dist allow exactly its one endpoint and one fetch; the builds above, with the flag off, may
+      # not carry any of it (check-dist refuses the names, the setting's key and the URL)
+      - name: Build and check the mentor hint preview
+        run: |
+          NINES_RELEASE=mentorHints npx vite build --outDir test-results/preview-mentor --logLevel warn
+          node tools/check-dist.mjs test-results/preview-mentor --release=mentorHints
+          grep -q "connect-src 'self' https://api.worldofnines.com/v1/hint;" test-results/preview-mentor/index.html
+          grep -q 'Anthropic (the API provider)' test-results/preview-mentor/privacy.html
       # The three MVP quests, played in a headless browser by typing real commands, offline
       # after the first load (the service worker), with the shop and the Career Trail; then the
       # touch controls and layouts on emulated phones and a tablet. Fails on any request outside

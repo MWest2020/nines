@@ -36,6 +36,17 @@
 
         <h3>What the game collects</h3>
         <p>Nothing. Nines has no account and no login. It does not collect, send or share any personal data, and there is no server of ours that receives anything.</p>
+<!-- release:mentorHints -->
+        <h3>Mentor hints (only if you say yes)</h3>
+        <p>This version of the game has one exception, and only if you turn it on. When you pay for a hint in a quest's terminal, the game can ask a mentor to write it. The first time, it asks you first, and sends nothing unless you say yes; you can change your answer in the menu at any time.</p>
+        <ul>
+          <li><strong>What is sent:</strong> the last 40 lines of that terminal (your commands and what they printed), the quest, your language, the hint's number and a random id made for this on your device. Anything that looks like a password, key, token or e-mail address is removed on your device first, and again on our server.</li>
+          <li><strong>Where it goes:</strong> to our hint server at api.worldofnines.com (Cloudflare), which passes the lines to Anthropic (the API provider) to generate the hint, and sends the hint back.</li>
+          <li><strong>What we keep:</strong> none of the lines and none of the hints. To limit how many hints a player and a network can ask for, the server counts requests under a hash of the random id and a hash of your IP address that changes every day; those counts are deleted within 25 hours. It also keeps daily totals without personal data (how many hints, how many tokens, what they cost). Request logs are off.</li>
+          <li><strong>Anthropic</strong> processes the lines under its commercial terms: it does not use them to train its models and keeps them only for a limited time.</li>
+          <li>Turning mentor hints off in the menu deletes the random id from your device. Without them, and on any error, you get the game's own hint. The Android app does not have mentor hints. Use them if you are 16 or older, or with a parent's OK.</li>
+        </ul>
+<!-- /release:mentorHints -->
 
         <h3>What stays on your device</h3>
         <ul>
@@ -79,6 +90,17 @@
 
         <h3>Wat het spel verzamelt</h3>
         <p>Niets. Nines heeft geen account en geen login. Het verzamelt, verstuurt en deelt geen persoonsgegevens, en er is geen server van ons die iets ontvangt.</p>
+<!-- release:mentorHints -->
+        <h3>Mentor-hints (alleen als je ja zegt)</h3>
+        <p>Deze versie van het spel heeft één uitzondering, en alleen als je die aanzet. Als je in de terminal van een quest voor een hint betaalt, kan het spel een mentor vragen die te schrijven. De eerste keer vraagt het je dat eerst, en het verstuurt niets tenzij je ja zegt; je kunt je antwoord altijd in het menu veranderen.</p>
+        <ul>
+          <li><strong>Wat er verstuurd wordt:</strong> de laatste 40 regels van die terminal (je commando's en wat ze lieten zien), de quest, je taal, het nummer van de hint en een willekeurige id die je toestel daarvoor maakt. Alles wat op een wachtwoord, sleutel, token of e-mailadres lijkt, halen we eerst op je toestel eruit, en op onze server nog een keer.</li>
+          <li><strong>Waar het heen gaat:</strong> naar onze hint-server op api.worldofnines.com (Cloudflare), die de regels doorgeeft aan Anthropic (de API-aanbieder) om de hint te maken, en de hint terugstuurt.</li>
+          <li><strong>Wat wij bewaren:</strong> niets van de regels en niets van de hints. Om te begrenzen hoeveel hints een speler en een netwerk kunnen vragen, telt de server verzoeken onder een hash van de willekeurige id en een hash van je IP-adres die elke dag verandert; die tellingen zijn binnen 25 uur weg. Verder alleen dagtotalen zonder persoonsgegevens (hoeveel hints, hoeveel tokens, wat ze kostten). Verzoeklogs staan uit.</li>
+          <li><strong>Anthropic</strong> verwerkt de regels onder zijn zakelijke voorwaarden: het traint er zijn modellen niet mee en bewaart ze maar beperkte tijd.</li>
+          <li>Mentor-hints uitzetten in het menu wist de willekeurige id van je toestel. Zonder, en bij elke fout, krijg je de eigen hint van het spel. De Android-app heeft geen mentor-hints. Gebruik ze als je 16 jaar of ouder bent, of met OK van een ouder.</li>
+        </ul>
+<!-- /release:mentorHints -->
 
         <h3>Wat op je toestel blijft</h3>
         <ul>

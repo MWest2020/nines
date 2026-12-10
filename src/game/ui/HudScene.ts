@@ -21,6 +21,9 @@ import { getGameApi } from '../api';
 import { pixelText } from './pixelfont';
 import { PAD_EVENTS } from '../touch/pad';
 import { controlsSetting, cycleControlsSetting } from '../touch/settings';
+import { MENTOR_HINTS } from '../../core/flags';
+import { inApp } from '../paygate';
+import { cycleMentor, MENTOR_MENU, mentorSetting } from '../hints/setting';
 import { BAND, C, CANVAS, dimmer, hex, panel, VIEW } from './theme';
 import { type Button, button, freshKeys, keyboardNav, navigate } from './widgets';
 
@@ -242,6 +245,10 @@ export class HudScene extends Phaser.Scene {
       [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
+      // the mentor hint (release flag mentorHints; src/game/hints/setting.ts): on, off, or ask me first
+      ...(MENTOR_HINTS && !inApp()
+        ? [[t('ui.menu.option', { label: MENTOR_MENU[store.game.locale === 'nl' ? 'nl' : 'en'].label, value: MENTOR_MENU[store.game.locale === 'nl' ? 'nl' : 'en'][mentorSetting()] }), () => this.refreshMenu(cycleMentor)] as [string, () => void]]
+        : []),
       // the keys and the touch buttons: A = Enter or Space, B = Escape or Backspace
       [t('ui.menu.keys'), () => this.fromMenu(() => this.ui.showDialogue([{ speaker: 'ui.keys.title', text: 'ui.keys.text' }]))],
       // DESIGN.md, Independent contractor: skip procedures, earn more, pay for damage

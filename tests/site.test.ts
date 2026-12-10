@@ -157,6 +157,13 @@ describe('the built site', () => {
     expect(page('/nl/privacy/')).toContain('laadt alleen zijn eigen bestanden');
     expect(src).toContain('Cloudflare Pages');
   });
+  it('the privacy pages leave out the sections of release flags (the mentor hint), as the game does with its flag off', () => {
+    const src = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8');
+    expect(src).toContain('<!-- release:mentorHints -->');
+    for (const p of ['/privacy/', '/nl/privacy/']) {
+      expect(page(p)).not.toMatch(/anthropic|claude|release:/i);
+    }
+  });
 });
 
 describe('the supporter gate notice (src/core/paywall.json, announce)', () => {

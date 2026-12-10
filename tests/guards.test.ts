@@ -32,13 +32,36 @@ const srcFiles = walk(join(ROOT, 'src')).filter((f) => /\.(ts|js)$/.test(f));
 /** The service worker's one same-origin fetch, checked on its own below; every other guard applies. */
 const SW_FILE = join(ROOT, 'src', 'offline', 'sw.js');
 const SW_CALL = 'return await fetch(request);';
-const source = (f: string): string => (f === SW_FILE ? readFileSync(f, 'utf8').split(SW_CALL).join('') : readFileSync(f, 'utf8'));
+/** The mentor hint's one request (AGENTS.md rule 3's scoped exception), checked on its own below. */
+const MENTOR_FILE = join(ROOT, 'src', 'game', 'hints', 'mentor.ts');
+const MENTOR_ENDPOINT = "const ENDPOINT = 'https://api.worldofnines.com/v1/hint';";
+const MENTOR_CALL = 'const res = await fetch(ENDPOINT, {';
+const source = (f: string): string => {
+  const text = readFileSync(f, 'utf8');
+  if (f === SW_FILE) return text.split(SW_CALL).join('');
+  if (f === MENTOR_FILE) return text.split(MENTOR_ENDPOINT).join('').split(MENTOR_CALL).join('');
+  return text;
+};
 
 describe('no network at runtime', () => {
   it('src/ uses no network API and no remote URL', () => {
     const banned = /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|RTCPeerConnection|navigator\.connection|importScripts|https?:\/\/|['"`]\/\/[a-z0-9]|openWindow|\.navigate\s*\(/i;
     const hits = srcFiles.filter((f) => banned.test(source(f))).map((f) => relative(ROOT, f));
     expect(hits).toEqual([]);
+  });
+  it('the mentor hint makes one request, to its one endpoint, from one file, loaded only behind the flag', () => {
+    const text = readFileSync(MENTOR_FILE, 'utf8');
+    expect(text.split(MENTOR_ENDPOINT).length - 1).toBe(1);
+    expect(text.split(MENTOR_CALL).length - 1).toBe(1);
+    expect(text.match(/\bfetch\s*\(/g)).toHaveLength(1);
+    expect(text.match(/https?:\/\//g)).toHaveLength(1);
+    // no file imports it statically: the terminal's wiring loads it with import() behind MENTOR_HINTS
+    const importers = srcFiles.filter((f) => f !== MENTOR_FILE && /hints\/mentor['"]/.test(readFileSync(f, 'utf8')));
+    expect(importers.map((f) => relative(ROOT, f))).toEqual([join('src', 'game', 'terminal', 'wire.ts')]);
+    const wire = readFileSync(join(ROOT, 'src', 'game', 'terminal', 'wire.ts'), 'utf8');
+    expect(wire).toMatch(/import\('\.\.\/hints\/mentor'\)/);
+    expect(wire).not.toMatch(/^import .*hints\/mentor'/m);
+    expect(wire).toMatch(/MENTOR_HINTS && !inApp\(\) \?/);
   });
   it('content links out only to the two allowed pages, from content behind the observatory flag (AGENTS.md rule 3)', () => {
     // every http(s) URL in content: display-only .invalid hosts (package mirrors), or one of the

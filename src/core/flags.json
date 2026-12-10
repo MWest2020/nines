@@ -2,5 +2,6 @@
   "wildEncounters": true,
   "cloudSave": false,
   "observatory": false,
-  "statustower": false
+  "statustower": false,
+  "mentorHints": false
 }
