@@ -27,7 +27,14 @@ const RELEASE_ONLY = {
   observatory: { names: /grafana|\bloki\b/i, files: 'assets/brand/grafana', links: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'] },
   // the status tower (REVIEW-betterstack.md): Better Stack's name, and the tower's sheet with the plate
   statustower: { names: /better[\s_-]*stack/i, files: 'assets/tiles/statustower.png', links: [] },
+  // the mentor hint (docs/plans/claude-hints.md): the API provider's and the model's names (the notice and
+  // the privacy section name Anthropic), the device setting's key, the Worker's address; no files
+  mentorHints: { names: /anthropic|claude|nines\.hints\.|nines-mh\b/i, files: 'src/game/hints/mentor.css', links: [] }, // the styles ship minified: the names are the check
 };
+// The mentor hint's one request (AGENTS.md rule 3's scoped exception): with the flag on, exactly one
+// fetch call in all of dist/, in the chunk that carries the endpoint, which appears there once; the CSP
+// in index.html allows exactly that URL. With the flag off the URL is refused like any other.
+const MENTOR = { endpoint: 'https://api.worldofnines.com/v1/hint', csp: "connect-src 'self' https://api.worldofnines.com/v1/hint;" };
 const isOn = (flag) => FLAGS[flag] === true || turnedOn.includes(flag);
 
 // the password screen of a preview put online (src/game/previewgate.ts): only in a build made with
@@ -120,6 +127,7 @@ for (const file of walk(DIST)) {
   for (const part of parts) if (ALL_NAMES.test(part)) problems.push(`${name}: ${ALL_NAMES.exec(part)[0]} in the game's name, title, metadata or manifest`);
 }
 let allowedHits = 0;
+let mentorFetches = 0;
 const files = walk(DIST).filter((f) => /\.(js|html|css|json)$/.test(f));
 if (files.length === 0) problems.push('dist/ is empty: run npm run build first');
 for (const file of files) {
@@ -142,6 +150,18 @@ for (const file of files) {
     for (const re of BANNED) if (re.test(text)) problems.push(`${name}: ${re}`);
     continue;
   }
+  if (isOn('mentorHints')) {
+    const calls = (text.match(/\bfetch\s*\(/g) ?? []).length;
+    const urls = text.split(MENTOR.endpoint).length - 1;
+    if (name === 'index.html') {
+      if (!text.includes(MENTOR.csp)) problems.push(`${name}: the CSP does not allow exactly the mentor hint's endpoint`);
+      text = text.split(MENTOR.endpoint).join('');
+    } else if (calls > 0 || urls > 0) {
+      if (calls !== 1 || urls !== 1) problems.push(`${name}: expected the mentor hint's one fetch and its one endpoint together, found ${calls} fetch and ${urls} endpoint`);
+      mentorFetches += calls;
+      text = text.replace(/\bfetch\s*\(/, '').split(MENTOR.endpoint).join('');
+    }
+  }
   for (const m of text.matchAll(/https?:\/\/[A-Za-z0-9.\-_~:/?#@!$&'()*+,;=%]*/g)) {
     const url = m[0].replace(/[)'",;]+$/, '');
     if (!ALLOWED_URLS.has(url) && !DISPLAY_ONLY.test(url) && !RELEASE_LINKS.has(url)) problems.push(`${name}: URL ${url}`);
@@ -149,6 +169,8 @@ for (const file of files) {
   for (const re of BANNED) if (re.test(text)) problems.push(`${name}: ${re}`);
 }
 
+// the mentor hint: exactly one request in the whole build, with the flag on
+if (files.length > 0 && isOn('mentorHints') && mentorFetches !== 1) problems.push(`mentorHints: expected exactly one fetch to ${MENTOR.endpoint}, found ${mentorFetches}`);
 // exactly one copy of the allowed xterm handler: a second one (a new addon, say) is reviewed
 if (files.length > 0 && allowedHits !== 1) problems.push(`expected xterm's OSC 8 handler exactly once, found ${allowedHits}`);
 // the documents the menu opens must ship

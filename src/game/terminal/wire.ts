@@ -10,6 +10,25 @@ import { duckLine } from '../ui/duck';
 import type { GameApi } from '../api';
 import { saveNow } from '../autosave';
 import { openTerminal, type TerminalOverlay } from './TerminalOverlay';
+import { MENTOR_HINTS } from '../../core/flags';
+import { inApp } from '../paygate';
+import { MENTOR_ATTRIBUTION } from '../hints/attribution';
+import { barrierShut } from '../previewgate';
+
+type MentorHostAsk = { quest: string; hint: string; level: number; screen: readonly string[]; alive: () => boolean };
+
+/** The mentor's text for a paid hint, with the attribution line (empty while it is off), or null.
+ *  Defined only in a build with the flag: without it the minifier drops the whole function. */
+const mentorHint = MENTOR_HINTS ? (api: GameApi, ask: MentorHostAsk): Promise<{ text: string; note: string } | null> => {
+  // a preview with a password (docs/how-to/preview.md): no mentor until the barrier has been opened
+  if (barrierShut()) return Promise.resolve(null);
+  const lang = api.store.game.locale === 'nl' ? 'nl' : 'en';
+  // the import sits behind the build-time constant itself, so a build without the flag has no chunk
+  return (MENTOR_HINTS ? import('../hints/mentor') : Promise.reject(new Error('no mentor hints in this build')))
+    .then((m) => m.askMentor({ ...ask, lang }))
+    .then((text) => (text === null ? null : { text, note: MENTOR_ATTRIBUTION[lang] }))
+    .catch(() => null);
+} : null;
 
 /** The terminal that is open now, if any: only one at a time. */
 let current: TerminalOverlay | null = null;
@@ -96,6 +115,9 @@ function open(api: GameApi, quest: QuestEntry, done: () => void, rack?: string):
       // a kept machine belongs to this save (src/sim/keep.ts)
       saveId: api.store.game.seed,
       hints: { offer: (key) => api.hintOffer(quest.id, key), ask: (key) => api.askHint(quest.id, key), flavour: () => duckLine(api) },
+      // the mentor hint (release flag mentorHints): loaded only in a build with the flag, which the
+      // bundler decides; web only (the Android app has no internet permission)
+      ...(mentorHint && !inApp() ? { mentor: (ask: MentorHostAsk) => mentorHint(api, ask) } : {}),
       packages: api.store.content.packages,
       // the player's own shell follows them into every terminal (DESIGN.md, Your own shell)
       dotfiles: api.store.game.dotfiles,

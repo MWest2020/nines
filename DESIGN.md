@@ -342,6 +342,21 @@ full reward. +€10 from your homelab"
 **Tone.** Fun, not preachy: the AI is "usually right, always confident, and it keeps a cut of
 your reward". We never tell the player that asking is wrong; the price does the talking.
 
+**Mentor hints (behind the release flag `mentorHints`, off; Mark's go of 10 Dec 2026, issue #114).**
+A paid hint's text may come from a mentor that reads the terminal and nudges, written live by a small
+Claude model through our Worker (docs/plans/claude-hints.md, docs/how-to/mentor-hints-worker.md). The
+card, the price and the reward cut stay exactly as above; only the text changes, and on any error,
+cap or "no" it is the static hint the player already paid for. While the answer is on its way the
+hint reads "…". The first paid hint asks once, in a small window with the AI's lilac rule: what is
+sent (the last 40 lines of the terminal) and to whom (Anthropic, the API provider), that secrets are
+removed first, the age line ("16 or older, or with a parent's OK"), and two buttons, "Yes, mentor
+hints" and "No thanks". The menu has the setting: on, off, ask me. **Naming:** until Anthropic agrees to
+be named, the game says "mentor hint" and shows no Claude or Anthropic name, logo or badge in the side
+panel, the site, release notes or social posts; the notice and the privacy page name Anthropic only as
+the API provider. The attribution line ("hints use Anthropic's Claude") is one config value,
+`src/game/hints/attribution.ts`, empty. Web only; the Android app has no internet permission. Battles
+keep their static hints.
+
 ### Career paths
 
 Mark, 27 Nov 2026: "the player needs money, picks a path to learn, grows. Paths are swe, sre,

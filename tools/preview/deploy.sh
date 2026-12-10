@@ -5,6 +5,7 @@
 #
 #   tools/preview/deploy.sh observatory
 #   tools/preview/deploy.sh statustower
+#   tools/preview/deploy.sh hints          (the mentor hint, docs/how-to/mentor-hints-worker.md)
 #
 # The password is never in git: it comes from ~/.config/nines/preview.env
 # (PREVIEW_PASSWORD_<NAME>=<word>), the Cloudflare token from ~/.config/cloudflare/worldofnines.env.
@@ -15,7 +16,9 @@ case "$name" in
   observatory) project=nines-observatory-preview; release=observatory; start=observatory ;;
   # the status tower is reached through Observatory Hill, so its preview has both (REVIEW-betterstack.md)
   statustower) project=nines-statustower-preview; release=observatory,statustower; start=statustower ;;
-  *) echo "usage: $0 observatory|statustower" >&2; exit 2 ;;
+  # the mentor hint: the Worker answers this origin only (worker/hints/wrangler.toml, ALLOWED_ORIGINS)
+  hints) project=nines-hints-preview; release=mentorHints; start=mentorHints ;;
+  *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"

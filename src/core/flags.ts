@@ -34,6 +34,16 @@
 // tools/check-dist.mjs refuses dist/ when the name or the tower's sheet is in it anyway. The tower is
 // reached through Observatory Hill, so a build with it needs the observatory on as well.
 //
+// mentorHints (Mark's go of 10 Dec 2026, issue #114, docs/plans/claude-hints.md): off. A paid hint's text
+// may come from a mentor: the Claude API through our Worker at api.worldofnines.com
+// (docs/how-to/mentor-hints-worker.md), after a one-time opt-in that says the terminal's lines go to
+// Anthropic, the API provider; on any error, cap or "no", the static hint. Until Anthropic agrees to be
+// named, the game calls it a mentor hint and shows no Claude or Anthropic name, logo or badge (the
+// attribution is one config value, empty: src/game/hints/attribution.ts). Web only: the Android app has
+// no internet permission. With the flag off the bundler leaves out the module, its texts, the CSP
+// exception and the privacy section (MENTOR_HINTS is a build-time constant), and tools/check-dist.mjs
+// refuses dist/ when any of it is there anyway. A preview turns it on: NINES_RELEASE=mentorHints.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -52,6 +62,16 @@ export const PREVIEW: string = typeof __NINES_PREVIEW__ === 'string' ? __NINES_P
 
 /** Release flags a preview build turns on (NINES_RELEASE); none in an ordinary build. */
 export const RELEASE_OVERRIDES: readonly string[] = typeof __NINES_RELEASE__ !== 'undefined' && Array.isArray(__NINES_RELEASE__) ? __NINES_RELEASE__ : [];
+
+/** Is the mentor hint (docs/plans/claude-hints.md) in this build? A build-time constant, so a build
+ *  without it carries none of its code (vite.config.ts defines __NINES_MENTOR_HINTS__). */
+declare const __NINES_MENTOR_HINTS__: boolean | undefined;
+export const MENTOR_HINTS: boolean = typeof __NINES_MENTOR_HINTS__ === 'boolean' ? __NINES_MENTOR_HINTS__ : false;
+
+/** Whether a build with these release flags turned on has the mentor hint (for vite.config.ts). */
+export function mentorHintsOn(release: readonly string[]): boolean {
+  return flags.mentorHints === true || release.includes('mentorHints');
+}
 
 /** Do the flagged battles open with their "A wild ... appeared!" line in this build? */
 export const WILD_ENCOUNTERS: boolean = flags.wildEncounters === true || RELEASE_OVERRIDES.includes('wildEncounters');

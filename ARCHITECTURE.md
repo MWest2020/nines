@@ -1933,6 +1933,24 @@ stripper `src/core/redact.ts` is shared with the game, which runs it before send
 `tests/hints/` with the API mocked. Nothing of a request or an answer is stored or logged: counters
 hold hashes and numbers, and expire.
 
+### The mentor hint in the game (release flag mentorHints)
+
+`MENTOR_HINTS` (`src/core/flags.ts`) is a build-time constant (`__NINES_MENTOR_HINTS__`, vite.config.ts):
+off in `src/core/flags.json`, on in a preview built with `NINES_RELEASE=mentorHints`. With it on, and
+only then: the CSP's `connect-src` gains `https://api.worldofnines.com/v1/hint`, the privacy page keeps
+its `<!-- release:mentorHints -->` sections (`tools/vite-plugin-site.ts`; the website's copy never does),
+the menu has the setting, and the terminal's wiring (`src/game/terminal/wire.ts`) gives the overlay a
+`mentor` callback that loads `src/game/hints/mentor.ts` with `import()`. After a hint is paid for, the
+overlay shows "…" and calls it with the hint's key, its number and the screen; `askMentor` shows the
+one-time notice (the answer is the device setting `nines.hints.mentor`, never in the save), builds the
+request with the pure `src/core/mentor.ts` (the last 40 lines, stripped by `src/core/redact.ts`, 200
+characters each; a random id `nines.hints.id`, deleted when the setting goes off), posts it with an 8 s
+timeout, and accepts only `{hint}` from a 200. Anything else is null and the static text. The text lives
+for this visit only: a resumed machine shows the static hint. The Android app (`inApp()`) never gets the
+callback. With the flag off the bundler drops all of it, and `tools/check-dist.mjs` refuses a `dist/`
+that names Anthropic or Claude, the setting's key, or the URL; with it on, it allows exactly one `fetch`,
+in the chunk with the endpoint, and checks the CSP. CI builds and checks that preview on every change.
+
 ## Dependencies
 
 Pinned exactly, each version published at least two weeks before it was added (checked with

@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { parsePreviewEnv, parsePreviewPassword, parseReleaseEnv } from './src/core/flags';
+import { mentorHintsOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv } from './src/core/flags';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
 // builds set none of these: the gate and its notice follow src/core/paywall.json, and codes are
@@ -47,6 +47,20 @@ const testRouteDefine = (): Plugin => ({
 // dist/, like a paygate test build.
 // vitest reads this config too: the tests always see the committed flags, whatever the shell has set
 const release = process.env['VITEST'] ? [] : parseReleaseEnv(process.env['NINES_RELEASE'] ?? '');
+// The mentor hint (release flag mentorHints, src/core/flags.ts): a build-time constant, so a build
+// without it carries none of its code; with it, and only then, the page's CSP lets the game reach the
+// one endpoint (AGENTS.md rule 3's scoped exception), and the privacy page has its section.
+const mentorHints = mentorHintsOn(release);
+export const MENTOR_ENDPOINT = 'https://api.worldofnines.com/v1/hint';
+const mentorCsp = (): Plugin => ({
+  name: 'nines-mentor-csp',
+  transformIndexHtml(html) {
+    if (!mentorHints) return html;
+    const csp = "connect-src 'self'";
+    if (html.split(csp).length !== 2) throw new Error(`index.html: expected one ${csp} in the CSP`);
+    return html.replace(csp, `${csp} ${MENTOR_ENDPOINT}`);
+  },
+});
 // NINES_PREVIEW=<flag>: a new game starts at the spawn point preview-<flag> (src/core/flags.ts PREVIEW)
 const preview = process.env['VITEST'] ? '' : parsePreviewEnv(process.env['NINES_PREVIEW'] ?? '', release);
 // NINES_PREVIEW_PASSWORD=<word>: a preview put online for a few people (docs/how-to/preview.md) starts
@@ -117,8 +131,9 @@ export default defineConfig({
     __NINES_RELEASE__: JSON.stringify(release),
     __NINES_PREVIEW__: JSON.stringify(preview),
     __NINES_PREVIEW_PASSWORD__: JSON.stringify(previewPassword),
+    __NINES_MENTOR_HINTS__: JSON.stringify(mentorHints),
   },
-  plugins: [testBuildGuard(), testRouteDefine(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), mentorCsp(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints }), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

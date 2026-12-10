@@ -40,6 +40,10 @@ export interface TerminalHost {
   /** AI tokens: an unlocked hint shows its price and is revealed once paid (core/tokens.ts).
    *  Without a gate, hints show at once. */
   hints?: HintGate;
+  /** the mentor hint (release flag mentorHints, src/game/hints/mentor.ts): after a hint is paid for,
+   *  its text from the mentor, with the attribution line ("" while it is off), or null for the static
+   *  text. Absent in a build without the flag and on the test route. */
+  mentor?(ask: { quest: string; hint: string; level: number; screen: readonly string[]; alive: () => boolean }): Promise<{ text: string; note: string } | null>;
   /** locale key of the quest giver's name: they speak the consequences */
   speaker?: string;
   /** an independent contractor on a job: procedure objectives do not count (DESIGN.md) */
@@ -587,6 +591,20 @@ export class TerminalOverlay {
     }
   }
 
+  /** The screen's logical lines: a row xterm soft-wrapped is joined to the row before it. */
+  private logicalLines(): string[] {
+    const b = this.term.buffer.active;
+    const lines: string[] = [];
+    for (let i = 0; i < b.length; i++) {
+      const row = b.getLine(i);
+      const text = row?.translateToString(true) ?? '';
+      if (row?.isWrapped && lines.length > 0) lines[lines.length - 1] += text;
+      else lines.push(text);
+    }
+    while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+    return lines;
+  }
+
   /** The lines on the screen (scrollback included), as text, for the redraw on resume. */
   private screenText(): string[] {
     const b = this.term.buffer.active;
@@ -1085,6 +1103,25 @@ export class TerminalOverlay {
     this.renderHints();
   }
 
+  /** Mentor hints asked for in this visit (never kept: a resumed machine shows the static text). */
+  private mentorText = new Map<string, { text: string; note: string } | 'pending'>();
+
+  /** A hint was just paid for: ask the mentor for its text, if this build and this player have it. */
+  private askMentor(key: string): void {
+    const mentor = this.host.mentor;
+    if (!mentor || this.challenging || this.closedAlready || this.mentorText.has(key)) return;
+    this.mentorText.set(key, 'pending');
+    // the screen as logical lines (a row xterm wrapped joined to the one before), so the stripper sees a
+    // secret whole even when a narrow terminal split it; nothing is sent once the terminal has closed
+    void mentor({ quest: this.quest.id, hint: key, level: this.hints.indexOf(key) + 1, screen: this.logicalLines(), alive: () => !this.closedAlready })
+      .catch(() => null)
+      .then((r) => {
+        if (r) this.mentorText.set(key, r);
+        else this.mentorText.delete(key);
+        if (!this.closedAlready) this.renderHints();
+      });
+  }
+
   private renderHints(): void {
     if (this.hints.length === 0) {
       this.hintList.replaceChildren(el('p', 'nt-nohint', this.t('ui.terminal.no_hint')));
@@ -1095,13 +1132,21 @@ export class TerminalOverlay {
       ...hintCards(this.hints, {
         t: this.t,
         ...(this.host.hints ? { gate: this.host.hints } : {}),
-        text: (k) => this.t(questKey(this.quest.id, k)),
-        changed: () => {
+        text: (k) => {
+          const m = this.mentorText.get(k);
+          return m === 'pending' ? '…' : m ? m.text : this.t(questKey(this.quest.id, k));
+        },
+        note: (k) => {
+          const m = this.mentorText.get(k);
+          return m && m !== 'pending' && m.note !== '' ? m.note : null;
+        },
+        changed: (key) => {
+          this.askMentor(key);
           this.renderHints();
           // back to the command line on a desktop; a phone keeps its keyboard down
           if (window.matchMedia?.('(pointer: fine)').matches) this.input.focus({ preventScroll: true });
         },
-        cls: (_, i) => (i === last ? 'nt-hint nt-latest' : 'nt-hint'),
+        cls: (k, i) => `${i === last ? 'nt-hint nt-latest' : 'nt-hint'}${this.mentorText.get(k) === 'pending' ? ' nh-pending' : ''}`,
       }),
     );
   }

@@ -2,7 +2,8 @@
 
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
 from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exceptions to rule 1 on
-30 Nov 2026, scoped exceptions to rules 2 and 3 on 8 Dec 2026); a reviewer blocks a pull request
+30 Nov 2026, scoped exceptions to rules 2 and 3 on 8 Dec 2026, a scoped exception to rule 3 on 10 Dec
+2026); a reviewer blocks a pull request
 that breaks one.
 
 ## Hard constraints
@@ -61,6 +62,18 @@ that breaks one.
    nothing is fetched, embedded or prefetched, and the CSP stays as it is. The content validator
    (`OUTBOUND_LINKS` in `tools/content/load.ts`), `tests/guards.test.ts` and `tools/check-dist.mjs`
    allow exactly these two URLs, and only behind the flag.
+   **Scoped exception (Mark, 10 Dec 2026, issue #114, the mentor hint):** "GO. Use Claude Haiku 5.5 via the
+   Cloudflare Worker as planned: opt-in, zero storage, hard cap of $1 per day, fallback to the static
+   hints." Behind the release flag `mentorHints`, and only after the player has said yes to its notice,
+   a paid hint in a quest's terminal may make one request: a POST to
+   https://api.worldofnines.com/v1/hint (our Worker, `worker/hints/`), with the quest, the language, the
+   hint's number and key, the terminal's last 40 lines after the secret stripper (`src/core/redact.ts`)
+   and a random id. That is the only request: `fetch` once, in `src/game/hints/mentor.ts`, loaded with
+   `import()` behind the flag; the CSP allows exactly that URL, and only in a build with the flag
+   (`vite.config.ts`); `tests/guards.test.ts` and `tools/check-dist.mjs` allow exactly it, and a build
+   without the flag carries none of it. Web only: the Android app keeps its missing INTERNET permission.
+   Until Anthropic agrees to be named, no Claude or Anthropic name, logo or badge in the game, the site,
+   release notes or social posts; the notice and the privacy page name Anthropic as the API provider.
    Every network feature is opt-in (off until the player turns it on), documented in
    ARCHITECTURE.md and PLAY_STORE.md (Data safety) before it ships, and approved by Mark when it
    adds a server or a public endpoint. Until such a feature lands the game makes no requests
@@ -136,8 +149,9 @@ browsers.
   barrier) are the only others: the observatory's (Mark, 9 Dec 2026: "Ja, maar dit enkel beschikbaar voor
   mij, maar wel bespeelbaar") and, for the Better Stack demo, the status tower's with both buildings (Mark,
   9 Dec 2026: "We need to set up a Better Stack building", in the same password-protected preview or a
-  second preview project); docs/how-to/preview.md. Any other new public surface needs his explicit
-  go-ahead.
+  second preview project); and the mentor hint's preview, `nines-hints-preview` (Mark's go of 10 Dec 2026 on
+  issue #114, the plan's question 5), the one origin the Worker at api.worldofnines.com answers;
+  docs/how-to/preview.md. Any other new public surface needs his explicit go-ahead.
 - Hints cost AI tokens (DESIGN.md, AI tokens). A new hint in content costs the player a token,
   so it must be worth one: point the way, never just print the answer.
 
