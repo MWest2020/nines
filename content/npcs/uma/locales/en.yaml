@@ -2,10 +2,11 @@
 # (tests/content/brand.test.ts; REVIEW-betterstack.md).
 npc.name: "Uma"
 idle.1: "Welcome to the status tower. I'm Uma. When something breaks at night, this is where the page lands."
-idle.2: "The monitors, logs and status page in here are all simulated, so practise as much as you like. Here is what you are looking at."
+idle.2: "The monitors, logs and status page in here are all simulated, so practise as much as you like. In the terminals, betterstack --help shows what you can do. Here is what you are looking at."
 info.title: "Better Stack Status Tower"
 info.tower: "This tower is named after Better Stack, a company that makes uptime monitoring, log management and status pages for on-call teams. Everything you use inside is our own simulation, written for this game."
 info.monitors: "An uptime monitor checks an address from several places every few seconds. When the checks fail, the monitor turns red and opens an incident. A log search then helps you find out why."
 info.oncall: "On call, you acknowledge the incident so the paging stops, fix the cause, and keep the status page honest: tell customers what is wrong while it is wrong, and say when it is fixed."
+info.cli: "The terminals in here have a betterstack command, shaped like the command-line tool Better Stack makes for its own service: betterstack monitor list, betterstack incident acknowledge, betterstack tail, betterstack console for SQL over the logs. Ours is a simulation that talks to no account and no server. The short commands monitors, logs, incident and statuspage still work too."
 info.simulated: "In the game, all of this is simulated. The monitors, logs, incidents and status page are made up, the commands run inside Nines, and nothing leaves your device."
 info.attribution: "Better Stack is a trademark of its owner. It is used here only to describe the kind of tools this building is about. World of Nines is not affiliated with, endorsed or sponsored by Better Stack."

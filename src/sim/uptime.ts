@@ -40,6 +40,11 @@ export interface UptimeState {
   errors: number;
   incidents: Record<string, { state: IncidentState; started: number; acked?: number; resolved?: number; escalated: boolean; refused: number }>;
   page: { status: PageStatus; affected: string[]; updates: { at: number; status: PageStatus; text: string; whileDown: boolean }[] };
+  /** the tower's vendor-shaped command (src/sim/shell/towercli.ts): monitors the player paused (true) or
+   *  resumed (false) over what the scenario says, monitors the player created, and a sign-out */
+  paused?: Record<string, boolean>;
+  created?: UptimeMonitorSpec[];
+  signedOut?: boolean;
 }
 
 /** Seconds between two checks. */
@@ -81,13 +86,21 @@ export function stateSince(u: UptimeState, id: string, t: number): number {
   return f[f.length - 1]?.at ?? t;
 }
 
+/** Is the monitor paused: by the scenario, unless the player resumed it, or by the player? */
+export function isPaused(u: UptimeState, m: UptimeMonitorSpec): boolean {
+  const p = u.paused === undefined ? undefined : own(u.paused, m.id);
+  return p ?? m.paused !== undefined;
+}
+
 export function monitorState(u: UptimeState, m: UptimeMonitorSpec, t: number): MonitorState {
-  if (m.paused !== undefined) return 'paused';
+  if (isPaused(u, m)) return 'paused';
   if (!upAt(u, m.id, t)) return 'down';
   return (m.ms ?? 150) > (m.threshold ?? 1000) ? 'degraded' : 'up';
 }
 
-/** A monitor of a component on the status page is failing now: the page should not say all is well. */
+/** A monitor of a component on the status page is failing now: the page should not say all is well.
+ *  Only the scenario's pause counts here, never one the player set (towercli monitor pause): pausing a
+ *  monitor stops its checks, not the outage, so it cannot make a status page honest. */
 export function anyDown(s: SimState, spec: UptimeSpec): boolean {
   const u = s.uptime;
   if (!u) return false;
@@ -300,6 +313,18 @@ export function checkFields(q: Search, spec: UptimeSpec): void {
 
 const MAX_KEPT = 400;
 
+/** Lines a log view showed the player (a search, the vendor-shaped tail or console): remembered for the
+ *  facts (logs_found, logs_limited, log_searches), the same way whichever command showed them. */
+export function rememberShown(u: UptimeState, shown: LogLine[], total: number): void {
+  u.searches++;
+  u.limited = total > shown.length;
+  u.lines.push(...shown.map((l) => `${l.source} ${l.level} ${l.text}`));
+  if (u.lines.length > MAX_KEPT) u.lines.splice(0, u.lines.length - MAX_KEPT);
+}
+
+/** The scenario's monitors and the ones the player created (towercli monitor create). */
+export const allMonitors = (spec: UptimeSpec, u: UptimeState): UptimeMonitorSpec[] => [...spec.monitors, ...(u.created ?? [])];
+
 export type SearchResult = { ok: true; lines: LogLine[]; total: number } | { ok: false; error: string };
 
 /** Run a search for the player over the last `since` seconds, newest `limit` lines, and remember them. */
@@ -312,10 +337,7 @@ export function playerSearch(s: SimState, spec: UptimeSpec, src: string, since: 
     const now = uptimeNow(s);
     const all = logLines(u, spec, now - Math.min(since, MAX_WINDOW) * 1000, now).filter((l) => matches(q, l));
     const shown = all.slice(-limit);
-    u.searches++;
-    u.limited = all.length > shown.length;
-    u.lines.push(...shown.map((l) => `${l.source} ${l.level} ${l.text}`));
-    if (u.lines.length > MAX_KEPT) u.lines.splice(0, u.lines.length - MAX_KEPT);
+    rememberShown(u, shown, all.length);
     return { ok: true, lines: shown, total: all.length };
   } catch (e) {
     if (!(e instanceof SearchError)) throw e;

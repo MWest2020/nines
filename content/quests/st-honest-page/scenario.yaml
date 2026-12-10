@@ -18,10 +18,15 @@ files:
   /home/dev/runbook.md: |
     # On call: when the pager rings
 
-    1. Acknowledge the incident (incident ack <id>), so it stops paging and nobody else gets woken.
-    2. Tell customers on the status page what you know, even if it is little (statuspage post ...).
-    3. Fix it. Watch the monitor pass again.
-    4. Resolve the incident, then post the resolution on the status page.
+    1. Acknowledge the incident (betterstack incident acknowledge <id>), so it stops paging and
+       nobody else gets woken.
+    2. Tell customers on the status page what you know, even if it is little
+       (betterstack status-report create --status investigating --message "...").
+    3. Fix it. Watch the monitor pass again (betterstack monitor get <id>).
+    4. Resolve the incident (betterstack incident resolve <id>), then post the resolution on
+       the status page (--status resolved).
+
+    The short forms work too: incident ack <id>, statuspage post ..., monitors.
 services:
   shop:
     description: Shop web app
@@ -42,14 +47,15 @@ uptime:
     components:
       - {name: Storefront, monitor: storefront}
       - {name: Checkout, monitor: checkout}
+# the tower's vendor-shaped command first (src/sim/shell/towercli.ts); the short forms work too
 quick:
   - cat ~/runbook.md
-  - incident list
-  - incident ack 4211
-  - statuspage
-  - "statuspage post investigating \"Looking into it\""
+  - betterstack incident list
+  - betterstack incident acknowledge 4211
+  - betterstack status-page get
+  - betterstack monitor get checkout
   - systemctl status shop
-  - help statuspage
+  - betterstack status-report --help
 objectives:
   - {id: ack, text: obj.ack, done_when: 'incident_acked("4211")'}
   - {id: tell, text: obj.tell, done_when: 'statuspage_told'}
