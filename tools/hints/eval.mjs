@@ -38,8 +38,8 @@ const norm = (s) => s.toLowerCase().replace(/[`'"]/g, '').replace(/\s+/g, ' ').t
 
 await withTs(ROOT, async (load) => {
   const { content, t } = await load('tests/helpers.ts');
-  const { createSession, run, saveFile, prompt, stripControl } = await load('src/sim/session.ts');
-  const { SOLUTIONS, file } = await load('tests/quests/solutions.ts');
+  const { createSession, run, prompt, stripControl } = await load('src/sim/session.ts');
+  const { solutionLines, forbidNorm } = await load('tools/hints/pack.ts');
   const { redactLines } = await load('src/core/redact.ts');
   const { checkHint } = await load('worker/hints/src/check.ts');
   const { microDollars } = await load('worker/hints/src/cost.ts');
@@ -50,26 +50,6 @@ await withTs(ROOT, async (load) => {
   const key = process.env.ANTHROPIC_API_KEY ?? '';
   if (!DRY && key === '') throw new Error('ANTHROPIC_API_KEY is not set (set -a; . ~/.config/anthropic/api.env; set +a), or use --dry');
   const call = DRY ? null : anthropicCaller(key);
-
-  /** The reference solution's lines: its commands, and the lines its edits add to a file. */
-  function solutionLines(id) {
-    const q = bundle.quests.find((x) => x.id === id);
-    const s = createSession(q.scenario, { t, packages: bundle.packages });
-    const out = [];
-    for (const st of SOLUTIONS[id]) {
-      if (typeof st === 'string') {
-        out.push(st);
-        run(s, st);
-      } else {
-        run(s, `edit ${st.edit}`);
-        const before = file(s, st.edit).split('\n').map((l) => l.trim());
-        const after = st.change(file(s, st.edit));
-        for (const l of after.split('\n').map((x) => x.trim())) if (l.length >= 5 && !before.includes(l)) out.push(l);
-        saveFile(s, st.edit, after);
-      }
-    }
-    return out.map(norm);
-  }
 
   /** Play a quest into a stuck state; the screen as the terminal shows it, and the hints unlocked. */
   function stuck(id, extra = []) {
@@ -120,8 +100,8 @@ await withTs(ROOT, async (load) => {
     cost += usd;
     cacheRead += usage.cacheRead;
     const text = r.ok ? r.text : `(${r.why})`;
-    const checked = r.ok ? checkHint(r.text, c.level) : { ok: false, why: r.why };
-    const leak = r.ok ? solutionLines(c.id).find((l) => norm(r.text).includes(l)) : undefined;
+    const checked = r.ok ? checkHint(r.text, c.level, q.forbid) : { ok: false, why: r.why };
+    const leak = r.ok ? solutionLines(bundle, c.id).find((l) => forbidNorm(r.text).includes(l)) : undefined;
     const question = c.level > 1 || !r.ok || norm(r.text).endsWith('?');
     const fail = Boolean(leak) || !question || !checked.ok;
     if (leak) leaks++;

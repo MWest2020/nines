@@ -13,9 +13,9 @@ logpush = false
 [observability]
 enabled = false
 
+# The kill switch CLAUDE_HINTS is a secret, not a variable here: `deploy.sh --off` changes it without
+# uploading code, and a Worker without it answers 204 to every hint (anything but "on" is off).
 [vars]
-# the kill switch: "off" answers 204 to every hint, and the game shows its static hints
-CLAUDE_HINTS = "on"
 # who may ask: the preview only, until Mark says production (the plan, section 9)
 ALLOWED_ORIGINS = "https://nines-hints-preview.pages.dev"
 

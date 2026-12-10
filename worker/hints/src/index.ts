@@ -39,8 +39,8 @@ function counters(env: WorkerEnv): Counters {
   };
   return {
     reserve: (who) => call({ op: 'reserve', ...who }),
-    finish: async (usage, cost, outcome) => {
-      await call({ op: 'finish', usage, cost, outcome });
+    finish: async (day, usage, cost, outcome) => {
+      await call({ op: 'finish', day, usage, cost, outcome });
     },
     totals: () => call({ op: 'totals' }),
   };
@@ -59,8 +59,14 @@ export default {
         now: () => Date.now(),
       });
     } catch {
-      // anything unexpected: the static hint, and nothing about why
-      return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', 'X-Hint-Fallback': 'error' } });
+      // anything unexpected: the static hint, and nothing about why (with CORS for an allowed origin,
+      // so the game reads a 204 and not a network error)
+      const origin = req.headers.get('Origin') ?? '';
+      const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).includes(origin) && origin !== '';
+      return new Response(null, {
+        status: 204,
+        headers: { 'Cache-Control': 'no-store', 'X-Hint-Fallback': 'unavailable', ...(allowed ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Expose-Headers': 'X-Hint-Fallback', Vary: 'Origin' } : {}) },
+      });
     }
   },
 };

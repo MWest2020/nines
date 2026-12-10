@@ -69,6 +69,10 @@ export function questBlock(id: string, q: PackQuest): string {
   ].join('\n');
 }
 
+/** A terminal line inside the <terminal> block: angle brackets become look-alikes, so no line can close
+ *  the block or open another tag (the lines are the player's, and untrusted). */
+export const terminalLine = (line: string): string => line.replace(/</g, '‹').replace(/>/g, '›');
+
 /** The volatile user turn: the level, the hint that unlocked, and the terminal. */
 export function userTurn(r: HintRequest): string {
   return [
@@ -76,7 +80,7 @@ export function userTurn(r: HintRequest): string {
     `Hint level: ${r.level}`,
     `The static hint that unlocked: ${r.hint}`,
     '<terminal>',
-    ...r.lines,
+    ...r.lines.map(terminalLine),
     '</terminal>',
     'Write the hint.',
   ].join('\n');

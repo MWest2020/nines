@@ -7,8 +7,9 @@
 #                                           until it exists, ~/.config/anthropic/api.env
 #
 #   worker/hints/deploy.sh            deploy and put the secrets
-#   worker/hints/deploy.sh --off      the kill switch only: CLAUDE_HINTS=off, live in seconds
+#   worker/hints/deploy.sh --off      the kill switch only: CLAUDE_HINTS=off, live in seconds, no code uploaded
 #   worker/hints/deploy.sh --on       and back on
+# CLAUDE_HINTS is a Worker secret, so a full deploy keeps whatever it was set to.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -28,8 +29,8 @@ wrangler() { npx --yes "wrangler@$wrangler_version" "$@"; }
 case "${1:-}" in
   --off|--on)
     state="${1#--}"
-    # a version with only the variable changed: no rebuild, no CI
-    wrangler deploy --var "CLAUDE_HINTS:$state"
+    # a secret: a new version with the deployed code and only this changed; nothing is rebuilt or uploaded
+    printf %s "$state" | wrangler secret put CLAUDE_HINTS >/dev/null
     echo "CLAUDE_HINTS=$state"
     exit 0
     ;;
@@ -50,6 +51,8 @@ printf %s "$ANTHROPIC_API_KEY" | wrangler secret put ANTHROPIC_API_KEY >/dev/nul
 printf %s "$HASH_SALT" | wrangler secret put HASH_SALT >/dev/null
 printf %s "$STATS_TOKEN" | wrangler secret put STATS_TOKEN >/dev/null
 unset ANTHROPIC_API_KEY
+# the kill switch: put once (on); later deploys leave it as it is (--off / --on)
+if ! wrangler secret list 2>/dev/null | grep -q '"CLAUDE_HINTS"'; then printf on | wrangler secret put CLAUDE_HINTS >/dev/null; fi
 
 # the checks: another origin is refused, the preview's preflight is answered, a malformed request is
 # a 204 (the static hint), and the totals need the token
@@ -67,4 +70,4 @@ fallback="$(curl -s -D - -o /dev/null -X POST -H "Origin: $origin" -H 'Content-T
 [ "$fallback" = invalid ] || [ "$fallback" = off ] || { echo "a malformed request: fallback '$fallback', not invalid" >&2; exit 1; }
 code="$(curl -s -o /dev/null -w '%{http_code}' "$url/stats")"
 [ "$code" = 404 ] || { echo "stats without the token: $code, not 404" >&2; exit 1; }
-echo "online: $url (CLAUDE_HINTS from wrangler.toml; totals: curl -H \"Authorization: Bearer \$STATS_TOKEN\" $url/stats)"
+echo "online: $url (totals: curl -H \"Authorization: Bearer \$STATS_TOKEN\" $url/stats)"
