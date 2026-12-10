@@ -20,6 +20,7 @@ marp() {
     npx --yes @marp-team/marp-cli@4.5.1 --allow-local-files "$@"
 }
 cd "$here"
-marp slides.md --pdf --pdf-notes -o "$out/slides.pdf"
+marp slides.md --pdf -o "$out/slides.pdf"
+marp slides.md --pdf --pdf-notes -o "$out/slides-with-notes.pdf"
 marp slides.md --notes -o "$out/speaker-notes.txt"
-echo "wrote $out/slides.pdf and speaker-notes.txt"
+echo "wrote $out/slides.pdf, slides-with-notes.pdf and speaker-notes.txt"

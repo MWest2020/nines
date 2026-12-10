@@ -32,7 +32,7 @@ style: |
   section::after { font-family: 'Nines Pixel', monospace; color: #788890; font-size: 16px; right: 72px; bottom: 22px; }
   .row { display: flex; gap: 28px; align-items: flex-start; }
   .row > * { flex: 1; }
-  .cap { color: #b0b8b8; font-size: 18px; margin-top: 4px; }
+  .cap { color: #b0b8b8; font-size: 18px; margin-top: 4px; margin-bottom: 28px; }
   .small { font-size: 20px; color: #b0b8b8; }
   .brand { font-family: 'Nines Pixel', monospace; color: #f8f0d8; font-size: 32px; letter-spacing: 0; }
   section.title { justify-content: center; }
@@ -42,6 +42,14 @@ style: |
   section.demo { background: #081008; justify-content: center; }
   section.demo h1 { color: #88e090; }
   .attribution { border-top: 3px solid #485860; padding-top: 16px; font-size: 20px; color: #b0b8b8; }
+  table { border-collapse: collapse; font-size: 22px; }
+  table th, table td { background: #101820; color: #f8f0d8; border: 2px solid #283840; padding: 8px 14px; }
+  table th { color: #b0b8b8; font-weight: normal; text-align: left; }
+  table tr:nth-child(2n) td { background: #182430; }
+  pre code, pre code * { color: #88e090 !important; }
+  pre .hljs-attr, pre .hljs-attribute { color: #f8d070 !important; }
+  pre .hljs-string { color: #88b8e8 !important; }
+  section.closing .brand { font-size: 48px; color: #f8d070; margin-bottom: 8px; }
 ---
 
 <!-- _class: title -->
@@ -200,25 +208,26 @@ battle. Who leads, mitigate before root cause, when to resolve, the postmortem.
 <div class="row">
 <div>
 
-![w:340](../../review/observatory/en-08-first-light.png)
+![w:352](../../review/observatory/en-08-first-light.png)
 <div class="cap">First light: the p99 latency panel</div>
 
 </div>
 <div>
 
-![w:340](../../review/observatory/en-09-reading-stars.png)
+![w:352](../../review/observatory/en-09-reading-stars.png)
 <div class="cap">Reading the stars: PromQL</div>
 
 </div>
 <div>
 
-![w:340](../../review/observatory/en-10-logs-dark.png)
+![w:352](../../review/observatory/en-10-logs-dark.png)
 <div class="cap">Logs in the dark: LogQL</div>
 
 </div>
 </div>
 
-Every quest has a **decoy**: the service with the most traffic, the noisy WARN lines, the line that rises loudest.
+<p style="margin-top:24px">Every quest has a <strong>decoy</strong>: the service with the most traffic, the noisy WARN lines, the line that rises loudest.</p>
+
 
 <!--
 [6:30 - 7:30]
@@ -393,6 +402,7 @@ out personally after the talk.
 
 ---
 
+<!-- _class: closing -->
 <!-- _paginate: false -->
 
 <div class="brand">WORLD OF NINES</div>

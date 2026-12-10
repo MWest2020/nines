@@ -9,7 +9,7 @@ for their review. Nothing here is submitted by an agent.**
 | `slides.md` | the deck (Marp), 14 slides; the speaker notes are the HTML comments under each slide |
 | `demo-script.md` | the live demo, step by step, with the fallbacks |
 | `record_demo.py` | records the same run from the preview as a captioned MP4, with four screenshots |
-| `build.sh` | renders the deck to `test-results/talk/slides.pdf` and the notes to `speaker-notes.txt` |
+| `build.sh` | renders the deck to `test-results/talk/slides.pdf` (clean, for the projector), `slides-with-notes.pdf` (the notes as PDF comments) and `speaker-notes.txt` |
 
 The PDF, the recording and its screenshots are not in the repository: the recording shows the
 password-protected preview, and the PDF is built from the source. `record_demo.py` refuses an output
