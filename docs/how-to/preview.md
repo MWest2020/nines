@@ -9,7 +9,7 @@ mail is his go for this one public surface: a preview build on its own Cloudflar
 | ------- | ------- | ------- | ------------- |
 | observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory` |
 | statustower | `nines-statustower-preview` | https://nines-statustower-preview.pages.dev/ | `observatory`, `statustower` (the tower is reached through Observatory Hill) |
-| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `mentorHints` (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md) |
+| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints` (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
 
 The two are separate on purpose: the link Mark sends to Grafana Labs has no trace of the status tower
 (its build has `statustower` off, so check-dist refuses the name), and the one for Better Stack's demo
@@ -21,9 +21,12 @@ The two are separate on purpose: the link Mark sends to Grafana Labs has no trac
   docs/plans/grafana-observatory.md, section 4). The supporter gate works as in production; there is
   no test route.
 - A new game starts in Junior Village, just below the barrier on the trail north. Walking into the
-  barrier (or pressing A in front of it) opens a small screen: "A sign hangs on the barrier: Closed for
+  barrier (or pressing A in front of it, or on a phone or tablet tapping the barrier itself) opens a small screen: "A sign hangs on the barrier: Closed for
   now. Password, please." The right word, in any case, lifts the barrier; a wrong one says "Nog even
   geduld" (in English: "Not yet. A little patience."), as often as it is typed, with no lockout.
+- The screen is a real form with a password field (the word shows as dots, handy on a shared screen):
+  a tap on the field brings up a phone's or tablet's keyboard; Enter, the keyboard's Go key or the Open
+  button tries the word.
 - The device remembers a right answer (`localStorage`, `nines.preview.gate`), so the barrier stays up
   after a reload.
 

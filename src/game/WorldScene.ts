@@ -353,6 +353,15 @@ export class WorldScene extends Phaser.Scene {
     this.route = [];
     this.routeEnd = null;
     if (x === p.x && y === p.y) return;
+    if (PREVIEW_GATE && this.gates.has(`${x},${y}`)) {
+      // a preview's shut barrier tapped (src/game/previewgate.ts): walk up to it and ask for the
+      // word, as the A button does in front of it. Every other build has no such branch.
+      const a = approach(this.world, p, { x, y }, occupied, doors);
+      if (!a) return;
+      this.route = a.path;
+      this.routeEnd = { facing: a.facing, use: true };
+      return;
+    }
     if (thing?.type === 'sign' || thing?.type === 'cab') {
       // a sign or a parked taxi: stand where one of its solid tiles can be used, face it and use it
       const a = approachArea(this.world, p, thing, occupied, doors);
