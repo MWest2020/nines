@@ -149,8 +149,9 @@ browsers.
   barrier) are the only others: the observatory's (Mark, 9 Dec 2026: "Ja, maar dit enkel beschikbaar voor
   mij, maar wel bespeelbaar") and, for the Better Stack demo, the status tower's with both buildings (Mark,
   9 Dec 2026: "We need to set up a Better Stack building", in the same password-protected preview or a
-  second preview project); docs/how-to/preview.md. Any other new public surface needs his explicit
-  go-ahead.
+  second preview project); and the mentor hint's preview, `nines-hints-preview` (Mark's go of 10 Dec 2026 on
+  issue #114, the plan's question 5), the one origin the Worker at api.worldofnines.com answers;
+  docs/how-to/preview.md. Any other new public surface needs his explicit go-ahead.
 - Hints cost AI tokens (DESIGN.md, AI tokens). A new hint in content costs the player a token,
   so it must be worth one: point the way, never just print the answer.
 

@@ -67,7 +67,7 @@ def main() -> None:
         # a stuck player: restarts, a look around, no logs read yet (hint.status unlocks)
         for line in ["systemctl restart nginx", "cat ~/handover.txt", "systemctl restart nginx"]:
             slow_type(page, line)
-        card = page.locator(".nt-hints .nh-card")
+        card = page.locator(".nt-hints .nh-card").first
         card.wait_for(state="visible", timeout=8000)
         page.wait_for_timeout(1200)
         page.screenshot(path=str(OUT / "1-hint-card.png"))
