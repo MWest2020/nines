@@ -1,4 +1,20 @@
-# Plan: mentor hints from Claude (proposal, waiting for Mark's go)
+# Plan: mentor hints from Claude (go on 10 Dec 2026)
+
+**Mark's go (mail of 10 Dec 2026, 09:16 UTC, issue #114):** "GO. Use Claude Haiku 5.5 via the
+Cloudflare Worker as planned: opt-in, zero storage, hard cap of $1 per day, fallback to the static
+hints." The seven questions in section 10 take their defaults. **One condition until Anthropic
+answers** (asked at marketing@anthropic.com on 10 Dec): no public Claude or Anthropic branding.
+
+- In the UI the feature is a neutral **"mentor hint"**: no Claude or Anthropic name, logo or badge
+  in the side panel, the site, the changelog or social posts.
+- The opt-in notice and the privacy page **must** say factually that terminal lines are sent to
+  Anthropic (the API provider) to generate the hint. That is disclosure, not promotion.
+- The attribution line ("hints use Anthropic's Claude") lives in **one config value**, empty by
+  default, so it can be switched on the moment permission comes in.
+- The release flag stays: the feature ships dark and is enabled for Mark first (the preview).
+- A short screen recording of a hint for a possible demo to Anthropic, **never published**.
+
+Where this condition and the text below differ, the condition wins (sections 5, 7 and 8 are amended).
 
 Mark's prompt of 9 Dec 2026, 22:14: make the hint in the terminal's side panel optionally come from
 the Claude API, as a mentor that nudges without giving the answer. The static hints stay and remain
@@ -86,15 +102,15 @@ and `wrangler.toml`. Secrets with `wrangler secret put`; never in the repo or th
   `nines.controls`; not in the save, not transferred). "No thanks" shows the static hint and asks
   again only from the menu, where the setting can be turned off at any time.
   - EN: "Smarter hints? With your OK, the last 40 lines of this terminal (your commands and what
-    they printed) go to Anthropic, the maker of the Claude AI, to write a hint for this quest.
+    they printed) go to Anthropic (the API provider) to write a hint for this quest.
     Anything that looks like a password, key, token or e-mail address is removed first. Nothing is
-    stored by us; Anthropic does not train on it. 16 or older, or with a parent's OK. [Yes, use
-    Claude] [No thanks]"
+    stored by us; Anthropic does not train on it. 16 or older, or with a parent's OK. [Yes,
+    mentor hints] [No thanks]"
   - NL: "Slimmere hints? Met jouw OK gaan de laatste 40 regels van deze terminal (je commando's en
-    wat ze lieten zien) naar Anthropic, de maker van de AI Claude, om een hint voor deze quest te
+    wat ze lieten zien) naar Anthropic (de API-aanbieder) om een hint voor deze quest te
     schrijven. Alles wat op een wachtwoord, sleutel, token of e-mailadres lijkt, halen we er eerst
     uit. Wij bewaren niets; Anthropic traint er niet op. 16 jaar of ouder, of met OK van een
-    ouder. [Ja, gebruik Claude] [Nee, dank je]"
+    ouder. [Ja, mentor-hints] [Nee, dank je]"
 - **Sent:** quest id, language, hint level, the unlocked hint's key, the last 40 screen lines after
   the stripper, and a random id. **Stored by us:** counters only (SHA-256 of the id; IP hashed with a
   salt that changes daily), deleted after 24 hours, plus daily totals (hints, fallbacks by reason,
@@ -140,8 +156,9 @@ and `wrangler.toml`. Secrets with `wrangler secret put`; never in the repo or th
   Free players and supporters alike, within the same limits.
 - **Web only.** The Android app keeps its missing INTERNET permission, so PLAY_STORE.md's Data
   safety answers stay "No". The app gets the feature only with a later decision of Mark's.
-- **Attribution:** one plain line under a Claude hint, "hints use Anthropic's Claude" / "hints
-  gebruiken Claude van Anthropic". No logo, no badge, no "Powered by".
+- **Attribution (amended with the go):** one config value, empty by default, so nothing shows. Once
+  Anthropic agrees it becomes one plain line under a mentor hint, "hints use Anthropic's Claude" /
+  "hints gebruiken Claude van Anthropic". No logo, no badge, no "Powered by".
 
 ## 8. Tests, eval, screenshot
 
@@ -158,7 +175,8 @@ and `wrangler.toml`. Secrets with `wrangler secret put`; never in the repo or th
 - **Recording** `tools/hints/record.py` (Python Playwright, under AGENTS.md's memory cap): the
   preview build, service-down, a few wrong commands, pay a hint, the Claude hint appears; a 1280 x
   720 video and two screenshots (desktop, Pixel 7). For the Anthropic "Submit your build" entry and
-  the Claude Startups application; attached to the PR, not committed.
+  the Claude Startups application. **Not published** (amended with the go): kept private for Mark,
+  never committed, attached to a PR or posted.
 
 ## 9. Rollout
 
