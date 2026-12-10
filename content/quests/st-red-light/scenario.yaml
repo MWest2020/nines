@@ -29,7 +29,7 @@ quick:
   - cat ~/support-ticket.txt
   - monitors
   - monitors show checkout
-  - nano ~/incident.md
+  - edit ~/incident.md
   - help monitors
 objectives:
   - {id: checks, text: obj.checks, done_when: 'monitor_viewed("checkout")'}

@@ -46,7 +46,7 @@ quick:
   - dashboard
   - dashboard panel latency
   - cat ~/incident.md
-  - nano ~/incident.md
+  - edit ~/incident.md
   - help dashboard
 objectives:
   - {id: panel, text: obj.panel, done_when: 'dashboard_viewed("latency") || dashboard_viewed("median")'}

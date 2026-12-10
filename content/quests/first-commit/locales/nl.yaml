@@ -18,4 +18,4 @@ challenge.goal: "Schrijf de hash van de allereerste commit van git op de archief
 hint.start: "De tentoonstelling is een repository: cd git, dan git log. De README in je thuismap zegt wat er op de kaart moet."
 hint.newest: "Dat is de nieuwste commit van de tentoonstelling: git log zet de laatste bovenaan. De kaart vraagt om de allereerste."
 hint.first: "git log zet de nieuwste commit bovenaan, dus de eerste commit van git is de laatste die hij laat zien: git log --oneline geeft één regel per commit. Of draai de log om, de oudste bovenaan: git log --reverse. Een korte hash is de eerste zeven tekens."
-hint.write: "Gevonden? Zet hem op de kaart: open ~/card.txt met edit of nano en typ hem achter \"First commit\", of voeg een regel toe met echo en >>."
+hint.write: "Gevonden? Zet hem op de kaart: open ~/card.txt met edit of vim en typ hem achter \"First commit\", of voeg een regel toe met echo en >>."
