@@ -24,7 +24,7 @@ The two are separate on purpose: the link Mark sends to Grafana Labs has no trac
   barrier (or pressing A in front of it, or on a phone or tablet tapping the barrier itself) opens a small screen: "A sign hangs on the barrier: Closed for
   now. Password, please." The right word, in any case, lifts the barrier; a wrong one says "Nog even
   geduld" (in English: "Not yet. A little patience."), as often as it is typed, with no lockout.
-- The screen is a real form with a password field (the word shows as dots, handy on a shared screen):
+- The screen is a real form with a text field drawn as dots (handy on a shared screen, and no "save password?" prompt):
   a tap on the field brings up a phone's or tablet's keyboard; Enter, the keyboard's Go key or the Open
   button tries the word.
 - The device remembers a right answer (`localStorage`, `nines.preview.gate`), so the barrier stays up

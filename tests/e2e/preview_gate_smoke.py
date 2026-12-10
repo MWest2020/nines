@@ -73,7 +73,8 @@ def phone(browser, origin: str, village: Grid, gate: tuple[int, int], device: di
     t.tap_tile(barrier, 1)
     page.locator(".nines-pvg").wait_for(state="visible", timeout=5000)
     box = page.locator(".nines-pvg .pvg-word")
-    assert box.get_attribute("type") == "password", "the field does not hide the word"
+    hidden = page.evaluate("() => getComputedStyle(document.querySelector('.nines-pvg .pvg-word')).webkitTextSecurity")
+    assert hidden == "disc", f"the field does not hide the word: {hidden}"
     page.screenshot(path=str(SHOTS / "gate-07-phone-asks.png"))
 
     def tap(selector: str) -> None:
@@ -99,10 +100,10 @@ def phone(browser, origin: str, village: Grid, gate: tuple[int, int], device: di
     page.screenshot(path=str(SHOTS / "gate-08-phone-right.png"))
     page.locator(".nines-pvg").wait_for(state="detached", timeout=4000)
     assert page.evaluate("() => localStorage.getItem('nines.preview.gate')") == "1"
-    # up the trail with a tap: the barrier is gone
-    t.pos = (barrier[0], barrier[1] + 1)
-    t.tap_tile(barrier, 1)
-    page.wait_for_timeout(600)
+    # up the trail with the D-pad: the barrier is gone
+    t.pos, t.facing = (barrier[0], barrier[1] + 1), "up"
+    t.dpad(["up"])
+    page.wait_for_function("() => JSON.parse(localStorage.getItem('nines.save')).game.player.map === 'observatory-hill'", timeout=8000)
     ctx.close()
     assert not errors, errors
     print(f"  on a phone ({device.get('user_agent', '')[:40]}...): tap the barrier, tap the field, the word lifts it")

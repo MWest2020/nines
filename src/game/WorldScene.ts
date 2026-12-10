@@ -353,7 +353,7 @@ export class WorldScene extends Phaser.Scene {
     this.route = [];
     this.routeEnd = null;
     if (x === p.x && y === p.y) return;
-    if (PREVIEW_GATE && this.gates.has(`${x},${y}`)) {
+    if (PREVIEW_GATE && this.gates.has(`${x},${y}`) && objectsAt(this.world, x, y).some((o) => o.type === 'door' && own(o.props, 'release') !== undefined)) {
       // a preview's shut barrier tapped (src/game/previewgate.ts): walk up to it and ask for the
       // word, as the A button does in front of it. Every other build has no such branch.
       const a = approach(this.world, p, { x, y }, occupied, doors);

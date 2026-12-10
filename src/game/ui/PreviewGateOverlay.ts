@@ -5,7 +5,7 @@
 //
 // A real form with a password field: a tap on the field opens a phone's or tablet's own keyboard (a
 // canvas game has no text field of its own), its Go/Enter key submits like the Open button, and the
-// word stays dots on a screen that is shared in a demo (Mark, 10 Dec 2026: "No way to enter the password").
+// word shows as dots on a screen that is shared in a demo (Mark, 10 Dec 2026: "No way to enter the password").
 
 import { pushBack } from '../back';
 import './preview-gate.css';
@@ -59,10 +59,13 @@ export function openPreviewGate(locale: string, check: (typed: string) => boolea
     const body = el('form', 'pvg-body');
     body.noValidate = true;
     const input = el('input', 'pvg-word');
-    input.type = 'password';
+    // a text field drawn as dots (preview-gate.css), not type=password: a password field in a form
+    // that is submitted and removed looks like a login, and browsers offer to save it on a shared screen
+    input.type = 'text';
     input.name = 'nines-preview-word';
     input.autocomplete = 'off';
     input.autocapitalize = 'off';
+    input.setAttribute('autocorrect', 'off');
     input.spellcheck = false;
     input.enterKeyHint = 'go';
     input.maxLength = 40; // a word of up to 32, with room for spaces around a pasted one
