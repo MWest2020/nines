@@ -16,8 +16,8 @@ enabled = false
 # The kill switch CLAUDE_HINTS is a secret, not a variable here: `deploy.sh --off` changes it without
 # uploading code, and a Worker without it answers 204 to every hint (anything but "on" is off).
 [vars]
-# who may ask: the three previews only (hints, and since 10 Dec 2026 the Grafana and Better Stack ones, and the
-# Better Stack one's branch build cli. with the betterstack command, PREVIEW_BRANCH=cli), until Mark says production (the plan, section 9)
+# who may ask: the previews only (hints; since 10 Dec 2026 the Grafana and Better Stack ones, and the Better
+# Stack one's branch build cli. with the betterstack command, PREVIEW_BRANCH=cli), until Mark says production (the plan, section 9)
 ALLOWED_ORIGINS = "https://nines-hints-preview.pages.dev,https://nines-observatory-preview.pages.dev,https://nines-statustower-preview.pages.dev,https://cli.nines-statustower-preview.pages.dev"
 
 [[durable_objects.bindings]]
