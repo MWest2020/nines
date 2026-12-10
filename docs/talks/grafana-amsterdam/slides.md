@@ -327,7 +327,7 @@ stack, and grade the judgement rather than the syntax.
 
 - A dome on a hill above Junior Village
 - **Stella**, the keeper, explains what Grafana® dashboards, Grafana® Loki® log aggregation and Prometheus are
-- Inside: a desk per quest, with simulated dashboards, PromQL, LogQL, `promtool` and `logcli`
+- Inside: a desk per quest, with simulated dashboards, PromQL, LogQL and the vendors' own CLIs: `gcx`, `promtool`, `logcli`, `amtool`
 - All of it runs inside the game: *nothing leaves your device*
 
 </div>
@@ -352,7 +352,7 @@ North of the village there is a hill with an observatory on it. Its keeper is St
 you what Grafana dashboards are, what Grafana Loki log aggregation is, and what Prometheus is.
 
 Everything inside is simulated: a small PromQL and LogQL engine in TypeScript, deterministic
-series and log streams, and the real command-line tools: promtool and logcli. Nothing is fetched,
+series and log streams, and the real command-line tools: gcx, promtool, logcli and amtool. Nothing is fetched,
 nothing is sent. It works on a plane.
 
 Status (update before the talk): it sits behind a release flag; a password-protected preview is
@@ -365,17 +365,18 @@ online. Say whether it is released by the time of the meetup.
 
 ## Four quests and an incident call
 
-| | Quest | You learn |
-| --- | --- | --- |
-| 1 | **First light** | a dashboard: which panel shows the slowness, which service rose first |
-| 2 | **Reading the stars** | PromQL: which instance returns the 5xx, then take it out of the load balancer |
-| 3 | **Logs in the dark** | LogQL with `logcli`: the one line that explains the outage, then fix and restart |
-| 4 | **Night watch** | an alert rule: fires on last week's incident, stays quiet on a normal night |
-| + | **The night call** | your alert pages you: lead the incident call, from the page to the postmortem |
+| | Quest | You learn | On the command line |
+| --- | --- | --- | --- |
+| 1 | **First light** | a dashboard: which panel shows the slowness, which service rose first | `gcx dashboards get`, `gcx datasources prometheus query -o graph` |
+| 2 | **Reading the stars** | PromQL: which instance returns the 5xx, then take it out of the load balancer | `promtool query instant`, `gcx datasources prometheus query` |
+| 3 | **Logs in the dark** | LogQL: the one line that explains the outage, then fix and restart | `logcli query`, `logcli series`, `gcx datasources loki query` |
+| 4 | **Night watch** | an alert rule: fires on last week's incident, stays quiet on a normal night | `promtool check rules`, `promtool test rules`, `amtool alert query` |
+| + | **The night call** | your alert pages you: lead the incident call, from the page to the postmortem | |
 
 <!--
 [5:15 - 6:30]
-Dashboards, metrics, logs, alerts, and then the human part.
+Dashboards, metrics, logs, alerts, and then the human part. Every quest can be solved with the
+dashboard stand-in, or with the tools you would use at work: that column is what you type.
 
 One: First light. Checkout is slow. Find the panel, name the culprit.
 Two: Reading the stars. Some calls fail with a 5xx; ask Prometheus which instance.
@@ -446,6 +447,42 @@ traffic is not the one failing. The WARN lines are noise. The loudest line is a 
 
 ---
 
+## The vendors' own CLIs, simulated
+
+<div class="term">
+<div class="term-bar"><span class="term-dots"><i></i><i></i><i></i></span><span class="term-host">dash-01</span></div>
+<div class="term-screen">
+
+```text
+$ gcx datasources prometheus query 'histogram_quantile(0.99, sum by (le, service)
+    (rate(http_request_duration_seconds_bucket[5m])))' --since 30m -o graph
+min 0.099, max 1.997, step 1m
+{service="cart"}          ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂  0.2374
+{service="checkout-api"}  ▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂██████████  1.994
+{service="payments-db"}   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁████████████████  1.997
+{service="search"}        ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  0.09961
+                          -30m           -15m         now
+```
+
+</div>
+<div class="term-cap">First light, from the terminal: the p99 panel's query, drawn</div>
+</div>
+
+- `gcx` for dashboards, data sources and resources as code (`grafanactl`, its predecessor, answers too); `promtool`, `logcli`, `amtool`
+- The real commands and flags, with `--help` and the errors you would get. The output is simulated from the game's own data
+
+<!--
+[7:30 - 8:15]
+Not just the vendor's name: the vendor's tools. In the game you type the commands you would type
+at work. gcx is Grafana Labs' CLI, the successor of grafanactl: here it pulls the dashboard's
+p99 panel and draws its query. promtool asks Prometheus and runs unit tests for alert rules,
+logcli asks the log store, amtool shows what paged you and lets you silence it, with a comment.
+Commands and flags are the real ones; the output comes from the game's simulated data, and the
+help texts are ours.
+-->
+
+---
+
 <!-- _class: deep -->
 
 ## Graded on the answer, not the syntax
@@ -472,7 +509,7 @@ objectives:
 - An alert rule is replayed against last week's incident **and** a normal night
 
 <!--
-[7:30 - 8:45]
+[8:15 - 9:15]
 The part I am proudest of. A quest is not checked by comparing strings. The PromQL quest runs your
 query and looks at the result: is api-3 on top, and did you filter on server errors? There are a
 dozen right ways to write that, and they all pass.
@@ -481,7 +518,8 @@ The culprit is read from a file you write, in your own words. A wrong answer get
 that tells you what to look at; hints only come after failed attempts.
 
 The alert quest replays your rule against two recorded nights: it must fire on the bad one and
-stay quiet on the good one.
+stay quiet on the good one. The same two nights are in a promtool unit test file, so
+promtool test rules tells you before the pager does.
 -->
 
 ---
@@ -491,12 +529,12 @@ stay quiet on the good one.
 
 # Demo
 
-From the barrier on the trail to a finished quest: Observatory Hill, Stella, and First light
+From the barrier on the trail to a finished quest: Observatory Hill, Stella, and First light, with `gcx`
 
 <div class="small">If the Wi-Fi fails: the same run as a recording</div>
 
 <!--
-[8:45 - 13:45] LIVE DEMO, 5 minutes. Follow demo-script.md step by step.
+[9:15 - 14:15] LIVE DEMO, 5 minutes. Follow demo-script.md step by step.
 Fallback: play the recording (demo.mp4, offline on the laptop) and narrate over it.
 -->
 
@@ -538,7 +576,7 @@ content/quests/<your-quest-id>/
 </div>
 
 <!--
-[13:45 - 15:00]
+[14:15 - 15:15]
 Everything you just saw is data. A quest is a folder: who gives it, the simulated machine, the
 conditions that win it, and the texts in English and Dutch. No JavaScript, ever: when content needs
 something new, it becomes a fact in the engine with a test, not a script in the quest.
@@ -578,7 +616,7 @@ If you have an incident you learnt from, it can be a quest.
 </div>
 
 <!--
-[15:00 - 16:00]
+[15:15 - 16:00]
 Grafana Labs said we may use the logo and the name under their trademark policy. They don't sponsor
 the game, and I didn't ask them to. Using a mark well is a small engineering problem, so it got
 tests: every string with the name is linted, in both languages; the logo file is checked byte for
