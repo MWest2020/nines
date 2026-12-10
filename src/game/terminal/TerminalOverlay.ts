@@ -43,7 +43,7 @@ export interface TerminalHost {
   /** the mentor hint (release flag mentorHints, src/game/hints/mentor.ts): after a hint is paid for,
    *  its text from the mentor, with the attribution line ("" while it is off), or null for the static
    *  text. Absent in a build without the flag and on the test route. */
-  mentor?(ask: { quest: string; hint: string; level: number; screen: readonly string[] }): Promise<{ text: string; note: string } | null>;
+  mentor?(ask: { quest: string; hint: string; level: number; screen: readonly string[]; alive: () => boolean }): Promise<{ text: string; note: string } | null>;
   /** locale key of the quest giver's name: they speak the consequences */
   speaker?: string;
   /** an independent contractor on a job: procedure objectives do not count (DESIGN.md) */
@@ -591,6 +591,20 @@ export class TerminalOverlay {
     }
   }
 
+  /** The screen's logical lines: a row xterm soft-wrapped is joined to the row before it. */
+  private logicalLines(): string[] {
+    const b = this.term.buffer.active;
+    const lines: string[] = [];
+    for (let i = 0; i < b.length; i++) {
+      const row = b.getLine(i);
+      const text = row?.translateToString(true) ?? '';
+      if (row?.isWrapped && lines.length > 0) lines[lines.length - 1] += text;
+      else lines.push(text);
+    }
+    while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
+    return lines;
+  }
+
   /** The lines on the screen (scrollback included), as text, for the redraw on resume. */
   private screenText(): string[] {
     const b = this.term.buffer.active;
@@ -1097,7 +1111,9 @@ export class TerminalOverlay {
     const mentor = this.host.mentor;
     if (!mentor || this.challenging || this.closedAlready || this.mentorText.has(key)) return;
     this.mentorText.set(key, 'pending');
-    void mentor({ quest: this.quest.id, hint: key, level: this.hints.indexOf(key) + 1, screen: this.screenText() })
+    // the screen as logical lines (a row xterm wrapped joined to the one before), so the stripper sees a
+    // secret whole even when a narrow terminal split it; nothing is sent once the terminal has closed
+    void mentor({ quest: this.quest.id, hint: key, level: this.hints.indexOf(key) + 1, screen: this.logicalLines(), alive: () => !this.closedAlready })
       .catch(() => null)
       .then((r) => {
         if (r) this.mentorText.set(key, r);

@@ -29,7 +29,7 @@ const RELEASE_ONLY = {
   statustower: { names: /better[\s_-]*stack/i, files: 'assets/tiles/statustower.png', links: [] },
   // the mentor hint (docs/plans/claude-hints.md): the API provider's and the model's names (the notice and
   // the privacy section name Anthropic), the device setting's key, the Worker's address; no files
-  mentorHints: { names: /anthropic|claude|nines\.hints\.mentor/i, files: 'src/game/hints/mentor.css', links: [] }, // the styles ship minified: the names are the check
+  mentorHints: { names: /anthropic|claude|nines\.hints\.|nines-mh\b/i, files: 'src/game/hints/mentor.css', links: [] }, // the styles ship minified: the names are the check
 };
 // The mentor hint's one request (AGENTS.md rule 3's scoped exception): with the flag on, exactly one
 // fetch call in all of dist/, in the chunk that carries the endpoint, which appears there once; the CSP

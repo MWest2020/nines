@@ -61,7 +61,8 @@ describe('no network at runtime', () => {
     const wire = readFileSync(join(ROOT, 'src', 'game', 'terminal', 'wire.ts'), 'utf8');
     expect(wire).toMatch(/import\('\.\.\/hints\/mentor'\)/);
     expect(wire).not.toMatch(/^import .*hints\/mentor'/m);
-    expect(wire).toMatch(/MENTOR_HINTS && !inApp\(\) \?/);
+    expect(wire).toMatch(/const mentorHint = MENTOR_HINTS \?/);
+    expect(wire).toMatch(/mentorHint && !inApp\(\) \?/);
   });
   it('content links out only to the two allowed pages, from content behind the observatory flag (AGENTS.md rule 3)', () => {
     // every http(s) URL in content: display-only .invalid hosts (package mirrors), or one of the

@@ -32,7 +32,7 @@ export function screenLines(screen: readonly string[]): string[] {
 export function mentorRequest(r: { quest: string; lang: string; level: number; hint: string; screen: readonly string[]; id: string }): MentorRequest | null {
   if (r.lang !== 'en' && r.lang !== 'nl') return null;
   if (!/^[a-z0-9-]{1,48}$/.test(r.quest) || !/^[0-9a-f]{32}$/.test(r.id)) return null;
-  if (!Number.isInteger(r.level) || r.level < 1) return null;
+  if (!Number.isInteger(r.level) || r.level < 1 || !/^[a-z0-9._-]{1,64}$/.test(r.hint)) return null;
   return { quest: r.quest, lang: r.lang, level: Math.min(r.level, 9), hint: r.hint, lines: screenLines(r.screen), id: r.id };
 }
 

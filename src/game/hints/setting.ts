@@ -35,10 +35,10 @@ export function setMentor(value: MentorSetting): void {
   }
 }
 
-/** The menu's row: on to off, and off (or not yet answered) to "ask me", so turning it back on always
- *  shows the notice again before anything is sent. */
+/** The menu's row: on to off, off to "ask me", "ask me" to off; turning it back on always goes
+ *  through the notice again before anything is sent. */
 export function cycleMentor(): MentorSetting {
-  const next: MentorSetting = mentorSetting() === 'on' ? 'off' : 'ask';
+  const next: MentorSetting = mentorSetting() === 'off' ? 'ask' : 'off';
   setMentor(next);
   return next;
 }

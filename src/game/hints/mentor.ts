@@ -20,11 +20,11 @@ const TIMEOUT_MS = 8000;
 /** The notice's texts (EN and NL), in the code on purpose: they ship only with the flag. Anthropic is
  *  named as the API provider, which the player must know before anything is sent (disclosure, not
  *  branding; Mark, 10 Dec 2026). */
-const TEXT = {
+export const TEXT = {
   en: {
     title: 'Mentor hints',
     body: 'Smarter hints? With your OK, the last 40 lines of this terminal (your commands and what they printed) go to Anthropic (the API provider) to write a hint for this quest.',
-    removed: 'Anything that looks like a password, key, token or e-mail address is removed first. We keep none of it; Anthropic does not train on it.',
+    removed: 'Anything that looks like a password, key, token or e-mail address is removed first. A random id from this device counts your hints for the hourly limit. We keep none of the lines; Anthropic does not train on them.',
     age: '16 or older, or with a parent’s OK.',
     menu: 'You can change this in the menu at any time. Without it you get the game’s own hint.',
     yes: 'Yes, mentor hints',
@@ -33,7 +33,7 @@ const TEXT = {
   nl: {
     title: 'Mentor-hints',
     body: 'Slimmere hints? Met jouw OK gaan de laatste 40 regels van deze terminal (je commando’s en wat ze lieten zien) naar Anthropic (de API-aanbieder) om een hint voor deze quest te schrijven.',
-    removed: 'Alles wat op een wachtwoord, sleutel, token of e-mailadres lijkt, halen we er eerst uit. Wij bewaren er niets van; Anthropic traint er niet op.',
+    removed: 'Alles wat op een wachtwoord, sleutel, token of e-mailadres lijkt, halen we er eerst uit. Een willekeurige id van dit toestel telt je hints voor de limiet per uur. Wij bewaren niets van de regels; Anthropic traint er niet op.',
     age: '16 jaar of ouder, of met OK van een ouder.',
     menu: 'Je kunt dit altijd in het menu veranderen. Zonder krijg je de eigen hint van het spel.',
     yes: 'Ja, mentor-hints',
@@ -107,19 +107,33 @@ export interface MentorAsk {
   level: number;
   hint: string;
   screen: readonly string[];
+  /** false once the terminal has closed: then nothing is asked or sent */
+  alive?: () => boolean;
 }
 
-/** The mentor's hint for a paid hint, or null for the static one. Never throws. */
-export async function askMentor(ask: MentorAsk): Promise<string | null> {
+/** The notice that is open now: a second paid hint while it is open waits for the same answer. */
+let pendingConsent: Promise<boolean> | null = null;
+
+/** The mentor's hint for a paid hint, or null for the static one. Never throws. `consent` is the
+ *  notice (the tests pass their own answer). */
+export async function askMentor(ask: MentorAsk, consent: (lang: 'en' | 'nl') => Promise<boolean> = askConsent): Promise<string | null> {
+  const alive = ask.alive ?? (() => true);
   try {
     const lang = ask.lang === 'nl' ? 'nl' : 'en';
-    let setting = mentorSetting();
-    if (setting === 'ask') {
-      const yes = await askConsent(lang);
-      setMentor(yes ? 'on' : 'off');
-      setting = yes ? 'on' : 'off';
+    if (!alive()) return null;
+    if (mentorSetting() === 'ask') {
+      pendingConsent ??= consent(lang)
+        .then((yes) => {
+          setMentor(yes ? 'on' : 'off');
+          return yes;
+        })
+        .finally(() => {
+          pendingConsent = null;
+        });
+      await pendingConsent;
     }
-    if (setting !== 'on') return null;
+    // the setting as it is now (the notice, the menu), and the terminal still open
+    if (mentorSetting() !== 'on' || !alive()) return null;
     const body = mentorRequest({ ...ask, lang, id: mentorId(randomId) });
     if (!body) return null;
     const abort = new AbortController();

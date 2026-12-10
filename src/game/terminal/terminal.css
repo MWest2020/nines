@@ -253,6 +253,7 @@
 }
 
 .nt-hint {
+  overflow-wrap: anywhere;
   color: var(--grey);
 }
 
