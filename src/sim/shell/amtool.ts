@@ -60,7 +60,7 @@ const SUB: Record<string, KFlag[]> = {
   ],
   'silence expire': [],
   'check-config': [],
-  'config routes': [],
+  'config routes': [{ long: 'config.file', value: true, help: 'Read the routing tree from this file instead of the running alert manager.' }],
 };
 
 const err = (msg: string): CmdResult => fail([`amtool: error: ${msg}`], 1);
@@ -83,7 +83,6 @@ function parseK(args: string[], defs: KFlag[]): { f: Record<string, string | boo
       if (!d && name.startsWith('no-')) {
         d = defs.find((x) => x.long === name.slice(3) && !x.value);
         neg = d !== undefined;
-        name = name.slice(3);
       }
       if (!d) return err(`unknown long flag '--${name}'`);
       if (!d.value) {
@@ -99,8 +98,13 @@ function parseK(args: string[], defs: KFlag[]): { f: Record<string, string | boo
       const d = defs.find((x) => x.short === a[1]);
       if (!d) return err(`unknown short flag '-${a[1]}'`);
       if (!d.value) {
-        if (a.length > 2) return err(`unknown short flag '-${a[2]}'`);
-        f[d.long] = true;
+        // stacked short booleans (-as, -si), as kingpin reads them
+        for (const c of a.slice(1)) {
+          const b = defs.find((x) => x.short === c);
+          if (!b) return err(`unknown short flag '-${c}'`);
+          if (b.value) return err(`expected argument for flag '-${c}'`);
+          f[b.long] = true;
+        }
         continue;
       }
       const v = a.length > 2 ? a.slice(2) : args[++i];
@@ -251,7 +255,11 @@ const amtool: Command = (ctx, args) => {
   if (first === 'alert' || first === 'alerts') path = 'alert query';
   else if (first === 'silence' || first === 'silences') path = ['add', 'query', 'expire', 'import', 'update'].includes(words[1] ?? '') ? `silence ${words[1]}` : 'silence query';
   else if (first === 'check-config') path = 'check-config';
-  else if (first === 'config') path = 'config routes';
+  else if (first === 'config') {
+    // amtool config (show) and config routes test are real commands this terminal does not simulate
+    if (words[1] !== 'routes') return fail([ctx.t('sh.obs_not_simulated', { what: `amtool config ${words[1] ?? 'show'}` })], 1);
+    path = 'config routes';
+  }
   else if (first === 'help') return ok(help(words.slice(1).join(' ').replace(/^alert$/, 'alert query').replace(/^silence$/, 'silence query')));
   else if (first !== undefined) {
     const r0 = parseK(args, GLOBAL);
@@ -267,10 +275,13 @@ const amtool: Command = (ctx, args) => {
   const drop = path.startsWith('alert') ? (rest[1] === 'query' ? 2 : 1) : path.startsWith('silence') ? (['add', 'query', 'expire', 'import', 'update'].includes(rest[1] ?? '') ? 2 : 1) : path === 'config routes' ? (rest[1] === 'routes' ? 2 : 1) : 1;
   rest.splice(0, drop);
   if (f['help'] === true) return ok(help(path));
+  if (path === 'config routes' && rest[0] !== undefined && rest[0] !== 'show') return fail([ctx.t('sh.obs_not_simulated', { what: `amtool config routes ${rest[0]}` })], 1);
   if (f['version'] === true) return ok(['amtool, version 0.35.1 (branch: HEAD, revision: 8f2c1a6e)', '  go version:       go1.25.5', '  platform:         linux/amd64']);
   if (path === '') return ok(help(''));
   const cfg = config(ctx);
   if (path === 'check-config') return checkConfig(ctx, rest);
+  // config routes --config.file: the routing tree of a file, without asking the alert manager
+  if (path === 'config routes' && typeof f['config.file'] === 'string') return routes(ctx, abs(ctx, f['config.file']), f['config.file']);
   if (path === 'silence import' || path === 'silence update') return fail([ctx.t('sh.obs_not_simulated', { what: `amtool ${path}` })], 1);
   // every other command talks to the alert manager
   const url = typeof f['alertmanager.url'] === 'string' ? f['alertmanager.url'] : typeof cfg['alertmanager.url'] === 'string' ? cfg['alertmanager.url'] : undefined;
@@ -294,8 +305,17 @@ const amtool: Command = (ctx, args) => {
   if (path === 'alert query') {
     const ms = parseMatchers(rest);
     if (typeof ms === 'string') return err(ms);
+    // as amtool decides: with none of -a -s -i -u, the active alerts; -s alone: the silenced ones only
+    const anyState = ['active', 'silenced', 'inhibited', 'unprocessed'].some((k) => f[k] === true);
+    const showActive = anyState ? f['active'] === true : true;
     const showSilenced = f['silenced'] === true;
-    const alerts = amAlerts(ctx.s, o).filter((a) => matchAll(ms, a.labels) && (showSilenced || a.silencedBy.length === 0));
+    let receiverRe: RegExp | null = null;
+    if (typeof f['receiver'] === 'string') {
+      receiverRe = safeRegExp(`^(?:${f['receiver']})$`);
+      if (!receiverRe) return err(`invalid regular expression in --receiver: ${f['receiver']}`);
+    }
+    const tree = receiverRe ? checkAm(amFile(ctx)) : null;
+    const alerts = amAlerts(ctx.s, o).filter((a) => matchAll(ms, a.labels) && (a.silencedBy.length === 0 ? showActive : showSilenced) && (!receiverRe || (tree !== null && typeof tree !== 'string' && receiverRe.test(receiverOf(tree, a.labels)))));
     if (format === 'json') return ok([JSON.stringify(alerts.map((a) => ({ labels: a.labels, annotations: a.annotations, startsAt: stamp(ctx.s, a.startsAt), status: { state: a.silencedBy.length > 0 ? 'suppressed' : 'active', silencedBy: a.silencedBy, inhibitedBy: [] } })))]);
     if (format === 'extended') return ok(columns(['Labels', 'Annotations', 'Starts At', 'Ends At', 'Generator URL', 'State'], alerts.map((a) => [Object.entries(a.labels).map(([k, v]) => `${k}="${v}"`).join(' '), Object.entries(a.annotations).map(([k, v]) => `${k}="${v}"`).join(' '), stamp(ctx.s, a.startsAt), stamp(ctx.s, now + 240), `${ctx.s.host}:9090/graph`, a.silencedBy.length > 0 ? 'suppressed' : 'active'])));
     return ok(columns(['Alertname', 'Starts At', 'Summary', 'State'], alerts.map((a) => [a.labels['alertname']!, stamp(ctx.s, a.startsAt), a.annotations['summary'] ?? '', a.silencedBy.length > 0 ? 'suppressed' : 'active'])));
@@ -338,7 +358,14 @@ const amtool: Command = (ctx, args) => {
     const ms = parseMatchers(rest);
     if (typeof ms === 'string') return err(ms);
     const expired = f['expired'] === true;
-    const list = silences.filter((x) => (expired ? x.end <= now : x.end > now) && ms.every(([n, op, v]) => x.matchers.some((y) => y[0] === n && (op === '=' ? y[2] === v : true))));
+    let within = Infinity;
+    if (typeof f['within'] === 'string') {
+      const w = parseDuration(f['within']);
+      if (w === null) return err(`time: invalid duration "${f['within']}"`);
+      within = w;
+    }
+    // a query matcher picks a silence that has a matcher on that label whose value it matches
+    const list = silences.filter((x) => (expired ? x.end <= now && now - x.end <= within : x.end > now) && ms.every((q) => x.matchers.some((y) => y[0] === q[0] && matchOne(q, { [q[0]]: y[2] }))));
     if (f['quiet'] === true) return ok(list.map((x) => x.id));
     if (format === 'json') return ok([JSON.stringify(list.map((x) => ({ id: x.id, matchers: x.matchers.map(([n, op, v]) => ({ name: n, value: v, isRegex: op.includes('~'), isEqual: !op.startsWith('!') })), startsAt: stamp(ctx.s, x.start), endsAt: stamp(ctx.s, x.end), createdBy: x.author, comment: x.comment, status: { state: x.end <= now ? 'expired' : x.start > now ? 'pending' : 'active' } })))]);
     return ok(columns(['ID', 'Matchers', 'Ends At', 'Created By', 'Comment'], list.map((x) => [x.id, fmtMatchers(x.matchers), stamp(ctx.s, x.end), x.author, x.comment])));
@@ -352,13 +379,24 @@ const amtool: Command = (ctx, args) => {
     }
     return ok([]);
   }
-  // config routes: the routing tree of the alert manager's configuration file
-  const file = '/etc/alertmanager/alertmanager.yml';
-  const text = ctx.s.fs[file]?.type === 'file' ? ((ctx.s.fs[file] as { content?: string }).content ?? '') : '';
-  const c = checkAm(text);
+  // config routes: the running alert manager's routing tree (it was started with this file)
+  return routes(ctx, AM_FILE, AM_FILE);
+};
+
+const AM_FILE = '/etc/alertmanager/alertmanager.yml';
+const amFile = (ctx: Ctx, p = AM_FILE): string => (ctx.s.fs[p]?.type === 'file' ? ((ctx.s.fs[p] as { content?: string }).content ?? '') : '');
+
+/** The receiver an alert goes to: the first child route whose matchers all match, else the root's. */
+function receiverOf(c: Exclude<ReturnType<typeof checkAm>, string>, labels: Record<string, string>): string {
+  return c.routes.find((r) => matchAll(r.matchers, labels))?.receiver ?? c.receiver;
+}
+
+function routes(ctx: Ctx, path: string, shown: string): CmdResult {
+  if (ctx.s.fs[path]?.type !== 'file') return err(`open ${shown}: no such file or directory`);
+  const c = checkAm(amFile(ctx, path));
   if (typeof c === 'string') return err(c);
   return ok(['Routing tree:', `└── default-route  receiver: ${c.receiver}`, ...c.routes.map((r, i) => `    ${i === c.routes.length - 1 ? '└──' : '├──'} {${fmtMatchers(r.matchers).replace(/ /g, ',')}}  receiver: ${r.receiver}`)]);
-};
+}
 
 /** An alert manager config, checked enough for check-config: its route, receivers and the receivers routes use. */
 function checkAm(text: string): { receiver: string; receivers: string[]; routes: { matchers: [string, string, string][]; receiver: string }[]; inhibit: number; templates: number; global: boolean } | string {
@@ -377,7 +415,9 @@ function checkAm(text: string): { receiver: string; receivers: string[]; routes:
   const root = typeof route['receiver'] === 'string' ? route['receiver'] : '';
   if (root === '') return 'root route must specify a default receiver';
   const routes: { matchers: [string, string, string][]; receiver: string }[] = [];
-  for (const r of Array.isArray(route['routes']) ? (route['routes'] as Record<string, unknown>[]) : []) {
+  for (const item of Array.isArray(route['routes']) ? (route['routes'] as unknown[]) : []) {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return 'invalid route: a child route must be a map';
+    const r = item as Record<string, unknown>;
     const ms = parseMatchers(Array.isArray(r['matchers']) ? (r['matchers'] as unknown[]).map(String) : []);
     if (typeof ms === 'string') return ms;
     routes.push({ matchers: ms, receiver: typeof r['receiver'] === 'string' ? r['receiver'] : root });

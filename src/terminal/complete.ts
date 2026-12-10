@@ -110,7 +110,7 @@ function candidates(s: SimState, before: readonly string[], word: string, catalo
     if ((cmd === 'dnf' || cmd === 'yum') && sub === 'remove') return words(names(true), word);
   }
   const subs = own(SUBCOMMANDS, cmd);
-  if (subs && args.length === 1 && !word.startsWith('-')) return words(subs, word);
+  if (subs && args.length === 1 && !word.startsWith('-') && commandAvailable(catalog, s, cmd)) return words(subs, word);
   const services = Object.keys(s.services).sort();
   const deployments = [...new Set(s.pods.map((p) => p.deployment))].sort();
   if (cmd === 'systemctl' && args.length === 2) return words(services, word);

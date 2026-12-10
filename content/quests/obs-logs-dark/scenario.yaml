@@ -60,6 +60,7 @@ observability:
   logs:
     service: logs
     api_prefix: /loki/api/v1
+    addr_env: LOKI_ADDR
     streams:
       - labels: {app: checkout, env: prod}
         lines:

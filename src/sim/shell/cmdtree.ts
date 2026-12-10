@@ -15,6 +15,8 @@ export interface FlagDef {
   help: string;
   /** shown as (default "x") */
   def?: string;
+  /** the values it takes (an output format): anything else is refused */
+  choices?: string[];
 }
 
 export type TreeFlags = Record<string, string | boolean | string[]>;
@@ -31,6 +33,8 @@ export interface TreeNode {
   flags?: FlagDef[];
   children?: TreeNode[];
   run?: (f: TreeFlags, args: string[], path: string) => CmdResult;
+  /** the root's --version (cobra prints it instead of running anything) */
+  version?: () => string[];
 }
 
 export const HELP_FLAG: FlagDef = { long: 'help', short: 'h', kind: 'bool', help: 'help for this command' };
@@ -66,10 +70,23 @@ const usageErr = (msg: string, path: string): CmdResult => fail([`Error: ${msg}`
 
 /** Walk the words to a node, parse its flags, and run it (or print its help). */
 export function runTree(root: TreeNode, args: string[], globals: FlagDef[]): CmdResult {
+  // `tool help [command...]`: the help of that command, as cobra adds it to every tool
+  if (args[0] === 'help' && !root.children?.some((c) => c.name === 'help')) {
+    let n = root;
+    let p = root.name;
+    for (const w of args.slice(1)) {
+      const c = n.children?.find((x) => x.name === w || (x.aliases ?? []).includes(w));
+      if (!c) return fail([`Unknown help topic [\`${args.slice(1).join(' ')}\`]`, ...helpOf(root, root.name, globals)], 1);
+      n = c;
+      p = `${p} ${c.name}`;
+    }
+    return ok(helpOf(n, p, globals));
+  }
   let node = root;
   let path = root.name;
   const words: string[] = [];
-  const allFlags = (): FlagDef[] => [...(node.flags ?? []), ...globals, HELP_FLAG];
+  const versionFlag: FlagDef[] = root.version ? [{ long: 'version', kind: 'bool', help: `version for ${root.name}` }] : [];
+  const allFlags = (): FlagDef[] => [...(node.flags ?? []), ...globals, HELP_FLAG, ...(node === root ? versionFlag : [])];
   // first pass: find the node (the words that name subcommands), keeping flags and arguments
   const rest: string[] = [];
   for (let i = 0; i < args.length; i++) {
@@ -111,6 +128,16 @@ export function runTree(root: TreeNode, args: string[], globals: FlagDef[]): Cmd
       const ch = a.slice(1, 2);
       def = defs.find((x) => x.short === ch);
       if (!def) return usageErr(`unknown shorthand flag: '${ch}' in ${a}`, path);
+      // stacked booleans (-vv, -vh): each letter a flag of its own, as pflag reads them
+      if (def.kind === 'bool' && a.length > 2 && a[2] !== '=') {
+        for (const c of a.slice(1)) {
+          const d = defs.find((x) => x.short === c);
+          if (!d) return usageErr(`unknown shorthand flag: '${c}' in ${a}`, path);
+          if (d.kind !== 'bool') return usageErr(`flag needs an argument: '${c}' in ${a}`, path);
+          f[d.long] = true;
+        }
+        continue;
+      }
       if (a.length > 2) value = a.slice(a[2] === '=' ? 3 : 2);
     }
     if (def.kind === 'bool') {
@@ -122,10 +149,12 @@ export function runTree(root: TreeNode, args: string[], globals: FlagDef[]): Cmd
       value = rest[++i];
       if (value === undefined) return usageErr(`flag needs an argument: --${def.long}`, path);
     }
+    if (def.choices && !def.choices.includes(value)) return usageErr(`unknown ${def.long === 'output' ? 'output format' : `value for --${def.long}`} "${value}". Valid ${def.long === 'output' ? 'formats' : 'values'} are: ${def.choices.join(', ')}`, path);
     if (def.kind === 'array') f[def.long] = [...((f[def.long] as string[] | undefined) ?? []), value];
     else f[def.long] = value;
   }
   if (f['help'] === true) return ok(helpOf(node, path, globals));
+  if (f['version'] === true && node === root && root.version) return ok(root.version());
   if (!node.run) {
     if (words.length > 0) return usageErr(`unknown command "${words[0]}" for "${path}"`, path);
     return ok(helpOf(node, path, globals));
@@ -140,9 +169,21 @@ export function table(head: string[], rows: string[][]): string[] {
   return [line(head), ...rows.map(line)];
 }
 
-/** "flag" when an output format is not one this command has. */
+/** The error for an output format this command does not have; null when it has it. */
 export function badOutput(path: string, format: string, allowed: string[]): CmdResult | null {
   return allowed.includes(format) ? null : usageErr(`unknown output format "${format}". Valid formats are: ${allowed.join(', ')}`, path);
+}
+
+/** The smallest and largest of many numbers, NaN left out (no spread: a range may hold 500 000 points). */
+export function extent(values: Iterable<number>): { lo: number; hi: number } | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of values) {
+    if (Number.isNaN(v)) continue;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  return lo === Infinity ? null : { lo, hi };
 }
 
 export { usageErr };

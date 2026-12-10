@@ -35,7 +35,8 @@ export interface HintPack {
 export const LANGS: readonly LocaleId[] = ['en', 'nl'];
 
 /** Release flags whose terminal quests are in the pack: the observatory's preview has the mentor hint
- *  (tools/preview/deploy.sh, Mark's go of 10 Dec 2026); its quests name no brand in their texts. */
+ *  (tools/preview/deploy.sh, Mark's go of 10 Dec 2026). Their texts name no brand; a command can name a
+ *  data source type (gcx datasources loki query), which only the Worker holds, never the game's build. */
 export const PREVIEW_RELEASE: readonly string[] = ['observatory'];
 
 /** A template's times (@{03:12:01|%H:%M}) become an ellipsis: the mentor needs no clock. */

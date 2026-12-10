@@ -33,6 +33,7 @@ const SPEC: ScenarioSpec = {
       ],
     },
     alertmanager: { service: 'alertmanager' },
+    logs: { ...OBS.observability!.logs!, addr_env: 'LOGS_ADDR' },
   },
 };
 const facts = (s: Session) => scenarioEnv({ state: () => s.state, initial: s.initial, spec: s.spec, hintBoost: 0 });
@@ -204,7 +205,7 @@ describe('gcx alert instances and amtool: the page, as the tools show it', () =>
     load(s);
     expect(sh(s, 'gcx alert instances list --datasource prom')).toMatch(/^NAME +STATE +ACTIVE FOR\nCheckoutErrors +firing +\d+m$/);
     expect(sh(s, 'gcx alert instances list --datasource prom --state pending')).toBe('No alert instances found.');
-    expect(sh(s, 'gcx alert instances list --datasource prom --state broken')).toMatch(/invalid --state/);
+    expect(sh(s, 'gcx alert instances list --datasource prom --state broken')).toMatch(/unknown value for --state/);
   });
   it('amtool alert query shows the firing alert with its summary; a silence hides it until -s', () => {
     const s = session(SPEC);
@@ -319,7 +320,91 @@ describe('promtool and logcli: help, flags, series', () => {
     expect(sh(s, 'logcli --help')).toMatch(/^usage: logcli \[<flags>\] <command>/);
     expect(sh(s, 'logcli help query')).toMatch(/^usage: logcli query/);
     expect(sh(s, `logcli query --bogus '{app="shop"}'`)).toBe("logcli: error: unknown long flag '--bogus', try --help");
-    run(s, 'export LOKI_ADDR=http://localhost:3999');
+    expect(sh(s, 'logcli --help')).toMatch(/also: the LOGS_ADDR environment variable/);
+    run(s, 'export LOGS_ADDR=localhost:3999');
     expect(sh(s, `logcli query '{app="shop"}'`)).toMatch(/127\.0\.0\.1:3999: connect: connection refused/);
+  });
+});
+
+describe('after review: the details a person who knows these tools would try', () => {
+  it('gcx: --version and version, help <command>, stacked -vh, -o choices, data source get -o yaml', () => {
+    const s = session(SPEC);
+    expect(sh(s, 'gcx --version')).toMatch(/^gcx v1\./);
+    expect(sh(s, 'oldctl --version')).toMatch(/^oldctl v0\./);
+    expect(sh(s, 'oldctl version')).toMatch(/unknown command "version" for "oldctl"/);
+    expect(sh(s, 'gcx help dashboards get')).toMatch(/Usage:\n {2}gcx dashboards get <name> \[flags\]/);
+    expect(sh(s, 'gcx help nope')).toMatch(/^Unknown help topic/);
+    expect(sh(s, 'gcx dashboards list -vh')).toMatch(/Usage:/);
+    expect(sh(s, 'gcx datasources list -o bogus')).toMatch(/unknown output format "bogus"/);
+    expect(JSON.parse(sh(s, 'gcx datasources list -o json'))[0]).toMatchObject({ uid: 'prom', type: 'prometheus' });
+    expect(sh(s, 'gcx datasources get prom -o yaml')).toMatch(/^uid: prom\nname: Metrics/);
+    expect(sh(s, 'gcx datasources get')).toMatch(/accepts 1 arg\(s\), received 0/);
+    expect(sh(s, 'gcx alert instances list -o json')).toBe('[]');
+    expect(sh(s, 'gcx alert instances list --datasource prom --state broken')).toMatch(/unknown value for --state "broken"/);
+  });
+  it('gcx: a graph of nothing but NaN says no data; a matrix in JSON carries unix times', () => {
+    const s = session(SPEC);
+    expect(sh(s, "gcx datasources prometheus query 'up / 0 * 0 / 0' --since 10m -o graph")).toBe('No data.');
+    const j = JSON.parse(sh(s, "gcx datasources prometheus query 'up[5m]' -o json"));
+    expect(j.data.resultType).toBe('matrix');
+    expect(j.data.result[0].values[0][0]).toBeGreaterThan(1_000_000_000);
+  });
+  it('pull and push with no edits changes nothing, and the panels keep their ids', () => {
+    const s = session(SPEC);
+    run(s, 'gcx resources pull');
+    expect(sh(s, 'gcx resources push')).toMatch(/unchanged\n1 resource pushed, 0 errors/);
+    expect(sh(s, 'dashboard panel latency')).toMatch(/p99 latency by service/);
+  });
+  it('gcx and logcli: --to ends a log window; logcli -o is checked; series {} is every stream', () => {
+    const s = session(SPEC);
+    const at = (min: number) => new Date((Math.floor(s.state.clock.now / 1000) + min * 60) * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
+    // the error line is at -14m: a window that ends at -20m does not reach it
+    expect(sh(s, `logcli query --from=${at(-40)} --to=${at(-20)} '{app="checkout"} |= "no such host"'`)).toBe('');
+    expect(sh(s, `logcli query --from=${at(-40)} --to=${at(-10)} '{app="checkout"} |= "no such host"'`)).toMatch(/no such host/);
+    expect(sh(s, `gcx datasources logstore query '{app="checkout"} |= "no such host"' --from ${at(-40)} --to ${at(-20)}`)).toBe('No logs.');
+    expect(sh(s, `logcli query -o json '{app="shop"}'`)).toMatch(/must be one of default,raw,jsonl/);
+    expect(sh(s, `logcli series '{}'`)).toBe('{app="checkout", env="prod"}\n{app="shop", env="prod"}');
+    expect(sh(s, `logcli series '{app="shop"}' '{app="x"}'`)).toMatch(/unexpected \{app="x"\}/);
+  });
+  it('amtool: -s alone shows the silenced only, -as both; regex matchers on silences; --receiver; config routes', () => {
+    const s = session(SPEC);
+    saveFile(s, RULES, RULE);
+    run(s, 'curl -X POST localhost:9090/-/reload');
+    for (let i = 0; i < 12; i++) run(s, 'true');
+    expect(sh(s, 'amtool alert query -s')).toBe('Alertname  Starts At  Summary  State');
+    run(s, "amtool silence add -c 'canary' alertname=CheckoutErrors");
+    expect(sh(s, 'amtool alert query -s')).toMatch(/CheckoutErrors .* suppressed/);
+    expect(sh(s, 'amtool alert query -as')).toMatch(/CheckoutErrors .* suppressed/);
+    expect(sh(s, 'amtool silence query -q alertname=~"Nope"')).toBe('');
+    expect(sh(s, 'amtool silence query -q alertname=~"Checkout.*"')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sh(s, 'amtool alert query -s -r pager')).toMatch(/CheckoutErrors/);
+    expect(sh(s, 'amtool alert query -s -r mail')).not.toMatch(/CheckoutErrors/);
+    expect(sh(s, 'amtool config routes --config.file=/etc/alertmanager/alertmanager.yml')).toMatch(/^Routing tree:/);
+    expect(sh(s, 'amtool config show')).toMatch(/not simulated/);
+    expect(sh(s, 'amtool config routes test severity=page')).toMatch(/not simulated/);
+    expect(sh(s, 'amtool alert query --no-bogus')).toBe("amtool: error: unknown long flag '--no-bogus'");
+    saveFile(s, '/tmp/null.yml', 'route:\n  receiver: mail\n  routes:\n    -\nreceivers:\n  - name: mail\n');
+    expect(sh(s, 'amtool check-config /tmp/null.yml')).toMatch(/FAILED: invalid route/);
+  });
+  it('promtool test rules: a huge repeat is refused before it is built; {} labels, Inf, ../ paths, fuzzy_compare', () => {
+    expect(expandValues('0+1x999999999')).toMatch(/too many samples/);
+    expect(expandValues('_x999999999')).toMatch(/too many samples/);
+    expect(expandValues('0+1e3x2')).toEqual([0, 1000, 2000]);
+    const s = session(SPEC);
+    saveFile(s, RULES, 'groups:\n  - name: g\n    rules:\n      - record: ratio\n        expr: sum(rate(http_requests_total{code="500"}[5m])) / sum(rate(http_requests_total[5m]))\n');
+    saveFile(s, '/etc/prometheus/tests/t.yml', `rule_files: [../rules/checkout.yml]\nfuzzy_compare: true\ntests:\n  - input_series:\n      - {series: 'http_requests_total{code="200"}', values: '0+90x10'}\n      - {series: 'http_requests_total{code="500"}', values: '0+10x10'}\n    promql_expr_test:\n      - {expr: 'sum(rate(http_requests_total{code="500"}[5m])) / sum(rate(http_requests_total[5m]))', eval_time: 10m, exp_samples: [{labels: '{}', value: 0.1}]}\n      - {expr: 'vector(1) / 0', eval_time: 1m, exp_samples: [{labels: '{}', value: +Inf}]}\n`);
+    expect(sh(s, 'promtool test rules /etc/prometheus/tests/t.yml')).toMatch(/SUCCESS/);
+    saveFile(s, '/etc/prometheus/tests/t.yml', `rule_files: [../rules/checkout.yml]\ntests:\n  - promql_expr_test:\n      - {expr: 'vector(1)', eval_time: soon, exp_samples: []}\n`);
+    expect(sh(s, 'promtool test rules /etc/prometheus/tests/t.yml')).toMatch(/not a valid duration string: "soon"/);
+  });
+  it('completion offers a tool\'s subcommands only where the tool is', async () => {
+    const { complete } = await import('../../src/terminal/complete');
+    const { content } = await import('../helpers');
+    const { cli: _c, ...noCli } = SPEC.observability!;
+    const without = session({ ...SPEC, observability: noCli });
+    const withIt = session(SPEC);
+    const opts = (x: Session) => complete(x.state, 'gcx ', 4, content().packages).options;
+    expect(opts(withIt)).toEqual(expect.arrayContaining(['dashboards', 'datasources']));
+    expect(opts(without)).not.toContain('dashboards');
   });
 });

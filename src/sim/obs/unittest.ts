@@ -6,6 +6,7 @@
 // PromQL subset (src/sim/obs/promql.ts); the series are held step by step, as a scrape would leave them.
 
 import { parse as parseYaml } from 'yaml';
+import { resolve } from '../path';
 import { checkRules, type Rule } from './rules';
 import { evaluate, fmtLabels, fmtValue, type Labels, parse, parseDuration, PromQLError, type Series, type SeriesSource } from './promql';
 
@@ -22,24 +23,35 @@ export interface UnitFiles {
   glob(pattern: string): string[];
 }
 
+/** A number as the series notation and the test file write it: Inf, -Inf, +Inf and NaN too. */
+const num = (raw: string): number => Number(String(raw).trim().replace(/^([-+]?)Inf$/, '$1Infinity'));
+
 /** Expand a series' values ('0+10x3 _ 5 stale') into samples: a number, null for a missing one, 'stale'. */
 export function expandValues(text: string): (number | null | 'stale')[] | string {
   const out: (number | null | 'stale')[] = [];
   const NUM = '[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?|[-+]?Inf|NaN';
+  const tooMany = `too many samples (at most ${MAX_SAMPLES} per series here)`;
+  // a repeat is counted before it is expanded: '0+1x999999999' is refused, not allocated
+  const room = (n: number): boolean => out.length + n <= MAX_SAMPLES;
   for (const tok of text.trim().split(/\s+/)) {
     if (tok === '') continue;
     let m: RegExpExecArray | null;
     if (tok === '_') out.push(null);
     else if (tok === 'stale') out.push('stale');
-    else if ((m = /^_x(\d+)$/.exec(tok))) for (let i = 0; i < Number(m[1]); i++) out.push(null);
-    else if ((m = new RegExp(`^(${NUM})([-+](?:\\d+(?:\\.\\d*)?|\\.\\d+))x(\\d+)$`).exec(tok))) {
-      const a = Number(m[1]!.replace('Inf', 'Infinity'));
+    else if ((m = /^_x(\d+)$/.exec(tok))) {
+      if (!room(Number(m[1]))) return tooMany;
+      for (let i = 0; i < Number(m[1]); i++) out.push(null);
+    } else if ((m = new RegExp(`^(${NUM})([-+](?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)x(\\d+)$`).exec(tok))) {
+      if (!room(Number(m[3]) + 1)) return tooMany;
+      const a = num(m[1]!);
       const b = Number(m[2]);
       for (let i = 0; i <= Number(m[3]); i++) out.push(a + i * b);
-    } else if ((m = new RegExp(`^(${NUM})x(\\d+)$`).exec(tok))) for (let i = 0; i <= Number(m[2]); i++) out.push(Number(m[1]!.replace('Inf', 'Infinity')));
-    else if (new RegExp(`^(${NUM})$`).test(tok)) out.push(Number(tok.replace('Inf', 'Infinity')));
+    } else if ((m = new RegExp(`^(${NUM})x(\\d+)$`).exec(tok))) {
+      if (!room(Number(m[2]) + 1)) return tooMany;
+      for (let i = 0; i <= Number(m[2]); i++) out.push(num(m[1]!));
+    } else if (new RegExp(`^(${NUM})$`).test(tok)) out.push(num(tok));
     else return `invalid value "${tok}"`;
-    if (out.length > MAX_SAMPLES) return `too many samples (at most ${MAX_SAMPLES} per test group here)`;
+    if (out.length > MAX_SAMPLES) return tooMany;
   }
   return out;
 }
@@ -62,6 +74,8 @@ function heldSeries(labels: Labels, samples: (number | null | 'stale')[], interv
 
 /** Labels of a series written as a selector: metric{a="b"}, equality matchers only. */
 function seriesLabels(text: string): Labels | string {
+  // an aggregation's result has no labels at all: written '{}' (or left empty) in a test
+  if (text.trim() === '' || text.trim() === '{}') return {};
   let n;
   try {
     n = parse(text);
@@ -131,6 +145,7 @@ export function testRulesFile(name: string, absPath: string, files: UnitFiles, r
   }
   if (!isMap(doc)) return fail(['  yaml: unmarshal errors: the test file is not a map']);
   for (const k of Object.keys(doc)) if (!['rule_files', 'evaluation_interval', 'group_eval_order', 'tests', 'fuzzy_compare'].includes(k)) return fail([`  yaml: unmarshal errors:\n    field ${k} not found in type main.unitTestFile`]);
+  const fuzzy = doc['fuzzy_compare'] === true;
   const evalInterval = doc['evaluation_interval'] === undefined ? 60 : parseDuration(String(doc['evaluation_interval']));
   if (evalInterval === null || evalInterval <= 0) return fail([`  not a valid duration string: ${JSON.stringify(String(doc['evaluation_interval']))}`]);
   // the rule files, relative to the test file's folder
@@ -139,7 +154,7 @@ export function testRulesFile(name: string, absPath: string, files: UnitFiles, r
   const rules: Rule[] = [];
   const warnings: string[] = [];
   for (const rf of ruleFiles) {
-    const p = rf.startsWith('/') ? rf : `${dir}/${rf}`.replace(/\/\.\//g, '/');
+    const p = resolve(dir, '/', rf);
     const hits = /[*?]/.test(p) ? files.glob(p) : files.read(p) !== null ? [p] : [];
     if (hits.length === 0) {
       if (/[*?]/.test(p)) warnings.push(`  WARNING: no file match pattern ${rf}`);
@@ -287,7 +302,11 @@ export function testRulesFile(name: string, absPath: string, files: UnitFiles, r
     });
     for (const e of exprTests) {
       const expr = String(e['expr'] ?? '');
-      const t = parseDuration(String(e['eval_time'] ?? '0s')) ?? 0;
+      const t = String(e['eval_time'] ?? '0s') === '0' ? 0 : parseDuration(String(e['eval_time'] ?? '0s'));
+      if (t === null) {
+        errs.push(`    ${nameLine}not a valid duration string: ${JSON.stringify(String(e['eval_time']))}`);
+        continue;
+      }
       let v;
       try {
         v = evaluate(parse(expr), src, t);
@@ -296,17 +315,23 @@ export function testRulesFile(name: string, absPath: string, files: UnitFiles, r
         errs.push(`    expr: ${JSON.stringify(expr)}, time: ${fmtDur(t)}, err: ${x.message}`);
         continue;
       }
-      const got = (v.type === 'vector' ? v.samples : v.type === 'scalar' ? [{ labels: {}, value: v.value }] : []).map((x) => `${fmtLabels(x.labels)} ${fmtValue(x.value)}`).sort();
-      const exp: string[] = [];
+      const gotS = (v.type === 'vector' ? v.samples : v.type === 'scalar' ? [{ labels: {}, value: v.value }] : []).map((x) => ({ k: fmtLabels(x.labels), v: x.value })).sort((a, b) => (a.k < b.k ? -1 : 1));
+      const expS: { k: string; v: number }[] = [];
       let bad = '';
       for (const s of (Array.isArray(e['exp_samples']) ? e['exp_samples'] : []).filter(isMap)) {
         const l = s['labels'] === undefined ? {} : seriesLabels(String(s['labels']));
         if (typeof l === 'string') bad = `could not parse labels ${String(s['labels'])}: ${l}`;
-        else exp.push(`${fmtLabels(l)} ${fmtValue(Number(s['value']))}`);
+        else expS.push({ k: fmtLabels(l), v: num(String(s['value'])) });
       }
-      exp.sort();
+      expS.sort((a, b) => (a.k < b.k ? -1 : 1));
+      // fuzzy_compare: values equal to a few units in the last place, as promtool's option allows
+      const close = (a: number, b: number): boolean => a === b || (Number.isNaN(a) && Number.isNaN(b)) || (fuzzy && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
+      // the same number as printed (this engine's float steps differ from Prometheus's in the last bits)
+      const same = expS.length === gotS.length && expS.every((x, i) => x.k === gotS[i]!.k && (fmtValue(x.v) === fmtValue(gotS[i]!.v) || close(x.v, gotS[i]!.v)));
+      const exp = expS.map((x) => `${x.k} ${fmtValue(x.v)}`);
+      const got = gotS.map((x) => `${x.k} ${fmtValue(x.v)}`);
       if (bad) errs.push(`    expr: ${JSON.stringify(expr)}, time: ${fmtDur(t)}, err: ${bad}`);
-      else if (exp.join('\n') !== got.join('\n')) errs.push(`    expr: ${JSON.stringify(expr)}, time: ${fmtDur(t)},\n        exp: ${JSON.stringify(exp)}\n        got: ${JSON.stringify(got)}`);
+      else if (!same) errs.push(`    expr: ${JSON.stringify(expr)}, time: ${fmtDur(t)},\n        exp: ${JSON.stringify(exp)}\n        got: ${JSON.stringify(got)}`);
     }
   });
   if (errs.length > 0) return fail(errs);

@@ -12,7 +12,6 @@
 import { parse as parseYaml, stringify } from 'yaml';
 import type { ObsCliSpec, ObservabilitySpec } from '../../content/types';
 import { join } from '../path';
-import type { SimState } from '../state';
 import { ensureDir } from '../state';
 import { isDir } from '../vfs';
 import { safeRegExp } from '../regex';
@@ -20,7 +19,7 @@ import { obsEpoch, obsNow, playerLogQuery, playerQuery } from '../obs/clock';
 import { boardName, dashboardOf, type PushedDashboard, serverUp, stepOf } from '../obs/init';
 import { fmtLabels, fmtValue, type Labels, parse, parseDuration, PromQLError, type Value } from '../obs/promql';
 import { writeText } from './files';
-import { type FlagDef, runTree, table, type TreeFlags, type TreeNode, usageErr } from './cmdtree';
+import { extent, type FlagDef, runTree, table, type TreeFlags, type TreeNode, usageErr } from './cmdtree';
 import { abs, type CmdResult, type Command, type Ctx, fail, ok, USAGE } from './util';
 import { braces, dial, labelValues, logsPort, metricsPort, notePanelQuery, rfc3339, sparkline, timeArg, tryRange } from './observe';
 
@@ -38,7 +37,18 @@ const GLOBALS: FlagDef[] = [
   { long: 'no-color', kind: 'bool', help: 'disable color output' },
   { long: 'verbose', short: 'v', kind: 'bool', help: 'verbose mode' },
 ];
-const out = (formats: string[], def: string): FlagDef => ({ long: 'output', short: 'o', kind: 'value', help: `output format, one of: ${formats.join(', ')}`, def });
+const out = (formats: string[], def: string): FlagDef => ({ long: 'output', short: 'o', kind: 'value', help: `output format, one of: ${formats.join(', ')}`, def, choices: formats });
+
+/** A list as the tool prints it: a table, or the rows as objects (keys from the headers) in JSON or YAML. */
+function listOut(f: TreeFlags, head: string[], rows: string[][], empty?: string): CmdResult {
+  const format = String(f['output'] ?? 'table');
+  if (format === 'json' || format === 'yaml') {
+    const data = rows.map((r) => Object.fromEntries(head.map((h, i) => [h.toLowerCase().replace(/ /g, '_'), r[i] ?? ''])));
+    return ok(format === 'json' ? JSON.stringify(data, null, 2).split('\n') : toYaml(data).trimEnd().split('\n'));
+  }
+  if (rows.length === 0 && empty !== undefined) return ok([empty]);
+  return ok(table(head, rows));
+}
 const DS_FLAG = (type: string): FlagDef => ({ long: 'datasource', short: 'd', kind: 'value', help: `the ${type} data source's UID (the context's default when left out)` });
 const TIME_FLAGS: FlagDef[] = [
   { long: 'from', kind: 'value', help: "start time: RFC 3339, unix seconds, or relative such as 'now-1h'" },
@@ -140,7 +150,7 @@ function promQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, 
     if (!q.ok) return fail([`Error: query failed: ${q.error}`], 1);
     const v = q.value;
     if (f['error-on-empty'] === true && ((v.type === 'vector' && v.samples.length === 0) || (v.type === 'matrix' && v.series.length === 0))) return fail(['Error: the query returned no results'], 1);
-    return ok(printInstant(v, w.t + epoch, format));
+    return ok(printInstant(v, w.t + epoch, epoch, format));
   }
   const q = playerQuery(ctx.s, o, expr, w.end);
   if (!q.ok) return fail([`Error: query failed: ${q.error}`], 1);
@@ -156,13 +166,15 @@ function promQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, 
   if (format === 'csv') return ok(['series,timestamp,value', ...series.flatMap((x) => x.points.map(([t, y]) => `"${fmtLabels(x.labels).replace(/"/g, '""')}",${t + epoch},${fmtValue(y)}`))]);
   const now = obsNow(ctx.s, o);
   if (format === 'graph') {
-    const all = series.flatMap((x) => x.points.map(([, y]) => y)).filter((y) => !Number.isNaN(y));
-    const lo = Math.min(...all);
-    const hi = Math.max(...all);
+    const ext = extent((function* () {
+      for (const x of series) for (const [, y] of x.points) yield y;
+    })());
+    if (!ext) return ok(['No data.']);
+    const { lo, hi } = ext;
     const times: number[] = [];
     for (let t = w.start; t <= w.end + 1e-9; t += w.step) times.push(t);
     const name = (l: Labels) => fmtLabels(l);
-    const width = Math.max(...series.map((x) => name(x.labels).length));
+    const width = series.reduce((m, x) => Math.max(m, name(x.labels).length), 0);
     const lines = series.map((x) => {
       const byT = new Map(x.points.map(([t, y]) => [Math.round(t), y]));
       const pts = times.map((t) => byT.get(Math.round(t)) ?? NaN);
@@ -177,11 +189,11 @@ function promQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, 
   }
   const rows = series.map((x) => {
     const ys = x.points.map(([, y]) => y);
-    const base = [fmtLabels(x.labels), short(ys[0] ?? NaN), short(ys[ys.length - 1] ?? NaN), short(Math.min(...ys)), short(Math.max(...ys))];
+    const e = extent(ys) ?? { lo: NaN, hi: NaN };
+    const base = [fmtLabels(x.labels), short(ys[0] ?? NaN), short(ys[ys.length - 1] ?? NaN), short(e.lo), short(e.hi)];
     // wide: the first time the series rose above half its range, the moment a panel's eye catches
     if (format === 'wide') {
-      const lo = Math.min(...ys);
-      const hi = Math.max(...ys);
+      const { lo, hi } = e;
       const k = x.points.findIndex(([, y]) => hi > lo && y >= lo + (hi - lo) / 2);
       base.push(String(x.points.length), k < 0 ? '-' : relLabel(now - x.points[k]![0]));
     }
@@ -190,8 +202,8 @@ function promQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, 
   return ok(table(['SERIES', 'FIRST', 'LAST', 'MIN', 'MAX', ...(format === 'wide' ? ['POINTS', 'ROSE AT'] : [])], rows));
 }
 
-function printInstant(v: Value, ts: number, format: string): string[] {
-  const data = v.type === 'vector' ? { resultType: 'vector', result: v.samples.map((x) => ({ metric: x.labels, value: [ts, fmtValue(x.value)] })) } : v.type === 'matrix' ? { resultType: 'matrix', result: v.series.map((x) => ({ metric: x.labels, values: x.points.map(([t, y]) => [t, fmtValue(y)]) })) } : { resultType: v.type, result: [ts, v.type === 'scalar' ? fmtValue(v.value) : v.value] };
+function printInstant(v: Value, ts: number, epoch: number, format: string): string[] {
+  const data = v.type === 'vector' ? { resultType: 'vector', result: v.samples.map((x) => ({ metric: x.labels, value: [ts, fmtValue(x.value)] })) } : v.type === 'matrix' ? { resultType: 'matrix', result: v.series.map((x) => ({ metric: x.labels, values: x.points.map(([t, y]) => [t + epoch, fmtValue(y)]) })) } : { resultType: v.type, result: [ts, v.type === 'scalar' ? fmtValue(v.value) : v.value] };
   if (format === 'json') return JSON.stringify({ status: 'success', data }, null, 2).split('\n');
   if (format === 'yaml') return toYaml({ status: 'success', data }).trimEnd().split('\n');
   if (v.type === 'scalar' || v.type === 'string') return format === 'csv' ? ['value', String(v.type === 'scalar' ? fmtValue(v.value) : v.value)] : table(['VALUE'], [[v.type === 'scalar' ? fmtValue(v.value) : v.value]]);
@@ -216,7 +228,7 @@ function promLabels(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags,
   return ok(table([label === undefined ? 'LABEL' : 'VALUE'], vals.map((x) => [x])));
 }
 
-function lokiQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, args: string[], path: string): CmdResult {
+function logsQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, args: string[], path: string): CmdResult {
   const d = pickDs(ctx, c, c.datasources.find((x) => x.serves === 'logs')?.type ?? '', f, path);
   if (!isDs(d)) return d;
   const src = typeof f['expr'] === 'string' ? f['expr'] : args[0];
@@ -233,7 +245,7 @@ function lokiQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, 
   const down = dial(ctx, o, `localhost:${logsPort(o)}`, logsPort(o), `${o.logs?.api_prefix ?? ''}/query_range`, 'logs');
   if (down) return fail([`Error: query failed: data source "${d.uid}": ${down.replace(/^Post /, 'Get ')}`], 1);
   const now = obsNow(ctx.s, o);
-  const res = playerLogQuery(ctx.s, o, src, { since: Math.max(1, now - w.start), limit: limit === 0 ? 100 : limit });
+  const res = playerLogQuery(ctx.s, o, src, { since: Math.max(1, w.end - w.start), end: w.end, limit: limit === 0 ? 100 : limit });
   if (!res.ok) return fail([`Error: query failed: ${res.error}`], 1);
   if (res.kind === 'metric') {
     if (res.samples.length === 0) return ok(['No data.']);
@@ -253,14 +265,14 @@ function lokiQuery(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, 
   return ok([...table(head, rows), ...(res.limited ? ['', `(showing the newest ${lines.length} lines: the --limit; there are more)`] : [])]);
 }
 
-function lokiLabels(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, path: string): CmdResult {
+function logsLabels(ctx: Ctx, o: ObservabilitySpec, c: ObsCliSpec, f: TreeFlags, path: string): CmdResult {
   const d = pickDs(ctx, c, c.datasources.find((x) => x.serves === 'logs')?.type ?? '', f, path);
   if (!isDs(d)) return d;
   const down = dial(ctx, o, `localhost:${logsPort(o)}`, logsPort(o), `${o.logs?.api_prefix ?? ''}/labels`, 'logs');
   if (down) return fail([`Error: data source "${d.uid}": ${down.replace(/^Post /, 'Get ')}`], 1);
   const label = typeof f['label'] === 'string' ? String(f['label']) : undefined;
   const vals = labelValues(ctx.s, o, label, 3600);
-  return ok(table([label === undefined ? 'LABEL' : 'VALUE'], vals.map((x) => [x])));
+  return listOut(f, [label === undefined ? 'LABEL' : 'VALUE'], vals.map((x) => [x]));
 }
 
 // ---------------------------------------------------------------- dashboards as resources
@@ -385,7 +397,7 @@ function resourcesPull(ctx: Ctx, c: ObsCliSpec, o: ObservabilitySpec, f: TreeFla
 }
 
 /** The resource files under the folders, read and checked: dashboards to push, and the errors per file. */
-function readResources(ctx: Ctx, c: ObsCliSpec, dirs: string[]): { files: { file: string; board: PushedDashboard; name: string }[]; errors: string[] } {
+function readResources(ctx: Ctx, c: ObsCliSpec, current: PushedDashboard | null, dirs: string[]): { files: { file: string; board: PushedDashboard; name: string }[]; errors: string[] } {
   const files: { file: string; board: PushedDashboard; name: string }[] = [];
   const errors: string[] = [];
   for (const dir of dirs) {
@@ -400,7 +412,7 @@ function readResources(ctx: Ctx, c: ObsCliSpec, dirs: string[]): { files: { file
       .sort();
     for (const p of paths) {
       const shown = `${dir.replace(/\/$/, '')}/${p.slice(prefix.length)}`;
-      const r = checkResource(c, ctx.s, (ctx.s.fs[p] as { content?: string }).content ?? '');
+      const r = checkResource(c, current, (ctx.s.fs[p] as { content?: string }).content ?? '');
       if (typeof r === 'string') errors.push(`${shown}: ${r}`);
       else files.push({ file: shown, ...r });
     }
@@ -409,7 +421,7 @@ function readResources(ctx: Ctx, c: ObsCliSpec, dirs: string[]): { files: { file
 }
 
 /** One resource file as the server would take it: a dashboard, or what is wrong with it. */
-function checkResource(c: ObsCliSpec, s: SimState, text: string): { board: PushedDashboard; name: string } | string {
+function checkResource(c: ObsCliSpec, before: PushedDashboard | null, text: string): { board: PushedDashboard; name: string } | string {
   let data: unknown;
   try {
     data = parseYaml(text);
@@ -433,7 +445,6 @@ function checkResource(c: ObsCliSpec, s: SimState, text: string): { board: Pushe
   const panels = spec['panels'];
   if (!Array.isArray(panels)) return 'spec.panels must be a list';
   if (panels.length > 12) return 'spec.panels: at most 12 panels on this server';
-  const before = s.obs?.board ?? null;
   const out: PushedDashboard['panels'] = [];
   const ids = new Set<string>();
   for (let i = 0; i < panels.length; i++) {
@@ -480,7 +491,7 @@ function resourcesPush(ctx: Ctx, c: ObsCliSpec, o: ObservabilitySpec, f: TreeFla
     if (typeof sel === 'string') return fail([`Error: ${sel}`], 1);
     sels.push(sel);
   }
-  const { files, errors } = readResources(ctx, c, dirs);
+  const { files, errors } = readResources(ctx, c, dashboardOf(ctx.s, o), dirs);
   const wanted = files.filter((x) => sels.length === 0 || sels.some((sel) => sel.kind === 'dashboards' && (sel.names.length === 0 || sel.names.includes(x.name))));
   // the server knows one dashboard: a new name would be a second one, which this simulator does not keep
   const current = dashboardOf(ctx.s, o);
@@ -504,7 +515,9 @@ function resourcesPush(ctx: Ctx, c: ObsCliSpec, o: ObservabilitySpec, f: TreeFla
   let pushed = 0;
   for (const x of okFiles) {
     const was = dashboardOf(ctx.s, o);
-    const same = was && JSON.stringify({ ...was, version: 0 }) === JSON.stringify({ ...x.board, version: 0 });
+    // the same dashboard, whatever the file spells out that the server would assume (a 30m range)
+    const norm = (d: PushedDashboard) => JSON.stringify([d.title, d.range ?? '30m', d.panels.map((p) => [p.id, p.title, p.expr, p.unit ?? '', p.legend ?? ''])]);
+    const same = was !== null && norm(was) === norm(x.board);
     if (!dry && !same && ctx.s.obs) ctx.s.obs.board = { ...x.board, version: (was?.version ?? 0) + 1 };
     pushed++;
     lines.push(`${dry ? '(dry run) ' : ''}dashboards.${dashGroup(c)}/${x.name} ${same ? 'unchanged' : 'updated'}`);
@@ -533,7 +546,7 @@ function alertInstances(ctx: Ctx, c: ObsCliSpec, o: ObservabilitySpec, f: TreeFl
   if (!['table', 'wide', 'json', 'yaml'].includes(format)) return usageErr(`unknown output format "${format}"`, path);
   const uid = typeof f['datasource'] === 'string' ? String(f['datasource']) : undefined;
   // without --datasource: the server's own (managed) rules, of which this one has none
-  if (uid === undefined) return ok(['No alert instances found.']);
+  if (uid === undefined) return format === 'json' ? ok(['[]']) : format === 'yaml' ? ok(['[]']) : ok(['No alert instances found.']);
   const d = c.datasources.find((x) => x.uid === uid);
   if (!d) return fail([`Error: data source "${uid}" not found`], 1);
   if (d.serves !== 'metrics') return fail([`Error: data source "${uid}" has no alerting rules`], 1);
@@ -557,7 +570,7 @@ function alertInstances(ctx: Ctx, c: ObsCliSpec, o: ObservabilitySpec, f: TreeFl
   }
   if (rows.length === 0) return ok(['No alert instances found.']);
   const now = obsNow(ctx.s, o);
-  return ok(table(['NAME', 'STATE', 'ACTIVE FOR', ...(format === 'wide' ? ['GROUP', 'LABELS'] : [])], rows.map((x) => [x.name, x.state, x.since === null ? '-' : relLabel(now - x.since).replace(/^-/, '') || '0s', ...(format === 'wide' ? [x.group, braces(x.labels)] : [])])));
+  return ok(table(['NAME', 'STATE', 'ACTIVE FOR', ...(format === 'wide' ? ['GROUP', 'LABELS'] : [])], rows.map((x) => [x.name, x.state, x.since === null ? '-' : now - x.since <= 0 ? '0s' : relLabel(now - x.since).replace(/^-/, ''), ...(format === 'wide' ? [x.group, braces(x.labels)] : [])])));
 }
 
 const safeRegex = (src: string): RegExp | 'bad' => safeRegExp(`^(?:${src})$`) ?? 'bad';
@@ -602,8 +615,8 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
     short: 'Show and switch the contexts the tool connects with',
     children: [
       { name: 'view', short: 'Print the configuration in use', flags: [out(['yaml', 'json'], 'yaml'), { long: 'minify', kind: 'bool', help: 'only what the current context uses' }], run: (f, a, p) => (a.length > 0 ? usageErr(`unknown command "${a[0]}" for "${p}"`, p) : needCtx(f, p, () => configView(ctx, c, f, p))) },
-      { name: 'current-context', short: 'Print the name of the current context', flags: [out(['text', 'json', 'yaml'], 'text')], run: (f, _a, p) => needCtx(f, p, () => ok([contextName(ctx, c)])) },
-      { name: 'list-contexts', short: 'List the contexts in the configuration', flags: [out(['table', 'json', 'yaml'], 'table')], run: (f, _a, p) => needCtx(f, p, () => ok(table(['CURRENT', 'NAME', 'SERVER'], [['*', contextName(ctx, c), server(c)]]))) },
+      { name: 'current-context', short: 'Print the name of the current context', flags: [out(['text', 'json', 'yaml'], 'text')], run: (f, _a, p) => needCtx(f, p, () => (f['output'] === 'json' ? ok([JSON.stringify(contextName(ctx, c))]) : ok([contextName(ctx, c)]))) },
+      { name: 'list-contexts', short: 'List the contexts in the configuration', flags: [out(['table', 'json', 'yaml'], 'table')], run: (f, _a, p) => needCtx(f, p, () => listOut(f, ['CURRENT', 'NAME', 'SERVER'], [['*', contextName(ctx, c), server(c)]])) },
       {
         name: 'use-context',
         aliases: ['use'],
@@ -624,7 +637,7 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
     name: 'resources',
     short: 'Dashboards and other resources as files: get, pull, validate, push',
     children: [
-      { name: 'list', short: 'List the kinds of resources the server has', flags: [out(['text', 'wide', 'json', 'yaml'], 'text')], run: (f, _a, p) => needCtx(f, p, () => ok(table(['KIND', 'GROUP', 'VERSION'], [['dashboards', dashGroup(c), 'v1'], ['folders', `folder.${c.api_group}`, 'v1']]))) },
+      { name: 'list', short: 'List the kinds of resources the server has', flags: [out(['text', 'wide', 'json', 'yaml'], 'text')], run: (f, _a, p) => needCtx(f, p, () => listOut(f, ['KIND', 'GROUP', 'VERSION'], [['dashboards', dashGroup(c), 'v1'], ['folders', `folder.${c.api_group}`, 'v1']])) },
       { name: 'get', args: '[RESOURCE_SELECTOR]...', short: 'Print resources from the server', flags: [out(['text', 'wide', 'json', 'yaml'], 'text'), ON_ERROR], run: (f, a, p) => needCtx(f, p, () => resourcesGet(ctx, c, o, f, a, p)) },
       { name: 'pull', args: '[RESOURCE_SELECTOR]...', short: 'Write resources from the server to files', flags: [out(['json', 'yaml'], 'json'), { ...PATH_FLAG, kind: 'array', type: 'string', help: 'the folder to write the resources into', def: './resources' }, ON_ERROR], run: (f, a, p) => needCtx(f, p, () => resourcesPull(ctx, c, o, f, a, p)) },
       { name: 'push', args: '[RESOURCE_SELECTOR]...', short: 'Create or update resources on the server from files', flags: [PATH_FLAG, { long: 'dry-run', kind: 'bool', help: 'show what would change, change nothing' }, ON_ERROR], run: (f, a, p) => needCtx(f, p, () => resourcesPush(ctx, c, o, f, a, p, false)) },
@@ -632,7 +645,9 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
     ],
   };
   const versionNode: TreeNode = { name: 'version', short: 'Print the version', flags: [out(['text', 'json', 'yaml'], 'text')], run: (f, _a, p) => version(f, p, prog) };
-  if (legacy) return { name: prog, short: `${prog}: the earlier command-line tool for dashboards as code; gcx is its successor (search and replace ${prog} with gcx)`, children: [config, resources, versionNode] };
+  const versionText = (): string[] => version({}, prog, prog).out;
+  // the older tool has --version but no version command; gcx has both
+  if (legacy) return { name: prog, short: `${prog}: the earlier command-line tool for dashboards as code; gcx is its successor (search and replace ${prog} with gcx)`, children: [config, resources], version: versionText };
 
   const dsNodes: TreeNode[] = c.datasources.map((d) => {
     const metrics = d.serves === 'metrics';
@@ -645,13 +660,13 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
           args: '[EXPR]',
           short: metrics ? 'Run a PromQL query: instant by default, over a range with --since or --from' : 'Run a LogQL query over a range (the last hour by default)',
           flags: [DS_FLAG(d.type), ...TIME_FLAGS, ...(metrics ? [{ long: 'time', kind: 'value' as const, help: 'evaluation time of an instant query; not with --from, --to or --since' }] : [{ long: 'limit', kind: 'value' as const, type: 'int', help: 'the most log lines to return (0: the server default)', def: '50' }]), out(metrics ? ['table', 'wide', 'graph', 'json', 'yaml', 'csv'] : ['table', 'wide', 'raw', 'json', 'yaml', 'csv'], 'table')],
-          run: (f, a, p) => needCtx(f, p, () => (metrics ? promQuery(ctx, o, c, f, a, p) : lokiQuery(ctx, o, c, f, a, p))),
+          run: (f, a, p) => needCtx(f, p, () => (metrics ? promQuery(ctx, o, c, f, a, p) : logsQuery(ctx, o, c, f, a, p))),
         },
         {
           name: 'labels',
           short: 'List the label names, or the values of one label',
           flags: [DS_FLAG(d.type), { long: 'label', short: 'l', kind: 'value', help: 'the values of this label (leave out for the names)' }, ...(metrics ? [{ long: 'metric', kind: 'value' as const, help: 'only series of this metric' }] : []), out(['table', 'json'], 'table')],
-          run: (f, a, p) => needCtx(f, p, () => (a.length > 0 ? usageErr(`unknown command "${a[0]}" for "${p}"`, p) : metrics ? promLabels(ctx, o, c, f, p) : lokiLabels(ctx, o, c, f, p))),
+          run: (f, a, p) => needCtx(f, p, () => (a.length > 0 ? usageErr(`unknown command "${a[0]}" for "${p}"`, p) : metrics ? promLabels(ctx, o, c, f, p) : logsLabels(ctx, o, c, f, p))),
         },
       ],
     };
@@ -659,6 +674,7 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
   return {
     name: prog,
     short: `${prog} talks to the dashboards server from the terminal: its data sources, dashboards, alerts and resources as code.`,
+    version: versionText,
     children: [
       {
         name: 'alert',
@@ -671,12 +687,12 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
               {
                 name: 'list',
                 short: 'List alert instances (the server-managed rules, or a data source rules with --datasource)',
-                flags: [{ long: 'datasource', kind: 'value', help: "a data source's UID: list the alerts of its own rules" }, { long: 'state', kind: 'value', help: 'only firing, pending or inactive' }, { long: 'name', kind: 'value', help: 'only rules whose name matches this regex' }, { long: 'group', kind: 'value', help: 'only this rule group' }, out(['table', 'wide', 'json', 'yaml'], 'table')],
+                flags: [{ long: 'datasource', kind: 'value', help: "a data source's UID: list the alerts of its own rules" }, { long: 'state', kind: 'value', help: 'only firing, pending or inactive', choices: ['firing', 'pending', 'inactive'] }, { long: 'name', kind: 'value', help: 'only rules whose name matches this regex' }, { long: 'group', kind: 'value', help: 'only this rule group' }, { long: 'folder', kind: 'value', help: "only this folder's rules (the data source's rules have none)" }, { long: 'rule', kind: 'value', help: "only this rule's UID" }, out(['table', 'wide', 'json', 'yaml'], 'table')],
                 run: (f, _a, p) => needCtx(f, p, () => alertInstances(ctx, c, o, f, p)),
               },
             ],
           },
-          { name: 'rules', short: 'The server-managed alert rules', children: [{ name: 'list', short: 'List the server-managed alert rules', flags: [out(['table', 'wide', 'json', 'yaml'], 'table'), { long: 'state', kind: 'value', help: 'only firing, pending or inactive' }], run: (f, _a, p) => needCtx(f, p, () => ok(['No alert rules found. (The rules of this machine live in its metrics server: gcx alert instances list --datasource <uid>.)'])) }] },
+          { name: 'rules', short: 'The server-managed alert rules', children: [{ name: 'list', short: 'List the server-managed alert rules', flags: [out(['table', 'wide', 'json', 'yaml'], 'table'), { long: 'state', kind: 'value', help: 'only firing, pending or inactive', choices: ['firing', 'pending', 'inactive'] }], run: (f, _a, p) => needCtx(f, p, () => listOut(f, ['UID', 'TITLE', 'STATE'], [], 'No alert rules found. (The rules of this machine live in its metrics server: gcx alert instances list --datasource <uid>.)')) }] },
         ],
       },
       config,
@@ -684,7 +700,7 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
         name: 'dashboards',
         short: 'List and read dashboards',
         children: [
-          { name: 'list', aliases: ['ls'], short: 'List the dashboards', flags: [out(['table', 'wide', 'json', 'yaml'], 'table'), { long: 'limit', kind: 'value', type: 'int', help: 'the most to list', def: '50' }], run: (f, _a, p) => needCtx(f, p, () => { const d = dashboardOf(ctx.s, o); return ok(d ? table(['NAME', 'TITLE', 'PANELS'], [[boardName(d.title), d.title, String(d.panels.length)]]) : ['No dashboards found.']); }) },
+          { name: 'list', aliases: ['ls'], short: 'List the dashboards', flags: [out(['table', 'wide', 'json', 'yaml'], 'table'), { long: 'limit', kind: 'value', type: 'int', help: 'the most to list', def: '50' }], run: (f, _a, p) => needCtx(f, p, () => { const d = dashboardOf(ctx.s, o); const lim = Number(f['limit'] ?? 50); if (!/^[0-9]+$/.test(String(f['limit'] ?? 50))) return usageErr(`invalid argument "${String(f['limit'])}" for "--limit" flag`, p); return listOut(f, ['NAME', 'TITLE', 'PANELS'], d && lim !== -1 ? [[boardName(d.title), d.title, String(d.panels.length)]] : [], 'No dashboards found.'); }) },
           { name: 'get', args: '<name>', short: 'Print one dashboard: -o yaml shows its panels and their queries', flags: [out(['table', 'wide', 'json', 'yaml'], 'table')], run: (f, a, p) => needCtx(f, p, () => dashboardsGet(ctx, c, o, f, a, p)) },
         ],
       },
@@ -692,8 +708,24 @@ function tree(ctx: Ctx, prog: string, legacy: boolean): TreeNode | null {
         name: 'datasources',
         short: 'The data sources and their queries',
         children: [
-          { name: 'list', short: 'List the data sources', flags: [{ long: 'type', short: 't', kind: 'value', help: 'only this type' }, { long: 'name', kind: 'value', help: 'only names containing this' }, out(['table', 'json', 'yaml'], 'table')], run: (f, _a, p) => needCtx(f, p, () => ok(table(['UID', 'NAME', 'TYPE', 'URL'], c.datasources.filter((d) => (typeof f['type'] !== 'string' || d.type === f['type']) && (typeof f['name'] !== 'string' || d.name.toLowerCase().includes(String(f['name']).toLowerCase()))).map((d) => [d.uid, d.name, d.type, `localhost:${d.serves === 'metrics' ? metricsPort(o) : logsPort(o)}`])))) },
-          { name: 'get', args: 'UID', short: 'Print one data source', run: (f, a, p) => needCtx(f, p, () => { const d = c.datasources.find((x) => x.uid === a[0]); return d ? ok([`UID:    ${d.uid}`, `Name:   ${d.name}`, `Type:   ${d.type}`, `URL:    localhost:${d.serves === 'metrics' ? metricsPort(o) : logsPort(o)}`, `Access: proxy`]) : fail([`Error: data source "${a[0] ?? ''}" not found`], 1); }) },
+          { name: 'list', short: 'List the data sources', flags: [{ long: 'type', short: 't', kind: 'value', help: 'only this type' }, { long: 'name', kind: 'value', help: 'only names containing this' }, out(['table', 'json', 'yaml'], 'table')], run: (f, _a, p) => needCtx(f, p, () => listOut(f, ['UID', 'NAME', 'TYPE', 'URL'], c.datasources.filter((d) => (typeof f['type'] !== 'string' || d.type === f['type']) && (typeof f['name'] !== 'string' || d.name.toLowerCase().includes(String(f['name']).toLowerCase()))).map((d) => [d.uid, d.name, d.type, `localhost:${d.serves === 'metrics' ? metricsPort(o) : logsPort(o)}`]))) },
+          {
+            name: 'get',
+            args: 'UID',
+            short: 'Print one data source (-o yaml or json: as a manifest)',
+            flags: [out(['text', 'json', 'yaml'], 'text')],
+            run: (f, a, p) =>
+              needCtx(f, p, () => {
+                if (a.length !== 1) return usageErr(`accepts 1 arg(s), received ${a.length}`, p);
+                const d = c.datasources.find((x) => x.uid === a[0]);
+                if (!d) return fail([`Error: data source "${a[0]}" not found`], 1);
+                const url = `localhost:${d.serves === 'metrics' ? metricsPort(o) : logsPort(o)}`;
+                const data = { uid: d.uid, name: d.name, type: d.type, url, access: 'proxy' };
+                if (f['output'] === 'json') return ok(JSON.stringify(data, null, 2).split('\n'));
+                if (f['output'] === 'yaml') return ok(toYaml(data).trimEnd().split('\n'));
+                return ok([`UID:    ${d.uid}`, `Name:   ${d.name}`, `Type:   ${d.type}`, `URL:    ${url}`, 'Access: proxy']);
+              }),
+          },
           ...dsNodes,
         ],
       },

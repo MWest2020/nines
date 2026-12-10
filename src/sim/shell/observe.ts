@@ -262,7 +262,7 @@ const LOGCLI_FLAGS = new Set(['limit', 'since', 'forward', 'quiet', 'output', 'a
 
 /** logcli's help, per command: the shape of the real tool's, in our own words. */
 const LOGCLI_HELP: Record<string, string[]> = {
-  '': ['usage: logcli [<flags>] <command> [<args> ...]', '', 'Query the log server from the terminal, with LogQL.', '', 'Flags:', '  -h, --help           Show help (also for a command: logcli <command> --help).', '      --version        Show the version.', '  -q, --quiet          Leave out the query metadata (Common labels).', '  -o, --output=default  How to print lines: default, raw or jsonl.', '      --addr="localhost:3100"', '                       The log server to talk to (also: the LOKI_ADDR environment variable).', '      --org-id=ORG-ID  The tenant to ask as.', '', 'Commands:', '  help [<command>...]', '    Show help.', '', '  query [<flags>] <query>', '    Run a LogQL query over a range: log lines, newest first, or a metric query.', '', '  instant-query [<flags>] <query>', '    Run a LogQL metric query at one moment.', '', '  labels [<flags>] [<label>]', '    The label names, or the values of one label.', '', '  series [<flags>] <matcher>', '    The streams a stream selector matches (--analyze-labels: a summary of their labels).', ''],
+  '': ['usage: logcli [<flags>] <command> [<args> ...]', '', 'Query the log server from the terminal, with LogQL.', '', 'Flags:', '  -h, --help           Show help (also for a command: logcli <command> --help).', '      --version        Show the version.', '  -q, --quiet          Leave out the query metadata (Common labels).', '  -o, --output=default  How to print lines: default, raw or jsonl.', '      --addr="localhost:3100"', '                       The log server to talk to$ADDR_ENV.', '      --org-id=ORG-ID  The tenant to ask as.', '', 'Commands:', '  help [<command>...]', '    Show help.', '', '  query [<flags>] <query>', '    Run a LogQL query over a range: log lines, newest first, or a metric query.', '', '  instant-query [<flags>] <query>', '    Run a LogQL metric query at one moment.', '', '  labels [<flags>] [<label>]', '    The label names, or the values of one label.', '', '  series [<flags>] <matcher>', '    The streams a stream selector matches (--analyze-labels: a summary of their labels).', ''],
   query: ['usage: logcli query [<flags>] <query>', '', 'Run a LogQL query over a range. Log lines come newest first, up to --limit.', '', 'Flags:', '  --limit=30     The most lines to return.', '  --since=1h     How far back to look.', '  --from=FROM    The start (RFC 3339), instead of --since.', '  --to=TO        The end (RFC 3339).', '  --forward      Oldest first.', '', 'Args:', "  <query>  The LogQL query, e.g. '{app=\"checkout\"} |= \"error\"'"],
   'instant-query': ['usage: logcli instant-query [<flags>] <query>', '', 'Run a LogQL metric query at one moment, such as count_over_time({app="x"}[5m]).', '', 'Args:', '  <query>  The LogQL metric query.'],
   labels: ['usage: logcli labels [<flags>] [<label>]', '', 'The label names the streams have, or with a name, the values of that label.', '', 'Flags:', '  --since=1h  How far back to look.', '', 'Args:', '  [<label>]  The label whose values to list.'],
@@ -283,26 +283,46 @@ const logcli: Command = (ctx, args) => {
   const [sub, ...rest] = r.rest;
   if (sub === 'help' || r.f['help'] || r.f['h']) {
     const key = sub === 'help' ? (rest[0] ?? '') : (sub ?? '');
-    return ok(own(LOGCLI_HELP, key) ?? LOGCLI_HELP['']!);
+    // the address's environment variable is named by content (logs.addr_env): the product's name stays out of code
+    const envName = o.logs.addr_env;
+    return ok((own(LOGCLI_HELP, key) ?? LOGCLI_HELP['']!).map((l) => l.replace('$ADDR_ENV', envName ? ` (also: the ${envName} environment variable)` : '')));
   }
-  // --addr, else LOKI_ADDR from the environment, else the default
-  const env = ctx.s.exported.includes('LOKI_ADDR') ? own(ctx.s.vars, 'LOKI_ADDR') : undefined;
+  // --addr, else the environment variable content names (logs.addr_env), else the default
+  const envName = o.logs.addr_env;
+  const env = envName !== undefined && ctx.s.exported.includes(envName) ? own(ctx.s.vars, envName) : undefined;
   const addr = typeof r.f['addr'] === 'string' ? r.f['addr'] : env !== undefined && env !== '' ? env : `localhost:${logsPort(o)}`;
   const prefix = o.logs.api_prefix;
   const down = (path: string): string | null => {
     const e = dial(ctx, o, addr, logsPort(o), `${prefix}${path}`, 'logs');
     return e ? e.replace(/^Post /, 'Get ') : null;
   };
-  const since = r.f['since'] !== undefined ? parseDuration(String(r.f['since'])) : 3600;
+  let since = r.f['since'] !== undefined ? parseDuration(String(r.f['since'])) : 3600;
   if (since === null) return fail([`logcli: error: invalid duration for --since: ${String(r.f['since'])}`], 1);
+  // --from and --to (RFC 3339): a window that ends at --to, and starts at --from instead of --since
+  const nowT = obsNow(ctx.s, o);
+  let end: number | undefined;
+  for (const k of ['from', 'to'] as const) {
+    if (r.f[k] === undefined) continue;
+    const u = rfc3339Seconds(String(r.f[k]));
+    if (u === null) return fail([`logcli: error: unable to parse time ${JSON.stringify(String(r.f[k]))}: use RFC 3339, e.g. 2026-01-01T00:00:00Z`], 1);
+    if (k === 'to') end = u - obsEpoch(ctx.s);
+  }
+  if (r.f['from'] !== undefined) {
+    const start = rfc3339Seconds(String(r.f['from']))! - obsEpoch(ctx.s);
+    since = Math.max(1, (end ?? nowT) - start);
+  }
+  const mode = String(r.f['o'] ?? r.f['output'] ?? 'default');
+  if (!['default', 'raw', 'jsonl'].includes(mode)) return fail([`logcli: error: enum value must be one of default,raw,jsonl, got '${mode}'`], 1);
   if (sub === 'series') {
     const sel = rest[0];
-    if (sel === undefined || rest.length > 1) return fail(["logcli: error: required argument 'matcher' not provided, try --help"], 1);
+    if (sel === undefined) return fail(["logcli: error: required argument 'matcher' not provided, try --help"], 1);
+    if (rest.length > 1) return fail([`logcli: error: unexpected ${rest[1]}, try --help`], 1);
     const e = down('/series');
     if (e) return fail([`Error doing request: ${e}`], 1);
     let q;
     try {
-      q = parseLogQL(sel);
+      // '{}' is every stream, as logcli series takes it (logcli series '{}' --analyze-labels)
+      q = sel.replace(/\s/g, '') === '{}' ? { kind: 'log' as const, selector: [], stages: [] } : parseLogQL(sel);
     } catch (x) {
       if (x instanceof LogQLError) return fail([`Query failed: Error response from server: ${x.message} (<nil>) attempts remaining: 0`], 1);
       throw x;
@@ -333,7 +353,7 @@ const logcli: Command = (ctx, args) => {
     if (!Number.isInteger(limit) || limit < 1) return fail([`logcli: error: strconv.ParseInt: parsing ${JSON.stringify(String(r.f['limit']))}: invalid syntax`], 1);
     const e = down(sub === 'query' ? '/query_range' : '/query');
     if (e) return fail([`Query failed: error sending request ${e}`], 1);
-    const res = playerLogQuery(ctx.s, o, src, { since, limit, forward: r.f['forward'] === true });
+    const res = playerLogQuery(ctx.s, o, src, { since, limit, forward: r.f['forward'] === true, ...(end !== undefined ? { end } : {}) });
     if (!res.ok) return fail([`Query failed: Error response from server: ${res.error} (<nil>) attempts remaining: 0`], 1);
     const now = obsNow(ctx.s, o);
     if (res.kind === 'metric') {
@@ -341,7 +361,6 @@ const logcli: Command = (ctx, args) => {
       return ok(['[', ...res.samples.map((x, i) => `  {"metric": ${JSON.stringify(x.labels)}, "value": [${(obsEpoch(ctx.s) + now).toFixed(3)}, "${fmtValue(x.value)}"]}${i < res.samples.length - 1 ? ',' : ''}`), ']']);
     }
     if (sub === 'instant-query') return fail(['Query failed: Error response from server: log queries are not supported as an instant query type, please change your query to a range query type (<nil>) attempts remaining: 0'], 1);
-    const mode = String(r.f['o'] ?? r.f['output'] ?? 'default');
     const quiet = r.f['q'] === true || r.f['quiet'] === true;
     const lines = res.lines;
     if (mode === 'raw') return ok(lines.map((l) => l.text));

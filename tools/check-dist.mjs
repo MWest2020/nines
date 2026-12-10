@@ -24,7 +24,8 @@ const FLAGS = JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'flags.json'), '
 for (const f of turnedOn) if (!Object.hasOwn(FLAGS, f)) throw new Error(`--release: "${f}" is not a release flag of src/core/flags.json`);
 const RELEASE_ONLY = {
   // the observatory (docs/plans/grafana-observatory.md): Grafana Labs' marks, and the logo file
-  observatory: { names: /grafana|\bloki\b/i, files: 'assets/brand/grafana', links: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'] },
+  // loki also inside an identifier (LOKI_ADDR, loki_url): a letter on neither side, an underscore allowed
+  observatory: { names: /grafana|(?<![a-z])loki(?![a-z])/i, files: 'assets/brand/grafana', links: ['https://grafana.com/', 'https://grafana.com/story-of-grafana/'] },
   // the status tower (REVIEW-betterstack.md): Better Stack's name, and the tower's sheet with the plate
   statustower: { names: /better[\s_-]*stack/i, files: 'assets/tiles/statustower.png', links: [] },
   // the mentor hint (docs/plans/claude-hints.md): the API provider's and the model's names (the notice and

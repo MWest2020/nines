@@ -1128,7 +1128,7 @@ export interface ObservabilitySpec {
   /** seconds of metric time per command (default 60) */
   step?: number;
   metrics: { port?: number; service?: string; rules_dir?: string; series: ObsSeriesSpec[] };
-  logs?: { port?: number; service?: string; api_prefix: string; streams: { labels: ObsLabels; lines: ObsLogLineSpec[] }[] };
+  logs?: { port?: number; service?: string; api_prefix: string; addr_env?: string; streams: { labels: ObsLabels; lines: ObsLogLineSpec[] }[] };
   dashboard?: { title: string; range?: string; panels: ObsPanelSpec[] };
   incidents?: ObsIncidentSpec[];
   replay?: Record<string, { duration: string; effects?: ObsEffectSpec[] }>;
