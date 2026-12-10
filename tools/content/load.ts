@@ -52,7 +52,8 @@ import { LANE_BASE, MAX_CARS } from '../../src/world/traffic';
 import { doorGids, exitGids, HOST_NAME, hostList, RACK_ID, rackGids, signGids, tileStrings } from '../../src/world/signs';
 import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
-import { COMMANDS } from '../../src/sim/shell/commands';
+import { COMMANDS as BASE_COMMANDS } from '../../src/sim/shell/commands';
+import { TOWER_CLI_COMMANDS } from '../../src/sim/shell/towercli';
 import { NODES } from '../../src/sim/shell/kubectl';
 import { parseRule, SIZES } from '../../src/sim/cloud';
 import { parse as parsePromQL, parseDuration as parsePromDuration, query as queryPromQL, RETENTION } from '../../src/sim/obs/promql';
@@ -333,6 +334,9 @@ const dirnameOf = (p: string): string => (p.lastIndexOf('/') <= 0 ? '/' : p.slic
 const PLACEHOLDER = /\{([a-z0-9_]+)\}/g;
 const placeholders = (s: string): string => [...s.matchAll(PLACEHOLDER)].map((m) => m[1]).sort().join(',');
 
+/** The commands quick lines and ran() may name: the game's, and those of the release flags turned on. */
+let COMMANDS: Record<string, unknown> = BASE_COMMANDS;
+
 export function loadContent(contentDir: string, schemaDir: string, options: LoadOptions = {}): LoadResult {
   const errors: string[] = [];
   const sprites: SpriteRef[] = [];
@@ -435,6 +439,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // nothing of it is read, checked or bundled, so the build ships no trace of it; the content tests
   // load the tree with every flag on as well, so flagged content is still checked.
   const release = options.release ?? RELEASE_FLAGS;
+  // the status tower's betterstack command (src/sim/shell/towercli.ts) is a command of this terminal in a
+  // build with the flag; the game's own table has it only there (STATUSTOWER_CLI, a build-time constant
+  // that this Node-side loader does not see)
+  COMMANDS = release['statustower'] === true ? { ...BASE_COMMANDS, ...TOWER_CLI_COMMANDS } : BASE_COMMANDS;
   const knownFlags = releaseFlags([]);
   /** folders and files of content this build leaves out (absolute paths) */
   const leftOut = new Set<string>();
