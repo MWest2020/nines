@@ -13,9 +13,11 @@ set -euo pipefail
 
 name="${1:-}"
 case "$name" in
-  observatory) project=nines-observatory-preview; release=observatory; start=observatory ;;
+  # with the mentor hint too (Mark, 10 Dec 2026: "Can we enable it in the preview for grafana, better stack?");
+  # production keeps mentorHints off (src/core/flags.json)
+  observatory) project=nines-observatory-preview; release=observatory,mentorHints; start=observatory ;;
   # the status tower is reached through Observatory Hill, so its preview has both (REVIEW-betterstack.md)
-  statustower) project=nines-statustower-preview; release=observatory,statustower; start=statustower ;;
+  statustower) project=nines-statustower-preview; release=observatory,statustower,mentorHints; start=statustower ;;
   # the mentor hint: the Worker answers this origin only (worker/hints/wrangler.toml, ALLOWED_ORIGINS).
   # With observatory too: the barrier the password opens is the door to Observatory Hill, and without
   # its flag that door is a wall (tools/preview/barrier.ts; the hints preview of 10 Dec 2026)

@@ -7,8 +7,8 @@ mail is his go for this one public surface: a preview build on its own Cloudflar
 
 | Preview | Project | Address | Release flags |
 | ------- | ------- | ------- | ------------- |
-| observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory` |
-| statustower | `nines-statustower-preview` | https://nines-statustower-preview.pages.dev/ | `observatory`, `statustower` (the tower is reached through Observatory Hill) |
+| observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory`, `mentorHints` (since 10 Dec 2026) |
+| statustower | `nines-statustower-preview` | https://nines-statustower-preview.pages.dev/ | `observatory`, `statustower` (the tower is reached through Observatory Hill), `mentorHints` (since 10 Dec 2026) |
 | hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints` (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
 
 The two are separate on purpose: the link Mark sends to Grafana Labs has no trace of the status tower

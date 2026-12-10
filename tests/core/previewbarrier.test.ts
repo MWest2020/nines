@@ -36,3 +36,20 @@ describe('the barrier of a preview with a password', () => {
     }
   });
 });
+
+describe('the mentor hint in the previews (worker/hints/wrangler.toml)', () => {
+  it('answers exactly the previews built with mentorHints, and no production origin', () => {
+    const script = readFileSync(join(ROOT, 'tools', 'preview', 'deploy.sh'), 'utf8');
+    const withHints = [...script.matchAll(/^\s*[a-z]+\) project=([a-z-]+); release=([A-Za-z,]+); start=[A-Za-z]+ ;;$/gm)]
+      .filter((m) => m[2]!.split(',').includes('mentorHints'))
+      .map((m) => `https://${m[1]}.pages.dev`);
+    expect(withHints).toEqual(['https://nines-observatory-preview.pages.dev', 'https://nines-statustower-preview.pages.dev', 'https://nines-hints-preview.pages.dev']);
+    const toml = readFileSync(join(ROOT, 'worker', 'hints', 'wrangler.toml'), 'utf8');
+    const origins = /^ALLOWED_ORIGINS = "(.*)"$/m.exec(toml)![1]!.split(',');
+    expect([...origins].sort()).toEqual([...withHints].sort());
+    expect(origins.some((o) => /worldofnines\.com|github\.io/.test(o))).toBe(false);
+  });
+  it('stays off in production', () => {
+    expect(releaseFlags([])['mentorHints']).toBe(false);
+  });
+});

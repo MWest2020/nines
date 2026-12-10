@@ -58,13 +58,18 @@ if ! grep -q '"CLAUDE_HINTS"' <<<"$secrets"; then printf on | wrangler secret pu
 # the checks: another origin is refused, the preview's preflight is answered, a malformed request is
 # a 204 (the static hint), and the totals need the token
 url=https://api.worldofnines.com/v1/hint
-origin=https://nines-hints-preview.pages.dev
-for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-  code="$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $origin" "$url" || true)"
-  [ "$code" = 204 ] && break
-  sleep 10
+# every origin of ALLOWED_ORIGINS (wrangler.toml) gets its preflight answered
+origins="$(sed -n 's/^ALLOWED_ORIGINS = "\(.*\)"$/\1/p' wrangler.toml | tr ',' ' ')"
+[ -n "$origins" ] || { echo "no ALLOWED_ORIGINS in wrangler.toml" >&2; exit 1; }
+for origin in $origins; do
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    code="$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS -H "Origin: $origin" "$url" || true)"
+    [ "$code" = 204 ] && break
+    sleep 10
+  done
+  [ "$code" = 204 ] || { echo "preflight from $origin: $code, not 204" >&2; exit 1; }
 done
-[ "$code" = 204 ] || { echo "preflight: $code, not 204" >&2; exit 1; }
+origin=https://nines-hints-preview.pages.dev
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://example.com' -H 'Content-Type: application/json' -d '{}' "$url")"
 [ "$code" = 403 ] || { echo "another origin: $code, not 403" >&2; exit 1; }
 fallback="$(curl -s -D - -o /dev/null -X POST -H "Origin: $origin" -H 'Content-Type: application/json' -d '{}' "$url" | tr -d '\r' | awk -F': ' 'tolower($1)=="x-hint-fallback"{print $2}')"
