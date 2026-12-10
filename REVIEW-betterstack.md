@@ -32,9 +32,16 @@ That attribution is our own proposal. Please change it to the wording you prefer
 - **Uma, the keeper.** Talking to her opens her info screen: what the tower is, what uptime
   monitoring, log search, on-call and status pages are, and the attribution. It has text only, with no
   logo and no link.
+- **The command line.** The tower's terminals have a simulated `betterstack` command, named and shaped
+  after your command-line tool as its public documentation describes it: `betterstack monitor list`,
+  `betterstack incident acknowledge <id>`, `betterstack tail <source> -f`, `betterstack console <source>`
+  with a small SQL subset, `betterstack status-report create`, `--help` everywhere and `--json` on lists.
+  It is our own code and our own words, it talks to no account and no server, and it says so in its
+  help. The quests teach it first. The generic commands (`monitors`, `logs`, `incident`, `statuspage`)
+  still work and finish every quest too, so the tower can do without the name if you prefer.
 - **Three quests.** The tools are simulated inside the game; no real service is contacted and nothing
-  leaves the device. The commands have generic names (`monitors`, `logs`, `incident`, `statuspage`),
-  and none of the quests names Better Stack:
+  leaves the device. The quests name only the command `betterstack`, typed as your tool is typed, never
+  the company:
   1. **Red light.** Support says the shop is slow. The uptime monitors show one monitor failing its
      checks from every region (checkout, 502), one that is slow but passing (search, the decoy) and one
      paused for maintenance. Name the failing one.
@@ -88,7 +95,7 @@ Stack", with a space. So the rules below are our own, and they hold until you gi
 | --- | --- | --- |
 | **No logo, nothing that looks like one.** | The plate is text in the game's font. The tower is our own drawing. No file of Better Stack's is in the repository or the game. | `tests/content/brand.test.ts`: no brand folder or file anywhere, and no logo or link on Uma's info screen. |
 | **The name as you write it, plain.** | "Better Stack": never "BetterStack", lower case, possessive, hyphenated, compounded, or with ® or ™. | The same test, on every string behind the flag, in English and Dutch. |
-| **Only where it is needed.** | Five strings: the plate (also drawn in the plate's pixels), the plate's sign text, and Uma's info screen (its title, one paragraph and the attribution). The credits show that same title and attribution. The quests and the simulated tools never name you. | The same test lists exactly those strings. |
+| **Only where it is needed.** | Six strings name the company: the plate (also drawn in the plate's pixels), the plate's sign text, and Uma's info screen (its title, two paragraphs and the attribution). The credits show that same title and attribution. The quests and the simulated tools name only the command `betterstack`, in lower case as it is typed, never the company. | The same test lists exactly those strings, and allows the command's name only in the tower's own content. |
 | **No claim of partnership, sponsorship or approval.** | The texts say the tools are simulated, and the attribution says we are not affiliated. | The test refuses sponsor, partner, official, endorsed, affiliated, certified, approved, authorized, powered by and the Dutch words, except inside the attribution's own denial. |
 | **No link.** | The game links to nothing of yours. | The content validator and `tools/check-dist.mjs` allow no outbound link for this flag. |
 | **Nothing in a build with the flag off.** | The released game, the website and the app ship no trace of the tower. | `tools/check-dist.mjs` fails a build with the flag off that contains "Better Stack" anywhere, or the tower's image. It fails the Grafana preview the same way. CI runs it on every change. |
@@ -104,6 +111,9 @@ Stack", with a space. So the rules below are our own, and they hold until you gi
 4. **A link.** Should the info screen link to betterstack.com? The default is no link.
 5. **Commercial use.** The game is sold on Google Play (a one-time €1 unlock for the later towns).
    Junior Village, where the tower is, is free. Is that fine, or do you need a written agreement?
-6. **Anything else** you want changed before release: wording, the quests, placement, the art.
+6. **The command's name.** Is it fine that the simulated tool is called `betterstack` and follows your
+   CLI's commands, or would you prefer the generic commands only? The default is `betterstack`, with the
+   generic commands kept as they are.
+7. **Anything else** you want changed before release: wording, the quests, placement, the art.
 
 We change what you ask, send you a new preview, and switch the flag on only after your written OK.
