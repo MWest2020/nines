@@ -7,6 +7,10 @@
 #   tools/preview/deploy.sh statustower
 #   tools/preview/deploy.sh hints          (the mentor hint, docs/how-to/mentor-hints-worker.md)
 #
+# PREVIEW_BRANCH=<name> deploys a branch build of the same project instead of its production deployment:
+# https://<name>.<project>.pages.dev/, same password, same noindex; the project's own URL keeps what it had
+# (the status tower's betterstack command went up as PREVIEW_BRANCH=cli for the demo of 11 Dec 2026).
+#
 # The password is never in git: it comes from ~/.config/nines/preview.env
 # (PREVIEW_PASSWORD_<NAME>=<word>), the Cloudflare token from ~/.config/cloudflare/worldofnines.env.
 set -euo pipefail
@@ -21,6 +25,9 @@ case "$name" in
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 
+branch="${PREVIEW_BRANCH:-main}"
+[[ "$branch" =~ ^[a-z0-9][a-z0-9-]{0,27}$ ]] || { echo "PREVIEW_BRANCH: lower-case letters, digits and -" >&2; exit 2; }
+
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 set -a
@@ -34,6 +41,7 @@ password="${!var:-}"
 [ -n "$password" ] || { echo "$var is not set in ~/.config/nines/preview.env" >&2; exit 1; }
 
 out="test-results/preview-online-$name"
+[ "$branch" = main ] || out="$out-$branch"
 rm -rf "$out"
 # a clean environment: no other NINES_* setting of this shell (the test route, a paygate test key)
 # may reach a build that goes online
@@ -62,9 +70,10 @@ wrangler() { npx --yes "wrangler@$wrangler_version" "$@"; }
 if ! wrangler pages project list 2>/dev/null | grep -qw "$project"; then
   wrangler pages project create "$project" --production-branch=main
 fi
-wrangler pages deploy "$out" --project-name="$project" --branch=main --commit-hash="$(git rev-parse HEAD)" --commit-dirty=true
+wrangler pages deploy "$out" --project-name="$project" --branch="$branch" --commit-hash="$(git rev-parse HEAD)" --commit-dirty=true
 
 url="https://$project.pages.dev/"
+[ "$branch" = main ] || url="https://$branch.$project.pages.dev/"
 # from here (in the EU); the check from outside the EU is the workflow preview-check
 for i in 1 2 3 4 5 6; do
   if curl -fsS -o /dev/null "$url"; then break; fi

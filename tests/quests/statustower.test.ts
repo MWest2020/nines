@@ -246,3 +246,96 @@ describe('The honest page: acknowledge, tell, fix, resolve', () => {
     expect(sh(s, 'statuspage resolve "nothing"')).toMatch(/no open incident to resolve/);
   });
 });
+
+// The same three quests played through the tower's vendor-shaped command (src/sim/shell/towercli.ts;
+// Mark, 10 Dec 2026: "same for betterstack"), which the quests now teach first; the plays above, with the
+// short commands, are the fallback and must keep working.
+describe('the quests through betterstack', () => {
+  it('Red light: monitor list, monitor get, the file (par)', () => {
+    const s = open('st-red-light');
+    expect(sh(s, 'betterstack monitor list')).toMatch(/checkout +Checkout +down/);
+    expect(sh(s, 'betterstack monitor get checkout')).toMatch(/failed: 502 Bad Gateway/);
+    const f = '/home/dev/incident.md';
+    const r = saveFile(s, f, file(s, f).replace('Monitor:', 'Monitor: checkout'));
+    expect(done(r)).toEqual(['checks', 'monitor']);
+    expect(r.won).toBe(true);
+    parFits('st-red-light', 3);
+  });
+  it('Red light: the hints name betterstack, and stop nagging once it ran', () => {
+    const s = open('st-red-light');
+    run(s, 'ls');
+    run(s, 'cat ~/support-ticket.txt');
+    expect(hintsOf(run(s, 'pwd'), 'st-red-light')).toContain('hint.list');
+    const r = run(s, 'betterstack monitor list');
+    expect(hintsOf(r, 'st-red-light')).toContain('hint.show');
+    expect(hintsOf(r, 'st-red-light')).not.toContain('hint.list');
+    const t = createTranslator(bundle().locales, 'en');
+    expect(t('quest.st-red-light.hint.list')).toMatch(/betterstack monitor list/);
+  });
+  it('Needle: tail shows the flood, a console query finds the line, fix, restart (par)', () => {
+    const s = open('st-needle');
+    const tail = run(s, 'betterstack tail nginx');
+    expect(tail.out.join('\n')).not.toMatch(/5433/);
+    expect(hintsOf(tail, 'st-needle')).toContain('hint.symptom');
+    const r1 = run(s, `betterstack console shop -q "SELECT dt, level, message FROM logs WHERE level = 'fatal'"`);
+    expect(r1.out.join('\n')).toMatch(/dial tcp 127\.0\.0\.1:5433/);
+    expect(done(r1)).toEqual(['found']);
+    run(s, "sed -i 's/DB_PORT=5433/DB_PORT=5432/' /etc/shop/shop.env");
+    const r = run(s, 'systemctl restart shop');
+    expect(done(r)).toEqual(['found', 'up']);
+    expect(r.won).toBe(true);
+    expect(sh(s, 'betterstack monitor list')).toMatch(/checkout +Checkout +up /);
+    parFits('st-needle', 4);
+  });
+  it('Needle: a longer tail of the app finds it too, and tail db tells the port', () => {
+    const s = open('st-needle');
+    expect(done(run(s, 'betterstack tail shop -n 40'))).toContain('found');
+    expect(sh(s, 'betterstack tail db')).toMatch(/port 5432/);
+    const t = open('st-needle');
+    run(t, 'ls');
+    run(t, 'pwd');
+    expect(hintsOf(run(t, 'cat ~/handover.txt'), 'st-needle')).toContain('hint.start');
+    expect(sh(t, 'cat ~/handover.txt')).toMatch(/betterstack source list/);
+  });
+  it('The honest page: acknowledge, tell, fix, resolve, all with betterstack (par)', () => {
+    const s = open('st-honest-page');
+    expect(sh(s, 'betterstack incident list')).toMatch(/4211 +Checkout is down .*paging you/);
+    expect(done(run(s, 'betterstack incident acknowledge 4211'))).toEqual(['ack']);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/All systems operational\./);
+    expect(done(run(s, 'betterstack status-report create --status investigating --message "Checkout fails; we are on it."'))).toEqual(['ack', 'tell']);
+    run(s, 'systemctl restart shop');
+    expect(sh(s, 'betterstack incident resolve 4211')).toMatch(/resolved by you/);
+    const r = run(s, 'betterstack status-report create --status resolved --message "Checkout works again."');
+    expect(done(r)).toEqual(['ack', 'tell', 'fix', 'close']);
+    expect(r.won).toBe(true);
+    parFits('st-honest-page', 7);
+  });
+  it('The honest page: an early resolve through status-report does not count either', () => {
+    const s = open('st-honest-page');
+    run(s, 'betterstack incident acknowledge 4211');
+    run(s, 'betterstack status-report create --status investigating --message "Looking."');
+    const r = run(s, 'betterstack status-report create --status resolved --message "All fixed!"');
+    expect(hintsOf(r, 'st-honest-page')).toContain('hint.early');
+    run(s, 'systemctl restart shop');
+    expect(run(s, 'betterstack incident resolve 4211').won).toBe(false);
+  });
+  it('both ways mixed: the short commands and betterstack share one state', () => {
+    const s = open('st-honest-page');
+    run(s, 'incident ack 4211');
+    expect(sh(s, 'betterstack incident get 4211')).toMatch(/Acknowledged/);
+    run(s, 'betterstack status-report create --status investigating --message "On it."');
+    expect(sh(s, 'statuspage')).toMatch(/Investigating/);
+    run(s, 'systemctl restart shop');
+    run(s, 'betterstack incident resolve 4211');
+    expect(run(s, 'statuspage resolve "Fixed."').won).toBe(true);
+  });
+  it('no quest suggests nano: the quick commands and texts say edit or vim', () => {
+    for (const id of IDS) {
+      const q = quest(id);
+      expect(q.scenario!.quick ?? [], id).not.toContainEqual(expect.stringMatching(/\bnano\b/));
+      for (const l of ['en', 'nl'] as const) for (const [k, v] of Object.entries(bundle().locales[l])) if (k.startsWith(`quest.${id}.`)) expect(v, `${l} ${k}`).not.toMatch(/\bnano\b/);
+      expect(JSON.stringify(q.scenario)).not.toMatch(/\bnano\b/);
+    }
+    expect(quest('st-red-light').scenario!.quick).toContain('edit ~/incident.md');
+  });
+});
