@@ -1,0 +1,116 @@
+// The terminal on a phone (release flag mobileTerminal; DESIGN.md, Terminal on a phone, landscape).
+// Mark, 11 Dec 2026: "Playing Nines in the browser is awesome. On mobile, not so much. [...] scrolling
+// a terminal screen is kinda difficult. I think the letters could be a bit smaller [...] detect when a
+// screen is telephone size? Only accept landscape or something?"
+//
+// Pure rules only: no DOM, no window, so they are tested on their own (tests/game/phone.test.ts). The
+// overlay (TerminalOverlay.ts) reads the screen and the pointer and asks these.
+
+/** A phone: a coarse pointer and a screen whose short side is under this many CSS px. A tablet's short
+ *  side is 600 or more (an iPad mini is 744), a desktop has a fine pointer: both keep the terminal as it is. */
+export const PHONE_SHORT_SIDE = 500;
+
+export interface ScreenShape {
+  /** the screen's size in CSS px (screen.width and screen.height: the soft keyboard does not change them) */
+  w: number;
+  h: number;
+  /** (pointer: coarse): the main pointer is a finger */
+  coarse: boolean;
+  /** the screen's orientation where the browser reports it (screen.orientation.type), else null */
+  orientation?: 'portrait' | 'landscape' | null;
+}
+
+export function isPhone(s: ScreenShape): boolean {
+  return s.coarse && Math.min(s.w, s.h) > 0 && Math.min(s.w, s.h) < PHONE_SHORT_SIDE;
+}
+
+/** Held in portrait: the orientation the browser reports, else the screen's shape. Never the page's
+ *  shape, which a soft keyboard turns wide (a 360 x 780 page with the keyboard up is 360 x 300). */
+export function isPortrait(s: ScreenShape): boolean {
+  if (s.orientation) return s.orientation === 'portrait';
+  return s.h > s.w;
+}
+
+/** The terminal asks to be turned sideways: a phone held upright, unless the player chose to stay. */
+export function wantsRotate(s: ScreenShape, stayed: boolean): boolean {
+  return !stayed && isPhone(s) && isPortrait(s);
+}
+
+/** The columns a phone's terminal aims for in landscape: most tool output (df, ls -l, a log line's
+ *  start) fits 80; 60 is the least we let the automatic size go to before the font stops shrinking. */
+export const TARGET_COLS = 80;
+export const MIN_COLS = 60;
+/** The automatic size stays between these (CSS px). A− and A+ (and a pinch) go from 8 to 20. */
+export const AUTO_FONT = { min: 10, max: 14 } as const;
+export const FONT_RANGE = { min: 8, max: 20 } as const;
+
+/**
+ * The font size (CSS px, in half pixels) that fits TARGET_COLS columns into `width` px of output, for a
+ * monospace font whose glyph is `advance` times its size wide (about 0.6). Between AUTO_FONT.min and
+ * AUTO_FONT.max: a narrow screen gets fewer columns rather than unreadable letters (at 10 px a 640 px
+ * landscape phone still has about 100 columns, so the floor rarely matters).
+ */
+export function autoFontSize(width: number, advance: number): number {
+  if (!(width > 0) || !(advance > 0)) return AUTO_FONT.max;
+  const fit = width / (TARGET_COLS * advance);
+  return clamp(Math.floor(fit * 2) / 2, AUTO_FONT.min, AUTO_FONT.max);
+}
+
+/** The player's own size (A−, A+, a pinch), in whole px, kept in range; null (automatic) stays null. */
+export function stepFont(current: number, delta: number): number {
+  return clamp(Math.round(current + delta), FONT_RANGE.min, FONT_RANGE.max);
+}
+
+/** A pinch from `startDistance` to `distance` between two fingers, begun at `startSize`: the new size. */
+export function pinchFont(startSize: number, startDistance: number, distance: number): number {
+  if (!(startDistance > 0) || !(distance > 0)) return startSize;
+  return clamp(Math.round(startSize * (distance / startDistance)), FONT_RANGE.min, FONT_RANGE.max);
+}
+
+/** A stored size (localStorage nines.termFont): a whole number in FONT_RANGE, else null (automatic). */
+export function parseFontSetting(v: string | null): number | null {
+  if (v === null || !/^\d{1,2}$/.test(v)) return null;
+  const n = Number(v);
+  return n >= FONT_RANGE.min && n <= FONT_RANGE.max ? n : null;
+}
+
+/** Is the output at its last line? (xterm's buffer: the viewport's first line and the last page's.) */
+export function atBottom(viewportY: number, baseY: number): boolean {
+  return viewportY >= baseY;
+}
+
+// ---- touch scrolling with momentum: a finger drags the lines, a flick keeps them going and slows down
+
+/** Per millisecond, a flick keeps this share of its speed (about 0.95 per 16 ms frame). */
+export const FRICTION = 0.997;
+/** Below this speed (px per ms) a flick has stopped. */
+export const MIN_SPEED = 0.02;
+
+/** Drag distances in px become whole lines; the part of a line left over is carried to the next move. */
+export function linesFor(px: number, carry: number, lineHeight: number): { lines: number; carry: number } {
+  if (!(lineHeight > 0)) return { lines: 0, carry: 0 };
+  const total = carry + px;
+  const lines = Math.trunc(total / lineHeight);
+  return { lines, carry: total - lines * lineHeight };
+}
+
+/** The finger's speed at release (px per ms, positive when it moved up) from its last samples. */
+export function releaseSpeed(samples: readonly { t: number; y: number }[], now: number): number {
+  const recent = samples.filter((s) => now - s.t <= 100);
+  if (recent.length < 2) return 0;
+  const a = recent[0]!;
+  const b = recent[recent.length - 1]!;
+  const dt = b.t - a.t;
+  return dt > 0 ? (a.y - b.y) / dt : 0;
+}
+
+/** One frame of a flick: the distance moved in `dt` ms and the speed after it. */
+export function coast(speed: number, dt: number): { px: number; speed: number } {
+  const next = speed * FRICTION ** dt;
+  const px = ((speed + next) / 2) * dt;
+  return { px, speed: Math.abs(next) < MIN_SPEED ? 0 : next };
+}
+
+function clamp(n: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, n));
+}

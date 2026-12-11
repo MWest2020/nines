@@ -3,5 +3,6 @@
   "cloudSave": false,
   "observatory": false,
   "statustower": false,
-  "mentorHints": false
+  "mentorHints": false,
+  "mobileTerminal": false
 }
