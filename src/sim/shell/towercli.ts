@@ -13,14 +13,14 @@ import type { StatusPageSpec, UptimeIncidentSpec, UptimeMonitorSpec, UptimeSpec 
 import { own } from '../../rules/own';
 import { parseSql, runSql, SqlError } from '../logsql';
 import { parseDuration } from '../obs/promql';
-import { allMonitors, intervalOf, type LogLine, logLines, MAX_WINDOW, monitorState, PAGE_STATUSES, type PageStatus, regionsOf, rememberShown, stateSince, upAt, uptimeNow } from '../uptime';
-import { ackIncident, ago, LABEL, postPage, resolveIncident } from './uptime';
+import { aggregate, allMonitors, intervalOf, type LogLine, logLines, MAX_WINDOW, monitorState, openReport, regionsOf, rememberShown, resourceId, RESOURCE_STATUSES, type ResourceStatus, stateSince, upAt, uptimeNow } from '../uptime';
+import { ackIncident, ago, autoDown, componentStatus, createReport, headline, LABEL, resolveIncident, updateReport } from './uptime';
 import { type CmdResult, type Command, type Ctx, fail, ok, timeOf } from './util';
 import { parseFlags, type FlagSpec } from './parse';
 
 /** The command's name, as the tool is called. */
 export const TOWER_CLI = 'betterstack';
-export const TOWER_CLI_USAGE = 'betterstack <command> [subcommand] [flags]: monitor, incident, on-call-schedule, status-page, status-report, source, tail, console, whoami (betterstack --help)';
+export const TOWER_CLI_USAGE = 'betterstack <command> [subcommand] [flags]: monitor, incident, on-call-schedule, status-page, status-report, status-update, source, tail, console, whoami (betterstack --help)';
 
 const B = TOWER_CLI;
 const NOTE = 'Simulated in Nines: no account, no network. The short forms monitors, logs, incident and statuspage work too.';
@@ -35,10 +35,11 @@ const ROOT_HELP = [
   '',
   'Commands:',
   '  monitor            list, get, create, update, pause and resume uptime monitors',
-  '  incident           list, get, acknowledge and resolve incidents',
+  '  incident           list, get, acknowledge and resolve incidents (they resolve themselves once the monitor passes)',
   '  on-call-schedule   who is on call now, and who is next',
   '  status-page        the public status pages: list, get',
-  '  status-report      post an update on a status page: create, list',
+  '  status-report      open a report on a status page: create, list, get',
+  '  status-update      the next update in a report: create, list',
   '  source             the log sources: list',
   '  tail               print a log source\'s newest lines; -f follows it',
   '  console            run a SQL query over a log source',
@@ -70,12 +71,12 @@ const HELP: Record<string, Help> = {
   },
   incident: {
     usage: `${B} incident <subcommand> [flags]`,
-    about: 'Incidents: a failing monitor opens one and pages whoever is on call until someone acknowledges it.',
+    about: 'Incidents: a failing monitor opens one and pages whoever is on call until someone acknowledges it. Once the monitor passes again, the incident resolves itself.',
     subs: [
       ['list', 'the recent incidents and who has them'],
       ['get <id>', 'one incident: its cause, who acknowledged it, its monitor'],
       ['acknowledge <id>', 'take it: the paging stops, the incident is yours'],
-      ['resolve <id>', 'close it, once its monitor passes again'],
+      ['resolve <id>', 'close it by hand, once its monitor passes again (it also resolves itself then)'],
     ],
     flags: [['--json', 'JSON instead of a table (list, get)']],
     examples: [`${B} incident list`, `${B} incident acknowledge 4211`],
@@ -87,22 +88,46 @@ const HELP: Record<string, Help> = {
   },
   'status-page': {
     usage: `${B} status-page <subcommand> [flags]`,
-    about: 'The public status pages customers read. They say only what someone posts on them.',
+    about: 'The public status pages customers read. A resource turns red by itself while its monitor fails; what you know, the words, only gets there in a status report.',
     subs: [
       ['list', 'the status pages'],
-      ['get [<id>]', 'what visitors see now, and the updates'],
+      ['get [<id>]', 'what visitors see now: each resource, its ID and status, and the updates'],
     ],
     flags: [['--json', 'JSON instead of a table (list)']],
     examples: [`${B} status-page get`],
   },
+  // The vendor's CLI documentation names no status-report or status-update command; these follow its
+  // API (status reports holding status updates; per resource resolved, degraded or downtime;
+  // notify_subscribers). The flag names --title, --resource, --status, --message, --notify and
+  // --status-page are guesses (Mark's proposal of 10 Dec 2026), marked as such in the pull request.
   'status-report': {
     usage: `${B} status-report <subcommand> [flags]`,
-    about: 'Updates on a status page: what is wrong, what you know, and when it is over.',
+    about: 'A status report tells customers about an incident on a status page: a title, the resources it hits with their status, and status updates. Statuses: downtime, degraded, resolved. What you are doing (investigating, a fix is out) goes in the message.',
     subs: [
-      ['create --status <status> --message "<text>" [--status-page <id>]', 'post an update; status: investigating, identified, monitoring or resolved'],
-      ['list [--status-page <id>]', 'the updates posted so far'],
+      ['create --title "<title>" --resource <id> --status <status> --message "<text>" [--notify] [--status-page <id>]', 'open a report; its first update goes out with it'],
+      ['list [--status-page <id>]', 'the reports, open and resolved'],
+      ['get <report-id>', 'one report: its resources and its updates'],
     ],
-    examples: [`${B} status-report create --status investigating --message "Checkout fails; we are on it."`, `${B} status-report create --status resolved --message "Checkout works again."`],
+    flags: [
+      ['--resource <id>', 'a resource of the page (status-page get lists them); several: a,b'],
+      ['--status <status>', 'downtime, degraded or resolved'],
+      ['--notify', 'email the page\'s subscribers (off unless given)'],
+    ],
+    examples: [`${B} status-report create --title "Search is slow" --resource search --status degraded --message "Searches take long; we are investigating."`],
+  },
+  'status-update': {
+    usage: `${B} status-update <subcommand> [flags]`,
+    about: 'The next update in a status report. The resources you name take the new status; the others keep theirs. When none is left down or degraded, the report is resolved.',
+    subs: [
+      ['create <report-id> --resource <id> --status <status> --message "<text>" [--notify]', 'post an update to a report'],
+      ['list <report-id>', 'the updates in a report'],
+    ],
+    flags: [
+      ['--resource <id>', 'a resource of the page; several: a,b'],
+      ['--status <status>', 'downtime, degraded or resolved'],
+      ['--notify', 'email the page\'s subscribers (off unless given)'],
+    ],
+    examples: [`${B} status-update create 9101 --resource search --status resolved --message "Searches are fast again."`],
   },
   source: {
     usage: `${B} source list [--json]`,
@@ -153,7 +178,7 @@ function helpOf(cmd: string): string[] {
 const err = (lines: string[], code = 1): CmdResult => fail(lines.map((l, i) => (i === 0 ? `Error: ${l}` : l)), code);
 
 /** "Did you mean ...?" for a near miss: the short commands' words, and one or two letters off. */
-const NEAR: Record<string, string> = { ack: 'acknowledge', show: 'get', ls: 'list', describe: 'get', monitors: 'monitor', incidents: 'incident', statuspage: 'status-page', 'status-pages': 'status-page', sources: 'source', logs: 'tail', search: 'console', query: 'console', sql: 'console', post: 'create', oncall: 'on-call-schedule', 'on-call': 'on-call-schedule', login: 'signin', logout: 'signout' };
+const NEAR: Record<string, string> = { ack: 'acknowledge', show: 'get', ls: 'list', describe: 'get', monitors: 'monitor', incidents: 'incident', statuspage: 'status-page', 'status-pages': 'status-page', 'status-reports': 'status-report', 'status-updates': 'status-update', report: 'status-report', sources: 'source', logs: 'tail', search: 'console', query: 'console', sql: 'console', post: 'create', oncall: 'on-call-schedule', 'on-call': 'on-call-schedule', login: 'signin', logout: 'signout' };
 function suggest(word: string, known: readonly string[]): string | undefined {
   const near = own(NEAR, word);
   if (near !== undefined && known.includes(near)) return near;
@@ -176,6 +201,7 @@ function flagsOf(cmd: string, args: string[], spec: FlagSpec, withJson = false):
   const r = parseFlags(args, { ...spec, long: { ...(withJson ? { json: 'bool' as const } : {}), ...spec.long } });
   if (!r.ok) {
     const bad = r.bad.startsWith('--') ? r.bad.split('=')[0]! : r.bad;
+    if (r.bad.includes('=') && spec.long?.[bad.slice(2)] === 'bool') return err([`flag ${bad} takes no value: give ${bad} alone, or leave it out`, `Run '${B} ${cmd} --help' for usage.`]);
     const known = Object.keys(spec.long ?? {}).length > 0 || spec.value || spec.bool;
     return err([`${known && (spec.long?.[bad.slice(2)] === 'value' || spec.value?.includes(bad.slice(1))) ? `flag needs an argument: ${bad}` : `unknown flag: ${bad}`}`, `Run '${B} ${cmd} --help' for usage.`]);
   }
@@ -335,6 +361,7 @@ function incidentRow(ctx: Ctx, spec: UptimeSpec, i: UptimeIncidentSpec) {
     acknowledged_at: st.acked === undefined ? null : iso(ctx, st.acked),
     acknowledged_by: st.acked === undefined ? null : 'you',
     resolved_at: st.resolved === undefined ? null : iso(ctx, st.resolved),
+    resolved_by: st.resolved === undefined ? null : st.auto ? 'automatically (the monitor passed again)' : 'you',
     escalated_to: st.escalated ? (i.escalate_to ?? 'the next person on call') : null,
   };
 }
@@ -375,7 +402,7 @@ function incident(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
     `  Started          ${row.started_at} (${ago(now - u.incidents[i.id]!.started)})`,
     ...(row.acknowledged_at ? [`  Acknowledged     ${row.acknowledged_at} by you`] : []),
     ...(row.escalated_to ? [`  Escalated        to ${row.escalated_to}: nobody acknowledged it in time`] : []),
-    ...(row.resolved_at ? [`  Resolved         ${row.resolved_at} by you`] : []),
+    ...(row.resolved_at ? [`  Resolved         ${row.resolved_at}${u.incidents[i.id]!.auto ? `, by itself: ${i.monitor} passed its checks again` : ' by you'}`] : []),
     `  Monitor          ${i.monitor}, ${m && upAt(u, m.id, now) ? 'passing again' : 'still failing'}: ${B} monitor get ${i.monitor}`,
   ]);
 }
@@ -414,7 +441,9 @@ function statusPage(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   if (sub === 'list') {
     if (!spec.statuspage) return r.f['json'] ? json([]) : ok(['No status pages.']);
     const p = spec.statuspage;
-    const rows = [{ id: pageId(p), name: p.title, url: p.url, status: open ? LABEL[u.page.status].toLowerCase() : 'operational', updates: u.page.updates.length }];
+    // what visitors see as a whole: an automatic downtime is never hidden behind a milder report
+    const status = autoDown(ctx, spec, p).length > 0 ? 'downtime' : open ? LABEL[u.page.status].toLowerCase() : 'operational';
+    const rows = [{ id: pageId(p), name: p.title, url: p.url, status, reports: (u.page.reports ?? []).length }];
     if (r.f['json']) return json(rows);
     return ok(table(['ID', 'NAME', 'URL', 'STATUS'], rows.map((x) => [x.id, x.name, x.url, x.status])));
   }
@@ -422,8 +451,12 @@ function statusPage(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const p = pageOf(spec, r.rest[0]);
   if (isRes(p)) return p;
   const out = [`${p.title} (${pageId(p)})  ${p.url}`, ''];
-  for (const c of p.components) out.push(`  ${c.name.padEnd(18)}${open && u.page.affected.includes(c.name) ? LABEL[u.page.status] : 'Operational'}`);
-  out.push('', open ? `Incident: ${u.page.updates.at(-1)?.text ?? ''}` : 'All systems operational.');
+  out.push(...table(['RESOURCE', 'ID', 'STATUS'], p.components.map((c) => {
+    const v = componentStatus(ctx, spec, c);
+    return [c.name, resourceId(c.name), `${v.label}${v.auto ? ' (automatic: its monitor fails)' : ''}`];
+  })).map((l) => `  ${l}`));
+  const rep = openReport(u);
+  out.push('', open && rep ? `Open report ${rep.id} "${rep.title}" (${aggregate(rep.resources)}): ${u.page.updates.at(-1)?.text ?? ''}` : headline(ctx, spec, p, `${B} status-report create --help`));
   if (u.page.updates.length > 0) {
     out.push('', 'UPDATES (newest first)');
     for (const x of [...u.page.updates].reverse()) out.push(`  ${timeOf(ctx.s, '%H:%M', x.at)}  ${LABEL[x.status].padEnd(14)}${x.text}`);
@@ -431,29 +464,112 @@ function statusPage(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   return ok(out);
 }
 
+/** --resource checkout or --resource checkout,storefront with --status: the page's resources by ID or name. */
+function resourcesOf(p: StatusPageSpec, f: Record<string, string | true>, cmd: string): Record<string, ResourceStatus> | CmdResult {
+  const want = f['resource'];
+  const st = f['status'];
+  const ids = p.components.map((c) => resourceId(c.name));
+  if (want === undefined || want === true) return err([`required flag "resource" not set: which resource the update is about. Resources here: ${ids.join(', ')} (${B} status-page get)`, `Usage: ${HELP[cmd]!.subs![0]![0].replace(/^/, `${B} ${cmd} `)}`]);
+  if (st === undefined || st === true) return err([`required flag "status" not set: ${RESOURCE_STATUSES.join(', ')}`]);
+  if (!(RESOURCE_STATUSES as readonly string[]).includes(st)) {
+    const w = st.toLowerCase();
+    const classic = ['investigating', 'identified', 'monitoring'].includes(w);
+    const why = classic ? [`A resource is downtime, degraded or resolved; "${st}" is what you are doing, so it goes in --message, as in --message "Investigating failed payments."`]
+      : w === 'operational' || w === 'up' ? ['A resource that works again is resolved: --status resolved.']
+      : w === 'down' || w === 'outage' ? ['A resource that is down is downtime: --status downtime.'] : [];
+    return err([`invalid value "${st}" for --status: one of ${RESOURCE_STATUSES.join(', ')}`, ...why]);
+  }
+  const out: Record<string, ResourceStatus> = {};
+  for (const w of want.split(',').map((x) => x.trim()).filter((x) => x !== '')) {
+    const c = p.components.find((x) => resourceId(x.name) === w.toLowerCase() || x.name.toLowerCase() === w.toLowerCase() || x.monitor === w);
+    if (!c) return err([`resource "${w}" not found (404) on ${pageId(p)}. Resources here: ${ids.join(', ')}`]);
+    out[resourceId(c.name)] = st as ResourceStatus;
+  }
+  if (Object.keys(out).length === 0) return err([`--resource: give a resource ID. Resources here: ${ids.join(', ')}`]);
+  return out;
+}
+
+const NO_MESSAGE = 'required flag "message" not set: what the people reading the page should know, in quotes';
+/** --message "...": the words customers read. A stray word (an unquoted message) is refused, never guessed. */
+function messageOf(f: Record<string, string | true>, rest: string[]): string | CmdResult {
+  if (rest.length > 0) return err([`unexpected argument "${rest[0]}": put the whole message in quotes, as in --message "We are investigating failed payments."`]);
+  const m = typeof f['message'] === 'string' ? f['message'].trim().slice(0, 280) : '';
+  return m === '' ? err([NO_MESSAGE]) : m;
+}
+
+function reportOf(u: NonNullable<Ctx['s']['uptime']>, id: string | undefined, cmd: string) {
+  const all = u.page.reports ?? [];
+  if (id === undefined) return err([`${cmd} needs a report ID${all.length > 0 ? `; ${B} status-report list shows them` : `; no reports yet (${B} status-report create)`}`]);
+  return all.find((x) => x.id === id) ?? err([`status report "${id}" not found (404)${all.length > 0 ? `. Report IDs here: ${all.map((x) => x.id).join(', ')}` : ''}`]);
+}
+
 function statusReport(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const u = ctx.s.uptime!;
   const [sub, ...a] = args;
   if (sub === undefined) return ok(helpOf('status-report'));
-  if (sub !== 'create' && sub !== 'list') return unknown(sub, `${B} status-report`, ['create', 'list']);
-  const r = flagsOf(`status-report ${sub}`, a, { long: { 'status-page': 'value', ...(sub === 'create' ? { status: 'value', message: 'value' } : {}) } }, sub === 'list');
+  if (!['create', 'list', 'get'].includes(sub)) return unknown(sub, `${B} status-report`, ['create', 'list', 'get']);
+  const long: FlagSpec['long'] = { 'status-page': 'value', ...(sub === 'create' ? { title: 'value', resource: 'value', status: 'value', message: 'value', notify: 'bool', 'report-type': 'value' } : {}) };
+  const r = flagsOf(`status-report ${sub}`, a, { long }, sub !== 'create');
   if (isRes(r)) return r;
   const p = pageOf(spec, r.f['status-page']);
   if (isRes(p)) return p;
+  const reports = u.page.reports ?? [];
   if (sub === 'list') {
-    const rows = u.page.updates.map((x, n) => ({ id: n + 1, created_at: iso(ctx, x.at), status: x.status, message: x.text }));
+    if (r.rest.length > 0) return err([`"${B} status-report list" takes no arguments, got ${r.rest.join(' ')}`]);
+    const rows = reports.map((x) => ({ id: x.id, title: x.title, report_type: 'manual', aggregate_state: aggregate(x.resources), starts_at: iso(ctx, x.created), resolved_at: x.resolved === undefined ? null : iso(ctx, x.resolved), updates: u.page.updates.filter((y) => y.report === x.id).length }));
     if (r.f['json']) return json(rows);
     if (rows.length === 0) return ok([`No reports on ${pageId(p)} yet.`]);
-    return ok(table(['ID', 'CREATED', 'STATUS', 'MESSAGE'], rows.map((x) => [String(x.id), x.created_at, x.status, x.message])));
+    return ok(table(['ID', 'TITLE', 'STATE', 'STARTED', 'UPDATES'], rows.map((x) => [x.id, x.title, x.aggregate_state, x.starts_at, String(x.updates)])));
   }
-  const words = r.rest.join(' ').trim();
-  const st = r.f['status'];
-  const msg = typeof r.f['message'] === 'string' ? r.f['message'].trim() : words;
-  const STATUSES = PAGE_STATUSES.filter((x): x is Exclude<PageStatus, 'operational'> => x !== 'operational');
-  if (st === undefined || st === true) return err(['required flag "status" not set: investigating, identified, monitoring or resolved', `Usage: ${HELP['status-report']!.examples![0]}`]);
-  if (!STATUSES.includes(st as Exclude<PageStatus, 'operational'>)) return err([`invalid value "${st}" for --status: one of ${STATUSES.join(', ')}`]);
-  if (msg === '') return err(['required flag "message" not set: what the people reading the page should know, in quotes']);
-  return asError(postPage(ctx, spec, p, st as Exclude<PageStatus, 'operational'>, msg.slice(0, 280), 'status-report create', `${B} monitor list`));
+  if (sub === 'get') {
+    if (r.rest.length > 1) return err([`"${B} status-report get" takes one report ID, got ${r.rest.length}`]);
+    const rep = reportOf(u, r.rest[0], 'status-report get');
+    if (isRes(rep)) return rep;
+    const ups = u.page.updates.filter((y) => y.report === rep.id);
+    if (r.f['json']) return json({ id: rep.id, title: rep.title, report_type: 'manual', aggregate_state: aggregate(rep.resources), affected_resources: Object.entries(rep.resources).map(([id, status]) => ({ status_page_resource_id: id, status })), status_updates: ups.map((y) => ({ published_at: iso(ctx, y.at), message: y.text, affected_resources: Object.entries(y.resources ?? {}).map(([id, status]) => ({ status_page_resource_id: id, status })), notify_subscribers: y.notify === true })) });
+    return ok([
+      `Status report ${rep.id}: ${rep.title}`,
+      `  State            ${aggregate(rep.resources)}${rep.resolved === undefined ? '' : `, since ${iso(ctx, rep.resolved)}`}`,
+      `  Resources        ${Object.entries(rep.resources).map(([id, st]) => `${id} ${st}`).join(', ')}`,
+      '',
+      ...table(['PUBLISHED', 'RESOURCES', 'NOTIFIED', 'MESSAGE'], ups.map((y) => [timeOf(ctx.s, '%H:%M:%S', y.at), Object.entries(y.resources ?? {}).map(([id, st]) => `${id} ${st}`).join(', '), y.notify ? 'yes' : 'no', y.text])).map((l) => `  ${l}`),
+    ]);
+  }
+  const title = r.f['title'];
+  if (title === undefined || title === true || title.trim() === '') return err(['required flag "title" not set: a short title customers see, in quotes', `Usage: ${B} ${HELP['status-report']!.subs![0]![0].replace(/^/, 'status-report ')}`]);
+  const type = r.f['report-type'];
+  if (type !== undefined && type !== 'manual') return err([`--report-type ${String(type)}: this simulation writes manual reports only (maintenance is planned work, not an incident)`]);
+  const res = resourcesOf(p, r.f, 'status-report');
+  if (isRes(res)) return res;
+  const msg = messageOf(r.f, r.rest);
+  if (isRes(msg)) return msg;
+  return asError(createReport(ctx, spec, p, title.trim().slice(0, 60), { resources: res, text: msg, notify: r.f['notify'] === true }, B));
+}
+
+function statusUpdate(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
+  const u = ctx.s.uptime!;
+  const [sub, ...a] = args;
+  if (sub === undefined) return ok(helpOf('status-update'));
+  if (sub !== 'create' && sub !== 'list') return unknown(sub, `${B} status-update`, ['create', 'list']);
+  const long: FlagSpec['long'] = { 'status-page': 'value', ...(sub === 'create' ? { resource: 'value', status: 'value', message: 'value', notify: 'bool' } : {}) };
+  const r = flagsOf(`status-update ${sub}`, a, { long }, sub === 'list');
+  if (isRes(r)) return r;
+  const p = pageOf(spec, r.f['status-page']);
+  if (isRes(p)) return p;
+  const [id, ...words] = r.rest;
+  const rep = reportOf(u, id, `status-update ${sub}`);
+  if (isRes(rep)) return rep;
+  if (sub === 'list') {
+    if (words.length > 0) return err([`"${B} status-update list" takes one report ID, got ${r.rest.length}`]);
+    const ups = u.page.updates.filter((y) => y.report === rep.id).map((y, n) => ({ id: `${rep.id}-${n + 1}`, published_at: iso(ctx, y.at), affected_resources: y.resources ?? {}, notify_subscribers: y.notify === true, message: y.text }));
+    if (r.f['json']) return json(ups);
+    return ok(table(['ID', 'PUBLISHED', 'RESOURCES', 'NOTIFIED', 'MESSAGE'], ups.map((y) => [y.id, y.published_at, Object.entries(y.affected_resources).map(([k, v]) => `${k} ${v}`).join(', '), y.notify_subscribers ? 'yes' : 'no', y.message])));
+  }
+  const res = resourcesOf(p, r.f, 'status-update');
+  if (isRes(res)) return res;
+  const msg = messageOf(r.f, words);
+  if (isRes(msg)) return msg;
+  return asError(updateReport(ctx, spec, p, rep, { resources: res, text: msg, notify: r.f['notify'] === true }, B));
 }
 
 // ---------------------------------------------------------------- logs: sources, tail, console
@@ -590,7 +706,7 @@ const signedOut = (ctx: Ctx): boolean => ctx.s.uptime?.signedOut === true && (ct
 
 // ---------------------------------------------------------------- the command
 
-const GROUPS = ['monitor', 'incident', 'on-call-schedule', 'status-page', 'status-report', 'source', 'tail', 'console', 'whoami', 'signin', 'signout', 'update', 'help'];
+const GROUPS = ['monitor', 'incident', 'on-call-schedule', 'status-page', 'status-report', 'status-update', 'source', 'tail', 'console', 'whoami', 'signin', 'signout', 'update', 'help'];
 
 const cli: Command = (ctx, argsIn, stdin) => {
   const spec = ctx.s.uptime ? (ctx.spec.uptime ?? null) : null;
@@ -620,6 +736,7 @@ const cli: Command = (ctx, argsIn, stdin) => {
     case 'on-call-schedule': return onCall(ctx, spec, rest);
     case 'status-page': return statusPage(ctx, spec, rest);
     case 'status-report': return statusReport(ctx, spec, rest);
+    case 'status-update': return statusUpdate(ctx, spec, rest);
     case 'source': return source(ctx, spec, rest);
     case 'tail': return tail(ctx, spec, rest);
     default: return consoleCmd(ctx, spec, rest, stdin);

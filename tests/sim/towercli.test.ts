@@ -52,7 +52,7 @@ describe('the command itself', () => {
     expect(sh(s, 'betterstack')).toMatch(/Usage:\n {2}betterstack <command> \[subcommand\] \[flags\]/);
     expect(sh(s, 'betterstack --help')).toMatch(/Commands:[\s\S]*monitor[\s\S]*console/);
     expect(sh(s, 'betterstack -h')).toBe(sh(s, 'betterstack --help'));
-    for (const c of ['monitor', 'incident', 'on-call-schedule', 'status-page', 'status-report', 'source', 'tail', 'console', 'whoami', 'signin', 'signout', 'update']) {
+    for (const c of ['monitor', 'incident', 'on-call-schedule', 'status-page', 'status-report', 'status-update', 'source', 'tail', 'console', 'whoami', 'signin', 'signout', 'update']) {
       const h = sh(s, `betterstack ${c} --help`);
       expect(h, c).toMatch(new RegExp(`Usage:\\n {2}betterstack ${c}`));
       expect(sh(s, `betterstack help ${c}`), c).toBe(h);
@@ -132,8 +132,9 @@ describe('monitor', () => {
     const h = open('st-honest-page');
     run(h, 'betterstack monitor pause checkout');
     expect(sh(h, 'betterstack monitor list')).toMatch(/checkout +Checkout +paused/);
-    run(h, 'betterstack status-report create --status investigating --message "On it."');
-    expect(sh(h, 'betterstack status-report create --status resolved --message "Done?"')).toMatch(/Note: a monitor still fails its checks/);
+    run(h, 'betterstack status-report create --title "Checkout" --resource checkout --status downtime --message "On it."');
+    expect(sh(h, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Done?"')).toMatch(/Note: a monitor still fails its checks/);
+    expect(sh(h, 'betterstack status-page get')).toMatch(/Checkout +checkout +Downtime \(automatic: its monitor fails\)/);
   });
 });
 
@@ -149,9 +150,13 @@ describe('incident and on-call-schedule', () => {
     const r = run(s, 'betterstack incident resolve 4211');
     expect(r.exit).toBe(1);
     expect(r.out.join('\n')).toMatch(/^Error: incident 4211: Checkout still fails its checks \(connection refused\)/);
-    run(s, 'systemctl restart shop');
-    expect(sh(s, 'betterstack incident resolve 4211')).toMatch(/resolved by you/);
-    expect(sh(s, 'betterstack incident get 4211 --json')).toMatch(/"status": "resolved"/);
+    // checkout passes again: the incident resolves itself, and says so
+    const fix = run(s, 'systemctl restart shop');
+    expect(fix.events.map((e) => e.id)).toContain('uptime.4211.resolved');
+    expect(sh(s, 'betterstack incident resolve 4211')).toMatch(/already resolved: it resolved itself at \S+, when Checkout passed its checks again/);
+    expect(sh(s, 'betterstack incident get 4211')).toMatch(/Resolved +\S+ \S+, by itself: checkout passed its checks again/);
+    expect(JSON.parse(sh(s, 'betterstack incident get 4211 --json'))).toMatchObject({ status: 'resolved', resolved_by: 'automatically (the monitor passed again)' });
+    expect(sh(s, 'incident show 4211')).toMatch(/Resolved +\S+, by itself/);
     expect(sh(s, 'betterstack incident get 9999')).toMatch(/^Error: incident "9999" not found \(404\)\. Incident IDs here: 4211/);
     expect(sh(s, 'betterstack incident acknowledge')).toMatch(/takes one incident ID; betterstack incident list shows them/);
   });
@@ -166,31 +171,151 @@ describe('incident and on-call-schedule', () => {
   });
 });
 
-describe('status-page and status-report', () => {
-  it('list and get: what visitors see', () => {
+// Quest 3's model (Mark, 10 Dec 2026): a status report holds status updates; each resource is resolved,
+// degraded or downtime; investigating goes in the message; subscribers only with --notify; a resource
+// colours with its monitor by itself.
+describe('status-page, status-report and status-update', () => {
+  const CREATE = 'betterstack status-report create --title "Checkout errors" --resource checkout --status downtime --message "We\'re investigating failed payments."';
+  it('list and get: each resource with its ID; red by itself while its monitor fails, with no words', () => {
     const s = open('st-honest-page');
-    expect(sh(s, 'betterstack status-page list')).toMatch(/shop-status +Shop status +https:\/\/status\.shop\.example\.invalid\/ +operational/);
-    expect(sh(s, 'betterstack status-page get')).toMatch(/All systems operational\./);
-    expect(sh(s, 'betterstack status-page get shop-status')).toBe(sh(s, 'betterstack status-page get'));
+    expect(sh(s, 'betterstack status-page list')).toMatch(/shop-status +Shop status +https:\/\/status\.shop\.example\.invalid\/ +downtime/);
+    const page = sh(s, 'betterstack status-page get');
+    expect(page).toMatch(/RESOURCE +ID +STATUS\n +Storefront +storefront +Operational\n +Checkout +checkout +Downtime \(automatic: its monitor fails\)/);
+    expect(page).toMatch(/Checkout shows downtime by itself, from the monitor\. Visitors see the red, but no word from you yet/);
+    expect(page).not.toMatch(/UPDATES/);
+    expect(sh(s, 'betterstack status-page get shop-status')).toBe(page);
     expect(sh(s, 'betterstack status-page get other')).toMatch(/status page "other" not found/);
     expect(sh(open('st-red-light'), 'betterstack status-page list')).toBe('No status pages.');
+    // the red goes away by itself once the monitor passes again
+    run(s, 'systemctl restart shop');
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Checkout +checkout +Operational[\s\S]*All systems operational\./);
   });
-  it('status-report create posts an update; resolved too; list shows them', () => {
+  it('status-report create: a report with its first update; notify is off unless --notify', () => {
     const s = open('st-honest-page');
-    expect(sh(s, 'betterstack status-report create --status investigating --message "Checkout fails; we are on it."')).toMatch(/^Posted to https:\/\/status\.shop\.example\.invalid\/: Investigating: Checkout fails/);
-    expect(sh(s, 'betterstack status-page get')).toMatch(/Checkout +Investigating/);
-    expect(sh(s, 'betterstack status-page list')).toMatch(/investigating/);
-    expect(sh(s, 'betterstack status-report create --status resolved --message "Early."')).toMatch(/Note: a monitor still fails its checks \(betterstack monitor list\)/);
-    expect(sh(s, 'betterstack status-report list')).toMatch(/^ID +CREATED +STATUS +MESSAGE\n1 +\S+ \S+ +investigating +Checkout fails[\s\S]*\n2 .*resolved +Early\./);
-    expect(JSON.parse(sh(s, 'betterstack status-report list --json'))).toHaveLength(2);
+    const out = sh(s, CREATE);
+    expect(out).toMatch(/^Created status report 9101 "Checkout errors" on https:\/\/status\.shop\.example\.invalid\/: Checkout downtime\./);
+    expect(out).toMatch(/Message: We're investigating failed payments\./);
+    expect(out).toMatch(/Subscribers are not notified \(add --notify to email them\)\./);
+    expect(out).toMatch(/Next updates: betterstack status-update create 9101 --resource <id>/);
+    const page = sh(s, 'betterstack status-page get');
+    expect(page).toMatch(/Checkout +checkout +Downtime\n/);
+    expect(page).toMatch(/Open report 9101 "Checkout errors" \(downtime\): We're investigating failed payments\./);
+    expect(page).toMatch(/UPDATES \(newest first\)\n +\S+ +Downtime +We're investigating/);
+    expect(sh(s, 'betterstack status-report list')).toMatch(/^ID +TITLE +STATE +STARTED +UPDATES\n9101 +Checkout errors +downtime +\S+ \S+ +1$/);
+    expect(JSON.parse(sh(s, 'betterstack status-report list --json'))[0]).toMatchObject({ id: '9101', report_type: 'manual', aggregate_state: 'downtime', resolved_at: null });
+    // one open report at a time here: the next words go to it as an update
+    expect(sh(s, CREATE)).toMatch(/^Error: report 9101 \("Checkout errors"\) is still open on this page\.\nPost the next update to it: betterstack status-update create 9101/);
+    const n = open('st-honest-page');
+    expect(sh(n, `${CREATE} --notify`)).toMatch(/Subscribers are notified by email\./);
+    expect(JSON.parse(sh(n, 'betterstack status-report get 9101 --json')).status_updates[0]).toMatchObject({ notify_subscribers: true, affected_resources: [{ status_page_resource_id: 'checkout', status: 'downtime' }] });
   });
-  it('refuses a missing or made-up status, an empty message, and resolving a quiet page', () => {
+  it('status-update create: the resources named change, the report resolves when none is left down', () => {
     const s = open('st-honest-page');
-    expect(sh(s, 'betterstack status-report create --message "x"')).toMatch(/required flag "status" not set/);
-    expect(sh(s, 'betterstack status-report create --status panicking --message "x"')).toMatch(/invalid value "panicking" for --status: one of investigating, identified, monitoring, resolved/);
-    expect(sh(s, 'betterstack status-report create --status investigating')).toMatch(/required flag "message" not set/);
-    expect(sh(s, 'betterstack status-report create --status resolved --message "nothing"')).toMatch(/no open incident to resolve/);
+    run(s, 'betterstack status-report create --title "Shop trouble" --resource checkout,storefront --status degraded --message "Some pages are slow."');
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Storefront +storefront +Degraded\n +Checkout +checkout +Degraded/);
+    expect(sh(s, 'betterstack status-update create 9101 --resource Checkout --status downtime --message "Checkout fails; investigating."')).toMatch(/Checkout downtime\.[\s\S]*Report 9101 stays open \(downtime\)\./);
+    expect(sh(s, 'betterstack status-update create 9101 --resource storefront --status resolved --message "The storefront is fine."')).toMatch(/Report 9101 stays open \(downtime\)\./);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Storefront +storefront +Operational\n +Checkout +checkout +Downtime/);
+    run(s, 'systemctl restart shop');
+    const r = sh(s, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Checkout works again."');
+    expect(r).toMatch(/Report 9101 is resolved: every resource in it is back\./);
+    expect(r).not.toMatch(/Note:/);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/All systems operational\.\n\nUPDATES \(newest first\)\n +\S+ +Resolved +Checkout works again\./);
+    expect(sh(s, 'betterstack status-update list 9101')).toMatch(/^ID +PUBLISHED +RESOURCES +NOTIFIED +MESSAGE\n9101-1 [\s\S]*9101-4 +\S+ \S+ +checkout resolved +no +Checkout works again\.$/);
+    expect(sh(s, 'betterstack status-report get 9101')).toMatch(/^Status report 9101: Shop trouble\n +State +resolved, since \S+ \S+\n +Resources +checkout resolved, storefront resolved/);
+    // a resolved report takes an update again (it reopens), and a new report may start
+    expect(sh(s, 'betterstack status-update create 9101 --resource checkout --status degraded --message "Slow again."')).toMatch(/stays open \(degraded\)/);
+  });
+  it('a resolved update while the monitor still fails goes out, with a note', () => {
+    const s = open('st-honest-page');
+    run(s, CREATE);
+    expect(sh(s, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Early."')).toMatch(/Note: a monitor still fails its checks \(betterstack monitor list\)/);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Checkout +checkout +Downtime \(automatic/);
+  });
+  it('refuses the classic words as a status and explains where they go; and other mistakes', () => {
+    const s = open('st-honest-page');
+    for (const w of ['investigating', 'identified', 'monitoring']) {
+      const out = sh(s, `betterstack status-report create --title "x" --resource checkout --status ${w} --message "x"`);
+      expect(out, w).toMatch(new RegExp(`^Error: invalid value "${w}" for --status: one of downtime, degraded, resolved\\n.*"${w}" is what you are doing, so it goes in --message`));
+    }
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status panicking --message "x"')).toMatch(/invalid value "panicking"[^\n]*\n?$/);
+    expect(sh(s, 'betterstack status-report create --resource checkout --status downtime --message "x"')).toMatch(/required flag "title" not set/);
+    expect(sh(s, 'betterstack status-report create --title "x" --status downtime --message "x"')).toMatch(/required flag "resource" not set: which resource the update is about\. Resources here: storefront, checkout/);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --message "x"')).toMatch(/required flag "status" not set: downtime, degraded, resolved/);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status downtime')).toMatch(/required flag "message" not set/);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource payments --status downtime --message "x"')).toMatch(/resource "payments" not found \(404\) on shop-status\. Resources here: storefront, checkout/);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status downtime --message "x" --report-type maintenance')).toMatch(/manual reports only/);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status downtime --message "x" --notify=yes')).toMatch(/^Error: flag --notify takes no value/);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status operational --message "x"')).toMatch(/A resource that works again is resolved: --status resolved\./);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status down --message "x"')).toMatch(/--status downtime\./);
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status downtime --message Investigating failed payments')).toMatch(/^Error: unexpected argument "failed": put the whole message in quotes/);
+    expect(sh(s, 'betterstack status-update create --resource checkout --status resolved --message "x"')).toMatch(/needs a report ID; no reports yet/);
+    expect(sh(s, 'betterstack status-update create 1 --resource checkout --status resolved --message "x"')).toMatch(/status report "1" not found/);
     expect(sh(s, 'betterstack status-report list')).toMatch(/No reports on shop-status yet/);
+    expect(sh(s, 'betterstack status-report get 9101')).toMatch(/not found/);
+    expect(sh(s, 'betterstack status-reports list')).toMatch(/Did you mean this\?\n +status-report/);
+    expect(exit(s, 'betterstack status-update create 1 --resource checkout --status resolved --message "x"')).toBe(1);
+  });
+  it('one open report at a time: an update to another report is refused while one is open', () => {
+    const s = open('st-honest-page');
+    run(s, 'betterstack status-report create --title "Old" --resource storefront --status degraded --message "Slow."');
+    run(s, 'betterstack status-update create 9101 --resource storefront --status resolved --message "Fine."');
+    run(s, CREATE);
+    for (const st of ['resolved', 'downtime']) {
+      const r = run(s, `betterstack status-update create 9101 --resource storefront --status ${st} --message "x"`);
+      expect(r.exit, st).toBe(1);
+      expect(r.out.join('\n'), st).toMatch(/report 9102 \("Checkout errors"\) is the open one on this page; post to it instead/);
+    }
+    expect(sh(s, 'betterstack status-page list')).toMatch(/downtime/);
+    expect(sh(s, 'betterstack status-report list')).toMatch(/9101 +Old +resolved[\s\S]*9102 +Checkout errors +downtime/);
+  });
+  it('a report about a healthy part only does not tell anyone about the outage', () => {
+    const s = open('st-honest-page');
+    const out = sh(s, 'betterstack status-report create --title "Slow" --resource storefront --status degraded --message "Pages are slow."');
+    expect(out).toMatch(/Note: Checkout is down but not in this report: its visitors get no word\./);
+    // the automatic downtime is never hidden behind a milder report
+    expect(sh(s, 'betterstack status-page list')).toMatch(/shop-status .* downtime$/m);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Storefront +storefront +Degraded\n +Checkout +checkout +Downtime \(automatic/);
+  });
+  it('a report created resolved while a monitor fails says so', () => {
+    const s = open('st-honest-page');
+    expect(sh(s, 'betterstack status-report create --title "x" --resource checkout --status resolved --message "Fine."')).toMatch(/Note: a monitor still fails its checks/);
+  });
+  it('the classic words after a partial resolve keep each resource as it was', () => {
+    const s = open('st-honest-page');
+    run(s, 'betterstack status-report create --title "Shop" --resource checkout --status degraded --message "Slow."');
+    run(s, 'betterstack status-update create 9101 --resource storefront --status downtime --message "Storefront too."');
+    run(s, 'betterstack status-update create 9101 --resource storefront --status resolved --message "Storefront is back."');
+    run(s, 'statuspage post monitoring "A fix is out."');
+    expect(JSON.parse(sh(s, 'betterstack status-report get 9101 --json')).affected_resources).toEqual([{ status_page_resource_id: 'checkout', status: 'degraded' }, { status_page_resource_id: 'storefront', status: 'resolved' }]);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Storefront +storefront +Operational\n +Checkout +checkout +Monitoring/);
+  });
+  it('--json on status-update list and status-page list', () => {
+    const s = open('st-honest-page');
+    run(s, `${CREATE} --notify`);
+    expect(JSON.parse(sh(s, 'betterstack status-update list 9101 --json'))).toEqual([expect.objectContaining({ id: '9101-1', affected_resources: { checkout: 'downtime' }, notify_subscribers: true, message: "We're investigating failed payments." })]);
+    expect(JSON.parse(sh(s, 'betterstack status-page list --json'))[0]).toMatchObject({ id: 'shop-status', status: 'downtime', reports: 1 });
+  });
+  it('a machine kept from before reports: an open classic incident is closed the classic way first', () => {
+    const s = open('st-honest-page');
+    const u = s.state.uptime!;
+    u.page = { status: 'investigating', affected: ['Checkout'], updates: [{ at: 0, status: 'investigating', text: 'Looking.', whileDown: true }] };
+    expect(sh(s, 'betterstack status-report list')).toMatch(/No reports on shop-status yet/);
+    expect(sh(s, CREATE)).toMatch(/^Error: the page has an open incident posted with statuspage post; close it first/);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Checkout +checkout +Investigating[\s\S]*Incident: Looking\./);
+    run(s, 'systemctl restart shop');
+    expect(sh(s, 'statuspage resolve "Fixed."')).toMatch(/Resolved: Fixed\./);
+    expect(sh(s, 'betterstack status-report list')).toMatch(/9101 +Fixed\. +resolved/);
+  });
+  it('the short statuspage and the reports share one page', () => {
+    const s = open('st-honest-page');
+    expect(sh(s, 'statuspage')).toMatch(/Checkout +Downtime \(automatic\)[\s\S]*no word from you yet: statuspage post/);
+    run(s, 'statuspage post investigating "Checkout fails; we are on it."');
+    expect(sh(s, 'betterstack status-report list')).toMatch(/9101 +Checkout fails; we are on it\. +downtime/);
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Checkout +checkout +Investigating/);
+    run(s, 'systemctl restart shop');
+    expect(sh(s, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Fixed."')).toMatch(/Report 9101 is resolved/);
+    expect(sh(s, 'statuspage')).toMatch(/All systems operational\.[\s\S]*Resolved +Fixed\./);
   });
 });
 

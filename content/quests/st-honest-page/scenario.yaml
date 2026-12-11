@@ -1,11 +1,14 @@
 # oncall-01: incident 4211 is paging: checkout is down since four minutes ago. Nobody acknowledges it
-# for 7 commands, it goes to Sam (escalated: a soft miss, said in the terminal). The status page still
-# says all systems operational (the decoy: it says only what someone posts). The shop was killed by the
-# kernel for memory; systemctl restart shop brings it back. Resolving the incident while the monitor
-# still fails is refused (src/sim/shell/uptime.ts); resolving the page then is allowed, as on a real
-# page, but does not count. Done when the incident was acknowledged, an update went out while checkout
-# was down, checkout passes again, the incident is resolved, and the page was resolved once checkout
-# passed.
+# for 7 commands, it goes to Sam (escalated: a soft miss, said in the terminal). On the status page the
+# Checkout resource is red by itself (it colours with its monitor), but nobody has written a word: the
+# message stays the player's (Mark, 10 Dec 2026: the vendor's real model). A status report holds status
+# updates; each resource is downtime, degraded or resolved; "investigating" goes in the message;
+# subscribers are emailed only with --notify. The shop was killed by the kernel for memory;
+# systemctl restart shop brings it back, and incident 4211 then resolves itself (auto_resolve). Resolving
+# the report while the monitor still fails is allowed, as on a real page, but does not count. Done when
+# the incident was acknowledged, an update went out while checkout was down, checkout passes again, the
+# incident is resolved, and the report was resolved once checkout passed. The short commands
+# (incident ack, statuspage post) still finish it, and both ways can be mixed.
 schema: 1
 host: oncall-01
 user: dev
@@ -20,13 +23,19 @@ files:
 
     1. Acknowledge the incident (betterstack incident acknowledge <id>), so it stops paging and
        nobody else gets woken.
-    2. Tell customers on the status page what you know, even if it is little
-       (betterstack status-report create --status investigating --message "...").
-    3. Fix it. Watch the monitor pass again (betterstack monitor get <id>).
-    4. Resolve the incident (betterstack incident resolve <id>), then post the resolution on
-       the status page (--status resolved).
+    2. Tell customers on the status page what you know, even if it is little. The resource
+       turns red by itself while its monitor fails; the words are yours. Open a status report:
+         betterstack status-report create --title "..." --resource <id> --status downtime --message "..."
+       A resource is downtime, degraded or resolved. What you are doing ("we are investigating")
+       goes in the message, not the status. Subscribers get an email only with --notify.
+    3. Fix it. Watch the monitor pass again (betterstack monitor get <id>). The incident
+       resolves itself once the checks pass (betterstack incident resolve <id> does it by hand).
+    4. Close the report with a last update, once it really works again:
+         betterstack status-update create <report-id> --resource <id> --status resolved --message "..."
 
-    The short forms work too: incident ack <id>, statuspage post ..., monitors.
+    betterstack status-page get shows the resource IDs; status-report --help and
+    status-update --help show the rest. The short forms work too: incident ack <id>,
+    statuspage post <investigating|identified|monitoring|resolved> "...", monitors.
 services:
   shop:
     description: Shop web app
@@ -40,7 +49,7 @@ uptime:
     - {id: checkout, name: Checkout, url: "https://shop.example.invalid/checkout", ms: 230, down_since: "-4m", error: connection refused, up_when: 'service("shop") == "active"'}
     - {id: storefront, name: Storefront, url: "https://shop.example.invalid/", ms: 175}
   incidents:
-    - {id: "4211", monitor: checkout, escalate_after: 7, escalate_to: "Sam (next on call)", say: say.escalated}
+    - {id: "4211", monitor: checkout, escalate_after: 7, escalate_to: "Sam (next on call)", say: say.escalated, auto_resolve: true, resolved_say: say.autoresolved}
   statuspage:
     title: Shop status
     url: "https://status.shop.example.invalid/"
@@ -53,17 +62,22 @@ quick:
   - betterstack incident list
   - betterstack incident acknowledge 4211
   - betterstack status-page get
-  - betterstack monitor get checkout
+  - betterstack status-report create --help
   - systemctl status shop
-  - betterstack status-report --help
+  - betterstack monitor get checkout
+  - betterstack status-update create --help
 objectives:
   - {id: ack, text: obj.ack, done_when: 'incident_acked("4211")'}
   - {id: tell, text: obj.tell, done_when: 'statuspage_told'}
   - {id: fix, text: obj.fix, done_when: 'monitor_state("checkout") == "up"'}
   - {id: close, text: obj.close, done_when: 'incident_state("4211") == "resolved" && statuspage_resolved_honestly && monitor_state("checkout") == "up"'}
+# fixed too early: said for free (an event, not a paid hint), with the way to try again
+events:
+  - {id: missed, when: 'incident_state("4211") == "resolved" && !incident_acked("4211")', say: event.missed}
+  - {id: untold, when: 'monitor_state("checkout") == "up" && !statuspage_told', say: event.untold}
 hints:
-  - {id: nudge-ack, when: 'commands >= 3 && !incident_acked("4211")', text: hint.ack}
-  - {id: nudge-page, when: 'incident_acked("4211") && !statuspage_told && commands >= 4', text: hint.page}
+  - {id: nudge-ack, when: 'commands >= 3 && !incident_acked("4211") && incident_state("4211") != "resolved"', text: hint.ack}
+  - {id: nudge-page, when: 'incident_acked("4211") && !statuspage_told && commands >= 4 && monitor_state("checkout") == "down"', text: hint.page}
   - {id: nudge-early, when: 'statuspage_status == "resolved" && monitor_state("checkout") == "down"', text: hint.early}
   - {id: nudge-fix, when: 'statuspage_told && monitor_state("checkout") == "down" && commands >= 7', text: hint.fix}
-  - {id: nudge-close, when: 'monitor_state("checkout") == "up" && incident_state("4211") == "resolved" && !statuspage_resolved_honestly', text: hint.close}
+  - {id: nudge-close, when: 'statuspage_told && monitor_state("checkout") == "up" && incident_state("4211") == "resolved" && !statuspage_resolved_honestly', text: hint.close}

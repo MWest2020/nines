@@ -1219,6 +1219,10 @@ export interface UptimeIncidentSpec {
   escalate_to?: string;
   /** a locale key of the quest, said in the terminal when it escalates */
   say?: string;
+  /** it resolves itself once its monitor passes again, as the vendor's monitors do (default: only by hand) */
+  auto_resolve?: boolean;
+  /** a locale key of the quest, said in the terminal when it resolves itself */
+  resolved_say?: string;
 }
 
 export interface StatusPageSpec {

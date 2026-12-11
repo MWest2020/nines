@@ -7,8 +7,9 @@ PREVIEW_WORD and is never printed). On a desktop, and with --touch on an emulate
   1. a new game starts below the barrier; the word lifts it;
   2. in the tower, the three quests are played to their end with betterstack only: monitor list and get,
      edit and save incident.md (Red light); tail, a console query, edit the setting, restart (Needle in
-     the logs); incident acknowledge, status-report create, restart, incident resolve, status-report
-     create resolved (The honest page);
+     the logs); incident acknowledge, status-page get (red by itself, no words), status-report create
+     with a resource at downtime, restart (the incident resolves itself), status-update create resolved
+     (The honest page; Mark's feedback of 10 Dec 2026 on quest 3);
   3. in a second, fresh game the same three quests are played with the short commands (monitors, logs,
      incident, statuspage): the fallback;
   4. no quest's quick commands offer nano; no request leaves the page's origin.
@@ -58,12 +59,12 @@ CLI = {
     "page": [
         ("betterstack incident list", "paging you"),
         ("betterstack incident acknowledge 4211", "acknowledged by you"),
-        ("betterstack status-page get", "All systems operational"),
-        ('betterstack status-report create --status investigating --message "Checkout fails; we are on it."', "Investigating"),
-        ("systemctl restart shop", None),
-        ("betterstack incident resolve 4211", "resolved by you"),
+        ("betterstack status-page get", "Downtime"),
+        ('betterstack status-report create --title "Checkout errors" --resource checkout --status downtime --message "We\'re investigating failed payments."', "Created status report 9101"),
+        ("systemctl restart shop", "dialog:Incident 4211 auto-resolved: checkout is up again."),
+        ("betterstack incident get 4211", "Resolved"),
     ],
-    "page-end": 'betterstack status-report create --status resolved --message "Checkout works again."',
+    "page-end": 'betterstack status-update create 9101 --resource checkout --status resolved --message "Checkout works again."',
 }
 SHORT = {
     "red": [("monitors", "checkout"), ("monitors show checkout", "502 Bad Gateway")],
@@ -71,8 +72,8 @@ SHORT = {
     "page": [
         ("incident ack 4211", "acknowledged by you"),
         ('statuspage post investigating "Checkout fails; we are on it."', "Investigating"),
-        ("systemctl restart shop", None),
-        ("incident resolve 4211", "resolved by you"),
+        ("systemctl restart shop", "dialog:Incident 4211 auto-resolved: checkout is up again."),
+        ("incident resolve 4211", "already resolved"),
     ],
     "page-end": 'statuspage post resolved "Checkout works again."',
 }
@@ -139,6 +140,19 @@ def in_tower(browser, origin: str, path: str, save: dict):
     return ctx, page, hall, Player(page, "status-tower", (ex, ey), "up")
 
 
+def step(page: Page, line: str, expect: str | None) -> None:
+    """One line; "dialog:<text>" waits for an event's dialog (an incident that resolved itself) and closes it."""
+    if expect is None or not expect.startswith("dialog:"):
+        run(page, line, expect)
+        return
+    run(page, line)
+    dialog = page.locator(".nt-dialog")
+    dialog.wait_for(state="visible", timeout=5000)
+    page.wait_for_function("s => document.querySelector('.nt-dialog').innerText.includes(s)", arg=expect[7:], timeout=5000)
+    dialog.locator(".nt-primary").click()
+    dialog.wait_for(state="hidden", timeout=5000)
+
+
 def no_nano_chips(page: Page) -> None:
     chips = page.locator(".nt-cmd").all_inner_texts()
     assert not any("nano" in c for c in chips), chips
@@ -172,7 +186,7 @@ def play(page: Page, hall: Grid, p: Player, steps: dict, tag: str) -> None:
     open_terminal(page, p, hall, "desk-oncall")
     no_nano_chips(page)
     for line, expect in steps["page"]:
-        run(page, line, expect)
+        step(page, line, expect)
     run(page, steps["page-end"])
     page.screenshot(path=str(SHOTS / f"{tag}-03-honest-page.png"))
     finish(page, "The honest page")

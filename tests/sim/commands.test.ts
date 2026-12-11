@@ -1149,7 +1149,8 @@ describe('the uptime tools: monitors, logs, incident, statuspage (src/sim/shell/
   });
   it('statuspage: what visitors see, updates newest first, the affected component only', () => {
     const s = session(UP);
-    expect(sh(s, 'statuspage')).toMatch(/App +Operational\n +Web +Operational\n\nAll systems operational\./);
+    // red by itself while its monitor fails (the vendor's model), but no words until someone posts
+    expect(sh(s, 'statuspage')).toMatch(/App +Downtime \(automatic\)\n +Web +Operational\n\nApp shows downtime by itself, from the monitor\. Visitors see the red, but no word from you yet: statuspage post <status> <message>\./);
     sh(s, 'statuspage post identified "App is down; fix coming."');
     const page = sh(s, 'statuspage');
     expect(page).toMatch(/App +Identified\n +Web +Operational/);

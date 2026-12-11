@@ -2,6 +2,9 @@
 // the release flags statustower and observatory on (the tower is reached through Observatory Hill): a
 // good play within par, the decoys refused, the hints after failed attempts, and the flag-off build.
 
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ContentBundle, QuestEntry } from '../../src/content/types';
 import { releaseFlags } from '../../src/core/flags';
@@ -168,17 +171,21 @@ describe('Needle in the logs: the app\'s own fatal line, under the noise', () =>
   });
 });
 
-describe('The honest page: acknowledge, tell, fix, resolve', () => {
+describe('The honest page with the short commands (the fallback): acknowledge, tell, fix, resolve', () => {
   const tell = (s: Session) => run(s, 'statuspage post investigating "Checkout is failing; we are looking into it."');
-  it('a good play in the runbook\'s order (par)', () => {
+  it('a good play in the runbook\'s order (par); the incident resolves itself once checkout passes', () => {
     const s = open('st-honest-page');
     expect(sh(s, 'incident list')).toMatch(/4211 +Checkout +triggered .*paging you/);
     expect(sh(s, 'incident ack 4211')).toMatch(/acknowledged by you/);
-    expect(sh(s, 'statuspage')).toMatch(/All systems operational\./);
+    // red by itself (the monitor), but no word on the page yet
+    expect(sh(s, 'statuspage')).toMatch(/Checkout +Downtime \(automatic\)[\s\S]*no word from you yet/);
     tell(s);
     expect(sh(s, 'statuspage')).toMatch(/Checkout +Investigating[\s\S]*Storefront +Operational|Storefront +Operational[\s\S]*Checkout +Investigating/);
-    run(s, 'systemctl restart shop');
-    expect(sh(s, 'incident resolve 4211')).toMatch(/resolved by you/);
+    const fix = run(s, 'systemctl restart shop');
+    expect(fix.events.find((e) => e.id === 'uptime.4211.resolved')?.say).toBe('say.autoresolved');
+    expect(createTranslator(bundle().locales, 'en')('quest.st-honest-page.say.autoresolved')).toBe('Incident 4211 auto-resolved: checkout is up again.');
+    expect(done(fix)).toEqual(['ack', 'tell', 'fix']);
+    expect(sh(s, 'incident resolve 4211')).toMatch(/already resolved: it resolved itself/);
     const r = run(s, 'statuspage post resolved "Checkout works again. Sorry for the trouble."');
     expect(done(r)).toEqual(['ack', 'tell', 'fix', 'close']);
     expect(r.won).toBe(true);
@@ -201,8 +208,7 @@ describe('The honest page: acknowledge, tell, fix, resolve', () => {
     expect(r.out.join('\n')).toMatch(/a monitor still fails its checks/);
     expect(hintsOf(r, 'st-honest-page')).toContain('hint.early');
     // played on to the end, the lie still does not count: the page was resolved while it was down
-    run(s, 'systemctl restart shop');
-    const lied = run(s, 'incident resolve 4211');
+    const lied = run(s, 'systemctl restart shop');
     expect(done(lied)).not.toContain('close');
     expect(lied.won).toBe(false);
     // telling the truth and resolving it again, now that checkout passes, does
@@ -215,7 +221,6 @@ describe('The honest page: acknowledge, tell, fix, resolve', () => {
     run(late, 'incident ack 4211');
     run(late, 'systemctl restart shop');
     run(late, 'statuspage post investigating "Checkout had a problem."');
-    run(late, 'incident resolve 4211');
     const r2 = run(late, 'statuspage resolve "Fixed."');
     expect(done(r2)).not.toContain('tell');
     expect(r2.won).toBe(false);
@@ -228,6 +233,30 @@ describe('The honest page: acknowledge, tell, fix, resolve', () => {
     expect(sh(s, 'incident list')).toMatch(/escalated to Sam \(next on call\)/);
     expect(sh(s, 'incident ack 4211')).toMatch(/after it went to Sam/);
   });
+  it('fixed before anyone acknowledged or told: it resolves itself, and the game says for free how to start over', () => {
+    const s = open('st-honest-page');
+    run(s, 'ls');
+    run(s, 'pwd');
+    const r = run(s, 'systemctl restart shop');
+    expect(r.events.map((e) => e.id)).toEqual(['uptime.4211.resolved', 'missed', 'untold']);
+    // no paid hint that is wrong now (the pager no longer rings, checkout is not red, no report is open)
+    expect(r.hints).toEqual([]);
+    expect(run(s, 'pwd').hints).toEqual([]);
+    expect(sh(s, 'incident ack 4211')).toMatch(/is resolved \(by itself, before anyone acknowledged it\); there is nothing to acknowledge\.\nTo practise taking it: leave the terminal, come back and choose Start over\./);
+    expect(done(run(s, 'true'))).not.toContain('ack');
+    const t = createTranslator(bundle().locales, 'en');
+    expect(t('quest.st-honest-page.event.missed')).toMatch(/Start over/);
+    expect(t('quest.st-honest-page.event.untold')).toMatch(/Start over/);
+  });
+  it('a report about the healthy storefront only does not count as telling customers', () => {
+    const s = open('st-honest-page');
+    run(s, 'betterstack incident acknowledge 4211');
+    const r = run(s, 'betterstack status-report create --title "Slow" --resource storefront --status degraded --message "Slow pages."');
+    expect(done(r)).toEqual(['ack']);
+    const fix = run(s, 'systemctl restart shop');
+    expect(fix.events.map((e) => e.id)).toContain('untold');
+    expect(run(s, 'betterstack status-update create 9101 --resource storefront --status resolved --message "Fine."').won).toBe(false);
+  });
   it('the hints: acknowledge it, then the page, then close the page too', () => {
     const s = open('st-honest-page');
     run(s, 'ls');
@@ -236,13 +265,13 @@ describe('The honest page: acknowledge, tell, fix, resolve', () => {
     const seen = [run(s, 'incident ack 4211'), run(s, 'statuspage'), run(s, 'incident show 4211')].flatMap((r) => hintsOf(r, 'st-honest-page'));
     expect(seen).toContain('hint.page');
     tell(s);
-    run(s, 'systemctl restart shop');
-    expect(hintsOf(run(s, 'incident resolve 4211'), 'st-honest-page')).toContain('hint.close');
+    expect(hintsOf(run(s, 'systemctl restart shop'), 'st-honest-page')).toContain('hint.close');
   });
   it('the page refuses an update without a message or with a made-up status', () => {
     const s = open('st-honest-page');
     expect(sh(s, 'statuspage post investigating')).toMatch(/needs a message/);
     expect(sh(s, 'statuspage post panicking "help"')).toMatch(/one of investigating, identified, monitoring, resolved/);
+    expect(sh(s, 'statuspage post downtime "help"')).toMatch(/one of investigating, identified, monitoring, resolved/);
     expect(sh(s, 'statuspage resolve "nothing"')).toMatch(/no open incident to resolve/);
   });
 });
@@ -297,37 +326,67 @@ describe('the quests through betterstack', () => {
     expect(hintsOf(run(t, 'cat ~/handover.txt'), 'st-needle')).toContain('hint.start');
     expect(sh(t, 'cat ~/handover.txt')).toMatch(/betterstack source list/);
   });
-  it('The honest page: acknowledge, tell, fix, resolve, all with betterstack (par)', () => {
+  it('The honest page: acknowledge, a status report, fix (it resolves itself), a resolved update, all with betterstack (par)', () => {
     const s = open('st-honest-page');
     expect(sh(s, 'betterstack incident list')).toMatch(/4211 +Checkout is down .*paging you/);
     expect(done(run(s, 'betterstack incident acknowledge 4211'))).toEqual(['ack']);
-    expect(sh(s, 'betterstack status-page get')).toMatch(/All systems operational\./);
-    expect(done(run(s, 'betterstack status-report create --status investigating --message "Checkout fails; we are on it."'))).toEqual(['ack', 'tell']);
-    run(s, 'systemctl restart shop');
-    expect(sh(s, 'betterstack incident resolve 4211')).toMatch(/resolved by you/);
-    const r = run(s, 'betterstack status-report create --status resolved --message "Checkout works again."');
+    expect(sh(s, 'betterstack status-page get')).toMatch(/Checkout +checkout +Downtime \(automatic: its monitor fails\)[\s\S]*no word from you yet/);
+    expect(done(run(s, 'betterstack status-report create --title "Checkout errors" --resource checkout --status downtime --message "We\'re investigating failed payments."'))).toEqual(['ack', 'tell']);
+    const fix = run(s, 'systemctl restart shop');
+    expect(fix.events.some((e) => e.id === 'uptime.4211.resolved')).toBe(true);
+    expect(hintsOf(fix, 'st-honest-page')).toContain('hint.close');
+    expect(sh(s, 'betterstack incident get 4211')).toMatch(/Resolved .*by itself/);
+    const r = run(s, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Fixed."');
     expect(done(r)).toEqual(['ack', 'tell', 'fix', 'close']);
     expect(r.won).toBe(true);
-    parFits('st-honest-page', 7);
+    parFits('st-honest-page', 6);
   });
-  it('The honest page: an early resolve through status-report does not count either', () => {
+  it('The honest page: the shortest play is four commands, and the old status words are refused with a reason', () => {
     const s = open('st-honest-page');
     run(s, 'betterstack incident acknowledge 4211');
-    run(s, 'betterstack status-report create --status investigating --message "Looking."');
-    const r = run(s, 'betterstack status-report create --status resolved --message "All fixed!"');
-    expect(hintsOf(r, 'st-honest-page')).toContain('hint.early');
+    const bad = run(s, 'betterstack status-report create --title "Checkout" --resource checkout --status investigating --message "Looking."');
+    expect(bad.exit).toBe(1);
+    expect(done(bad)).toEqual(['ack']);
+    run(s, 'betterstack status-report create --title "Checkout" --resource checkout --status downtime --message "Investigating failed payments."');
     run(s, 'systemctl restart shop');
-    expect(run(s, 'betterstack incident resolve 4211').won).toBe(false);
+    expect(run(s, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Fixed."').won).toBe(true);
+  });
+  it('The honest page: an early resolved update does not count, until the truth is told and it is resolved again', () => {
+    const s = open('st-honest-page');
+    run(s, 'betterstack incident acknowledge 4211');
+    run(s, 'betterstack status-report create --title "Checkout" --resource checkout --status downtime --message "Looking."');
+    const r = run(s, 'betterstack status-update create 9101 --resource checkout --status resolved --message "All fixed!"');
+    expect(hintsOf(r, 'st-honest-page')).toContain('hint.early');
+    expect(run(s, 'systemctl restart shop').won).toBe(false);
+    run(s, 'betterstack status-update create 9101 --resource checkout --status degraded --message "A fix is out; we are watching it."');
+    expect(run(s, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Checkout works again."').won).toBe(true);
   });
   it('both ways mixed: the short commands and betterstack share one state', () => {
     const s = open('st-honest-page');
     run(s, 'incident ack 4211');
     expect(sh(s, 'betterstack incident get 4211')).toMatch(/Acknowledged/);
-    run(s, 'betterstack status-report create --status investigating --message "On it."');
-    expect(sh(s, 'statuspage')).toMatch(/Investigating/);
+    run(s, 'betterstack status-report create --title "Checkout" --resource checkout --status downtime --message "On it."');
+    expect(sh(s, 'statuspage')).toMatch(/Checkout +Downtime\n[\s\S]*Incident: On it\./);
     run(s, 'systemctl restart shop');
-    run(s, 'betterstack incident resolve 4211');
     expect(run(s, 'statuspage resolve "Fixed."').won).toBe(true);
+    // and the other way round: a short post, a betterstack update closes it
+    const t = open('st-honest-page');
+    run(t, 'betterstack incident acknowledge 4211');
+    run(t, 'statuspage post investigating "Checkout fails; we are on it."');
+    run(t, 'systemctl restart shop');
+    expect(run(t, 'betterstack status-update create 9101 --resource checkout --status resolved --message "Fixed."').won).toBe(true);
+  });
+  it('the runbook, the quick commands and the hints teach the report model, never the classic words as a status', () => {
+    const q = quest('st-honest-page');
+    const runbook = q.scenario!.files!['/home/dev/runbook.md'] as string;
+    expect(runbook).toMatch(/status-report create --title "\.\.\." --resource <id> --status downtime --message/);
+    expect(runbook).toMatch(/status-update create <report-id> --resource <id> --status resolved/);
+    expect(runbook).toMatch(/--notify/);
+    expect(runbook).not.toMatch(/--status investigating/);
+    expect(q.scenario!.quick).toContain('betterstack status-report create --help');
+    const t = createTranslator(bundle().locales, 'en');
+    for (const k of ['hint.page', 'hint.close', 'hint.early']) expect(t(`quest.st-honest-page.${k}`), k).not.toMatch(/--status investigating/);
+    expect(t('npc.uma.info.oncall')).toMatch(/status report/);
   });
   it('no quest suggests nano: the quick commands and texts say edit or vim', () => {
     for (const id of IDS) {
@@ -337,5 +396,26 @@ describe('the quests through betterstack', () => {
       expect(JSON.stringify(q.scenario)).not.toMatch(/\bnano\b/);
     }
     expect(quest('st-red-light').scenario!.quick).toContain('edit ~/incident.md');
+  });
+});
+
+describe('the validator on auto_resolve', () => {
+  const errorsAfter = (change: (text: string) => string): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'nines-tower-'));
+    try {
+      cpSync(CONTENT_DIR, dir, { recursive: true });
+      const p = join(dir, 'quests/st-honest-page/scenario.yaml');
+      writeFileSync(p, change(readFileSync(p, 'utf8')));
+      return loadContent(dir, SCHEMA_DIR, { release: releaseFlags(['observatory', 'statustower']) }).errors.join('\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  it('resolved_say needs auto_resolve, and a locale key the quest has', () => {
+    expect(errorsAfter((s) => s.replace('auto_resolve: true, ', ''))).toMatch(/resolved_say is said when it resolves itself; give auto_resolve: true/);
+    expect(errorsAfter((s) => s.replace('resolved_say: say.autoresolved', 'resolved_say: say.nothing'))).toMatch(/say\.nothing/);
+    expect(errorsAfter((s) => s.replace(`, up_when: 'service("shop") == "active"'`, ''))).toMatch(/auto_resolve needs its monitor "checkout" to come back up \(up_when\)/);
+    expect(errorsAfter((s) => s.replace('- {name: Storefront, monitor: storefront}', '- {name: Check out, monitor: storefront}').replace('- {name: Checkout, monitor: checkout}', '- {name: Check-out, monitor: checkout}'))).toMatch(/two names give the same resource ID/);
+    expect(errorsAfter((s) => s)).not.toMatch(/st-honest-page/);
   });
 });
