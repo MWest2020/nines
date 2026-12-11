@@ -242,7 +242,9 @@ def barrier_and_trail(page: Page, d: Driver, village: Grid) -> None:
     if d.t:
         d.t.tap_tile((gx, gy - 2), 1)
     else:
+        # one step up to the barrier, then walk into it: the bump opens its password screen
         d.walk(village, ["up"])
+        d.k.tap("up", 150)
     page.locator(".nines-pvg").wait_for(state="visible", timeout=6000)
     page.screenshot(path=str(SHOTS / f"{'phone' if d.t else 'desktop'}-00-barrier.png"))
     field = page.locator(".nines-pvg .pvg-word")
