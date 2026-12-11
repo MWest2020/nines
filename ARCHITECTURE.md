@@ -458,9 +458,16 @@ every address is a `.invalid` host (RFC 2606) that is only shown.
   (default 1h, at most 6h) and says when it hit its limit.
 - **Incidents** (`incident list|show|ack|resolve`): opened by a monitor that is down when the terminal
   opens. Nobody acknowledging for `escalate_after` commands sends it to `escalate_to`, said in the
-  terminal (`say`). Resolving while the monitor still fails is refused: it would open again.
-- **Status page** (`statuspage`, `statuspage post <status> <message>`): says only what is posted, as a
-  real one does. An update while a monitor is down marks the components that are down.
+  terminal (`say`). Resolving while the monitor still fails is refused: it would open again. With
+  `auto_resolve: true` an incident resolves itself the moment its monitor passes again, as the vendor's
+  monitors do, said in the terminal (`resolved_say`, "Incident 4211 auto-resolved: checkout is up again").
+- **Status page** (`statuspage`, `statuspage post <status> <message>`): a component whose monitor fails
+  shows downtime by itself (automatic, as on the vendor's pages), but the words are only what is posted.
+  An update while a monitor is down marks the components that are down. The page keeps the vendor's model
+  underneath (Mark, 10 Dec 2026, feedback on quest 3): **status reports** that hold **status updates**,
+  each resource `downtime`, `degraded` or `resolved` (the report's aggregate state is the worst of them),
+  subscribers emailed only when asked. The classic words (investigating, identified, monitoring) are
+  only the short command's; a short post opens or continues a report too, so both ways share one page.
 
 Facts (`src/rules/registries.ts`): `monitor_state(id)`, `monitor_viewed(id)`, `logs_found(text)`,
 `logs_limited`, `log_searches`, `incident_state(id)`, `incident_acked(id)`, `incident_escalated(id)`,
@@ -473,12 +480,20 @@ keeps the monitors, incidents and page: they are not on the machine.
 `src/sim/shell/towercli.ts`, the SQL in `src/sim/logsql.ts`). The tower's terminals also have
 `betterstack`, named and shaped after the vendor's own command-line tool as its public documentation
 describes it: `monitor list|get|create|update|pause|resume`, `incident list|get|acknowledge|resolve`,
-`on-call-schedule list`, `status-page list|get`, `status-report create|list`, `source list`,
+`on-call-schedule list`, `status-page list|get`, `status-report create|list|get`,
+`status-update create|list`, `source list`,
 `tail <source> [-n N] [-f]`, `console <source> [--start-time now-1h] -q "<SQL>"`, `whoami`, `signin`,
 `signout`, `update`; `--help` at every level and `--json` on lists, with errors in the shape such tools
 print (`Error: unknown command "ack" for "betterstack incident"`, "Did you mean this?"). The words, output
 and IDs are our own. Where the documentation names no subcommand (pausing a monitor, acknowledging,
-resolving, posting on a status page) the names follow the vendor's API resources and actions. It runs on
+resolving, posting on a status page) the names follow the vendor's API resources and actions. Quest 3
+(Mark, 10 Dec 2026): `status-report create --title "..." --resource <id> --status downtime|degraded|resolved
+--message "..." [--notify]` and `status-update create <report-id> --resource <id> --status ... --message
+"..." [--notify]`; "investigating" goes in the message and is refused as a status with that reason; one
+open report at a time here. The vendor documents these resources in its API (status reports, status
+updates, `affected_resources`, `notify_subscribers`) but not as CLI commands, so these flag names are
+guesses (Mark's proposal), marked in the pull request. The API's `notify_subscribers` defaults to true;
+the simulation emails subscribers only with `--notify`, as Mark asked. It runs on
 the same simulator state as the short commands, which stay as they were: both ways finish the quests,
 and they can be mixed. `tail -f` follows for 30 seconds of game time, printed line by line; `console`
 has no interactive prompt, so the query comes with `-q`, after the source, or on stdin. The SQL subset:
