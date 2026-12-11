@@ -60,7 +60,9 @@ const LOKI_NOUNS = ['log', 'logs', 'logaggregatie', 'query', 'queries', 'stream'
  */
 export function policyProblems(text: string): string[] {
   const problems: string[] = [];
-  const t = text.split(ATTRIBUTION).join(' ').split(DOCUMENTARY).join(' ').replace(/\bgrafana\.com(\/[a-z0-9/-]*)?/g, ' ');
+  // a command name (the CLI grafanactl, typed as a command) and an API group (dashboard.grafana.app) are
+  // nominative names of things, like the domain: not a use of the mark (REVIEW.md, Trademark checklist)
+  const t = text.split(ATTRIBUTION).join(' ').split(DOCUMENTARY).join(' ').replace(/\bgrafana\.com(\/[a-z0-9/-]*)?/g, ' ').replace(/(?<![\w-])grafanactl(?![\w-])/g, ' ').replace(/\b(?:[a-z]+\.)?grafana\.app\b/g, ' ').replace(/\bdatasources loki\b/g, ' ');
   for (const [mark, nouns] of [['Grafana', GRAFANA_NOUNS], ['Loki', LOKI_NOUNS]] as const) {
     let first = true;
     // no letter, digit or hyphen before it either: MijnGrafana, open-source-Grafana are compounds
@@ -101,6 +103,12 @@ describe('the policy check itself', () => {
     expect(policyProblems(`Credits: ${ATTRIBUTION}`)).toEqual([]);
     expect(policyProblems(`A documentary: ${DOCUMENTARY}. More at grafana.com.`)).toEqual([]);
     expect(policyProblems('Made by Grafana Labs. Grafana® software is open source.')).toEqual([]);
+    // command names and API groups, as typed in the terminal, name the tool, not the product
+    expect(policyProblems('grafanactl resources pull, or gcx; the apiVersion is dashboard.grafana.app/v1.')).toEqual([]);
+    expect(policyProblems("gcx datasources loki query '{app=\"x\"}' asks the log store")).toEqual([]);
+    expect(policyProblems('the loki store')).not.toEqual([]);
+    expect(policyProblems('grafanactls are old')).not.toEqual([]);
+    expect(policyProblems('the Grafanactl tool')).not.toEqual([]);
   });
   it('refuses a noun, a verb, a plural, a possessive, lower case, compounds and a missing ®', () => {
     expect(policyProblems('Open Grafana® now.')).not.toEqual([]);

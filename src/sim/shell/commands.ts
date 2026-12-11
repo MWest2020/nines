@@ -41,6 +41,8 @@ import { OPSBOT_COMMANDS } from './opsbot';
 import { WEBSTORAGE_COMMANDS } from './webstorage';
 import { metricsService, OBS_COMMANDS, onMetricsReload, onMetricsRestart } from './observe';
 import { UPTIME_COMMANDS } from './uptime';
+import { GCX_COMMANDS } from './gcx';
+import { AMTOOL_COMMANDS } from './amtool';
 import { TOWER_CLI, TOWER_CLI_COMMANDS, TOWER_CLI_USAGE } from './towercli';
 import { STATUSTOWER_CLI } from '../../core/flags';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
@@ -831,7 +833,7 @@ const git: Command = (ctx, argsIn) => {
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
   'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'vim',
-  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'promtool', 'logcli', 'dashboard', 'monitors', 'logs', 'incident', 'statuspage', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
+  'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'promtool', 'logcli', 'gcx', 'amtool', 'dashboard', 'monitors', 'logs', 'incident', 'statuspage', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
 export const HELP_MORE = [
@@ -858,6 +860,9 @@ export function installed(s: SimState, name: string): boolean {
   if (name === 'promtool') return s.obs !== null;
   if (name === 'logcli') return s.obs?.has.logs === true;
   if (name === 'dashboard') return s.obs?.has.dashboard === true;
+  // gcx where the scenario has a dashboards server (observability.cli), amtool where it has an alert manager
+  if (name === 'gcx') return s.obs?.has.cli === true;
+  if (name === 'amtool') return s.obs?.has.alertmanager === true;
   // the uptime tools where the scenario has monitors (logs, incident and statuspage where it has those)
   if (name === 'monitors') return s.uptime !== null;
   if (name === 'logs') return s.uptime?.has.logs === true;
@@ -941,6 +946,8 @@ export const COMMANDS: Record<string, Command> = {
   ...OPSBOT_COMMANDS,
   ...WEBSTORAGE_COMMANDS,
   ...OBS_COMMANDS,
+  ...GCX_COMMANDS,
+  ...AMTOOL_COMMANDS,
   ...UPTIME_COMMANDS,
   // only in a build with the release flag statustower (STATUSTOWER_CLI, a build-time constant): every
   // other build leaves the module out, name and all (tools/check-dist.mjs)
@@ -958,9 +965,11 @@ export function commandAvailable(catalog: PackageCatalog, s: SimState, name: str
   return commandInstalled(catalog, s, name);
 }
 
-COMMANDS['which'] = makeWhich((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
-COMMANDS['type'] = makeType((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name));
+/** The tool gcx replaced, where the scenario names it (observability.cli.legacy): the session runs it. */
+const legacyHere = (ctx: Ctx, name: string): boolean => ctx.spec.observability?.cli?.legacy === name && ctx.s.obs?.has.cli === true;
+COMMANDS['which'] = makeWhich((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name) || legacyHere(ctx, name));
+COMMANDS['type'] = makeType((ctx, name) => commandAvailable(ctx.catalog, ctx.s, name) || legacyHere(ctx, name));
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
 // nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx', 'promtool', 'logcli', 'dashboard', ...(STATUSTOWER_CLI ? [TOWER_CLI] : [])]);
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx', 'promtool', 'logcli', 'dashboard', 'gcx', 'amtool', ...(STATUSTOWER_CLI ? [TOWER_CLI] : [])]);

@@ -1201,6 +1201,178 @@
         ]
       }
     },
+    "obs-first-light": {
+      "en": {
+        "title": "First light",
+        "summary": "Checkout is slow. Read the dashboard, in the browser or with gcx, find the panel that shows it, and name the service that started it.",
+        "motd": "dash-01 · the checkout team's dashboard. Checkout has been slow for a quarter of an hour. Find the culprit and write it in ~/incident.md. dashboard shows the panels; gcx reads the same dashboard from the terminal (~/README).",
+        "objectives": [
+          "Open the panel that shows the slowness (dashboard panel <id>, or run its query over a range with gcx)",
+          "Name the culprit in ~/incident.md (Culprit:)"
+        ],
+        "hints": {
+          "hint.dashboard": "Start with the overview: type dashboard, or gcx dashboards get checkout-overview -o yaml for its panels and their queries. Each panel is one question about the system; which one is about slowness?",
+          "hint.panel": "The overview shows shapes. dashboard panel <id> prints the numbers behind one panel, minute by minute.",
+          "hint.cli": "A panel is a PromQL query drawn over time. Copy the latency panel's expr from gcx dashboards get checkout-overview -o yaml and run it with gcx datasources prometheus query '<expr>' --since 30m -o graph."
+        },
+        "forbid": [
+          "dashboard panel latency",
+          "culprit: payments-db"
+        ]
+      },
+      "nl": {
+        "title": "Eerste licht",
+        "summary": "Checkout is traag. Lees het dashboard, in de browser of met gcx, vind het paneel dat het laat zien en noem de service waar het begon.",
+        "motd": "dash-01 · het dashboard van het checkout-team. Checkout is al een kwartier traag. Zoek de boosdoener en schrijf hem in ~/incident.md. dashboard toont de panelen; gcx leest hetzelfde dashboard vanuit de terminal (~/README).",
+        "objectives": [
+          "Open het paneel dat de traagheid laat zien (dashboard panel <id>, of draai zijn query over een bereik met gcx)",
+          "Noem de boosdoener in ~/incident.md (Culprit:)"
+        ],
+        "hints": {
+          "hint.dashboard": "Begin met het overzicht: typ dashboard, of gcx dashboards get checkout-overview -o yaml voor de panelen en hun queries. Elk paneel is één vraag over het systeem; welke gaat over traagheid?",
+          "hint.panel": "Het overzicht toont vormen. dashboard panel <id> geeft de getallen achter één paneel, minuut voor minuut.",
+          "hint.cli": "Een paneel is een PromQL-query, getekend over de tijd. Kopieer de expr van het latency-paneel uit gcx dashboards get checkout-overview -o yaml en draai hem met gcx datasources prometheus query '<expr>' --since 30m -o graph."
+        },
+        "forbid": [
+          "dashboard panel latency",
+          "culprit: payments-db"
+        ]
+      }
+    },
+    "obs-logs-dark": {
+      "en": {
+        "title": "Logs in the dark",
+        "summary": "Checkout is down and the journal only says it exited. Find the line in its logs that says why, fix it and bring checkout back.",
+        "motd": "checkout-01 · checkout is down. The journal says only that it exited; the app logs to the log server on localhost:3100 (logcli, or gcx through the dashboards server). See ~/handover.txt.",
+        "objectives": [
+          "Find the log line that explains the outage, with a LogQL query",
+          "Fix the cause and get checkout running again"
+        ],
+        "hints": {
+          "hint.start": "journalctl shows systemd's side. The app's own lines are on the log server: logcli query '{app=\"checkout\"}' (or gcx datasources loki query) picks its stream by label.",
+          "hint.limit": "That result stopped at its limit, and every line is a retry. Filter the lines: |= \"error\" keeps the ones that say error, != \"retrying\" drops the noise.",
+          "hint.setting": "The line names a host that does not exist. Which setting holds that host? Look in /etc/checkout.",
+          "hint.again": "A restart runs the same settings again. Fix the setting first, then restart."
+        },
+        "forbid": [
+          "logcli query {app=checkout} |= error",
+          "payments_host=payments.internal",
+          "systemctl restart checkout"
+        ]
+      },
+      "nl": {
+        "title": "Logs in het donker",
+        "summary": "Checkout ligt eruit en het journal zegt alleen dat hij stopte. Vind de regel in zijn logs die zegt waarom, repareer het en breng checkout terug.",
+        "motd": "checkout-01 · checkout ligt eruit. Het journal zegt alleen dat hij stopte; de app logt naar de logserver op localhost:3100 (logcli, of gcx via de dashboardserver). Zie ~/handover.txt.",
+        "objectives": [
+          "Vind de logregel die de storing verklaart, met een LogQL-query",
+          "Repareer de oorzaak en krijg checkout weer aan de praat"
+        ],
+        "hints": {
+          "hint.start": "journalctl laat de kant van systemd zien. De eigen regels van de app staan op de logserver: logcli query '{app=\"checkout\"}' (of gcx datasources loki query) kiest zijn stream op label.",
+          "hint.limit": "Dat resultaat stopte bij zijn limiet, en elke regel is een retry. Filter de regels: |= \"error\" houdt die met error, != \"retrying\" gooit de ruis weg.",
+          "hint.setting": "De regel noemt een host die niet bestaat. Welke instelling bevat die host? Kijk in /etc/checkout.",
+          "hint.again": "Een herstart draait dezelfde instellingen opnieuw. Repareer eerst de instelling, herstart dan."
+        },
+        "forbid": [
+          "logcli query {app=checkout} |= error",
+          "payments_host=payments.internal",
+          "systemctl restart checkout"
+        ]
+      }
+    },
+    "obs-night-watch": {
+      "en": {
+        "title": "Night watch",
+        "summary": "Last week checkout broke and nobody was paged. Write the alert rule that would have woken you, and not on every blip. Then wait for the night.",
+        "motd": "mon-02 · Prometheus, with an empty rules folder. Checkout needs an alert that pages; read ~/README and ~/last-week.txt.",
+        "objectives": [
+          "Write the rule CheckoutHighErrorRate and check it with promtool (check rules, or test rules)",
+          "Make it fire on last week's incident, stay quiet on a normal night, and page (severity: page)",
+          "Load it into Prometheus",
+          "Keep watch: let it page you",
+          "Stop the bleeding, until the alert resolves"
+        ],
+        "hints": {
+          "hint.start": "~/README has the shape of a rule file. The question your rule asks: what share of checkout's requests fail?",
+          "hint.check": "promtool check rules /etc/prometheus/rules/checkout.yml says what is wrong, and where.",
+          "hint.never": "Replay it on last week (~/last-week.txt, or promtool test rules ~/checkout_test.yml): the ratio sat at 16% for 15 minutes, and your rule would not have fired. Is the threshold too high, or the for: longer than the incident?",
+          "hint.noisy": "This rule would page you every night: the 2-minute blip at 03:00 is enough for it. for: makes the condition hold a while before it pages.",
+          "hint.severity": "It fires at the right moments, but the pager only rings for severity: page. Add that label.",
+          "hint.reload": "Your file is on disk, but Prometheus reads rules at start and on reload: curl -X POST localhost:9090/-/reload.",
+          "hint.rollback": "The canary is in /srv/checkout/VERSION. Put the last good version back (1.41.0) and restart checkout.",
+          "hint.amtool": "The pager rang because the alert manager has your alert. amtool alert query shows what it holds; a silence (amtool silence add) would only hide it, not fix it."
+        },
+        "forbid": []
+      },
+      "nl": {
+        "title": "Nachtwacht",
+        "summary": "Vorige week ging checkout stuk en werd niemand opgepiept. Schrijf de alertregel die je wakker had gemaakt, en niet bij elke piek. Wacht dan op de nacht.",
+        "motd": "mon-02 · Prometheus, met een lege map voor regels. Checkout heeft een alert nodig die oppiept; lees ~/README en ~/last-week.txt.",
+        "objectives": [
+          "Schrijf de regel CheckoutHighErrorRate en controleer hem met promtool (check rules, of test rules)",
+          "Laat hem afgaan op het incident van vorige week, stil blijven op een normale nacht, en oppiepen (severity: page)",
+          "Laad hem in Prometheus",
+          "Houd de wacht: laat hem je oppiepen",
+          "Stop de schade, tot de alert opgelost is"
+        ],
+        "hints": {
+          "hint.start": "~/README laat de vorm van een regelbestand zien. De vraag die je regel stelt: welk deel van de requests van checkout faalt?",
+          "hint.check": "promtool check rules /etc/prometheus/rules/checkout.yml zegt wat er mis is, en waar.",
+          "hint.never": "Speel hem af op vorige week (~/last-week.txt, of promtool test rules ~/checkout_test.yml): de ratio zat 15 minuten op 16%, en je regel was niet afgegaan. Is de drempel te hoog, of de for: langer dan het incident?",
+          "hint.noisy": "Deze regel piept je elke nacht op: de piek van 2 minuten om 03:00 is genoeg. Met for: moet de voorwaarde een tijdje gelden voor hij oppiept.",
+          "hint.severity": "Hij gaat op de goede momenten af, maar de pager gaat alleen voor severity: page. Voeg dat label toe.",
+          "hint.reload": "Je bestand staat op schijf, maar Prometheus leest regels bij de start en bij een reload: curl -X POST localhost:9090/-/reload.",
+          "hint.rollback": "De canary staat in /srv/checkout/VERSION. Zet de laatste goede versie terug (1.41.0) en herstart checkout.",
+          "hint.amtool": "De pager ging af omdat de alertmanager je alert heeft. amtool alert query laat zien wat hij vasthoudt; een silence (amtool silence add) verstopt hem alleen, het lost niets op."
+        },
+        "forbid": []
+      }
+    },
+    "obs-reading-stars": {
+      "en": {
+        "title": "Reading the stars",
+        "summary": "Some API calls fail with a server error. Ask Prometheus which instance is failing, then take it out of the load balancer.",
+        "motd": "lb-01 · nginx in front of api-1, api-2 and api-3; Prometheus on localhost:9090 (promtool, or gcx through the dashboards server). Some calls fail with a server error. Notes in ~/notes.txt.",
+        "objectives": [
+          "Find the instance that returns 5xx, with a PromQL query",
+          "Take that instance out of the api.invalid upstream in nginx, and reload"
+        ],
+        "hints": {
+          "hint.start": "promtool query instant localhost:9090 'up' (or gcx datasources prometheus query 'up') asks Prometheus a first question. Which metric counts requests?",
+          "hint.rate": "A counter only grows; rate(http_requests_total[5m]) turns it into requests per second. rate() needs a range in square brackets.",
+          "hint.all": "That's all traffic: api-1 is just the busiest. A server error has a status code; filter on it.",
+          "hint.client": "4xx codes are the clients' mistakes (not found, too many requests). Which code family means the server itself failed?",
+          "hint.fold": "sum adds every instance into one number. sum by (instance) keeps them apart.",
+          "hint.upstream": "/etc/nginx/conf.d/api.conf lists the upstream. Take api-3 out (or mark it down), check with nginx -t, then reload."
+        },
+        "forbid": [
+          "promtool query instant localhost:9090 sum by (instance) (rate(http_requests_total{code=~5..}[5m]))",
+          "systemctl reload nginx"
+        ]
+      },
+      "nl": {
+        "title": "Sterren lezen",
+        "summary": "Sommige API-calls falen met een serverfout. Vraag Prometheus welke instance faalt, en haal hem uit de load balancer.",
+        "motd": "lb-01 · nginx voor api-1, api-2 en api-3; Prometheus op localhost:9090 (promtool, of gcx via de dashboardserver). Sommige calls falen met een serverfout. Aantekeningen in ~/notes.txt.",
+        "objectives": [
+          "Vind de instance die 5xx teruggeeft, met een PromQL-query",
+          "Haal die instance uit de upstream api.invalid in nginx, en herlaad"
+        ],
+        "hints": {
+          "hint.start": "promtool query instant localhost:9090 'up' (of gcx datasources prometheus query 'up') stelt Prometheus een eerste vraag. Welke metric telt requests?",
+          "hint.rate": "Een counter groeit alleen maar; rate(http_requests_total[5m]) maakt er requests per seconde van. rate() wil een bereik tussen vierkante haken.",
+          "hint.all": "Dat is al het verkeer: api-1 is gewoon de drukste. Een serverfout heeft een statuscode; filter daarop.",
+          "hint.client": "4xx-codes zijn fouten van de clients (niet gevonden, te veel requests). Welke codefamilie betekent dat de server zelf faalde?",
+          "hint.fold": "sum telt alle instances op tot één getal. sum by (instance) houdt ze uit elkaar.",
+          "hint.upstream": "/etc/nginx/conf.d/api.conf bevat de upstream. Haal api-3 eruit (of markeer hem down), controleer met nginx -t en herlaad."
+        },
+        "forbid": [
+          "promtool query instant localhost:9090 sum by (instance) (rate(http_requests_total{code=~5..}[5m]))",
+          "systemctl reload nginx"
+        ]
+      }
+    },
     "oom-killed": {
       "en": {
         "title": "Killed at month end",

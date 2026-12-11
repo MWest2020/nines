@@ -574,5 +574,5 @@ export function nodeSpecOf(spec: ScenarioSpec, host: string): ScenarioSpec | nul
 function initialRules(fs: Record<string, FsNode>, dir: string | undefined): ObsState['loaded'] {
   const d = diskRules(fs, dir);
   if (Object.keys(d.errors).length > 0) return [];
-  return d.rules.map((r) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels }));
+  return d.rules.map((r) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels, annotations: r.annotations }));
 }

@@ -1,27 +1,33 @@
 // The observability tools (scenario `observability`, src/sim/obs): promtool (query instant, query
-// range, check rules), logcli (query, instant-query, labels) and dashboard, which stands in for a
+// range, check rules, test rules), logcli (query, instant-query, labels, series) and dashboard, which stands in for a
 // dashboard's web page the way `storage` stands in for the browser's devtools: it prints the panels
 // as text sparklines, and `dashboard panel <n|id>` the series behind one panel. The metrics and log
 // servers' HTTP APIs answer curl on localhost (obsHttp, from src/sim/shell/extras.ts). Output is as
-// the real tools print it; nothing here reaches a network.
+// the real tools print it; their help is in our own words. gcx (src/sim/shell/gcx.ts) and amtool
+// (src/sim/shell/amtool.ts) build on this file. Nothing here reaches a network.
 
 import type { ObservabilitySpec, ObsPanelSpec } from '../../content/types';
 import { has } from '../../rules/own';
 import type { SimState } from '../state';
 import { formatTime } from '../time';
 import { forgetAlerts, obsEpoch, obsNow, playerLogQuery, playerQuery, liveLogs, liveSource, reloadRules } from '../obs/clock';
-import { metricsService, serverUp, stepOf } from '../obs/init';
-import { budget, evaluate, fmtLabels, fmtValue, type Labels, parse, parseDuration, PromQLError, type Value } from '../obs/promql';
+import { LogQLError, parseLogQL, runLogQuery } from '../obs/logql';
+import { dashboardOf, metricsService, serverUp, stepOf } from '../obs/init';
+import { budget, evaluate, fmtLabels, fmtValue, type Labels, parse, parseDuration, PromQLError, unparen, type Value } from '../obs/promql';
 import { checkRules } from '../obs/rules';
+import { testRulesFile, type UnitFiles } from '../obs/unittest';
+import { expandGlob } from '../vfs';
+import { safeRegExp } from '../regex';
+import { own } from '../../rules/own';
 import { abs, type Command, type Ctx, fail, flags, isResult, ok, USAGE } from './util';
 
-USAGE['promtool'] = 'promtool query instant [--time=TIME] <server> <expr> | query range [--start=TIME] [--end=TIME] [--step=DUR] <server> <expr> | check rules <file...>';
-USAGE['logcli'] = "logcli query [--limit=N] [--since=DUR] [--forward] [-q] [-o default|raw|jsonl] '<LogQL>' | instant-query '<LogQL metric query>' | labels [name]";
+USAGE['promtool'] = 'promtool query instant [--time=TIME] <server> <expr> | query range [--start=TIME] [--end=TIME] [--step=DUR] <server> <expr> | check rules <file...> | test rules <test-file...> | --help';
+USAGE['logcli'] = "logcli query [--limit=N] [--since=DUR] [--forward] [-q] [-o default|raw|jsonl] '<LogQL>' | instant-query '<LogQL metric query>' | labels [name] | series [--analyze-labels] '<selector>' | --help";
 USAGE['dashboard'] = 'dashboard [--since=DUR] | dashboard panel <n|id> [--since=DUR]';
 
 const LOCAL = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
-const metricsPort = (o: ObservabilitySpec): number => o.metrics.port ?? 9090;
-const logsPort = (o: ObservabilitySpec): number => o.logs?.port ?? 3100;
+export const metricsPort = (o: ObservabilitySpec): number => o.metrics.port ?? 9090;
+export const logsPort = (o: ObservabilitySpec): number => o.logs?.port ?? 3100;
 export { metricsService, serverUp };
 
 /** The ports the servers listen on while up, for ss and netstat (src/sim/shell/extras.ts listeners). */
@@ -34,10 +40,10 @@ export function obsListeners(s: SimState, o: ObservabilitySpec | undefined): { p
 }
 
 /** Unix seconds with three decimals, as Prometheus prints a sample's time. */
-const stampOf = (s: SimState, t: number): string => (obsEpoch(s) + t).toFixed(3);
+export const stampOf = (s: SimState, t: number): string => (obsEpoch(s) + t).toFixed(3);
 
 /** A time the tools take (unix seconds, RFC 3339, or relative like -15m) as metric time. */
-function timeArg(s: SimState, o: ObservabilitySpec, raw: string): number | null {
+export function timeArg(s: SimState, o: ObservabilitySpec, raw: string): number | null {
   if (/^-?[0-9]+(ms|[smhdw])/.test(raw) && parseDuration(raw.replace(/^-/, '')) !== null) return obsNow(s, o) + (raw.startsWith('-') ? -1 : 1) * parseDuration(raw.replace(/^-/, ''))!;
   if (/^[0-9]+(\.[0-9]+)?$/.test(raw)) return Number(raw) - obsEpoch(s);
   const unix = rfc3339Seconds(raw);
@@ -56,7 +62,7 @@ export function rfc3339Seconds(raw: string): number | null {
 }
 
 /** The server a tool was pointed at: null when it is this machine's metrics server and it is up, else the error. */
-function dial(ctx: Ctx, o: ObservabilitySpec, server: string, port: number, path: string, which: 'metrics' | 'logs'): string | null {
+export function dial(ctx: Ctx, o: ObservabilitySpec, server: string, port: number, path: string, which: 'metrics' | 'logs'): string | null {
   const m = /^(?:[a-z]+:\/\/)?([^/:]+|\[[^\]]+\])(?::(\d+))?\/?$/.exec(server);
   if (!m) return `parse ${JSON.stringify(server)}: invalid URI for request`;
   const host = m[1]!;
@@ -78,17 +84,61 @@ function printVector(s: SimState, v: Value, t: number): string[] {
 const errorOf = (msg: string): string => (/parse error/.test(msg) ? `bad_data: invalid parameter "query": ${msg}` : `execution: ${msg}`);
 const apiError = (msg: string) => (/parse error/.test(msg) ? { status: 'error', errorType: 'bad_data', error: `invalid parameter "query": ${msg}` } : { status: 'error', errorType: 'execution', error: msg });
 
-function needObs(ctx: Ctx): ObservabilitySpec | null {
+export function needObs(ctx: Ctx): ObservabilitySpec | null {
   return ctx.spec.observability && ctx.s.obs ? ctx.spec.observability : null;
 }
+
+/** promtool's help, per command: the shape of the real tool's, in our own words. */
+const PROMTOOL_HELP: Record<string, string[]> = {
+  '': ['Tooling for the Prometheus monitoring system: check and test rule files, and ask a server queries.', '', 'Flags:', '  -h, --help     Show help (also for a command: promtool <command> --help).', '      --version  Show the version.', '', 'Commands:', '  help [<command>...]', '    Show help.', '', '  check rules [<flags>] <rule-files>...', '    Check that rule files are valid: YAML, fields, PromQL.', '', '  test rules [<flags>] <test-rule-file>...', '    Unit tests for rules: series in, the alerts and values you expect out.', '', '  query instant [<flags>] <server> <expr>', '    One PromQL query, evaluated at one moment (now, or --time).', '', '  query range [<flags>] <server> <expr>', '    One PromQL query over a range (--start, --end, --step).', ''],
+  'check rules': ['Check that rule files are valid: YAML, the fields of each group and rule, and the PromQL of each expr.', '', 'Args:', '  <rule-files>  The rule files to check.'],
+  'test rules': ['Unit tests for rules. A test file names rule files, loads input series in the series notation', "('0+10x30' counts up by 10 for 30 steps, '_' is a missing sample) and says which alerts must fire", 'at each eval_time, with their labels and annotations, exactly.', '', 'Flags:', '  --run=RUN ...  Only test groups whose name matches this regex.', '', 'Args:', '  <test-rule-file>  The unit test files.'],
+  'query instant': ['One PromQL query, evaluated at one moment.', '', 'Flags:', '  --time=TIME  When to evaluate it: RFC 3339 or unix seconds (default now).', '', 'Args:', '  <server>  The Prometheus server, e.g. localhost:9090.', '  <expr>    The PromQL expression.'],
+  'query range': ['One PromQL query over a range: the value at every step.', '', 'Flags:', '  --start=START  The start: RFC 3339 or unix seconds (default 5 minutes before --end).', '  --end=END      The end (default now).', '  --step=STEP    The step, such as 15s or 1m.', '', 'Args:', '  <server>  The Prometheus server, e.g. localhost:9090.', '  <expr>    The PromQL expression.'],
+};
+
+const PROMTOOL_FLAGS = new Set(['time', 'start', 'end', 'step', 'version', 'help', 'run', 'debug', 'diff', 'header']);
 
 const promtool: Command = (ctx, args) => {
   const o = needObs(ctx);
   if (!o) return fail([`promtool: command not found`], 127);
-  const r = flags(ctx, 'promtool', args, { long: { time: 'value', start: 'value', end: 'value', step: 'value', version: 'bool', help: 'bool' } });
+  // kingpin's errors for a flag it does not know
+  for (const a of args) {
+    if (a === '--') break;
+    if (a.startsWith('--') && !PROMTOOL_FLAGS.has(a.slice(2).split('=')[0]!)) return fail([`promtool: error: unknown long flag '${a.split('=')[0]}', try --help`], 1);
+    if (/^-[a-gi-z]/i.test(a)) return fail([`promtool: error: unknown short flag '${a.slice(0, 2)}', try --help`], 1);
+  }
+  const r = flags(ctx, 'promtool', args, { bool: 'h', long: { time: 'value', start: 'value', end: 'value', step: 'value', version: 'bool', help: 'bool', run: 'value', debug: 'bool', diff: 'bool', header: 'value' } });
   if (isResult(r)) return r;
-  if (r.f['version']) return ok(['promtool, version 2.53.0 (branch: HEAD, revision: 1f04c8e4)', '  build user:       root@buildkitsandbox', '  go version:       go1.22.4', '  platform:         linux/amd64']);
+  if (r.f['version']) return ok(['promtool, version 3.16.0 (branch: HEAD, revision: 7a3e5c1f)', '  build user:       root@buildkitsandbox', '  go version:       go1.25.5', '  platform:         linux/amd64']);
   const [group, sub, ...rest] = r.rest;
+  const helpFor = (key: string) => ok([`usage: promtool ${key === '' ? '[<flags>] <command> [<args> ...]' : `${key} [<flags>] ${key === 'check rules' ? '<rule-files>...' : key === 'test rules' ? '<test-rule-file>...' : '<server> <expr>'}`}`, '', ...PROMTOOL_HELP[key]!]);
+  const known = (k: string): string => (own(PROMTOOL_HELP, k) ? k : '');
+  if (group === 'help') return helpFor(known(`${sub ?? ''} ${rest[0] ?? ''}`.trim()));
+  if (r.f['help'] || r.f['h']) return helpFor(known(`${group ?? ''} ${sub ?? ''}`.trim()));
+  if (group === 'test' && sub === 'rules') {
+    if (rest.length === 0) return fail(["promtool: error: required argument 'test-rule-file' not provided, try --help"], 1);
+    let re: RegExp | null = null;
+    if (typeof r.f['run'] === 'string') {
+      re = safeRegExp(String(r.f['run']));
+      if (re === null) return fail([`promtool: error: invalid --run regex ${JSON.stringify(String(r.f['run']))}`], 1);
+    }
+    const files: UnitFiles = {
+      read: (p) => {
+        const n = ctx.s.fs[p];
+        return n?.type === 'file' ? (n.content ?? '') : null;
+      },
+      glob: (p) => expandGlob(ctx.s, p).filter((x) => ctx.s.fs[x]?.type === 'file'),
+    };
+    const out: string[] = [];
+    let failed = false;
+    for (const f of rest) {
+      const res = testRulesFile(f, abs(ctx, f), files, re);
+      out.push(...res.lines);
+      failed ||= res.failed;
+    }
+    return failed ? fail(out, 1) : ok(out);
+  }
   if (group === 'check' && sub === 'rules') {
     if (rest.length === 0) return fail(['promtool: error: required argument \'rule-files\' not provided, try --help'], 1);
     const out: string[] = [];
@@ -134,6 +184,7 @@ const promtool: Command = (ctx, args) => {
     if (!q.ok) return fail([`query error: ${errorOf(q.error)}`], 1);
     const m = tryRange(ctx.s, o, expr, start, end, step);
     if (typeof m === 'string') return fail([`query error: execution: ${m}`], 1);
+    notePanelQuery(ctx.s, o, expr);
     return ok(printRange(ctx.s, o, m));
   }
   if (group === undefined) return fail([ctx.t('sh.usage', { usage: USAGE['promtool']! })], 1);
@@ -161,7 +212,7 @@ function rangeMatrix(s: SimState, o: ObservabilitySpec, expr: string, start: num
 }
 
 /** A range query's series, or the error the server answers with. */
-function tryRange(s: SimState, o: ObservabilitySpec, expr: string, start: number, end: number, step: number): ReturnType<typeof rangeMatrix> | string {
+export function tryRange(s: SimState, o: ObservabilitySpec, expr: string, start: number, end: number, step: number): ReturnType<typeof rangeMatrix> | string {
   try {
     return rangeMatrix(s, o, expr, start, end, step);
   } catch (e) {
@@ -176,10 +227,28 @@ function printRange(s: SimState, o: ObservabilitySpec, matrix: ReturnType<typeof
   return out;
 }
 
+/** A range query of a dashboard panel's own expression is that panel, looked at from the terminal
+ *  (dashboard_viewed), as opening the panel in the browser is. */
+export function notePanelQuery(s: SimState, o: ObservabilitySpec, expr: string): void {
+  const d = dashboardOf(s, o);
+  if (!d || !s.obs) return;
+  const shape = (src: string): string | null => {
+    try {
+      return JSON.stringify(unparen(parse(src)));
+    } catch (e) {
+      if (e instanceof PromQLError) return null;
+      throw e;
+    }
+  };
+  const want = shape(expr);
+  if (want === null) return;
+  for (const p of d.panels) if (shape(p.expr) === want && !s.obs.viewed.includes(p.id)) s.obs.viewed.push(p.id);
+}
+
 // ---------------------------------------------------------------- logcli
 
 /** RFC 3339 in the machine's zone, as logcli prints a line's time. */
-function rfc3339(s: SimState, t: number): string {
+export function rfc3339(s: SimState, t: number): string {
   const ms = (obsEpoch(s) + t) * 1000;
   const off = s.clock.offset;
   const sign = off < 0 ? '-' : '+';
@@ -187,23 +256,91 @@ function rfc3339(s: SimState, t: number): string {
   return `${formatTime(s.clock, ms, '%Y-%m-%dT%H:%M:%S')}${zone}`;
 }
 
-const braces = (l: Labels): string => `{${Object.keys(l).sort().map((k) => `${k}=${JSON.stringify(l[k])}`).join(', ')}}`;
+export const braces = (l: Labels): string => `{${Object.keys(l).sort().map((k) => `${k}=${JSON.stringify(l[k])}`).join(', ')}}`;
+
+const LOGCLI_FLAGS = new Set(['limit', 'since', 'forward', 'quiet', 'output', 'addr', 'version', 'help', 'from', 'to', 'analyze-labels', 'org-id']);
+
+/** logcli's help, per command: the shape of the real tool's, in our own words. */
+const LOGCLI_HELP: Record<string, string[]> = {
+  '': ['usage: logcli [<flags>] <command> [<args> ...]', '', 'Query the log server from the terminal, with LogQL.', '', 'Flags:', '  -h, --help           Show help (also for a command: logcli <command> --help).', '      --version        Show the version.', '  -q, --quiet          Leave out the query metadata (Common labels).', '  -o, --output=default  How to print lines: default, raw or jsonl.', '      --addr="localhost:3100"', '                       The log server to talk to$ADDR_ENV.', '      --org-id=ORG-ID  The tenant to ask as.', '', 'Commands:', '  help [<command>...]', '    Show help.', '', '  query [<flags>] <query>', '    Run a LogQL query over a range: log lines, newest first, or a metric query.', '', '  instant-query [<flags>] <query>', '    Run a LogQL metric query at one moment.', '', '  labels [<flags>] [<label>]', '    The label names, or the values of one label.', '', '  series [<flags>] <matcher>', '    The streams a stream selector matches (--analyze-labels: a summary of their labels).', ''],
+  query: ['usage: logcli query [<flags>] <query>', '', 'Run a LogQL query over a range. Log lines come newest first, up to --limit.', '', 'Flags:', '  --limit=30     The most lines to return.', '  --since=1h     How far back to look.', '  --from=FROM    The start (RFC 3339), instead of --since.', '  --to=TO        The end (RFC 3339).', '  --forward      Oldest first.', '', 'Args:', "  <query>  The LogQL query, e.g. '{app=\"checkout\"} |= \"error\"'"],
+  'instant-query': ['usage: logcli instant-query [<flags>] <query>', '', 'Run a LogQL metric query at one moment, such as count_over_time({app="x"}[5m]).', '', 'Args:', '  <query>  The LogQL metric query.'],
+  labels: ['usage: logcli labels [<flags>] [<label>]', '', 'The label names the streams have, or with a name, the values of that label.', '', 'Flags:', '  --since=1h  How far back to look.', '', 'Args:', '  [<label>]  The label whose values to list.'],
+  series: ['usage: logcli series [<flags>] <matcher>', '', 'The streams a stream selector matches, one label set per line.', '', 'Flags:', '  --since=1h         How far back to look.', '  --analyze-labels   A summary: how many values each label has, and in how many streams.', '', 'Args:', "  <matcher>  A stream selector, e.g. '{env=\"prod\"}'"],
+};
 
 const logcli: Command = (ctx, args) => {
   const o = needObs(ctx);
   if (!o || !o.logs) return fail([`logcli: command not found`], 127);
-  const r = flags(ctx, 'logcli', args, { bool: 'q', value: 'o', long: { limit: 'value', since: 'value', forward: 'bool', quiet: 'bool', output: 'value', addr: 'value', version: 'bool', help: 'bool', from: 'value', to: 'value' } });
+  for (const a of args) {
+    if (a === '--') break;
+    if (a.startsWith('--') && !LOGCLI_FLAGS.has(a.slice(2).split('=')[0]!)) return fail([`logcli: error: unknown long flag '${a.split('=')[0]}', try --help`], 1);
+    if (/^-[a-gi-npr-z]/i.test(a)) return fail([`logcli: error: unknown short flag '${a.slice(0, 2)}', try --help`], 1);
+  }
+  const r = flags(ctx, 'logcli', args, { bool: 'qh', value: 'o', long: { limit: 'value', since: 'value', forward: 'bool', quiet: 'bool', output: 'value', addr: 'value', version: 'bool', help: 'bool', from: 'value', to: 'value', 'analyze-labels': 'bool', 'org-id': 'value' } });
   if (isResult(r)) return r;
-  if (r.f['version']) return ok(['logcli, version 3.1.0 (branch: HEAD, revision: 935aee77)', '  go version:       go1.22.5', '  platform:         linux/amd64']);
+  if (r.f['version']) return ok(['logcli, version 3.7.11 (branch: HEAD, revision: 2b8d4f0c)', '  go version:       go1.25.5', '  platform:         linux/amd64']);
   const [sub, ...rest] = r.rest;
-  const addr = typeof r.f['addr'] === 'string' ? r.f['addr'] : `localhost:${logsPort(o)}`;
+  if (sub === 'help' || r.f['help'] || r.f['h']) {
+    const key = sub === 'help' ? (rest[0] ?? '') : (sub ?? '');
+    // the address's environment variable is named by content (logs.addr_env): the product's name stays out of code
+    const envName = o.logs.addr_env;
+    return ok((own(LOGCLI_HELP, key) ?? LOGCLI_HELP['']!).map((l) => l.replace('$ADDR_ENV', envName ? ` (also: the ${envName} environment variable)` : '')));
+  }
+  // --addr, else the environment variable content names (logs.addr_env), else the default
+  const envName = o.logs.addr_env;
+  const env = envName !== undefined && ctx.s.exported.includes(envName) ? own(ctx.s.vars, envName) : undefined;
+  const addr = typeof r.f['addr'] === 'string' ? r.f['addr'] : env !== undefined && env !== '' ? env : `localhost:${logsPort(o)}`;
   const prefix = o.logs.api_prefix;
   const down = (path: string): string | null => {
     const e = dial(ctx, o, addr, logsPort(o), `${prefix}${path}`, 'logs');
     return e ? e.replace(/^Post /, 'Get ') : null;
   };
-  const since = r.f['since'] !== undefined ? parseDuration(String(r.f['since'])) : 3600;
+  let since = r.f['since'] !== undefined ? parseDuration(String(r.f['since'])) : 3600;
   if (since === null) return fail([`logcli: error: invalid duration for --since: ${String(r.f['since'])}`], 1);
+  // --from and --to (RFC 3339): a window that ends at --to, and starts at --from instead of --since
+  const nowT = obsNow(ctx.s, o);
+  let end: number | undefined;
+  for (const k of ['from', 'to'] as const) {
+    if (r.f[k] === undefined) continue;
+    const u = rfc3339Seconds(String(r.f[k]));
+    if (u === null) return fail([`logcli: error: unable to parse time ${JSON.stringify(String(r.f[k]))}: use RFC 3339, e.g. 2026-01-01T00:00:00Z`], 1);
+    if (k === 'to') end = u - obsEpoch(ctx.s);
+  }
+  if (r.f['from'] !== undefined) {
+    const start = rfc3339Seconds(String(r.f['from']))! - obsEpoch(ctx.s);
+    since = Math.max(1, (end ?? nowT) - start);
+  }
+  const mode = String(r.f['o'] ?? r.f['output'] ?? 'default');
+  if (!['default', 'raw', 'jsonl'].includes(mode)) return fail([`logcli: error: enum value must be one of default,raw,jsonl, got '${mode}'`], 1);
+  if (sub === 'series') {
+    const sel = rest[0];
+    if (sel === undefined) return fail(["logcli: error: required argument 'matcher' not provided, try --help"], 1);
+    if (rest.length > 1) return fail([`logcli: error: unexpected ${rest[1]}, try --help`], 1);
+    const e = down('/series');
+    if (e) return fail([`Error doing request: ${e}`], 1);
+    let q;
+    try {
+      // '{}' is every stream, as logcli series takes it (logcli series '{}' --analyze-labels)
+      q = sel.replace(/\s/g, '') === '{}' ? { kind: 'log' as const, selector: [], stages: [] } : parseLogQL(sel);
+    } catch (x) {
+      if (x instanceof LogQLError) return fail([`Query failed: Error response from server: ${x.message} (<nil>) attempts remaining: 0`], 1);
+      throw x;
+    }
+    if (q.kind !== 'log' || q.stages.length > 0) return fail(['Query failed: Error response from server: parse error : only stream selectors are allowed here, without a pipeline (<nil>) attempts remaining: 0'], 1);
+    const now = obsNow(ctx.s, o);
+    const seen = new Map<string, Labels>();
+    for (const l of liveLogs(ctx.s, o, now - since, now)) {
+      const hit = runLogQuery(q, [l], 1);
+      if (hit.lines.length > 0) seen.set(braces(l.labels), l.labels);
+    }
+    const streams = [...seen.values()];
+    if (r.f['analyze-labels'] !== true) return ok([...seen.keys()].sort());
+    const names = [...new Set(streams.flatMap((x) => Object.keys(x)))].sort();
+    const rows = names.map((n) => [n, String(new Set(streams.flatMap((x) => (x[n] !== undefined ? [x[n]!] : []))).size), String(streams.filter((x) => x[n] !== undefined).length)]);
+    const w = [Math.max(10, ...rows.map((x) => x[0]!.length)), 13];
+    return ok([`Total Streams:  ${streams.length}`, `Unique Labels:  ${names.length}`, '', `${'Label Name'.padEnd(w[0]!)}  ${'Unique Values'.padEnd(w[1]!)}  Found In Streams`, ...rows.map((x) => `${x[0]!.padEnd(w[0]!)}  ${x[1]!.padEnd(w[1]!)}  ${x[2]}`)]);
+  }
   if (sub === 'labels') {
     const e = down(rest[0] ? `/label/${rest[0]}/values` : '/labels');
     if (e) return fail([`Error doing request: ${e}`], 1);
@@ -216,7 +353,7 @@ const logcli: Command = (ctx, args) => {
     if (!Number.isInteger(limit) || limit < 1) return fail([`logcli: error: strconv.ParseInt: parsing ${JSON.stringify(String(r.f['limit']))}: invalid syntax`], 1);
     const e = down(sub === 'query' ? '/query_range' : '/query');
     if (e) return fail([`Query failed: error sending request ${e}`], 1);
-    const res = playerLogQuery(ctx.s, o, src, { since, limit, forward: r.f['forward'] === true });
+    const res = playerLogQuery(ctx.s, o, src, { since, limit, forward: r.f['forward'] === true, ...(end !== undefined ? { end } : {}) });
     if (!res.ok) return fail([`Query failed: Error response from server: ${res.error} (<nil>) attempts remaining: 0`], 1);
     const now = obsNow(ctx.s, o);
     if (res.kind === 'metric') {
@@ -224,7 +361,6 @@ const logcli: Command = (ctx, args) => {
       return ok(['[', ...res.samples.map((x, i) => `  {"metric": ${JSON.stringify(x.labels)}, "value": [${(obsEpoch(ctx.s) + now).toFixed(3)}, "${fmtValue(x.value)}"]}${i < res.samples.length - 1 ? ',' : ''}`), ']']);
     }
     if (sub === 'instant-query') return fail(['Query failed: Error response from server: log queries are not supported as an instant query type, please change your query to a range query type (<nil>) attempts remaining: 0'], 1);
-    const mode = String(r.f['o'] ?? r.f['output'] ?? 'default');
     const quiet = r.f['q'] === true || r.f['quiet'] === true;
     const lines = res.lines;
     if (mode === 'raw') return ok(lines.map((l) => l.text));
@@ -239,7 +375,7 @@ const logcli: Command = (ctx, args) => {
   return fail([ctx.t('sh.obs_not_simulated', { what: `logcli ${sub}` })], 1);
 };
 
-function labelValues(s: SimState, o: ObservabilitySpec, name: string | undefined, since: number): string[] {
+export function labelValues(s: SimState, o: ObservabilitySpec, name: string | undefined, since: number): string[] {
   const now = obsNow(s, o);
   const lines = liveLogs(s, o, now - since, now);
   if (name === undefined) return [...new Set(lines.flatMap((l) => Object.keys(l.labels)))].sort();
@@ -305,16 +441,16 @@ function panelData(s: SimState, o: ObservabilitySpec, p: ObsPanelSpec, range: nu
   return { lines, times };
 }
 
-function sparkline(points: number[], min: number, max: number): string {
+export function sparkline(points: number[], min: number, max: number): string {
   return points.map((v) => (Number.isNaN(v) ? ' ' : max === min ? SPARK[3]! : SPARK[Math.max(0, Math.min(7, Math.round(((v - min) / (max - min)) * 7)))]!)).join('');
 }
 
 const dashboard: Command = (ctx, args) => {
   const o = needObs(ctx);
-  if (!o || !o.dashboard) return fail([`dashboard: command not found`], 127);
+  const d = o ? dashboardOf(ctx.s, o) : null;
+  if (!o || !d) return fail([`dashboard: command not found`], 127);
   const r = flags(ctx, 'dashboard', args, { long: { since: 'value' } });
   if (isResult(r)) return r;
-  const d = o.dashboard;
   const range = r.f['since'] !== undefined ? parseDuration(String(r.f['since'])) : parseDuration(d.range ?? '30m');
   if (range === null || range <= 0) return fail([ctx.t('sh.obs_bad_range', { range: String(r.f['since']) })], 1);
   const up = serverUp(ctx.s, o, 'metrics');

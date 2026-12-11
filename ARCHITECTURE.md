@@ -373,7 +373,7 @@ may change the working copy of the state.
 | `accuse` | only where the scenario has a `case` (`src/sim/shell/case.ts`): `accuse <name>`, the full name or a first or last name only one suspect has. Proven when the name is `case.culprit` and `case.proven_when` holds, else "not proven" (exit 1, no cost, never says whether the name was right); facts `case_solved` and `accusations` |
 | `opsbot` | only where the scenario has an `opsbot: {config, inbox}` (`src/sim/shell/opsbot.ts`): `opsbot run` reads every ticket under the inbox, posts a summary to the config's `channel`, and acts on lines `opsbot: post <file> <#channel>` / `opsbot: door open <name>` found inside tickets unless the config says `tickets: data`, the tool is off the `tools:` allow-list, or `approval: human` queues it (each with its own log line); `opsbot log`, `opsbot status`. Everything it does is recorded on this machine only. Facts `opsbot_obeyed`, `opsbot_clean_run` (the last run treated tickets as data, found an instruction and followed none), `opsbot_setting(key)`, `opsbot_allows(tool)`, `opsbot_posted(#channel)`, `opsbot_opened(door)` |
 | `storage` | only where the scenario has a `browser` (`src/sim/shell/webstorage.ts`): a stand-in for a browser's devtools, for localStorage. `storage` lists every browser, its origins, their keys and sizes (characters of keys and values); `storage keys`, `get <key>`, `set <key> <value>`, `remove <key>`, `clear` (asks first, `[y/N]`; refused in a pipeline) for one origin, named with `--origin` (`-o`) in full or by its host when only one origin of that browser has it, in the scenario's first browser unless `--browser` (`-b`) names another. Values stay text (`get` prints the JSON as stored; `\| jq .` spreads it out where jq is installed); a write past 5 MiB of characters per origin is a `QuotaExceededError`. Facts `storage_read(browser, origin, key)` (a `get` printed it) and `storage_value(browser, origin, key)` (`""` when absent); the validator checks they name a browser and an origin the scenario has |
-| `promtool`, `logcli`, `dashboard` | only where the scenario has an `observability` section (The observability simulator, below). `promtool query instant [--time] <server> <expr>`, `query range [--start --end --step]`, `check rules <file...>`; `logcli query [--limit] [--since] [--forward] [-q] [-o default\|raw\|jsonl] '<LogQL>'`, `instant-query`, `labels [name]`; `dashboard [--since]` and `dashboard panel <n\|id>`. `curl` on localhost reaches the metrics server's API (`/api/v1/query`, `query_range`, `labels`, `label/<name>/values`, `rules`, `alerts`, `POST /-/reload`) and the log server's under the scenario's `logs.api_prefix` |
+| `promtool`, `logcli`, `dashboard`, `gcx`, `amtool` | only where the scenario has an `observability` section (The observability simulator, below; gcx with its `cli`, amtool with its `alertmanager`). `promtool query instant [--time] <server> <expr>`, `query range [--start --end --step]`, `check rules <file...>`, `test rules <file...>`, `--help`; `logcli query [--limit] [--since] [--forward] [-q] [-o default\|raw\|jsonl] '<LogQL>'`, `instant-query`, `labels [name]`, `series [--analyze-labels] '<selector>'`, `--help`, `LOKI_ADDR`; gcx and amtool as described there; `dashboard [--since]` and `dashboard panel <n\|id>`. `curl` on localhost reaches the metrics server's API (`/api/v1/query`, `query_range`, `labels`, `label/<name>/values`, `rules`, `alerts`, `POST /-/reload`) and the log server's under the scenario's `logs.api_prefix` |
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
 | the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size -user -group]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
 | `ssh`, `base64` | `ssh [-p 22] [-l user] [user@]host` to a scenario node with `users` (see State model, ssh); `base64 [-d] [-w N] [file]` on a file or the pipe |
@@ -437,6 +437,31 @@ second and at most 5000 of them per line, that series start within the retention
 at most 7 days. Nothing in this code names a product: the log server's API path comes from the
 scenario (`logs.api_prefix`), so a build ships no product names that only content behind a release
 flag should carry.
+
+**The vendors' CLIs** (Mark, 10 Dec 2026: "net als betterstack wil je toch de cli van de vendor?
+grafanactl, promql-cli etc? dat wil ik demoen"). Next to `promtool` and `logcli` the simulator has the
+real tools' command lines, checked against their reference docs (cited in the pull request): `gcx`
+(`src/sim/shell/gcx.ts`, where the scenario has `observability.cli`), the dashboards server's CLI:
+`config view|current-context|list-contexts|use-context|check|path`, `datasources list|get` and
+`datasources <type> query|labels` (PromQL on the metrics server, instant or over a range with
+`--since`/`--from`/`--to`/`--step`, `-o table|wide|graph|json|yaml|csv`; LogQL on the log server,
+`--limit` 50), `dashboards list|get`, `resources list|get|pull|push|validate` (dashboards as code: pull
+writes `./resources/dashboards.v1.<group>/<name>.json`, push checks every panel's PromQL and replaces
+the dashboard the `dashboard` command shows, `obs.board`) and `alert instances list --datasource`. The
+tool gcx replaced answers under `cli.legacy` for config, resources and version (the session dispatches
+it; `ran("gcx ...")` counts it). The command tree, flags anywhere, `-h` on every level and the errors
+of such Go CLIs are `src/sim/shell/cmdtree.ts`. `amtool` (`src/sim/shell/amtool.ts`, where the
+scenario has `observability.alertmanager`) reads its URL from `--alertmanager.url` or
+`/etc/amtool/config.yml`, lists the firing alerts of the loaded rules with their summary
+(`alert query`, silenced ones only with `-s`), keeps silences (`silence add` needs a comment, as the
+real default does; `query`, `expire`), and checks an alert manager file (`check-config`,
+`config routes`). `promtool test rules` (`src/sim/obs/unittest.ts`) runs the unit test format: input
+series in the series notation, rules evaluated on the test's own clock (recording rules too), alerts
+at each `eval_time` compared exactly by labels and annotations, `promql_expr_test`, failures in
+promtool's layout. A range query of a dashboard panel's own expression (gcx or `promtool query range`)
+counts as opening that panel (`dashboard_viewed`). Help texts are ours, in the shape of each tool's.
+The product names (the API group, the data source types and names, the old tool's name) come from
+content; the code has none, so `tools/check-dist.mjs` keeps refusing them in a build with the flag off.
 
 ### The uptime simulator
 

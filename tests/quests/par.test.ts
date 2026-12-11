@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createSession, run, saveFile } from '../../src/sim/session';
-import { content, t } from '../helpers';
+import { contentWith, t } from '../helpers';
 import { file, SOLUTIONS, type Step } from './solutions';
 
 /** How far above the shortest known solution a par may be. */
@@ -14,9 +14,9 @@ const PAR_SLACK = 4;
 
 /** Play the steps as typed: a save opens the editor first (one command), then saves. */
 function play(id: string, steps: Step[]): { won: boolean; commands: number } {
-  const q = content().quests.find((x) => x.id === id);
+  const q = contentWith(['observatory']).quests.find((x) => x.id === id);
   if (!q?.scenario) throw new Error(`no terminal quest ${id}`);
-  const s = createSession(q.scenario, { t, packages: content().packages });
+  const s = createSession(q.scenario, { t, packages: contentWith(['observatory']).packages });
   let won = false;
   for (const st of steps) {
     if (typeof st === 'string') won = run(s, st).won || won;
@@ -30,7 +30,7 @@ function play(id: string, steps: Step[]): { won: boolean; commands: number } {
 }
 
 describe('par on terminal quests', () => {
-  const withPar = content().quests.filter((q) => q.scenario?.par !== undefined);
+  const withPar = contentWith(['observatory']).quests.filter((q) => q.scenario?.par !== undefined);
 
   it('a good set of terminal quests has a par, and each has a reference solution here', () => {
     expect(withPar.length).toBeGreaterThanOrEqual(20);
@@ -44,7 +44,7 @@ describe('par on terminal quests', () => {
 
   for (const [id, steps] of Object.entries(SOLUTIONS)) {
     it(`${id}: the reference solution wins, and par is not below it`, () => {
-      const par = content().quests.find((q) => q.id === id)?.scenario?.par;
+      const par = contentWith(['observatory']).quests.find((q) => q.id === id)?.scenario?.par;
       expect(par, `${id} has a par`).toBeDefined();
       const r = play(id, steps);
       expect(r.won, `${id} wins`).toBe(true);
