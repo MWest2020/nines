@@ -25,7 +25,7 @@ if pgrep -f 'chrome-headless-shell|chromium' >/dev/null; then
 fi
 marp() {
   CHROME_PATH="$chrome" timeout -s KILL 600 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \
-    npx --yes @marp-team/marp-cli@4.5.1 --allow-local-files "$@"
+    npx --yes @marp-team/marp-cli@4.5.1 --allow-local-files "$@" </dev/null  # no stdin: Marp would wait to read one
 }
 cd "$here"
 marp slides.md --pdf -o "$out/slides.pdf"

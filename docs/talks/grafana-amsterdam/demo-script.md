@@ -4,7 +4,7 @@ The demo slide of `slides.md` ("Demo"). One run through the Grafana® Observator
 password-protected preview: the barrier on the trail, Observatory Hill, Stella and her info screen,
 and the quest First light, solved from the terminal with `gcx`: the dashboard's panels as code,
 then the p99 panel's query drawn as a graph, then the culprit. The dashboard stand-in (`dashboard`)
-is the backup path. `record_demo.py` plays the dashboard run for the recording (see the end).
+is the backup path. `record_demo.py` plays the same gcx run for the recording (see the end).
 
 Keys: arrows (or WASD) walk; **A** is Enter or Space (talk, read, use); **B** is Escape (close).
 
@@ -78,7 +78,6 @@ one back, and `dashboard` shows the change. `grafanactl resources get dashboards
 
 ## The recording
 
-`record_demo.py` records the dashboard run (`dashboard`, `dashboard panel latency`). It has to be
-recorded again to show the gcx run above; until then the fallback video shows the dashboard path,
-which tells the same story. Re-record after the preview with the CLIs is online (Fri 11 Dec, after
-14:30), from the preview, as the README says.
+`record_demo.py` records the gcx run above (`gcx dashboards get checkout-overview -o wide`, then the
+graph command), from the preview with the CLIs (re-recorded Fri 11 Dec 2026, after the redeploy), as
+the README says. The recording is kept out of the repository.

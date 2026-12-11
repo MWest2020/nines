@@ -1,13 +1,14 @@
 """Records the talk's demo run (demo-script.md) as a video, for the venue fallback and the async demo:
 the barrier's password, the trail, Observatory Hill and its plate, Stella and her info screen, and
-the quest First light from the dashboard to Quest complete. It plays the password-protected preview
+the quest First light solved with gcx (the dashboard as code, the p99 panel's query drawn as a graph)
+to Quest complete. It plays the password-protected preview
 online (docs/how-to/preview.md), or any build with --url, in a 960 x 640 browser with Playwright.
 
 It writes, to the directory given (keep it OUT of the repository: the recording is not public):
   demo.webm        Playwright's raw video
   demo.srt         the captions, timed to the run
   demo.mp4         H.264, 960 x 800: the captions burnt into a band under the game (no audio)
-  shot-*.png       four screenshots: the barrier, the info screen, the latency panel, Quest complete
+  shot-*.png       four screenshots: the barrier, the info screen, the p99 graph, Quest complete
 
 The password comes from ~/.config/nines/preview.env (PREVIEW_PASSWORD_OBSERVATORY) and is never
 printed; the recording masks the field while it is typed. ffmpeg comes from imageio-ffmpeg (a
@@ -36,6 +37,8 @@ from smoke import Grid, Player, open_terminal  # noqa: E402
 from medior_smoke import read_dialogue  # noqa: E402
 
 PREVIEW = "https://nines-observatory-preview.pages.dev/"
+# the p99 latency panel's query (demo-script.md, Before the talk, 4)
+P99 = "histogram_quantile(0.99, sum by (le, service) (rate(http_request_duration_seconds_bucket[5m])))"
 
 
 def password() -> str:
@@ -171,17 +174,19 @@ def run(page: Page, cap: Captions, word: str, shots: Path) -> None:
     cap.say("Quest 1, First light: checkout is slow. Find the panel that shows it and name the service that started it.")
     open_terminal(page, p, hall, "desk-dashboard")
     page.wait_for_timeout(3500)
-    cap.say("dashboard prints the panels as text sparklines: a stand-in for the web UI. All of it is simulated.")
-    type_slowly(page, "dashboard")
-    wait_text(page, "latency")
-    page.wait_for_timeout(7500)
-    cap.say("The numbers behind the p99 latency panel, minute by minute.")
-    type_slowly(page, "dashboard panel latency")
-    wait_text(page, "payments-db")
+    cap.say("Not a fake web UI: gcx, Grafana Labs' own CLI (the successor of grafanactl). The output is simulated.")
+    type_slowly(page, "gcx dashboards get checkout-overview -o wide")
+    wait_text(page, "p99 latency by service")
+    page.wait_for_timeout(1000)
+    cap.say("The dashboard as code: four panels, each one a PromQL query.")
+    page.wait_for_timeout(6500)
+    cap.say("The p99 panel's query, drawn over the last 30 minutes.")
+    type_slowly(page, f"gcx datasources prometheus query '{P99}' --since 30m -o graph", delay=28)
+    wait_text(page, '{service="payments-db"}')
     page.wait_for_timeout(1500)
     page.screenshot(path=str(shots / "shot-3-latency-panel.png"))
-    cap.say("payments-db rose first. checkout-api followed: it waits on the database. The loud line is the decoy.")
-    page.wait_for_timeout(8500)
+    cap.say("checkout-api is loud, but look where the lines jump: payments-db first, checkout-api after it. It waits on the database.")
+    page.wait_for_timeout(9000)
     cap.say("Write the culprit in incident.md.")
     type_slowly(page, "edit ~/incident.md")
     page.locator(".nt-editor").wait_for(state="visible", timeout=5000)
