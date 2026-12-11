@@ -33,7 +33,8 @@ import { type HintGate, hintCards } from '../ui/hintcard';
 import { followVisualViewport } from '../touch/viewport';
 import { PASS_MARK } from '../../core/pass';
 import { MOBILE_TERMINAL } from '../../core/flags';
-import { atBottom, autoFontSize, coast, isPhone, linesFor, parseFontSetting, pinchFont, releaseSpeed, type ScreenShape, stepFont, wantsRotate } from './phone';
+import { atBottom, autoFontSize, coast, insertKeys, isPhone, linesFor, parseFontSetting, pinchFont, quickTap, releaseSpeed, ROTATE_ASKED, ROTATE_KEY, rotateAsked, stepFont, type Tap, wantsRotate } from './phone';
+import { screenShape } from './device';
 
 export interface TerminalHost {
   t: Translate;
@@ -116,9 +117,6 @@ const FONT = 'ui-monospace, monospace';
 /** xterm's line height: a cell is this many times the font's own line tall. */
 const LINE_HEIGHT = 1.2;
 
-/** Keys for phones, which hide them (DESIGN.md, Terminal on a phone): they insert at the cursor. */
-const INSERT_KEYS = ['|', '/', '-', '~', '*'];
-
 interface Dialog {
   speaker?: string;
   text: string;
@@ -135,21 +133,12 @@ interface Dialog {
   done?: true;
   /** a second button next to the first: Stay, Start over */
   alt?: { label: string; then: () => void };
+  /** a question that only asks whether to go on: a tap on a phone's output answers it with alt (putAway) */
+  tapAway?: true;
 }
 
 /** The phone's terminal font (A−, A+, a pinch): a device setting like nines.controls, never in the save. */
 const FONT_KEY = 'nines.termFont';
-
-/** The screen as the phone rules see it (src/game/terminal/phone.ts): its size and orientation, which a
- *  soft keyboard does not change, and whether the main pointer is a finger. */
-function screenShape(): ScreenShape {
-  const mm = (q: string) => (typeof matchMedia === 'function' ? matchMedia(q).matches : false);
-  const type = typeof screen !== 'undefined' ? screen.orientation?.type : undefined;
-  // without screen.orientation (older iOS), the media query: iOS shrinks only the visual viewport for the
-  // keyboard, so the page keeps its shape there
-  const orientation = type ? (type.startsWith('portrait') ? 'portrait' : 'landscape') : mm('(orientation: portrait)') ? 'portrait' : 'landscape';
-  return { w: typeof screen !== 'undefined' ? screen.width : 0, h: typeof screen !== 'undefined' ? screen.height : 0, coarse: mm('(pointer: coarse)'), orientation };
-}
 
 /** localStorage, or null where the browser refuses it (the terminal is then not kept). */
 function defaultStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null {
@@ -246,6 +235,8 @@ export class TerminalOverlay {
   private keepOff = false;
   /** "Leave? Your work is kept." is on screen */
   private leaving = false;
+  /** the dialogue box's current entry, while it shows */
+  private shown: Dialog | null = null;
   private keepTimer: number | undefined;
   /** stops keeping the machine on the game's save-now (src/game/autosave.ts) */
   private readonly unsave: () => void;
@@ -256,8 +247,11 @@ export class TerminalOverlay {
   private readonly win: HTMLDivElement;
   /** "Rotate your phone", while a phone is held upright */
   private rotateCard: HTMLDivElement | null = null;
-  /** the player chose "Stay upright" on the rotate card (this visit only) */
-  private stayUpright = false;
+  /** the rotate card has had its turn: shown on this device before (ROTATE_KEY), or answered now by turning
+   *  the phone or by "Stay upright". It never asks again (Mark, 11 Dec 2026: "Keuze voor roteren 1 x vragen") */
+  private rotateDone = false;
+  /** the last tap on a quick command, for a double tap (phone.ts, quickTap) */
+  private lastTap: Tap | null = null;
   /** the card was up: a turn to landscape gives the input its focus back */
   private rotating = false;
   /** the "jump to the newest line" button over the output */
@@ -349,6 +343,7 @@ export class TerminalOverlay {
     if (this.phone) {
       this.root.classList.add('nt-phone');
       this.fontSetting = parseFontSetting(this.readSetting(FONT_KEY));
+      this.rotateDone = rotateAsked(this.readSetting(ROTATE_KEY));
     }
     const head = el('div', 'nt-head');
     head.append(el('span', 'nt-host', name));
@@ -457,25 +452,21 @@ export class TerminalOverlay {
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => {
         action();
-        this.input.focus();
+        // on a phone a quick command leaves the keyboard as it is: down, a double tap sends it without the
+        // keyboard ever coming up (and so without the strip moving under the second tap)
+        if (!(this.phone && cls.includes('nt-cmd'))) this.input.focus();
       });
       quick.append(b);
     };
     key('Tab', () => this.tab());
     key('↑', () => this.walk('up'));
     key('↓', () => this.walk('down'));
-    if (this.phone) {
-      // the keys a phone's keyboard has no way to send
-      key('^C', () => this.interruptLine());
-      quick.lastElementChild?.setAttribute('aria-label', t('ui.terminal.key_ctrlc'));
-      key('Esc', () => this.escapeLine());
-      quick.lastElementChild?.setAttribute('aria-label', t('ui.terminal.key_esc'));
-    }
-    for (const k of INSERT_KEYS) key(k, () => this.insert(k));
+    // on a phone without ^C, Esc, - and * (Mark, 11 Dec 2026); a tablet or a desktop keeps all five
+    for (const k of insertKeys(this.phone)) key(k, () => this.insert(k));
     // the scenario's own suggestions are steps: a challenge hides them (nt-scen)
-    for (const line of scenario.quick ?? []) key(line, () => this.fill(line), 'nt-cmd nt-scen');
+    for (const line of scenario.quick ?? []) key(line, () => this.quickCommand(line), 'nt-cmd nt-scen');
     this.showScenarioKeys();
-    key('exit', () => this.fill('exit'), 'nt-cmd');
+    key('exit', () => this.quickCommand('exit'), 'nt-cmd');
 
     // ---- the editor, over the terminal
     const box = el('div', 'nt-editor');
@@ -549,11 +540,15 @@ export class TerminalOverlay {
     });
     this.term.open(this.screen);
     if (this.phone) this.phoneOutput();
-    // a click on the output gives the input back its focus, unless the player selected text
+    // a click on the output gives the input back its focus, unless the player selected text; on a phone a
+    // tap on it puts the keyboard and the panels away instead (Mark, 11 Dec 2026: "Klikken op de screen van
+    // terminal altijd de modal of keyboard weghalen"). A drag or a pinch is no tap (phoneOutput).
     this.screen.addEventListener('mouseup', (e) => {
       // the jump button keeps a phone's keyboard down, like the strip's keys
       if (this.jumpBtn?.contains(e.target as Node)) return;
-      if (!this.term.hasSelection()) this.focus();
+      if (this.term.hasSelection()) return;
+      if (this.phone) this.putAway();
+      else this.focus();
     });
     this.resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.fit());
     this.resize?.observe(this.screen);
@@ -754,6 +749,7 @@ export class TerminalOverlay {
         button: this.t('ui.terminal.leave_button'),
         then: () => this.close(),
         alt: { label: this.t('ui.terminal.stay'), then: () => this.nextDialog() },
+        tapAway: true,
       });
       this.leaving = true;
       return;
@@ -764,6 +760,7 @@ export class TerminalOverlay {
       button: this.t('ui.terminal.leave_button'),
       then: () => this.close(),
       alt: { label: this.t('ui.terminal.stay'), then: () => this.nextDialog() },
+      tapAway: true,
     });
     this.leaving = true;
   }
@@ -808,6 +805,7 @@ export class TerminalOverlay {
       button: this.t('ui.challenge.start'),
       then: () => this.restart(true, true),
       alt: { label: this.t('ui.challenge.cancel'), then: () => this.nextDialog() },
+      tapAway: true,
     });
   }
 
@@ -950,13 +948,28 @@ export class TerminalOverlay {
     this.history = record(this.history, '');
   }
 
-  /** Esc on a phone's strip: close the objectives panel when it is open, else clear the line. */
-  private escapeLine(): void {
-    if (this.win.classList.contains('nt-show-side')) {
-      this.win.classList.remove('nt-show-side');
-      return;
-    }
-    this.input.value = '';
+  /**
+   * A tap on a phone's output: the soft keyboard goes down, the objectives and hints panel closes, and a
+   * question that only asks whether to go on ("Leave?", the challenge offer) is answered the way that
+   * changes nothing (Stay, Not now), as the back button does. A quest's own message and the done banner
+   * stay until their button is tapped: they carry the quest's words and the reward.
+   */
+  private putAway(): void {
+    // Stay first: with nothing else to say it hands the input its focus, which the last line takes back
+    const d = this.dialog.hidden ? null : this.shown;
+    if (d?.tapAway && d.alt) d.alt.then();
+    this.win.classList.remove('nt-show-side');
+    if (document.activeElement === this.input) this.input.blur();
+  }
+
+  /** A quick command tapped: it fills the input; on a phone a second tap on it within DOUBLE_TAP_MS sends it,
+   *  once (phone.ts, quickTap). A tablet or a desktop only fills, as before. */
+  private quickCommand(line: string): void {
+    this.fill(line);
+    if (!this.phone) return;
+    const tap = quickTap(this.lastTap, line, performance.now());
+    this.lastTap = tap.prev;
+    if (tap.send && this.input.value === line) this.submit();
   }
 
   private tab(): void {
@@ -1302,6 +1315,7 @@ export class TerminalOverlay {
   private nextDialog(): void {
     this.leaving = false;
     const d = this.dialogs.shift();
+    this.shown = d ?? null;
     if (!d) {
       this.dialog.hidden = true;
       this.input.disabled = false;
@@ -1543,7 +1557,7 @@ export class TerminalOverlay {
     const stay = el('button', 'nt-btn nt-again', t('ui.terminal.rotate_stay'));
     stay.type = 'button';
     stay.addEventListener('click', () => {
-      this.stayUpright = true;
+      this.rotateDone = true;
       this.phoneLayout();
     });
     row.append(leave, stay);
@@ -1555,17 +1569,25 @@ export class TerminalOverlay {
   private phoneLayout(): void {
     const card = this.rotateCard;
     if (!card || this.closedAlready) return;
-    const rotate = wantsRotate(screenShape(), this.stayUpright);
+    const rotate = wantsRotate(screenShape(), this.rotateDone);
     if (rotate === !card.hidden) return;
     card.hidden = !rotate;
     this.win.inert = rotate;
     this.win.setAttribute('aria-hidden', String(rotate));
     if (rotate) {
       this.rotating = true;
+      // shown once per device: the next terminal, and a later turn upright, never ask again
+      try {
+        this.storage?.setItem(ROTATE_KEY, ROTATE_ASKED);
+      } catch {
+        // storage refused: this visit still asks only once
+      }
       // the keyboard goes down: nothing behind the card takes typing
       (document.activeElement as HTMLElement | null)?.blur?.();
       card.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     } else if (this.rotating) {
+      // turned sideways (or "Stay upright"): answered
+      this.rotateDone = true;
       this.rotating = false;
       this.fit();
       this.focus();

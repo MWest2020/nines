@@ -21,6 +21,7 @@ import { getGameApi } from '../api';
 import { pixelText } from './pixelfont';
 import { PAD_EVENTS } from '../touch/pad';
 import { controlsSetting, cycleControlsSetting } from '../touch/settings';
+import { phoneTerminal, rotateTip, toggleRotateTip } from '../terminal/device';
 import { MENTOR_HINTS } from '../../core/flags';
 import { inApp } from '../paygate';
 import { cycleMentor, MENTOR_MENU, mentorSetting } from '../hints/setting';
@@ -226,7 +227,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // ---- the menu: Career Trail, certificates, wardrobe, language, controls, keys, work, credits, licences, privacy, transfer
+  // ---- the menu: Career Trail, certificates, wardrobe, language, controls, the rotate tip (a phone), keys, work, credits, licences, privacy, transfer
 
   /** The menu button, in the bar or among the touch controls. */
   toggleMenu(): void {
@@ -245,6 +246,9 @@ export class HudScene extends Phaser.Scene {
       [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
+      // the terminal on a phone (release flag mobileTerminal): "Rotate your phone" asks once per device; Ask
+      // shows it once more, Off never (src/game/terminal/device.ts)
+      ...(phoneTerminal() ? [[t('ui.menu.option', { label: t('ui.rotate_tip'), value: t(`ui.rotate_tip.${rotateTip()}`) }), () => this.refreshMenu(toggleRotateTip)] as [string, () => void]] : []),
       // the mentor hint (release flag mentorHints; src/game/hints/setting.ts): on, off, or ask me first
       ...(MENTOR_HINTS && !inApp()
         ? [[t('ui.menu.option', { label: MENTOR_MENU[store.game.locale === 'nl' ? 'nl' : 'en'].label, value: MENTOR_MENU[store.game.locale === 'nl' ? 'nl' : 'en'][mentorSetting()] }), () => this.refreshMenu(cycleMentor)] as [string, () => void]]
