@@ -25,7 +25,8 @@ case "$name" in
   # the mentor hint: the Worker answers this origin only (worker/hints/wrangler.toml, ALLOWED_ORIGINS).
   # With observatory too: the barrier the password opens is the door to Observatory Hill, and without
   # its flag that door is a wall (tools/preview/barrier.ts; the hints preview of 10 Dec 2026)
-  hints) project=nines-hints-preview; release=observatory,mentorHints; start=mentorHints ;;
+  # mobileTerminal: the terminal on a phone (Mark's mail of 11 Dec 2026), for him to try on his own phone
+  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal; start=mentorHints ;;
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 

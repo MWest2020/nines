@@ -796,3 +796,208 @@
   margin: 0;
   color: var(--orange);
 }
+
+/* ---- the terminal on a phone (release flag mobileTerminal, phone.ts; DESIGN.md, Terminal on a phone,
+   landscape). Only under .nt-phone, which the overlay sets on a phone in a build with the flag: a tablet
+   or a desktop never matches any of this. */
+
+/* the whole screen, and the objectives folded into the header at any width: the output gets the room */
+.nt-phone .nt-window {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.nt-phone .nt-objtoggle {
+  display: inline-block;
+}
+
+.nt-phone .nt-objlabel {
+  display: none;
+}
+
+.nt-phone .nt-side {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* over the output's jump button (12) and xterm's scrollbar (11) */
+  z-index: 13;
+  display: none;
+  width: min(300px, 85vw);
+  background: var(--ink);
+}
+
+.nt-phone .nt-show-side .nt-side {
+  display: block;
+}
+
+/* A− and A+ */
+.nt-phone .nt-fontbtn {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 6px;
+  color: var(--ice);
+}
+
+.nt-phone .nt-speaker {
+  margin-top: 0;
+}
+
+/* upright on purpose ("Stay upright"): the header keeps its room for the close button and its tags; a
+   pinch still sizes the letters */
+@media (max-width: 440px) {
+  .nt-phone .nt-fontbtn {
+    display: none;
+  }
+}
+
+/* the output takes every touch itself: a drag scrolls it with momentum, a pinch sizes its letters */
+.nt-phone .nt-screen {
+  touch-action: none;
+  overscroll-behavior: contain;
+}
+
+/* the strip sits in the output's column (under the input line); its own ink behind it */
+.nt-phone .nt-quick {
+  background-color: var(--ink);
+}
+
+/* a dialogue box may be taller than a landscape phone's output: it scrolls, never runs off the top; above
+   the jump button (12) and xterm's scrollbar (11), and its speaker's tab inside it (the box clips) */
+.nt-phone .nt-dialog {
+  z-index: 14;
+  bottom: 8px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+}
+
+/* back to the newest line: over the output's bottom right, clear of xterm's scrollbar */
+.nt-jump {
+  position: absolute;
+  right: 22px;
+  bottom: 8px;
+  /* above xterm's layers (its scrollbar is z-index 11) */
+  z-index: 12;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.nt-overlay .nt-jump {
+  color: var(--gold);
+  background: var(--shadow);
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+}
+
+/* the soft keyboard up (the overlay under 300 px tall): the header folds away (Android's back button
+   still leaves; the keyboard down brings it back), and in a wide window the input line and the strip
+   share one row, so the output keeps a few lines */
+.nt-phone.nt-compact .nt-window > .nt-head {
+  display: none;
+}
+
+.nt-phone.nt-split .nt-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.nt-phone.nt-split .nt-screen {
+  grid-column: 1 / -1;
+}
+
+.nt-phone.nt-split .nt-inputline {
+  grid-column: 1;
+  border-top: 1px solid var(--slate);
+}
+
+.nt-phone.nt-split .nt-quick {
+  grid-column: 2;
+  /* the keyboard's top edge is mid-screen: no screen corner to keep clear on this side */
+  border-left: 0;
+}
+
+/* "Rotate your phone": calm, centred, over the whole terminal */
+.nt-rotate {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px max(24px, var(--clear-right, 0px)) 24px max(24px, var(--clear-left, 0px));
+  text-align: center;
+  background: var(--ink);
+}
+
+.nt-rotate-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: normal;
+  color: var(--gold);
+}
+
+.nt-rotate-text {
+  max-width: 30ch;
+  margin: 0;
+  line-height: 1.45;
+  color: var(--paper);
+}
+
+.nt-rotate .nt-buttons {
+  flex-direction: column;
+  align-items: stretch;
+  width: min(260px, 100%);
+}
+
+.nt-rotate .nt-btn {
+  min-height: 48px;
+}
+
+.nt-rotate-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+}
+
+/* a phone outline that tips onto its side and back */
+.nt-rotate-phone {
+  display: block;
+  width: 36px;
+  height: 64px;
+  border: 3px solid var(--ice);
+  border-radius: 6px;
+  box-shadow: inset 0 -8px 0 -5px var(--ice);
+  animation: nt-tip 2.8s ease-in-out infinite;
+}
+
+@keyframes nt-tip {
+  0%,
+  25% {
+    transform: rotate(0deg);
+  }
+
+  50%,
+  85% {
+    transform: rotate(-90deg);
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nt-rotate-phone {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+}

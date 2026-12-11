@@ -32,6 +32,8 @@ import { onSaveNow } from '../autosave';
 import { type HintGate, hintCards } from '../ui/hintcard';
 import { followVisualViewport } from '../touch/viewport';
 import { PASS_MARK } from '../../core/pass';
+import { MOBILE_TERMINAL } from '../../core/flags';
+import { atBottom, autoFontSize, coast, isPhone, linesFor, parseFontSetting, pinchFont, releaseSpeed, type ScreenShape, stepFont, wantsRotate } from './phone';
 
 export interface TerminalHost {
   t: Translate;
@@ -135,6 +137,20 @@ interface Dialog {
   alt?: { label: string; then: () => void };
 }
 
+/** The phone's terminal font (A−, A+, a pinch): a device setting like nines.controls, never in the save. */
+const FONT_KEY = 'nines.termFont';
+
+/** The screen as the phone rules see it (src/game/terminal/phone.ts): its size and orientation, which a
+ *  soft keyboard does not change, and whether the main pointer is a finger. */
+function screenShape(): ScreenShape {
+  const mm = (q: string) => (typeof matchMedia === 'function' ? matchMedia(q).matches : false);
+  const type = typeof screen !== 'undefined' ? screen.orientation?.type : undefined;
+  // without screen.orientation (older iOS), the media query: iOS shrinks only the visual viewport for the
+  // keyboard, so the page keeps its shape there
+  const orientation = type ? (type.startsWith('portrait') ? 'portrait' : 'landscape') : mm('(orientation: portrait)') ? 'portrait' : 'landscape';
+  return { w: typeof screen !== 'undefined' ? screen.width : 0, h: typeof screen !== 'undefined' ? screen.height : 0, coarse: mm('(pointer: coarse)'), orientation };
+}
+
 /** localStorage, or null where the browser refuses it (the terminal is then not kept). */
 function defaultStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null {
   try {
@@ -234,6 +250,25 @@ export class TerminalOverlay {
   /** stops keeping the machine on the game's save-now (src/game/autosave.ts) */
   private readonly unsave: () => void;
 
+  // ---- the phone rules (release flag mobileTerminal, ./phone.ts); all inert on a tablet or a desktop
+  /** this build has the flag and this device is a phone: decided once, a turn does not change it */
+  private readonly phone: boolean;
+  private readonly win: HTMLDivElement;
+  /** "Rotate your phone", while a phone is held upright */
+  private rotateCard: HTMLDivElement | null = null;
+  /** the player chose "Stay upright" on the rotate card (this visit only) */
+  private stayUpright = false;
+  /** the card was up: a turn to landscape gives the input its focus back */
+  private rotating = false;
+  /** the "jump to the newest line" button over the output */
+  private jumpBtn: HTMLButtonElement | null = null;
+  /** the output follows its newest line; false once the player scrolled up */
+  private pinned = true;
+  /** the player's own font size (A−, A+, a pinch), or null: sized to about 80 columns */
+  private fontSetting: number | null = null;
+  /** undoes the listeners for turning the phone */
+  private unturn: () => void = () => undefined;
+
   constructor(
     private readonly quest: QuestEntry,
     private readonly host: TerminalHost,
@@ -309,6 +344,12 @@ export class TerminalOverlay {
     });
 
     const win = el('div', 'nt-window');
+    this.win = win;
+    this.phone = MOBILE_TERMINAL && isPhone(screenShape());
+    if (this.phone) {
+      this.root.classList.add('nt-phone');
+      this.fontSetting = parseFontSetting(this.readSetting(FONT_KEY));
+    }
     const head = el('div', 'nt-head');
     head.append(el('span', 'nt-host', name));
     if (host.skipProcedures) {
@@ -353,6 +394,18 @@ export class TerminalOverlay {
     close.title = t('ui.terminal.close');
     close.setAttribute('aria-label', t('ui.terminal.close'));
     close.addEventListener('click', () => this.requestClose());
+    if (this.phone) {
+      // A− and A+: the output's letters, kept for the device (a pinch on the output does the same)
+      for (const [label, delta, key] of [['A−', -1, 'ui.terminal.font_smaller'], ['A+', 1, 'ui.terminal.font_bigger']] as const) {
+        const b = el('button', 'nt-fontbtn', label);
+        b.type = 'button';
+        b.title = t(key);
+        b.setAttribute('aria-label', t(key));
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        b.addEventListener('click', () => this.setFont(stepFont(this.fontSize(), delta)));
+        head.append(b);
+      }
+    }
     head.append(this.objToggle, close);
 
     const body = el('div', 'nt-body');
@@ -411,6 +464,13 @@ export class TerminalOverlay {
     key('Tab', () => this.tab());
     key('↑', () => this.walk('up'));
     key('↓', () => this.walk('down'));
+    if (this.phone) {
+      // the keys a phone's keyboard has no way to send
+      key('^C', () => this.interruptLine());
+      quick.lastElementChild?.setAttribute('aria-label', t('ui.terminal.key_ctrlc'));
+      key('Esc', () => this.escapeLine());
+      quick.lastElementChild?.setAttribute('aria-label', t('ui.terminal.key_esc'));
+    }
     for (const k of INSERT_KEYS) key(k, () => this.insert(k));
     // the scenario's own suggestions are steps: a challenge hides them (nt-scen)
     for (const line of scenario.quick ?? []) key(line, () => this.fill(line), 'nt-cmd nt-scen');
@@ -450,7 +510,11 @@ export class TerminalOverlay {
       gut.scrollTop = area.scrollTop;
     });
 
-    win.append(head, body, quick, box);
+    // on a phone the strip sits in the output's column: with the keyboard up it shares the input's row
+    if (this.phone) {
+      main.append(quick);
+      win.append(head, body, box);
+    } else win.append(head, body, quick, box);
     this.modal = new ModalEditor(win, {
       t,
       save: (path, text, as) => this.modalSave(path, text, as),
@@ -484,12 +548,38 @@ export class TerminalOverlay {
       linkHandler: { activate: () => undefined },
     });
     this.term.open(this.screen);
+    if (this.phone) this.phoneOutput();
     // a click on the output gives the input back its focus, unless the player selected text
-    this.screen.addEventListener('mouseup', () => {
+    this.screen.addEventListener('mouseup', (e) => {
+      // the jump button keeps a phone's keyboard down, like the strip's keys
+      if (this.jumpBtn?.contains(e.target as Node)) return;
       if (!this.term.hasSelection()) this.focus();
     });
     this.resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.fit());
     this.resize?.observe(this.screen);
+    if (this.phone) {
+      this.resize?.observe(this.root);
+      this.rotateCard = this.buildRotateCard();
+      this.root.append(this.rotateCard);
+      const turned = () => this.phoneLayout();
+      // a turn: after it settles (the layout does the same, src/game/touch/controls.ts)
+      let settle: number | undefined;
+      const later = () => {
+        turned();
+        window.clearTimeout(settle);
+        settle = window.setTimeout(turned, 350);
+      };
+      window.addEventListener('resize', turned);
+      window.addEventListener('orientationchange', later);
+      screen.orientation?.addEventListener?.('change', later);
+      this.unturn = () => {
+        window.removeEventListener('resize', turned);
+        window.removeEventListener('orientationchange', later);
+        screen.orientation?.removeEventListener?.('change', later);
+        window.clearTimeout(settle);
+      };
+      this.phoneLayout();
+    }
     this.fit();
 
     this.practicing = host.practice === true;
@@ -499,7 +589,7 @@ export class TerminalOverlay {
     if (examEnds !== null && !this.won) this.startExamClock(examEnds);
     // The Android back button: Esc in the editor (a changed buffer asks twice), Stay while
     // "Leave?" is asked, else ✕.
-    this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
+    this.unback = pushBack(() => (this.rotateCard && !this.rotateCard.hidden ? this.close() : this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
     // the page hidden or closed, the app backgrounded: the machine is kept, then the save written
     this.unsave = onSaveNow(() => this.persist());
     this.focus();
@@ -777,8 +867,20 @@ export class TerminalOverlay {
 
   /** Size xterm to its box without the fit addon: measure one cell in the same font. */
   private fit(): void {
+    // a reflow (new letters, the keyboard, a turn) may scroll xterm: whether it followed counts from before
+    const follow = this.phone && this.pinned;
+    if (this.phone) {
+      // from the overlay's own size, before the output is measured: the keyboard folds the header first
+      const compact = this.root.clientHeight > 0 && this.root.clientHeight < 300;
+      this.root.classList.toggle('nt-compact', compact);
+      this.root.classList.toggle('nt-split', compact && this.root.clientWidth >= 560);
+    }
     const box = this.screen.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return;
+    if (this.phone) {
+      const size = this.fontSize(box.width);
+      if (size !== this.term.options.fontSize) this.term.options.fontSize = size;
+    }
     const probe = el('span', 'nt-probe', 'W'.repeat(20));
     probe.style.font = `${this.term.options.fontSize}px ${FONT}`;
     this.screen.append(probe);
@@ -789,14 +891,26 @@ export class TerminalOverlay {
     if (cw <= 0 || ch <= 0) return;
     // 6 px left padding, and xterm 6 draws its 14 px scrollbar over the content
     const cols = Math.max(20, Math.floor((box.width - 6 - 14) / cw));
-    const rows = Math.max(5, Math.floor((box.height - 8) / ch));
+    // a phone with its keyboard up may have room for two or three lines only: never more rows than fit
+    const rows = Math.max(this.phone ? 2 : 5, Math.floor((box.height - 8) / ch));
     if (cols !== this.term.cols || rows !== this.term.rows) this.term.resize(cols, rows);
+    // the keyboard opening or a turn keeps the newest line (the prompt) in view; xterm syncs its viewport
+    // to the new size on the next frame, so the check waits for it
+    if (this.phone) {
+      requestAnimationFrame(() => {
+        if (this.closedAlready) return;
+        if (follow) this.follow();
+        else this.scrolled();
+      });
+    }
   }
 
   // ---- the input line
 
   private focus(): void {
-    if (this.modal.isOpen) this.modal.focus();
+    // "Rotate your phone" is up: its buttons, never the input (that would raise the keyboard)
+    if (this.rotateCard && !this.rotateCard.hidden) this.rotateCard.querySelector('button')?.focus({ preventScroll: true });
+    else if (this.modal.isOpen) this.modal.focus();
     else if (!this.editor.box.hidden) this.editor.area.focus();
     else if (!this.dialog.hidden) this.dialog.querySelector('button')?.focus();
     else this.input.focus();
@@ -813,21 +927,36 @@ export class TerminalOverlay {
       // Ctrl-C: drop the line, like a shell. With text selected it copies, as usual.
       if (this.input.selectionStart !== this.input.selectionEnd) return;
       e.preventDefault();
-      if (this.asking) {
-        // a question is interrupted: sudo and apt give up, the shell comes back
-        this.term.write(`${stripControl(this.asking.text)}^C\n`);
-        this.input.value = '';
-        interrupt(this.session);
-        this.setQuestion(null);
-        return;
-      }
-      this.echo(this.input.value, '^C');
-      this.input.value = '';
-      this.history = record(this.history, '');
+      this.interruptLine();
     } else if (e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'l' || e.key === 'L')) {
       e.preventDefault();
       this.term.clear();
     }
+  }
+
+  /** Ctrl-C (the key, or ^C on a phone's strip): drop the line, or give up the question. */
+  private interruptLine(): void {
+    if (this.busy) return;
+    if (this.asking) {
+      // a question is interrupted: sudo and apt give up, the shell comes back
+      this.term.write(`${stripControl(this.asking.text)}^C\n`);
+      this.input.value = '';
+      interrupt(this.session);
+      this.setQuestion(null);
+      return;
+    }
+    this.echo(this.input.value, '^C');
+    this.input.value = '';
+    this.history = record(this.history, '');
+  }
+
+  /** Esc on a phone's strip: close the objectives panel when it is open, else clear the line. */
+  private escapeLine(): void {
+    if (this.win.classList.contains('nt-show-side')) {
+      this.win.classList.remove('nt-show-side');
+      return;
+    }
+    this.input.value = '';
   }
 
   private tab(): void {
@@ -866,6 +995,8 @@ export class TerminalOverlay {
     if (!this.ready || this.busy || !this.dialog.hidden || !this.editor.box.hidden || this.modal.isOpen) return;
     const line = this.input.value;
     this.input.value = '';
+    // a command typed: back to the newest line, whatever was scrolled
+    if (this.phone) this.follow();
     const question = this.asking;
     if (question) {
       // a password is never shown; a [Y/n] answer is
@@ -1359,6 +1490,247 @@ export class TerminalOverlay {
     this.focus();
   }
 
+  // ---- the phone rules (release flag mobileTerminal, ./phone.ts)
+
+  private readSetting(key: string): string | null {
+    try {
+      return this.storage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The output's font size: the player's own, else what fits about 80 columns into `width` px. */
+  private fontSize(width = this.screen.getBoundingClientRect().width): number {
+    if (this.fontSetting !== null) return this.fontSetting;
+    const probe = el('span', 'nt-probe', 'W'.repeat(20));
+    probe.style.font = `100px ${FONT}`;
+    this.screen.append(probe);
+    const advance = probe.getBoundingClientRect().width / 2000;
+    probe.remove();
+    // the same room fit() gives xterm: 6 px padding and the 14 px scrollbar
+    return autoFontSize(width - 20, advance);
+  }
+
+  private setFont(size: number): void {
+    this.fontSetting = size;
+    try {
+      this.storage?.setItem(FONT_KEY, String(size));
+    } catch {
+      // the size lasts until the terminal closes
+    }
+    this.fit();
+  }
+
+  /** "Rotate your phone": a calm card over the terminal while a phone is held upright. */
+  private buildRotateCard(): HTMLDivElement {
+    const t = this.t;
+    const card = el('div', 'nt-rotate');
+    card.setAttribute('role', 'group');
+    card.setAttribute('aria-labelledby', 'nt-rotate-title');
+    card.hidden = true;
+    const art = el('div', 'nt-rotate-art');
+    art.setAttribute('aria-hidden', 'true');
+    art.append(el('span', 'nt-rotate-phone'));
+    const title = el('h2', 'nt-rotate-title', t('ui.terminal.rotate_title'));
+    title.id = 'nt-rotate-title';
+    const text = el('p', 'nt-rotate-text', t('ui.terminal.rotate_text'));
+    const row = el('div', 'nt-buttons');
+    const leave = el('button', 'nt-btn nt-primary', t('ui.terminal.close'));
+    leave.type = 'button';
+    // the terminal behind the card is out of reach, so no "Leave?" there: close keeps the machine anyway
+    leave.addEventListener('click', () => this.close());
+    const stay = el('button', 'nt-btn nt-again', t('ui.terminal.rotate_stay'));
+    stay.type = 'button';
+    stay.addEventListener('click', () => {
+      this.stayUpright = true;
+      this.phoneLayout();
+    });
+    row.append(leave, stay);
+    card.append(art, title, text, row);
+    return card;
+  }
+
+  /** After a turn: the rotate card up or down, the terminal behind it out of reach while it shows. */
+  private phoneLayout(): void {
+    const card = this.rotateCard;
+    if (!card || this.closedAlready) return;
+    const rotate = wantsRotate(screenShape(), this.stayUpright);
+    if (rotate === !card.hidden) return;
+    card.hidden = !rotate;
+    this.win.inert = rotate;
+    this.win.setAttribute('aria-hidden', String(rotate));
+    if (rotate) {
+      this.rotating = true;
+      // the keyboard goes down: nothing behind the card takes typing
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      card.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    } else if (this.rotating) {
+      this.rotating = false;
+      this.fit();
+      this.focus();
+    }
+  }
+
+  private coastFrame = 0;
+
+  /** The output on a phone: a finger drags its lines and a flick coasts on (momentum), a pinch sizes the
+   *  letters, new output keeps to the newest line unless the player scrolled up, and a button jumps back.
+   *  xterm's own touch handling and the page's panning never see these touches (touch-action none). */
+  private phoneOutput(): void {
+    const term = this.term;
+    const jump = el('button', 'nt-jump', '↓');
+    jump.type = 'button';
+    jump.title = this.t('ui.terminal.jump');
+    jump.setAttribute('aria-label', this.t('ui.terminal.jump'));
+    jump.hidden = true;
+    jump.addEventListener('mousedown', (e) => e.preventDefault());
+    jump.addEventListener('click', () => this.follow());
+    this.screen.append(jump);
+    this.jumpBtn = jump;
+    // the player's scroll decides: at the bottom the output follows, above it the output stays put
+    term.onScroll(() => this.scrolled());
+    term.onWriteParsed(() => {
+      if (this.pinned && !this.isAtBottom()) term.scrollToBottom();
+      this.scrolled();
+    });
+
+    const lineHeight = () => (this.screen.querySelector('.xterm-rows > div')?.getBoundingClientRect().height ?? 0) || (term.options.fontSize ?? 14) * LINE_HEIGHT;
+    let lastY = 0;
+    let carry = 0;
+    let moved = false;
+    let samples: { t: number; y: number }[] = [];
+    let pinch: { distance: number; size: number } | null = null;
+    // a pinch ended with a finger still down: that finger scrolls nothing until every finger is up
+    let afterPinch = false;
+    const fingers = (e: TouchEvent) => e.targetTouches;
+    const distance = (e: TouchEvent) => {
+      const t = fingers(e);
+      return Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    };
+    const scrollPx = (px: number) => {
+      const r = linesFor(px, carry, lineHeight());
+      carry = r.carry;
+      if (r.lines !== 0) term.scrollLines(r.lines);
+    };
+    const onJump = (e: TouchEvent) => this.jumpBtn?.contains(e.target as Node) === true;
+    const opts = { capture: true, passive: false } as const;
+    this.screen.addEventListener(
+      'touchstart',
+      (e) => {
+        // the jump button is a button: its tap is its own
+        if (onJump(e)) return;
+        e.stopPropagation();
+        if (this.coastFrame) cancelAnimationFrame(this.coastFrame);
+        this.coastFrame = 0;
+        if (fingers(e).length >= 2) {
+          pinch = { distance: distance(e), size: this.fontSize() };
+          e.preventDefault();
+          return;
+        }
+        if (pinch || afterPinch) return;
+        lastY = fingers(e)[0]!.clientY;
+        carry = 0;
+        moved = false;
+        samples = [{ t: performance.now(), y: lastY }];
+      },
+      opts,
+    );
+    this.screen.addEventListener(
+      'touchmove',
+      (e) => {
+        if (onJump(e)) return;
+        e.stopPropagation();
+        if (pinch && fingers(e).length >= 2) {
+          e.preventDefault();
+          const size = pinchFont(pinch.size, pinch.distance, distance(e));
+          if (size !== this.fontSize()) {
+            this.fontSetting = size;
+            this.fit();
+          }
+          return;
+        }
+        if (pinch || afterPinch || samples.length === 0 || fingers(e).length === 0) return;
+        const y = fingers(e)[0]!.clientY;
+        if (!moved && Math.abs(y - samples[0]!.y) < 6) return;
+        e.preventDefault();
+        moved = true;
+        // a finger moving up shows later lines
+        scrollPx(lastY - y);
+        lastY = y;
+        samples.push({ t: performance.now(), y });
+        if (samples.length > 8) samples.shift();
+      },
+      opts,
+    );
+    const end = (e: TouchEvent) => {
+      if (onJump(e)) return;
+      e.stopPropagation();
+      if (pinch) {
+        e.preventDefault();
+        if (fingers(e).length < 2) {
+          if (this.fontSetting !== null) this.setFont(this.fontSetting);
+          pinch = null;
+          afterPinch = fingers(e).length > 0;
+          samples = [];
+        }
+        return;
+      }
+      if (afterPinch) {
+        if (fingers(e).length === 0) afterPinch = false;
+        return;
+      }
+      const flicked = moved;
+      moved = false;
+      // a tap: the mouse events that follow give the input its focus
+      if (!flicked) return;
+      e.preventDefault();
+      // an interrupted gesture (the system took it) does not coast
+      if (e.type === 'touchcancel') return;
+      let speed = releaseSpeed(samples, performance.now());
+      samples = [];
+      if (speed === 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      let last = performance.now();
+      const step = (now: number) => {
+        const r = coast(speed, Math.max(0, Math.min(48, now - last)));
+        last = Math.max(last, now);
+        speed = r.speed;
+        scrollPx(r.px);
+        const top = term.buffer.active.viewportY;
+        if (this.closedAlready || speed === 0 || (r.px > 0 && this.isAtBottom()) || (r.px < 0 && top === 0)) {
+          this.coastFrame = 0;
+          return;
+        }
+        this.coastFrame = requestAnimationFrame(step);
+      };
+      this.coastFrame = requestAnimationFrame(step);
+    };
+    this.screen.addEventListener('touchend', end, opts);
+    this.screen.addEventListener('touchcancel', end, opts);
+  }
+
+  private isAtBottom(): boolean {
+    const b = this.term.buffer.active;
+    return atBottom(b.viewportY, b.baseY);
+  }
+
+  private scrolled(): void {
+    this.pinned = this.isAtBottom();
+    if (this.jumpBtn) this.jumpBtn.hidden = this.pinned;
+  }
+
+  /** Back to the newest line, and follow it again. */
+  private follow(): void {
+    if (this.coastFrame) cancelAnimationFrame(this.coastFrame);
+    this.coastFrame = 0;
+    this.pinned = true;
+    this.term.scrollToBottom();
+    const hadFocus = this.jumpBtn !== null && document.activeElement === this.jumpBtn;
+    if (this.jumpBtn) this.jumpBtn.hidden = true;
+    // activated from a keyboard or a screen reader: the focus goes on to the input, not to the page
+    if (hadFocus) this.focus();
+  }
+
   // ---- closing
 
   close(): void {
@@ -1373,6 +1745,8 @@ export class TerminalOverlay {
     this.modal.dismiss();
     this.resize?.disconnect();
     this.unfollow();
+    this.unturn();
+    if (this.coastFrame) cancelAnimationFrame(this.coastFrame);
     this.term.dispose();
     this.root.remove();
     this.host.closed(this.won);

@@ -55,10 +55,12 @@ jobs:
       # The mentor hint's preview (release flag mentorHints on; docs/plans/claude-hints.md): the CSP and
       # check-dist allow exactly its one endpoint and one fetch; the builds above, with the flag off, may
       # not carry any of it (check-dist refuses the names, the setting's key and the URL)
+      # with mobileTerminal too, as the hints preview has it (tools/preview/deploy.sh hints); the mobile
+      # terminal smoke test below plays this build
       - name: Build and check the mentor hint preview
         run: |
-          NINES_RELEASE=mentorHints npx vite build --outDir test-results/preview-mentor --logLevel warn
-          node tools/check-dist.mjs test-results/preview-mentor --release=mentorHints
+          NINES_RELEASE=mentorHints,mobileTerminal npx vite build --outDir test-results/preview-mentor --logLevel warn
+          node tools/check-dist.mjs test-results/preview-mentor --release=mentorHints,mobileTerminal
           grep -q "connect-src 'self' https://api.worldofnines.com/v1/hint;" test-results/preview-mentor/index.html
           grep -q 'Anthropic (the API provider)' test-results/preview-mentor/privacy.html
       # The three MVP quests, played in a headless browser by typing real commands, offline
@@ -95,6 +97,14 @@ jobs:
       # time, then closed the normal way; terminal and battle closes save (tests/e2e/rotate_smoke.py).
       - name: Check that every overlay survives turning the phone and still closes
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/rotate_smoke.py "$RUNNER_TEMP/rotate-shots"'
+      # The terminal on a phone (release flag mobileTerminal, on in the mentor hint preview above): the
+      # rotate card upright, the first quest played by touch in landscape (touch keys, scrolling, A−/A+,
+      # the keyboard row), and a desktop that gets the same terminal with the flag off and on
+      # (tests/e2e/mobile_terminal_smoke.py).
+      - name: The terminal on a phone, flag on and off
+        env:
+          MOBILE_TERMINAL_BUILD: test-results/preview-mentor
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/mobile_terminal_smoke.py "$RUNNER_TEMP/mobile-terminal-shots"'
       # vim, nano and the built-in editor with a phone keyboard that composes words, opening and
       # closing, turned (Mark's S23, 2 Dec 2026: "vim openen brak ook alles"; tests/e2e/editor_smoke.py).
       - name: Check the editors with a phone keyboard

@@ -44,6 +44,17 @@
 // exception and the privacy section (MENTOR_HINTS is a build-time constant), and tools/check-dist.mjs
 // refuses dist/ when any of it is there anyway. A preview turns it on: NINES_RELEASE=mentorHints.
 //
+// mobileTerminal (Mark's mail of 11 Dec 2026: "Playing Nines in the browser is awesome. On mobile, not so
+// much. [...] scrolling a terminal screen is kinda difficult [...] detect when a screen is telephone size?
+// Only accept landscape or something?"): off. On a phone (a coarse pointer, the screen's short side under
+// 500 CSS px; src/game/terminal/phone.ts) a quest's terminal asks to be turned sideways, sizes its font to
+// about 80 columns (A−, A+ and a pinch change it), scrolls its output with a finger and momentum, keeps to
+// the newest line unless the player scrolled up (a jump-to-bottom button brings it back), adds ^C and Esc
+// to the touch keys and folds its header away while the soft keyboard is up. Tablets and desktops keep the
+// terminal exactly as it is, with the flag on or off. A preview turns it on: NINES_RELEASE=mobileTerminal
+// (tools/preview/deploy.sh hints). To keep it: set it true here; to drop it: delete the flag, phone.ts and
+// the code that names MOBILE_TERMINAL.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -86,6 +97,9 @@ export function mentorHintsOn(release: readonly string[]): boolean {
 
 /** Do the flagged battles open with their "A wild ... appeared!" line in this build? */
 export const WILD_ENCOUNTERS: boolean = flags.wildEncounters === true || RELEASE_OVERRIDES.includes('wildEncounters');
+
+/** Does a quest's terminal follow the phone rules (src/game/terminal/phone.ts) in this build? */
+export const MOBILE_TERMINAL: boolean = flags.mobileTerminal === true || RELEASE_OVERRIDES.includes('mobileTerminal');
 
 /** The release flags content may ask about with release("<name>"), and whether each is on. */
 export const RELEASE_FLAGS: Readonly<Record<string, boolean>> = releaseFlags(RELEASE_OVERRIDES);
