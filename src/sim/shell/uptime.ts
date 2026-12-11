@@ -6,7 +6,7 @@
 import type { StatusPageSpec, UptimeIncidentSpec, UptimeMonitorSpec, UptimeSpec } from '../../content/types';
 import { own } from '../../rules/own';
 import { parseDuration } from '../obs/promql';
-import { allMonitors, anyDown, downComponents, intervalOf, type LogLine, logLines, MAX_WINDOW, monitorState, PAGE_STATUSES, type PageStatus, playerSearch, regionsOf, stateSince, upAt, uptimeNow } from '../uptime';
+import { aggregate, allMonitors, anyDown, downComponents, intervalOf, LEGACY_STATUSES, type LogLine, logLines, MAX_WINDOW, monitorState, openReport, type PageStatus, playerSearch, regionsOf, resourceId, type ResourceStatus, stateSince, type StatusReport, upAt, uptimeNow } from '../uptime';
 import { type CmdResult, type Command, type Ctx, fail, flags, isResult, ok, timeOf, USAGE } from './util';
 
 USAGE['monitors'] = 'monitors | monitors show <id>';
@@ -149,7 +149,7 @@ const incident: Command = (ctx, args) => {
     ];
     if (st.acked !== undefined) out.push(`  Acked      ${timeOf(ctx.s, '%H:%M:%S', st.acked)} by you`);
     if (st.escalated) out.push(`  Escalated  to ${i.escalate_to ?? 'the next person on call'}: nobody acknowledged it in time`);
-    if (st.resolved !== undefined) out.push(`  Resolved   ${timeOf(ctx.s, '%H:%M:%S', st.resolved)} by you`);
+    if (st.resolved !== undefined) out.push(`  Resolved   ${timeOf(ctx.s, '%H:%M:%S', st.resolved)}${st.auto ? `, by itself: ${i.monitor} passed its checks again` : ' by you'}`);
     out.push(`  Monitor    ${m && upAt(u, m.id, now) ? 'passing again' : 'still failing'}: monitors show ${i.monitor}`);
     return ok(out);
   }
@@ -160,7 +160,7 @@ const incident: Command = (ctx, args) => {
 /** Acknowledge an incident (incident ack, and the vendor-shaped command): the paging stops. */
 export function ackIncident(ctx: Ctx, i: UptimeIncidentSpec, cmd: string): CmdResult {
   const st = own(ctx.s.uptime!.incidents, i.id)!;
-  if (st.state === 'resolved') return fail([`${cmd} ${i.id} is resolved; there is nothing to acknowledge.`], 1);
+  if (st.state === 'resolved') return fail([`${cmd} ${i.id} is resolved${st.auto && st.acked === undefined ? ' (by itself, before anyone acknowledged it)' : ''}; there is nothing to acknowledge.`], 1);
   if (st.state === 'acknowledged') return ok([`Incident ${i.id} is already acknowledged by you.`]);
   st.state = 'acknowledged';
   st.acked = uptimeNow(ctx.s);
@@ -174,7 +174,7 @@ export function resolveIncident(ctx: Ctx, spec: UptimeSpec, i: UptimeIncidentSpe
   const now = uptimeNow(ctx.s);
   const m = spec.monitors.find((x) => x.id === i.monitor);
   const name = m?.name ?? i.monitor;
-  if (st.state === 'resolved') return ok([`Incident ${i.id} is already resolved.`]);
+  if (st.state === 'resolved') return ok([`Incident ${i.id} is already resolved${st.auto && st.resolved !== undefined ? `: it resolved itself at ${timeOf(ctx.s, '%H:%M:%S', st.resolved)}, when ${name} passed its checks again` : ''}.`]);
   if (m && !upAt(u, m.id, now)) {
     st.refused++;
     return fail([`${cmd} ${i.id}: ${name} still fails its checks (${m.error ?? 'connection timed out'}).`, 'Resolving now would only open a new incident at the next check. Fix it first, then watch the monitor pass.'], 1);
@@ -185,7 +185,43 @@ export function resolveIncident(ctx: Ctx, spec: UptimeSpec, i: UptimeIncidentSpe
   return ok([`Incident ${i.id} resolved by you, ${mins} minute${mins === 1 ? '' : 's'} after it started.`]);
 }
 
-export const LABEL: Record<PageStatus, string> = { operational: 'Operational', investigating: 'Investigating', identified: 'Identified', monitoring: 'Monitoring', resolved: 'Resolved' };
+export const LABEL: Record<PageStatus, string> = { operational: 'Operational', investigating: 'Investigating', identified: 'Identified', monitoring: 'Monitoring', resolved: 'Resolved', degraded: 'Degraded', downtime: 'Downtime' };
+
+type LegacyStatus = (typeof LEGACY_STATUSES)[number];
+const isLegacy = (st: PageStatus): st is LegacyStatus => (LEGACY_STATUSES as readonly string[]).includes(st);
+const pageOpen = (u: NonNullable<Ctx['s']['uptime']>): boolean => u.page.status !== 'operational' && u.page.status !== 'resolved';
+
+/**
+ * What one component of the page shows now: its status in what was posted (a short-command update, or the
+ * open report's resource status), else downtime by itself while its monitor fails (the vendor colours a
+ * resource with its monitor's incident: auto), else operational. The words on the page stay the player's.
+ */
+export function componentStatus(ctx: Ctx, spec: UptimeSpec, c: StatusPageSpec['components'][number]): { label: string; auto: boolean } {
+  const u = ctx.s.uptime!;
+  if (pageOpen(u)) {
+    if (isLegacy(u.page.status)) {
+      if (u.page.affected.includes(c.name)) return { label: LABEL[u.page.status], auto: false };
+    } else {
+      const rs = own(openReport(u)?.resources, resourceId(c.name));
+      if (rs !== undefined && rs !== 'resolved') return { label: LABEL[rs], auto: false };
+    }
+  }
+  const now = uptimeNow(ctx.s);
+  const down = c.monitor !== undefined && spec.monitors.some((m) => m.id === c.monitor && m.paused === undefined && !upAt(u, m.id, now));
+  return down ? { label: 'Downtime', auto: true } : { label: 'Operational', auto: false };
+}
+
+/** The components shown red only by their monitor, with nothing posted about them. */
+export const autoDown = (ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec): string[] => page.components.filter((c) => componentStatus(ctx, spec, c).auto).map((c) => c.name);
+
+/** The page's headline: the open incident's last words, the red no one wrote about, or all is well. */
+export function headline(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, how: string): string {
+  const u = ctx.s.uptime!;
+  if (pageOpen(u)) return `Incident: ${u.page.updates.at(-1)?.text ?? ''}`;
+  const red = autoDown(ctx, spec, page);
+  if (red.length > 0) return `${red.join(', ')} ${red.length === 1 ? 'shows' : 'show'} downtime by itself, from the monitor. Visitors see the red, but no word from you yet: ${how}.`;
+  return 'All systems operational.';
+}
 
 const statuspage: Command = (ctx, args) => {
   const spec = need(ctx);
@@ -194,10 +230,12 @@ const statuspage: Command = (ctx, args) => {
   const u = ctx.s.uptime!;
   const [sub = 'show', status, ...words] = args;
   if (sub === 'show') {
-    const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
     const out = [`${page.title}  ${page.url}`, ''];
-    for (const c of page.components) out.push(`  ${pad(c.name, 18)}${open && u.page.affected.includes(c.name) ? LABEL[u.page.status] : 'Operational'}`);
-    out.push('', open ? `Incident: ${u.page.updates.at(-1)?.text ?? ''}` : 'All systems operational.');
+    for (const c of page.components) {
+      const v = componentStatus(ctx, spec, c);
+      out.push(`  ${pad(c.name, 18)}${v.label}${v.auto ? ' (automatic)' : ''}`);
+    }
+    out.push('', headline(ctx, spec, page, 'statuspage post <status> <message>'));
     if (u.page.updates.length > 0) {
       out.push('', 'UPDATES (newest first)');
       for (const x of [...u.page.updates].reverse()) out.push(`  ${timeOf(ctx.s, '%H:%M', x.at)}  ${pad(LABEL[x.status], 14)}${x.text}`);
@@ -207,23 +245,98 @@ const statuspage: Command = (ctx, args) => {
   if (sub !== 'post' && sub !== 'resolve') return fail([`usage: ${USAGE['statuspage']}`], 2);
   const st = (sub === 'resolve' ? 'resolved' : status) as PageStatus | undefined;
   const text = (sub === 'resolve' ? [status ?? '', ...words] : words).join(' ').trim();
-  if (st === undefined || !PAGE_STATUSES.includes(st) || st === 'operational') return fail([`statuspage post: the status is one of investigating, identified, monitoring, resolved`, `usage: ${USAGE['statuspage']}`], 2);
+  if (st === undefined || !isLegacy(st)) return fail([`statuspage post: the status is one of investigating, identified, monitoring, resolved`, `usage: ${USAGE['statuspage']}`], 2);
   if (text === '') return fail([`statuspage post: an update needs a message for the people reading the page, in quotes`], 2);
   return postPage(ctx, spec, page, st, text, 'statuspage');
 };
 
-/** Post an update on the status page (statuspage post, and the vendor-shaped status-report create). */
-export function postPage(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, st: Exclude<PageStatus, 'operational'>, text: string, cmd: string, list = 'monitors'): CmdResult {
+/** A new report's ID: four digits, the same in every session. */
+const reportId = (u: NonNullable<Ctx['s']['uptime']>): string => String(9101 + (u.page.reports ?? []).length);
+
+/**
+ * Post an update on the status page with the short command (statuspage post): the classic words. It is
+ * kept as a status report too (one is opened if none is), so the vendor-shaped status-report and
+ * status-update commands see it and can carry on from it: the two ways share one page.
+ */
+export function postPage(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, st: LegacyStatus, text: string, cmd: string, list = 'monitors'): CmdResult {
   const u = ctx.s.uptime!;
   const now = uptimeNow(ctx.s);
-  const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
+  const open = pageOpen(u);
   if (st === 'resolved' && !open) return fail([`${cmd}: the page has no open incident to resolve.`], 1);
   const down = anyDown(ctx.s, spec);
   if (!open) u.page.affected = downComponents(ctx.s, page, spec);
   if (!open && u.page.affected.length === 0) u.page.affected = page.components.map((c) => c.name);
+  let rep = openReport(u);
+  if (!rep) {
+    rep = { id: reportId(u), title: text.slice(0, 60), created: now, resources: {} };
+    (u.page.reports ??= []).push(rep);
+  }
+  const rs: ResourceStatus = st === 'resolved' ? 'resolved' : 'downtime';
+  for (const name of u.page.affected) rep.resources[resourceId(name)] = rs;
+  if (st === 'resolved') for (const k of Object.keys(rep.resources)) rep.resources[k] = 'resolved';
+  if (aggregate(rep.resources) === 'resolved') rep.resolved = now;
   u.page.status = st;
-  u.page.updates.push({ at: now, status: st, text, whileDown: down });
+  u.page.updates.push({ at: now, status: st, text, whileDown: down, report: rep.id, resources: { ...rep.resources }, notify: false });
   return ok([`Posted to ${page.url}: ${LABEL[st]}: ${text}`, ...(st === 'resolved' && down ? [`Note: a monitor still fails its checks (${list}).`] : [])]);
+}
+
+export interface ReportPost {
+  resources: Record<string, ResourceStatus>;
+  text: string;
+  notify: boolean;
+}
+
+const notified = (n: boolean): string => (n ? 'Subscribers are notified by email.' : 'Subscribers are not notified (add --notify to email them).');
+const names = (page: StatusPageSpec, resources: Record<string, ResourceStatus>): string => Object.entries(resources).map(([id, st]) => `${page.components.find((c) => resourceId(c.name) === id)?.name ?? id} ${st}`).join(', ');
+
+/** The page after a report changed: its aggregate state, and the components it names. */
+function settlePage(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, rep: StatusReport, post: ReportPost): void {
+  const u = ctx.s.uptime!;
+  const now = uptimeNow(ctx.s);
+  const agg = aggregate(rep.resources);
+  if (agg === 'resolved') rep.resolved ??= now;
+  else delete rep.resolved;
+  u.page.status = agg;
+  u.page.affected = page.components.filter((c) => own(rep.resources, resourceId(c.name)) !== undefined).map((c) => c.name);
+  u.page.updates.push({ at: now, status: agg, text: post.text, whileDown: anyDown(ctx.s, spec), report: rep.id, resources: { ...post.resources }, notify: post.notify });
+}
+
+/** Open a status report (the vendor-shaped status-report create): a title, resources with a status, and its
+ *  first update. One open report at a time here; the next update goes to it with status-update create. */
+export function createReport(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, title: string, post: ReportPost, cli: string): CmdResult {
+  const u = ctx.s.uptime!;
+  const open = openReport(u);
+  if (open) return fail([`report ${open.id} ("${open.title}") is still open on this page.`, `Post the next update to it: ${cli} status-update create ${open.id} --resource <id> --status <status> --message "..."`], 1);
+  const rep: StatusReport = { id: reportId(u), title, created: uptimeNow(ctx.s), resources: { ...post.resources } };
+  (u.page.reports ??= []).push(rep);
+  settlePage(ctx, spec, page, rep, post);
+  const agg = aggregate(rep.resources);
+  return ok([
+    `Created status report ${rep.id} "${title}" on ${page.url}: ${names(page, post.resources)}.`,
+    `  Message: ${post.text}`,
+    `  ${notified(post.notify)}`,
+    ...(agg === 'resolved' ? [] : [`Next updates: ${cli} status-update create ${rep.id} --resource <id> --status <status> --message "..."`]),
+  ]);
+}
+
+/** Post a status update to a report (the vendor-shaped status-update create): the resources named take the
+ *  new status, the others keep theirs; when none is left down or degraded, the report is resolved. */
+export function updateReport(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, rep: StatusReport, post: ReportPost, cli: string): CmdResult {
+  const u = ctx.s.uptime!;
+  const open = openReport(u);
+  const reopens = rep.resolved !== undefined && aggregate({ ...rep.resources, ...post.resources }) !== 'resolved';
+  if (reopens && open && open !== rep) return fail([`report ${open.id} ("${open.title}") is the open one; post to it instead.`], 1);
+  Object.assign(rep.resources, post.resources);
+  settlePage(ctx, spec, page, rep, post);
+  const agg = aggregate(rep.resources);
+  const down = anyDown(ctx.s, spec);
+  return ok([
+    `Posted status update to report ${rep.id} "${rep.title}": ${names(page, post.resources)}.`,
+    `  Message: ${post.text}`,
+    `  ${notified(post.notify)}`,
+    agg === 'resolved' ? `Report ${rep.id} is resolved: every resource in it is back.` : `Report ${rep.id} stays open (${agg}).`,
+    ...(agg === 'resolved' && down ? [`Note: a monitor still fails its checks (${cli} monitor list).`] : []),
+  ]);
 }
 
 export const UPTIME_COMMANDS: Record<string, Command> = { monitors, logs, incident, statuspage };

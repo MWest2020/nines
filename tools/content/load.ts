@@ -1849,6 +1849,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           else if (m.down_since === undefined) err(sFile, `uptime.incidents[${i}]: an incident is open when the terminal opens, so its monitor is down then (down_since)`);
           if (inc.say !== undefined) need(sFile, inc.say);
           if (inc.say !== undefined && inc.escalate_after === undefined) err(sFile, `uptime.incidents[${i}]: say is said when it escalates; give escalate_after`);
+          if (inc.resolved_say !== undefined) need(sFile, inc.resolved_say);
+          if (inc.resolved_say !== undefined && inc.auto_resolve !== true) err(sFile, `uptime.incidents[${i}]: resolved_say is said when it resolves itself; give auto_resolve: true`);
         });
         for (const [i, c] of (u.statuspage?.components ?? []).entries()) if (c.monitor !== undefined && !ids.includes(c.monitor)) err(sFile, `uptime.statuspage.components[${i}]: monitor "${c.monitor}" is no monitor of uptime.monitors`);
       }

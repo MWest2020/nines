@@ -20,7 +20,14 @@ import { machineNow } from './time';
 
 export type MonitorState = 'up' | 'down' | 'degraded' | 'paused';
 export type IncidentState = 'triggered' | 'acknowledged' | 'resolved';
-export const PAGE_STATUSES = ['operational', 'investigating', 'identified', 'monitoring', 'resolved'] as const;
+/** What the short command statuspage posts: the words of the classic status page (investigating ...). */
+export const LEGACY_STATUSES = ['investigating', 'identified', 'monitoring', 'resolved'] as const;
+/** A status page resource's status in a report, as the tower's vendor has it (Mark, 10 Dec 2026, quest 3):
+ *  resolved, degraded or downtime. "Investigating" goes in the message, never in the status. */
+export const RESOURCE_STATUSES = ['downtime', 'degraded', 'resolved'] as const;
+export type ResourceStatus = (typeof RESOURCE_STATUSES)[number];
+/** The page as a whole: operational, a classic word (statuspage post), or an open report's aggregate state. */
+export const PAGE_STATUSES = ['operational', ...LEGACY_STATUSES, 'degraded', 'downtime'] as const;
 export type PageStatus = (typeof PAGE_STATUSES)[number];
 export const LEVELS: readonly UptimeLevel[] = ['debug', 'info', 'warn', 'error', 'fatal'];
 
@@ -38,13 +45,45 @@ export interface UptimeState {
   limited: boolean;
   searches: number;
   errors: number;
-  incidents: Record<string, { state: IncidentState; started: number; acked?: number; resolved?: number; escalated: boolean; refused: number }>;
-  page: { status: PageStatus; affected: string[]; updates: { at: number; status: PageStatus; text: string; whileDown: boolean }[] };
+  /** auto: resolved by itself when its monitor passed again (auto_resolve) */
+  incidents: Record<string, { state: IncidentState; started: number; acked?: number; resolved?: number; auto?: boolean; escalated: boolean; refused: number }>;
+  page: PageState;
   /** the tower's vendor-shaped command (src/sim/shell/towercli.ts): monitors the player paused (true) or
    *  resumed (false) over what the scenario says, monitors the player created, and a sign-out */
   paused?: Record<string, boolean>;
   created?: UptimeMonitorSpec[];
   signedOut?: boolean;
+}
+
+/** One update on the status page: the page's status after it, its text, whether a monitor was down when
+ *  it went out; from a status report also its report, the resources it set and whether subscribers got it. */
+export interface PageUpdate {
+  at: number;
+  status: PageStatus;
+  text: string;
+  whileDown: boolean;
+  report?: string;
+  resources?: Record<string, ResourceStatus>;
+  notify?: boolean;
+}
+
+/** A status report (the vendor's model): a title, its resources with their status, and its updates. */
+export interface StatusReport {
+  id: string;
+  title: string;
+  created: number;
+  resources: Record<string, ResourceStatus>;
+  /** when its last resource was resolved */
+  resolved?: number;
+}
+
+export interface PageState {
+  status: PageStatus;
+  /** the components the open incident on the page names */
+  affected: string[];
+  updates: PageUpdate[];
+  /** the reports, oldest first (absent in a machine kept before reports existed) */
+  reports?: StatusReport[];
 }
 
 /** Seconds between two checks. */
@@ -116,22 +155,37 @@ export interface UptimeEvent {
   say: string;
 }
 
+/** Close an incident because its monitor passes again (auto_resolve), as the vendor's monitors do. */
+function autoResolve(u: UptimeState, spec: UptimeSpec, monitor: string, t: number, events: UptimeEvent[]): void {
+  for (const i of spec.incidents ?? []) {
+    const st = own(u.incidents, i.id);
+    if (i.monitor !== monitor || !i.auto_resolve || !st || st.state === 'resolved') continue;
+    st.state = 'resolved';
+    st.resolved = t;
+    st.auto = true;
+    if (i.resolved_say !== undefined) events.push({ id: `${i.id}.resolved`, say: i.resolved_say });
+  }
+}
+
 /**
  * After a command: each monitor reads its condition against the machine as the command left it, and
- * flips if it changed; an incident nobody acknowledged goes to the next person on call.
+ * flips if it changed; an incident whose monitor passes again resolves itself (auto_resolve); an incident
+ * nobody acknowledged goes to the next person on call.
  */
 export function uptimeTick(ctx: Ctx, rules: UptimeRules): UptimeEvent[] {
   const spec = ctx.spec.uptime;
   const u = ctx.s.uptime;
   if (!spec || !u) return [];
   const t = uptimeNow(ctx.s);
+  const events: UptimeEvent[] = [];
   for (const m of spec.monitors) {
     const r = rules[m.id];
     if (!r) continue;
     const up = test(r, ctx.env);
-    if (up !== upAt(u, m.id, t)) (u.flips[m.id] ??= []).push({ at: t, up });
+    if (up === upAt(u, m.id, t)) continue;
+    (u.flips[m.id] ??= []).push({ at: t, up });
+    if (up) autoResolve(u, spec, m.id, t, events);
   }
-  const events: UptimeEvent[] = [];
   for (const i of spec.incidents ?? []) {
     const st = own(u.incidents, i.id);
     if (!st || st.state !== 'triggered' || st.escalated || i.escalate_after === undefined) continue;
@@ -354,6 +408,18 @@ export function pageHonest(s: SimState, spec: UptimeSpec): boolean {
   if (!u) return true;
   return !(anyDown(s, spec) && (u.page.status === 'operational' || u.page.status === 'resolved'));
 }
+
+/** A component's resource ID on the page: its name in lower case, as in --resource checkout. */
+export const resourceId = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'resource';
+
+/** The worst status of a report's resources: its aggregate state. */
+export function aggregate(resources: Record<string, ResourceStatus>): ResourceStatus {
+  const all = Object.values(resources);
+  return all.includes('downtime') ? 'downtime' : all.includes('degraded') ? 'degraded' : 'resolved';
+}
+
+/** The open report (one at a time here), if any. */
+export const openReport = (u: UptimeState): StatusReport | undefined => (u.page.reports ?? []).find((r) => r.resolved === undefined);
 
 /** The page was last resolved while every monitor passed (false while it is not resolved). */
 export function resolvedHonestly(s: SimState): boolean {

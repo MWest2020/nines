@@ -1322,6 +1322,14 @@
               "say": {
                 "type": "string",
                 "description": "a locale key of the quest, said when it escalates"
+              },
+              "auto_resolve": {
+                "type": "boolean",
+                "description": "it resolves itself once its monitor passes again (default false: only by hand)"
+              },
+              "resolved_say": {
+                "type": "string",
+                "description": "a locale key of the quest, said when it resolves itself (needs auto_resolve)"
               }
             }
           }
