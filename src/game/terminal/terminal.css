@@ -867,9 +867,19 @@
    the jump button (12) and xterm's scrollbar (11), and its speaker's tab inside it (the box clips) */
 .nt-phone .nt-dialog {
   z-index: 14;
+  /* its buttons keep out of the screen's corners (index.html, --corner-clear), like the strips */
+  right: max(12px, var(--clear-right, 0px));
   bottom: 8px;
+  left: max(12px, var(--clear-left, 0px));
   max-height: calc(100% - 16px);
   overflow-y: auto;
+}
+
+/* nano's shortcut bar on a phone: the whole screen is the terminal, so its row reaches the screen's bottom
+   corners (index.html, --corner-clear); it starts and ends that far in, like the key strips */
+.nt-phone .nt-mbar {
+  padding-right: max(4px, var(--clear-right, 0px));
+  padding-left: max(4px, var(--clear-left, 0px));
 }
 
 /* back to the newest line: over the output's bottom right, clear of xterm's scrollbar */
