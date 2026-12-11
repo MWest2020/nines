@@ -90,6 +90,8 @@ def build() -> str:
 def context(browser, origin: str):
     opts = dict(browser._towercli_device) if TOUCH else {"viewport": {"width": 960, "height": 640}}
     ctx = browser.new_context(locale="en-US", **opts)
+    # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
+    ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith(origin) and not r.url.startswith(("data:", "blob:")) else None)
     ctx.on("page", lambda pg: pg.on("pageerror", lambda e: ERRORS.append(str(e))))
     return ctx

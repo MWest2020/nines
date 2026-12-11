@@ -1208,6 +1208,8 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
     """A Pixel-class phone in portrait: tap to walk and use, the terminal with a soft keyboard,
     the D-pad, the use, back and menu buttons, and the controls setting."""
     ctx = browser.new_context(**device, locale="en-US")
+    # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
+    ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     ctx.add_init_script(FAKE_KEYBOARD)
     watch(ctx)
     page = ctx.new_page()
@@ -1373,6 +1375,8 @@ def phone_editors(page: Page, f: "Touch", vh: int, shots: Path | None = None) ->
 
 def touch_landscape(browser, origin: str, device: dict, village: Grid, room: Grid, shots: Path | None, watch) -> None:
     ctx = browser.new_context(**device, locale="en-US")
+    # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
+    ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     watch(ctx)
     page = ctx.new_page()
     page.goto(origin + BASE)
@@ -1394,6 +1398,8 @@ def touch_landscape(browser, origin: str, device: dict, village: Grid, room: Gri
 
 def touch_layout_only(browser, origin: str, name: str, device: dict, mode: str, shot: str, shots: Path | None, watch) -> None:
     ctx = browser.new_context(**device, locale="en-US")
+    # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
+    ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     watch(ctx)
     page = ctx.new_page()
     page.goto(origin + BASE)
