@@ -133,7 +133,7 @@ export function playerQuery(s: SimState, spec: ObservabilitySpec, expr: string, 
 export type LogResultFor = { ok: true; kind: 'log'; lines: (LogLine & { all: Labels })[]; limited: boolean } | { ok: true; kind: 'metric'; samples: MetricSample[] } | { ok: false; error: string };
 
 /** Run a LogQL query for the player over the last `since` seconds, and remember the lines it showed. */
-export function playerLogQuery(s: SimState, spec: ObservabilitySpec, src: string, opts: { since: number; limit: number; forward?: boolean }): LogResultFor {
+export function playerLogQuery(s: SimState, spec: ObservabilitySpec, src: string, opts: { since: number; limit: number; forward?: boolean; end?: number }): LogResultFor {
   const obs = s.obs!;
   let q: LogQuery | MetricQuery;
   try {
@@ -142,7 +142,8 @@ export function playerLogQuery(s: SimState, spec: ObservabilitySpec, src: string
     if (!(e instanceof LogQLError)) throw e;
     return { ok: false, error: e.message };
   }
-  const now = obsNow(s, spec);
+  // the window ends now, or at an end the player gave (logcli --to, gcx --to), never in the future
+  const now = Math.min(opts.end ?? obsNow(s, spec), obsNow(s, spec));
   opts = { ...opts, since: Math.min(opts.since, RETENTION) };
   if (q.kind !== 'log') {
     const range = q.kind === 'range' ? q.range : 3600;
@@ -158,7 +159,7 @@ export function playerLogQuery(s: SimState, spec: ObservabilitySpec, src: string
 // ---------------------------------------------------------------- rules and alerts
 
 /** Rules as the clock keeps them: plain data. */
-const plain = (r: Rule) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels });
+const plain = (r: Rule) => ({ file: r.file, group: r.group, ...(r.alert !== undefined ? { alert: r.alert } : {}), ...(r.record !== undefined ? { record: r.record } : {}), expr: r.expr, for: r.for, labels: r.labels, annotations: r.annotations });
 
 /** The metrics server stopped or (re)started: like Prometheus, it forgets which alerts were pending or firing. */
 export function forgetAlerts(s: SimState): void {

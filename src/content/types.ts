@@ -1128,10 +1128,31 @@ export interface ObservabilitySpec {
   /** seconds of metric time per command (default 60) */
   step?: number;
   metrics: { port?: number; service?: string; rules_dir?: string; series: ObsSeriesSpec[] };
-  logs?: { port?: number; service?: string; api_prefix: string; streams: { labels: ObsLabels; lines: ObsLogLineSpec[] }[] };
+  logs?: { port?: number; service?: string; api_prefix: string; addr_env?: string; streams: { labels: ObsLabels; lines: ObsLogLineSpec[] }[] };
   dashboard?: { title: string; range?: string; panels: ObsPanelSpec[] };
   incidents?: ObsIncidentSpec[];
   replay?: Record<string, { duration: string; effects?: ObsEffectSpec[] }>;
+  /** the dashboards server and its command-line tool, gcx (src/sim/shell/gcx.ts): only a machine with
+   *  this has gcx. Its product's names live here, in content behind the release flag, never in code. */
+  cli?: ObsCliSpec;
+  /** an alert manager next to the metrics server (amtool, src/sim/shell/amtool.ts): only a machine with
+   *  this has amtool; it receives the firing alerts of the loaded rules */
+  alertmanager?: { port?: number; service?: string };
+}
+
+/** The dashboards server's CLI as a scenario sets it up (ARCHITECTURE.md, The observability simulator). */
+export interface ObsCliSpec {
+  /** where the dashboards server answers (default 3000) */
+  port?: number;
+  /** the API group its resources carry: a dashboard is dashboard.<group>/v1 */
+  api_group: string;
+  /** the name of the tool gcx replaced: it answers the commands both have (config, resources, version) */
+  legacy?: string;
+  /** the context in the tool's config file (default: the machine's host name) */
+  context?: string;
+  /** its data sources: one for the metrics server, one for the log server; `type` is also the
+   *  subcommand (gcx datasources <type> query) */
+  datasources: { uid: string; name: string; type: string; serves: 'metrics' | 'logs' }[];
 }
 
 // ---- the uptime simulator (src/sim/uptime.ts; ARCHITECTURE.md, The uptime simulator)

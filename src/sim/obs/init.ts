@@ -15,13 +15,35 @@ export interface LoadedRule {
   expr: string;
   for: number;
   labels: Record<string, string>;
+  /** the alert's annotations (summary, description), for amtool; absent in states saved before */
+  annotations?: Record<string, string>;
+}
+
+/** A dashboard as pushed with gcx resources push: it replaces the scenario's (dashboard, gcx). */
+export interface PushedDashboard {
+  title: string;
+  range?: string;
+  panels: { id: string; title: string; expr: string; unit?: 's' | 'ms' | 'percent' | 'reqps' | 'short'; legend?: string }[];
+  /** the resource's version: 1 as the scenario has it, +1 per push that changed it */
+  version: number;
+}
+
+/** A silence in the alert manager (amtool silence add): alerts it matches do not notify. */
+export interface Silence {
+  id: string;
+  matchers: [string, string, string][];
+  comment: string;
+  author: string;
+  /** metric time (seconds) it starts and ends */
+  start: number;
+  end: number;
 }
 
 export type AlertState = 'inactive' | 'pending' | 'firing' | 'resolved';
 
 export interface ObsState {
   /** what the scenario sets up: logs make logcli a command, a dashboard dashboard */
-  has: { logs: boolean; dashboard: boolean };
+  has: { logs: boolean; dashboard: boolean; cli?: boolean; alertmanager?: boolean };
   /** commands the clock has caught up with; metric time now is tick * step seconds */
   tick: number;
   /** per incident: the tick its `when` first held, and when it started and ended (seconds) */
@@ -40,8 +62,12 @@ export interface ObsState {
   /** log lines a query showed (capped), and whether the last log query hit its limit */
   lines: string[];
   limited: boolean;
-  /** dashboard panels shown one by one (dashboard panel <id>) */
+  /** dashboard panels shown one by one (dashboard panel <id>), or whose query ran over a range */
   viewed: string[];
+  /** the dashboard as last pushed (gcx resources push); absent: the scenario's */
+  board?: PushedDashboard;
+  /** the alert manager's silences (amtool silence add), newest last */
+  silences?: Silence[];
 }
 
 /** Seconds of metric time per command. */
@@ -51,7 +77,7 @@ export function createObs(spec: ObservabilitySpec): ObsState {
   const incidents: ObsState['incidents'] = {};
   // an incident without `when` is already going on when the terminal opens
   for (const i of spec.incidents ?? []) incidents[i.id] = i.when === undefined ? { start: relTime(i.since, -3600) } : {};
-  return { has: { logs: spec.logs !== undefined, dashboard: spec.dashboard !== undefined }, tick: 0, incidents, loaded: [], alerts: {}, queries: [], last: null, ok: 0, errors: 0, lines: [], limited: false, viewed: [] };
+  return { has: { logs: spec.logs !== undefined, dashboard: spec.dashboard !== undefined, cli: spec.cli !== undefined, alertmanager: spec.alertmanager !== undefined }, tick: 0, incidents, loaded: [], alerts: {}, queries: [], last: null, ok: 0, errors: 0, lines: [], limited: false, viewed: [] };
 }
 
 /** The systemd unit of the metrics server (default prometheus). */
@@ -64,4 +90,13 @@ export function serverUp(s: Pick<SimState, 'services'>, o: ObservabilitySpec, wh
   if (unit === undefined) return true;
   const svc = own(s.services, unit);
   return svc === undefined ? true : svc.state === 'active';
+}
+
+/** The dashboard's resource name as the dashboards server keeps it: its title as a slug. */
+export const boardName = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'dashboard';
+
+/** The dashboard as it stands: the last one pushed (gcx resources push), else the scenario's; null without one. */
+export function dashboardOf(s: Pick<SimState, 'obs'>, o: ObservabilitySpec): PushedDashboard | null {
+  if (s.obs?.board) return s.obs.board;
+  return o.dashboard ? { title: o.dashboard.title, ...(o.dashboard.range !== undefined ? { range: o.dashboard.range } : {}), panels: o.dashboard.panels, version: 1 } : null;
 }

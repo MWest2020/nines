@@ -599,6 +599,8 @@ help.cloud: "het cloudaccount: cloud vms list, cloud buckets list, cloud bill, c
 help.tofu: "OpenTofu, infrastructure as code (terraform werkt ook): init, plan, apply; plan -refresh-only laat zien wat er buiten de code om veranderde"
 help.promtool: "de tool van de metricsserver: query instant <server> '<PromQL>', query range, check rules <bestand>"
 help.logcli: "doorzoek de logserver: logcli query '{app=\"shop\"} |= \"error\"', logcli labels [naam]"
+help.gcx: "de CLI van de dashboardserver: datasources prometheus query '<PromQL>', dashboards get <naam> -o yaml, resources pull|push, alert instances list"
+help.amtool: "de tool van de alertmanager: alert query (wat er paget), silence add -c '<waarom>' <matchers>, silence query, check-config <bestand>"
 help.dashboard: "het dashboard als tekst: dashboard toont elk paneel, dashboard panel <n> de reeksen achter één paneel"
 help.monitors: "de uptime-monitors: monitors toont ze met hun status, monitors show <id> de laatste checks uit elke regio"
 help.logs: "doorzoek alle logbronnen tegelijk: logs search 'source:checkout level:error', logs search --since 2h '\"timeout\"', logs sources"

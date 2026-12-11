@@ -35,6 +35,11 @@ const SUBCOMMANDS: Record<string, string[]> = {
   apk: ['add', 'del', 'info', 'search', 'update', 'upgrade'],
   dnf: ['check-update', 'info', 'install', 'list', 'provides', 'remove', 'repolist', 'search', 'upgrade'],
   yum: ['check-update', 'info', 'install', 'list', 'provides', 'remove', 'repolist', 'search', 'upgrade'],
+  // the observability tools (src/sim/shell/observe.ts, gcx.ts, amtool.ts)
+  promtool: ['check', 'query', 'test'],
+  logcli: ['instant-query', 'labels', 'query', 'series'],
+  gcx: ['alert', 'config', 'dashboards', 'datasources', 'resources', 'version'],
+  amtool: ['alert', 'check-config', 'config', 'silence'],
 };
 
 /** The verbs after a cloud noun, and which kind of resource names come after the verb. */
@@ -105,7 +110,7 @@ function candidates(s: SimState, before: readonly string[], word: string, catalo
     if ((cmd === 'dnf' || cmd === 'yum') && sub === 'remove') return words(names(true), word);
   }
   const subs = own(SUBCOMMANDS, cmd);
-  if (subs && args.length === 1 && !word.startsWith('-')) return words(subs, word);
+  if (subs && args.length === 1 && !word.startsWith('-') && commandAvailable(catalog, s, cmd)) return words(subs, word);
   const services = Object.keys(s.services).sort();
   const deployments = [...new Set(s.pods.map((p) => p.deployment))].sort();
   if (cmd === 'systemctl' && args.length === 2) return words(services, word);

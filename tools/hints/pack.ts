@@ -5,7 +5,9 @@
 //
 // Written to worker/hints/src/hint-pack.json by `node tools/hints/write-pack.mjs`; tests/hints/pack.test.ts
 // fails when the committed file is not what the content gives. Content behind a release flag is left
-// out (the pack is built from the committed flags), and so is everything a hint has no use for:
+// out (the pack is built from the committed flags), except the flags of PREVIEW_RELEASE: a preview
+// built with the mentor hint (tools/preview/deploy.sh) has those quests, so the Worker must know them.
+// Everything a hint has no use for is left out:
 // dialogue, files and passwords. The reference solution is in only as `forbid`: the lines a hint may
 // never contain (its commands, and the lines its edits add), which the Worker's answer check refuses.
 
@@ -31,6 +33,11 @@ export interface HintPack {
 }
 
 export const LANGS: readonly LocaleId[] = ['en', 'nl'];
+
+/** Release flags whose terminal quests are in the pack: the observatory's preview has the mentor hint
+ *  (tools/preview/deploy.sh, Mark's go of 10 Dec 2026). Their texts name no brand; a command can name a
+ *  data source type (gcx datasources loki query), which only the Worker holds, never the game's build. */
+export const PREVIEW_RELEASE: readonly string[] = ['observatory'];
 
 /** A template's times (@{03:12:01|%H:%M}) become an ellipsis: the mentor needs no clock. */
 const plain = (s: string): string => s.replace(/@\{[^}]*\}/g, '…').replace(/\s+/g, ' ').trim();

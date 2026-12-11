@@ -17,6 +17,7 @@ import { applyManifest, rollout } from './shell/kubectl';
 import { normalize, resolve } from './path';
 import { nginxConfigText } from './shell/nginx';
 import { type CmdResult, COMMANDS, commandAvailable, type Ctx, SUBCOMMANDS, type Ui } from './shell/commands';
+import { legacyCli } from './shell/gcx';
 import { environment } from './shell/basic';
 import { asText, setVar, writable, writeText } from './shell/files';
 import { expandWord, literal, parseLine, type Pipeline, type Step, type Word } from './shell/parse';
@@ -1054,9 +1055,12 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
       const e = callFunction(session, work, name, args.slice(1));
       r = { out: e.out, exit: e.exit, ...(e.failed && e.exit !== 0 ? { fail: true } : { fail: false }), ...(e.ui ? { ui: e.ui } : {}), ...(e.outage ? { outage: true as const } : {}) };
     } else {
-      const cmd = own(COMMANDS, name);
+      // the tool gcx replaced answers under the name the scenario gives it (observability.cli.legacy)
+      const legacy = session.spec.observability?.cli?.legacy;
+      const isLegacy = legacy !== undefined && name === legacy && work.obs?.has.cli === true && !own(COMMANDS, name);
+      const cmd = isLegacy ? legacyCli(name) : own(COMMANDS, name);
       if (cmd) touch(work, name, args.slice(1));
-      if (!cmd || !commandAvailable(session.catalog, work, name)) {
+      if (!cmd || (!isLegacy && !commandAvailable(session.catalog, work, name))) {
         const lines = cmd || session.catalog.packages[name] === undefined ? notFoundLines(session.catalog, work, name, root) : null;
         if (lines) {
           append(out, lines);
@@ -1074,7 +1078,7 @@ function runPipeline(session: Session, work: SimState, pipeline: Pipeline, resum
         if (!work.ran.includes(x)) work.ran.push(x);
       };
       // `terraform` is `tofu` here, so ran("tofu plan") counts either (src/sim/shell/tofu.ts)
-      const as = name === 'terraform' ? 'tofu' : name;
+      const as = name === 'terraform' ? 'tofu' : isLegacy ? 'gcx' : name;
       record(name);
       if (as !== name) record(as);
       const sub = subcommandOf(as, args.slice(1));

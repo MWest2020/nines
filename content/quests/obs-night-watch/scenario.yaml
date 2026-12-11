@@ -6,6 +6,11 @@
 # firing (the PAGER line), and putting /srv/checkout/VERSION back to 1.41.0 and restarting checkout
 # ends it once the alert has paged; the alert resolves. "loaded" means the rule as on disk is the one
 # Prometheus runs (edit it after a reload and it is "written" again until the next reload). No par: the night's minutes pass with the player's commands.
+# The real tools along the way: promtool check rules and promtool test rules (~/checkout_test.yml, the
+# team's unit test: last week's incident and a normal night as series, the same two datasets as the
+# replay), the reload through the HTTP API or systemctl, and amtool for what the alert manager holds
+# (alert query when it pages, silences). gcx alert instances list --datasource prometheus shows the
+# rule's state from the dashboards server.
 schema: 1
 host: mon-02
 user: dev
@@ -22,6 +27,9 @@ files:
     - Call it CheckoutHighErrorRate, in /etc/prometheus/rules/checkout.yml.
     - The pager only rings for alerts labelled severity: page.
     - Check a rule file with: promtool check rules <file>
+    - Test it with the team's unit test: promtool test rules ~/checkout_test.yml
+      (last week's incident and a normal night, as series; it expects the
+      labels and the summary below, word for word)
     - Prometheus reads its rules at start and on reload:
         curl -X POST localhost:9090/-/reload   (or: sudo systemctl reload prometheus)
     - Checkout's requests: http_requests_total{service="checkout", code="..."}
@@ -39,6 +47,71 @@ files:
                 severity: ticket
               annotations:
                 summary: Something is wrong
+
+    The team's test expects your alert with severity: page and
+      annotations:
+        summary: Checkout is failing requests
+
+    When it pages, the alert manager has it:  amtool alert query
+    (amtool reads its address from /etc/amtool/config.yml)
+  /home/dev/checkout_test.yml: |
+    # The team's unit test for the checkout alert. Run: promtool test rules ~/checkout_test.yml
+    # Series notation: '0+1800x40' starts at 0 and adds 1800 a step, 40 times (one step = 1m).
+    rule_files:
+      - /etc/prometheus/rules/checkout.yml
+    evaluation_interval: 1m
+    tests:
+      - name: last week's incident
+        interval: 1m
+        input_series:
+          # 30 requests a second that work, all along
+          - series: 'http_requests_total{service="checkout", code="200"}'
+            values: '0+1800x40'
+          # 0.1 a second fail; from minute 10 to 25: 6 a second
+          - series: 'http_requests_total{service="checkout", code="500"}'
+            values: '0+6x10 420+360x14 5466+6x15'
+        alert_rule_test:
+          # 15 minutes into the incident, someone must be paged
+          - eval_time: 25m
+            alertname: CheckoutHighErrorRate
+            exp_alerts:
+              - exp_labels:
+                  severity: page
+                exp_annotations:
+                  summary: Checkout is failing requests
+      - name: a normal night with the backup blip
+        interval: 1m
+        input_series:
+          - series: 'http_requests_total{service="checkout", code="200"}'
+            values: '0+1800x40'
+          # the backup job at 03:00: 6 a second fail, for 2 minutes (minute 10 to 12)
+          - series: 'http_requests_total{service="checkout", code="500"}'
+            values: '0+6x10 420+360x1 786+6x28'
+        alert_rule_test:
+          - {eval_time: 5m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 12m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 13m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 14m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 15m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 16m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 17m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 20m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+          - {eval_time: 40m, alertname: CheckoutHighErrorRate, exp_alerts: []}
+  /etc/amtool/config.yml: |
+    # amtool's defaults on this box
+    alertmanager.url: localhost:9093
+    author: dev
+    comment_required: true
+  /etc/alertmanager/alertmanager.yml: |
+    route:
+      receiver: team-email
+      group_by: [alertname]
+      routes:
+        - matchers: ['severity="page"']
+          receiver: pager
+    receivers:
+      - name: team-email
+      - name: pager
   /home/dev/last-week.txt: |
     Last week's incident (the one nobody was paged for):
       checkout's 5xx ratio went from 0.3% to about 16%, and stayed there for 15 minutes.
@@ -49,9 +122,17 @@ files:
     1.41.0
 services:
   prometheus: {description: Monitoring system and time series database, state: active}
+  alertmanager: {description: Prometheus Alertmanager, state: active}
   checkout: {description: Checkout service, state: active}
 observability:
   step: 60
+  cli:
+    api_group: grafana.app
+    legacy: grafanactl
+    context: observatory
+    datasources:
+      - {uid: prometheus, name: Prometheus, type: prometheus, serves: metrics}
+  alertmanager: {service: alertmanager}
   metrics:
     rules_dir: /etc/prometheus/rules
     series:
@@ -78,10 +159,12 @@ quick:
   - cd /etc/prometheus/rules
   - edit checkout.yml
   - promtool check rules checkout.yml
+  - promtool test rules ~/checkout_test.yml
   - curl -X POST localhost:9090/-/reload
-  - help promtool
+  - amtool alert query
+  - help amtool
 objectives:
-  - {id: written, text: obj.written, done_when: 'ran("promtool check") && (alert_rule("CheckoutHighErrorRate") == "written" || alert_rule("CheckoutHighErrorRate") == "loaded")'}
+  - {id: written, text: obj.written, done_when: '(ran("promtool check") || ran("promtool test")) && (alert_rule("CheckoutHighErrorRate") == "written" || alert_rule("CheckoutHighErrorRate") == "loaded")'}
   - {id: tuned, text: obj.tuned, done_when: 'alert_replay("CheckoutHighErrorRate", "incident") && !alert_replay("CheckoutHighErrorRate", "normal") && alert_label("CheckoutHighErrorRate", "severity") == "page"'}
   - {id: loaded, text: obj.loaded, done_when: 'alert_rule("CheckoutHighErrorRate") == "loaded"'}
   - {id: paged, text: obj.paged, done_when: 'alert_state("CheckoutHighErrorRate") == "firing" || alert_state("CheckoutHighErrorRate") == "resolved"'}
@@ -94,6 +177,7 @@ hints:
   - {id: severity, when: 'alert_replay("CheckoutHighErrorRate", "incident") && !alert_replay("CheckoutHighErrorRate", "normal") && alert_label("CheckoutHighErrorRate", "severity") != "page"', text: hint.severity}
   - {id: reload, when: 'alert_rule("CheckoutHighErrorRate") == "written" && commands >= 8', text: hint.reload}
   - {id: roll-back, when: 'alert_state("CheckoutHighErrorRate") == "firing" && !file_contains("/srv/checkout/VERSION", "1.41.0") && commands >= 14', text: hint.rollback}
+  - {id: who-paged, when: 'alert_state("CheckoutHighErrorRate") == "firing" && !ran("amtool") && commands >= 12', text: hint.amtool}
 events:
   - {id: pager-rings, when: 'alert_state("CheckoutHighErrorRate") == "firing"', say: event.paged}
   - {id: goes-pending, when: 'alert_state("CheckoutHighErrorRate") == "pending"', say: event.pending}

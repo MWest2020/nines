@@ -4,6 +4,7 @@ import { createTranslator } from '../src/core/i18n';
 import type { ContentBundle, ScenarioSpec } from '../src/content/types';
 import { createSession, run, type RunResult, type Session } from '../src/sim/session';
 import { loadContent } from '../tools/content/load';
+import { releaseFlags } from '../src/core/flags';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const CONTENT_DIR = join(ROOT, 'content');
@@ -17,6 +18,18 @@ export function content(): ContentBundle {
     cached = r.bundle;
   }
   return cached;
+}
+
+const flagged = new Map<string, ContentBundle>();
+/** The content as a build with these release flags turned on loads it (a preview build). */
+export function contentWith(flags: readonly string[]): ContentBundle {
+  const key = [...flags].sort().join(',');
+  if (!flagged.has(key)) {
+    const r = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags(flags) });
+    if (!r.bundle) throw new Error(r.errors.join('\n'));
+    flagged.set(key, r.bundle);
+  }
+  return flagged.get(key)!;
 }
 
 export const t = (() => {
