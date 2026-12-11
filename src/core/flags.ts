@@ -46,14 +46,16 @@
 //
 // mobileTerminal (Mark's mail of 11 Dec 2026: "Playing Nines in the browser is awesome. On mobile, not so
 // much. [...] scrolling a terminal screen is kinda difficult [...] detect when a screen is telephone size?
-// Only accept landscape or something?"): off. On a phone (a coarse pointer, the screen's short side under
+// Only accept landscape or something?"): on since Mark tried it (his mail of 11 Dec 2026: "Mag door. met die
+// aanpassingen"). On a phone (a coarse pointer, the screen's short side under
 // 500 CSS px; src/game/terminal/phone.ts) a quest's terminal asks to be turned sideways, sizes its font to
 // about 80 columns (A−, A+ and a pinch change it), scrolls its output with a finger and momentum, keeps to
-// the newest line unless the player scrolled up (a jump-to-bottom button brings it back), adds ^C and Esc
-// to the touch keys and folds its header away while the soft keyboard is up. Tablets and desktops keep the
-// terminal exactly as it is, with the flag on or off. A preview turns it on: NINES_RELEASE=mobileTerminal
-// (tools/preview/deploy.sh hints). To keep it: set it true here; to drop it: delete the flag, phone.ts and
-// the code that names MOBILE_TERMINAL.
+// the newest line unless the player scrolled up (a jump-to-bottom button brings it back), keeps Tab, the
+// arrows, |, / and ~ in the touch keys (no ^C, Esc, - or *), sends a quick command on a double tap, puts the
+// keyboard and the panels away on a tap on the output, and folds its header away while the soft keyboard is
+// up; "Rotate your phone" asks once per device. Tablets and desktops keep the terminal exactly as it is,
+// with the flag on or off. To roll back: set it false here (the phone gets the terminal of before); to drop
+// it for good: delete the flag, phone.ts, device.ts and the code that names MOBILE_TERMINAL.
 //
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
