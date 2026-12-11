@@ -132,7 +132,8 @@ src/
                     website's code
     flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles);
                     cloudSave, off: no cloud save yet (content asks release("cloudSave"));
-                    observatory, off: flagged content left out (Release flags in content)
+                    observatory, off: flagged content left out (Release flags in content);
+                    mobileTerminal, off: the terminal on a phone (The Phaser layer, TerminalOverlay)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -179,6 +180,7 @@ src/
                     pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), ime.ts (a phone keyboard's changes as keys),
+                    phone.ts (pure: the phone rules of the release flag mobileTerminal),
                     terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
     touch/          layout.ts (pure: where the view and controls go), controls.ts (the D-pad and
@@ -210,6 +212,8 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/smoke.py      the browser smoke test: the three quests, the shop and the trail, offline;
                     then touch on emulated phones and a tablet
   e2e/battle_smoke.py  the battles in a browser (PHONE=portrait|landscape: on a phone)
+  e2e/mobile_terminal_smoke.py  the terminal on a phone (flag mobileTerminal): the rotate card, a quest
+                    played by touch in landscape, the desktop unchanged with the flag off and on
   e2e/medior_smoke.py  the gate, Medior City, the career coach and one path quest in a browser
   e2e/doors_smoke.py   a sign read and every door walked through, in both towns; a sign on a phone
   e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
@@ -1698,6 +1702,51 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   - **Underscores.** xterm draws with `lineHeight: 1.2` (and `fit()` counts rows with it), so a
     glyph's descender stays inside its row: Mark's screenshots showed "[U_]" as "[U ]". The smoke
     test prints `a_b` and checks the underscore's pixels on a desktop and on an emulated phone.
+  - **On a phone** (release flag `mobileTerminal`, off; Mark's mail of 11 Dec 2026: "scrolling a
+    terminal screen is kinda difficult [...] detect when a screen is telephone size? Only accept
+    landscape or something?"). Measured first on emulated phones (iPhone 13, Pixel 7, a 360 x 640
+    Android; the first quest, an observatory and a status tower quest): 14 px letters gave 39 to 46
+    columns in portrait and 55 to 72 in landscape (the side panel took 260 px on the wider phones); a
+    finger on the output did not scroll it at all (xterm 6's own touch handling never moved it);
+    with the soft keyboard up in landscape the output kept 8 px, not one line; nothing overflowed
+    sideways (xterm wraps at its columns). `src/game/terminal/phone.ts` holds the pure rules (Vitest
+    `tests/game/phone.test.ts`); the overlay applies them only when the flag is on and the device is a
+    phone: a coarse pointer and a screen whose short side is under 500 CSS px (`screen.width`/`height`,
+    which a keyboard does not change), decided once per terminal, and marks its root `nt-phone`. Every
+    rule in `terminal.css` that changes the look sits under `.nt-phone`, so a tablet and a desktop get
+    the terminal exactly as before, with the flag off or on (`tests/e2e/mobile_terminal_smoke.py`
+    compares them).
+    - **Landscape only.** Held upright (`screen.orientation`, else the orientation media query; never
+      the page's shape, which a keyboard makes wide), a calm card says "Rotate your phone" over the
+      terminal, which is `inert` meanwhile; the keyboard goes down. Close leaves the terminal, "Stay
+      upright" keeps portrait for this visit (rotation lock, a phone in a stand). The card follows
+      `resize`, `orientationchange` and `screen.orientation`'s change. The map stays playable in portrait:
+      the measurement showed the view and the controls fit well (Mobile controls); only the terminal asks.
+      There is no web app manifest (the game is a page with a service worker, not an installable PWA),
+      so there is no manifest orientation to set; the Android app keeps both orientations.
+    - **Letters.** The output's font is sized to about 80 columns (`autoFontSize`: between 10 and 14 px,
+      in half pixels) from the output's width, measured with a 100 px probe of the same font. A− and A+ in
+      the header, and a pinch on the output, set the player's own size (8 to 20 px), kept for the device
+      under `nines.termFont` like `nines.controls`, never in the save. The objectives fold into the header
+      on a phone at any width, so the output has the whole screen.
+    - **Scrolling.** The output takes every touch itself (`touch-action: none`, listeners in the capture
+      phase that stop the event, so neither xterm's own gesture code nor the page sees it): a drag moves
+      whole lines (the rest carried to the next move), a flick coasts on and slows down (`coast`, none
+      with `prefers-reduced-motion`), a pinch sizes the letters, a tap still gives the input its focus.
+      The output follows its newest line while it is at the bottom and stays put once the player
+      scrolled up; a round ↓ button (jump to the newest line) then shows over its bottom right; a
+      command typed always goes back to the bottom.
+    - **Keyboard.** `viewport.ts` already fits the overlay to the visual viewport. When the overlay is
+      under 300 px tall (the keyboard up in landscape) it is `nt-compact`: the header folds away (the
+      keyboard down or the back button brings it back), and from 560 px wide `nt-split` puts the input
+      line and the quick strip in one row under the output, so the output keeps a few lines; the newest
+      line is scrolled into view after every resize. The quick strip lives in the output's column on a
+      phone for this.
+    - **Touch keys.** The strip gains `^C` (drop the line, or give up a question, as Ctrl-C) and `Esc`
+      (close the objectives panel, else clear the line) after Tab, ↑ and ↓; the chips follow and still
+      scroll sideways in landscape.
+    - **Turning it on.** `src/core/flags.json` `mobileTerminal: true` (Mark's word "mobile live"). The
+      hints preview has it on (`tools/preview/deploy.sh hints`, docs/how-to/preview.md).
   - **Look.** The device's monospace font (`ui-monospace, monospace`), DESIGN.md's terminal
     colours (prompt in ice, failed commands in orange). xterm is sized by measuring one cell in
     that font, without the fit addon. Every string is a locale key; the machine's own output
