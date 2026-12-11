@@ -124,12 +124,16 @@ describe('scrolling', () => {
     expect(linesFor(10, 0, 0)).toEqual({ lines: 0, carry: 0 });
   });
 
-  it('the speed at release comes from the last 100 ms of the finger', () => {
+  it('the speed at release comes from the last 150 ms of the finger', () => {
     // the finger moved up 200 px in 100 ms: 2 px per ms towards later lines
     expect(releaseSpeed([{ t: 0, y: 400 }, { t: 50, y: 300 }, { t: 100, y: 200 }], 100)).toBe(2);
     expect(releaseSpeed([{ t: 0, y: 200 }, { t: 100, y: 300 }], 100)).toBe(-1);
     // a finger that rested before lifting: no flick
     expect(releaseSpeed([{ t: 0, y: 400 }, { t: 10, y: 200 }], 400)).toBe(0);
+    // moves far apart (a busy device): the moves within 150 ms of the last still give the speed
+    expect(releaseSpeed([{ t: 0, y: 96 }, { t: 66, y: 136 }, { t: 149, y: 176 }, { t: 237, y: 216 }], 308)).toBeCloseTo(-40 / 88);
+    expect(releaseSpeed([{ t: 0, y: 96 }, { t: 138, y: 136 }], 140)).toBeCloseTo(-40 / 138);
+    expect(releaseSpeed([], 0)).toBe(0);
   });
 
   it('a flick slows down and stops', () => {

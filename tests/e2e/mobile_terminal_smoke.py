@@ -187,7 +187,7 @@ def tap(page: Page, selector: str) -> None:
 
 def tap_key(page: Page, label: str) -> None:
     """A key or a quick command in the strip, scrolled into view first (the strip scrolls sideways)."""
-    btn = page.locator(".nt-quick button").filter(has_text=label).locator(f"xpath=self::*[normalize-space(.)={json.dumps(label)}]")
+    btn = page.locator(".nt-quick button").filter(has_text=label).locator(f"xpath=self::*[normalize-space(.)={json.dumps(label, ensure_ascii=False)}]")
     btn.first.scroll_into_view_if_needed()
     box = btn.first.bounding_box()
     assert box, label
@@ -220,6 +220,26 @@ def drag(page: Page, dy: float, steps: int = 10, pause: int = 16, release_wait: 
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
     page.wait_for_timeout(release_wait)
     cdp.detach()
+
+
+# A flick played inside the page, a move every 16 ms as a finger sends them (CDP's round trips on a busy
+# machine are slower than a real finger, and a finger that rests before lifting rightly does not coast)
+FLICK = r"""
+async (dy) => {
+  const s = document.querySelector('.nt-screen');
+  const b = s.getBoundingClientRect();
+  const x = b.left + b.width / 2, y0 = b.top + b.height / 2 - dy / 2;
+  const fire = (type, y) => {
+    const t = y === null ? [] : [new Touch({ identifier: 1, target: s, clientX: x, clientY: y })];
+    s.dispatchEvent(new TouchEvent(type, { touches: t, targetTouches: t, changedTouches: t.length ? t : [new Touch({ identifier: 1, target: s, clientX: x, clientY: y0 + dy })], bubbles: true, cancelable: true }));
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  fire('touchstart', y0);
+  for (let i = 1; i <= 6; i++) { await wait(16); fire('touchmove', y0 + (dy * i) / 6); }
+  fire('touchend', null);
+  return document.querySelector('.nt-screen .xterm-rows').children[0].textContent.trimEnd();
+}
+"""
 
 
 def close_terminal(page: Page) -> None:
@@ -352,9 +372,10 @@ def main() -> int:
         down = look(page)
         check(not down["jump"] and down["top"] == at_bottom["top"], "the jump button brings back the newest line")
         # a flick: released while moving fast, it coasts on after the finger lifted
-        drag(page, 120, steps=3, pause=10, release_wait=0)
+        page.evaluate(FLICK, 150)
+        page.wait_for_timeout(120)
         lifted = look(page)["top"]
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(600)
         coasted = look(page)["top"]
         check(lifted != coasted, f"a flick coasts on after the finger lifts ('{lifted[:24]}' -> '{coasted[:24]}')")
         tap(page, ".nt-jump")

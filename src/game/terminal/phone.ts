@@ -94,9 +94,16 @@ export function linesFor(px: number, carry: number, lineHeight: number): { lines
   return { lines, carry: total - lines * lineHeight };
 }
 
-/** The finger's speed at release (px per ms, positive when it moved up) from its last samples. */
+/** How far back (ms) the speed at release looks, and how long a finger may rest before lifting without
+ *  losing its flick. A finger reports every 8 to 16 ms; a busy phone delivers moves later than that. */
+export const FLICK_WINDOW = 150;
+
+/** The finger's speed at release (px per ms, positive when it moved up) over its last FLICK_WINDOW ms of
+ *  moving; 0 when it rested longer than that before it lifted. */
 export function releaseSpeed(samples: readonly { t: number; y: number }[], now: number): number {
-  const recent = samples.filter((s) => now - s.t <= 100);
+  const end = samples[samples.length - 1];
+  if (!end || now - end.t > FLICK_WINDOW) return 0;
+  const recent = samples.filter((s) => end.t - s.t <= FLICK_WINDOW);
   if (recent.length < 2) return 0;
   const a = recent[0]!;
   const b = recent[recent.length - 1]!;

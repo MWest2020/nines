@@ -1605,7 +1605,7 @@ export class TerminalOverlay {
         lastY = e.touches[0]!.clientY;
         carry = 0;
         moved = false;
-        samples = [{ t: e.timeStamp, y: lastY }];
+        samples = [{ t: performance.now(), y: lastY }];
       },
       opts,
     );
@@ -1628,7 +1628,7 @@ export class TerminalOverlay {
         // a finger moving up shows later lines
         scrollPx(lastY - y);
         lastY = y;
-        samples.push({ t: e.timeStamp, y });
+        samples.push({ t: performance.now(), y });
         if (samples.length > 8) samples.shift();
       },
       opts,
@@ -1645,7 +1645,7 @@ export class TerminalOverlay {
       }
       if (!moved) return; // a tap: the mouse events that follow give the input its focus
       e.preventDefault();
-      let speed = releaseSpeed(samples, e.timeStamp);
+      let speed = releaseSpeed(samples, performance.now());
       if (speed === 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       let last = performance.now();
       const step = (now: number) => {
