@@ -1,26 +1,28 @@
 """Phone screenshots for the Google Play listing, taken from the real game (dist/) the way the
 browser smoke tests play it, in English and Dutch.
 
-A phone in portrait: 360 x 640 CSS px at a device pixel ratio of 3, so every screenshot is
-1080 x 1920 px (9:16), inside Play's rules for phone screenshots (PNG or JPEG, each side 320 to
-3840 px, the long side at most twice the short one; 1080 px or more on the short side for Play's
-larger placements). The touch controls show, as on a phone. Saves are seeded, so each run shows
-the same scenes.
+A phone in portrait: 360 x 640 CSS px at a device pixel ratio of 3, so a screenshot is 1080 x 1920 px
+(9:16); the terminal is shot as a player sees it on a phone, held sideways (640 x 360, so 1920 x 1080:
+release flag mobileTerminal, on since 11 Dec 2026). Both are inside Play's rules for phone screenshots
+(PNG or JPEG, each side 320 to 3840 px, the long side at most twice the short one; 1080 px or more on the
+short side for Play's larger placements). The touch controls show, as on a phone. Saves are seeded, so
+each run shows the same scenes.
 
 After `npm run build`, one browser at a time and under the memory cap from AGENTS.md:
 
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
     uv run -q --with-requirements tests/e2e/requirements.txt python -u tools/store/screenshots.py [en|nl]
 
-It writes store/screenshots/<locale>/01-village.png ... 07-metropolis.png:
+It writes store/screenshots/<locale>/01-village.png ... 08-metropolis.png:
 
   1. Junior Village with the D-pad and the round A and B buttons;
-  2. the terminal in the disk-full quest, after df and du;
-  3. a battle: the rate-limiter interview in the war room, one round in;
-  4. the Career Trail with the Junior quests lit;
-  5. Medior City: Petra, the career coach, and the career screen;
-  6. Medior City's boulevard;
-  7. Senior Metropolis: the financial quarter, with Stuiverstroom and the Conflict Marker bar.
+  2. the terminal in the disk-full quest on a phone held sideways, after df and du (landscape);
+  3. the same terminal further on: a long ls -lh in about 80 columns, the next command typed (landscape);
+  4. a battle: the rate-limiter interview in the war room, one round in;
+  5. the Career Trail with the Junior quests lit;
+  6. Medior City: Petra, the career coach, and the career screen;
+  7. Medior City's boulevard;
+  8. Senior Metropolis: the financial quarter, with Stuiverstroom and the Conflict Marker bar.
 
 It fails on any request that leaves the origin and on any page error.
 """
@@ -43,6 +45,7 @@ from smoke import BASE, DIST, run, serve  # noqa: E402
 
 OUT = ROOT / "store" / "screenshots"
 SIZE = (1080, 1920)
+LANDSCAPE = (SIZE[1], SIZE[0])
 
 JUNIOR_DONE = {
     "disk-full": "done", "service-down": "done", "broken-pipeline": "done", "its-always-dns": "done",
@@ -69,8 +72,12 @@ class Shooter:
         self.out.mkdir(parents=True, exist_ok=True)
         self.files: list[Path] = []
 
-    def open(self, save_json: str) -> Page:
-        ctx = self.browser.new_context(**self.device)
+    def open(self, save_json: str, landscape: bool = False) -> Page:
+        device = self.device
+        if landscape:
+            w, h = LANDSCAPE[0] // 3, LANDSCAPE[1] // 3
+            device = {**device, "viewport": {"width": w, "height": h}, "screen": {"width": w, "height": h}}
+        ctx = self.browser.new_context(**device)
         ctx.add_init_script(f"localStorage.setItem('nines.save', {json.dumps(save_json)});")
         page = ctx.new_page()
         page.on("request", lambda r: None if r.url.startswith((self.origin, "data:", "blob:")) else self.outside.append(r.url))
@@ -94,16 +101,31 @@ def village(s: Shooter) -> None:
     s.shot(page, "01-village.png")
 
 
-def terminal(s: Shooter) -> None:
-    page = s.open(save(s.locale, {"map": "server-room", "x": 4, "y": 4, "facing": "up"}, {"service-down": "done"}))
+def open_rack(s: Shooter) -> Page:
+    """The disk-full terminal on a phone held sideways (the phone's terminal: about 80 columns)."""
+    page = s.open(save(s.locale, {"map": "server-room", "x": 4, "y": 4, "facing": "up"}, {"service-down": "done"}), landscape=True)
     page.keyboard.press("Enter")  # the rack in front: rack-web-01, the disk-full quest
-    page.locator(".nt-overlay").wait_for(state="visible", timeout=5000)
+    page.locator(".nt-overlay.nt-phone").wait_for(state="visible", timeout=5000)
     page.wait_for_timeout(300)
+    return page
+
+
+def terminal(s: Shooter) -> None:
+    page = open_rack(s)
     run(page, "df -h", "/dev/sdb1")
     run(page, "du -sh /var/*", "/var/log")
     page.locator(".nt-input").click()
     page.keyboard.type("cd /var/log")
     s.shot(page, "02-terminal.png")
+
+
+def terminal_wide(s: Shooter) -> None:
+    page = open_rack(s)
+    run(page, "cd /var/log/nginx")
+    run(page, "ls -lh", "access.log")
+    page.locator(".nt-input").click()
+    page.keyboard.type("du -ch *.gz | tail -1")
+    s.shot(page, "03-terminal-wide.png")
 
 
 def battle(s: Shooter) -> None:
@@ -112,7 +134,7 @@ def battle(s: Shooter) -> None:
     page.wait_for_timeout(500)
     for card in answer_for(card_ids(page), INTERVIEW)[:1]:
         pick_by_click(page, card)
-    s.shot(page, "03-battle.png")
+    s.shot(page, "04-battle.png")
 
 
 def trail(s: Shooter) -> None:
@@ -121,7 +143,7 @@ def trail(s: Shooter) -> None:
     page.wait_for_timeout(400)
     page.keyboard.press("Enter")  # the first item: Career Trail
     page.wait_for_timeout(800)
-    s.shot(page, "04-career-trail.png")
+    s.shot(page, "05-career-trail.png")
 
 
 def coach(s: Shooter) -> None:
@@ -138,19 +160,19 @@ def coach(s: Shooter) -> None:
         raise AssertionError("the career screen did not open after Petra's lines")
     page.keyboard.press("ArrowRight")  # SRE
     page.wait_for_timeout(300)
-    s.shot(page, "05-career-coach.png")
+    s.shot(page, "06-career-coach.png")
 
 
 def city(s: Shooter) -> None:
     quests = {**JUNIOR_DONE, "rate-limiter-interview": "done"}
     page = s.open(save(s.locale, {"map": "medior-city", "x": 13, "y": 13, "facing": "down"}, quests, path="sre"))
-    s.shot(page, "06-medior-city.png")
+    s.shot(page, "07-medior-city.png")
 
 
 def metropolis(s: Shooter) -> None:
     quests = {**JUNIOR_DONE, "rate-limiter-interview": "done", "url-shortener": "done", "ticket-booking-interview": "done"}
     page = s.open(save(s.locale, {"map": "senior-metropolis", "x": 12, "y": 13, "facing": "down"}, quests, path="sre"))
-    s.shot(page, "07-metropolis.png")
+    s.shot(page, "08-metropolis.png")
 
 
 def png_size(path: Path) -> tuple[int, int]:
@@ -177,11 +199,12 @@ def main() -> None:
                     "locale": "nl-NL" if locale == "nl" else "en-US",
                 }
                 s = Shooter(browser, origin, device, locale)
-                for scene in (village, terminal, battle, trail, coach, city, metropolis):
+                for scene in (village, terminal, terminal_wide, battle, trail, coach, city, metropolis):
                     scene(s)
                 for f in s.files:
-                    if png_size(f) != SIZE:
-                        raise AssertionError(f"{f} is {png_size(f)}, not {SIZE}")
+                    want = LANDSCAPE if "terminal" in f.name else SIZE
+                    if png_size(f) != want:
+                        raise AssertionError(f"{f} is {png_size(f)}, not {want}")
                 if s.outside or s.errors:
                     raise AssertionError(f"requests outside the origin: {s.outside}; page errors: {s.errors}")
             browser.close()
