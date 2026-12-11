@@ -3,11 +3,11 @@
 // ack, resolve) and statuspage (what visitors see, and posting an update). Output is plain text, made
 // up but shaped like the hosted tools on-call teams use; nothing here reaches a network.
 
-import type { UptimeMonitorSpec, UptimeSpec } from '../../content/types';
+import type { StatusPageSpec, UptimeIncidentSpec, UptimeMonitorSpec, UptimeSpec } from '../../content/types';
 import { own } from '../../rules/own';
 import { parseDuration } from '../obs/promql';
-import { anyDown, downComponents, intervalOf, type LogLine, logLines, MAX_WINDOW, monitorState, PAGE_STATUSES, type PageStatus, playerSearch, regionsOf, stateSince, upAt, uptimeNow } from '../uptime';
-import { type Command, type Ctx, fail, flags, isResult, ok, timeOf, USAGE } from './util';
+import { allMonitors, anyDown, downComponents, intervalOf, type LogLine, logLines, MAX_WINDOW, monitorState, PAGE_STATUSES, type PageStatus, playerSearch, regionsOf, stateSince, upAt, uptimeNow } from '../uptime';
+import { type CmdResult, type Command, type Ctx, fail, flags, isResult, ok, timeOf, USAGE } from './util';
 
 USAGE['monitors'] = 'monitors | monitors show <id>';
 USAGE['logs'] = "logs search [--since=DUR] [--limit=N] '<query>' | logs sources";
@@ -49,27 +49,27 @@ const monitors: Command = (ctx, args) => {
   const now = uptimeNow(ctx.s);
   const [sub, id, ...extra] = args;
   if (sub === undefined || sub === 'list') {
-    const rows = spec.monitors.map((m) => {
+    const rows = allMonitors(spec, u).map((m) => {
       const st = monitorState(u, m, now);
       const last = st === 'paused' ? '-' : ago(now - lastCheck(spec, now));
-      const resp = st === 'paused' ? (m.paused ?? 'paused') : st === 'down' ? (m.error ?? 'connection timed out') : `${m.ms ?? 150} ms${st === 'degraded' ? ' (slow)' : ''}`;
+      const resp = st === 'paused' ? (m.paused ?? 'paused by you') : st === 'down' ? (m.error ?? 'connection timed out') : `${m.ms ?? 150} ms${st === 'degraded' ? ' (slow)' : ''}`;
       const since = st === 'paused' ? '' : `${st === 'down' ? 'down' : 'up'} for ${ago(now - stateSince(u, m.id, now)).replace(/ ago$/, '')}`;
       return `${pad(m.id, 12)}${pad(STATE_WORD[st]!, 10)}${pad(last, 10)}${pad(resp, 24)}${since}`;
     });
-    const down = spec.monitors.filter((m) => monitorState(u, m, now) === 'down').length;
+    const down = allMonitors(spec, u).filter((m) => monitorState(u, m, now) === 'down').length;
     return ok([`${pad('MONITOR', 12)}${pad('STATUS', 10)}${pad('CHECKED', 10)}${pad('RESPONSE', 24)}FOR`, ...rows, '', down === 0 ? 'All monitors passing.' : `${down} monitor${down === 1 ? '' : 's'} failing. monitors show <id> for its last checks.`]);
   }
   if (sub === 'show') {
     if (id === undefined || extra.length > 0) return fail([`usage: ${USAGE['monitors']}`], 2);
-    const m = spec.monitors.find((x) => x.id === id);
-    if (!m) return fail([`monitors: no monitor "${id}". Monitors: ${spec.monitors.map((x) => x.id).join(', ')}`], 1);
+    const m = allMonitors(spec, u).find((x) => x.id === id);
+    if (!m) return fail([`monitors: no monitor "${id}". Monitors: ${allMonitors(spec, u).map((x) => x.id).join(', ')}`], 1);
     if (!u.viewed.includes(m.id)) u.viewed.push(m.id);
     const st = monitorState(u, m, now);
     const out = [
       `${m.name}  (${m.id})`,
       `  URL        ${m.url}`,
       `  Checks     HTTP GET every ${intervalOf(spec)}s from ${regionsOf(spec).join(', ')}; slow above ${m.threshold ?? 1000} ms`,
-      `  Status     ${STATE_WORD[st]}${st === 'paused' ? ` (${m.paused})` : `, since ${timeOf(ctx.s, '%H:%M:%S', stateSince(u, m.id, now))} (${ago(now - stateSince(u, m.id, now))})`}`,
+      `  Status     ${STATE_WORD[st]}${st === 'paused' ? ` (${m.paused ?? 'paused by you'})` : `, since ${timeOf(ctx.s, '%H:%M:%S', stateSince(u, m.id, now))} (${ago(now - stateSince(u, m.id, now))})`}`,
     ];
     const inc = (spec.incidents ?? []).filter((i) => i.monitor === m.id && own(u.incidents, i.id)?.state !== 'resolved');
     for (const i of inc) out.push(`  Incident   ${i.id} (${own(u.incidents, i.id)!.state}): incident show ${i.id}`);
@@ -153,33 +153,45 @@ const incident: Command = (ctx, args) => {
     out.push(`  Monitor    ${m && upAt(u, m.id, now) ? 'passing again' : 'still failing'}: monitors show ${i.monitor}`);
     return ok(out);
   }
-  if (sub === 'ack' || sub === 'acknowledge') {
-    if (st.state === 'resolved') return fail([`incident ${i.id} is resolved; there is nothing to acknowledge.`], 1);
-    if (st.state === 'acknowledged') return ok([`Incident ${i.id} is already acknowledged by you.`]);
-    st.state = 'acknowledged';
-    st.acked = now;
-    return ok([`Incident ${i.id} acknowledged by you${st.escalated ? `, after it went to ${i.escalate_to ?? 'the next person on call'}` : ''}. The paging stops; the incident is yours.`]);
-  }
-  // resolve
+  if (sub === 'ack' || sub === 'acknowledge') return ackIncident(ctx, i, 'incident');
+  return resolveIncident(ctx, spec, i, 'incident');
+};
+
+/** Acknowledge an incident (incident ack, and the vendor-shaped command): the paging stops. */
+export function ackIncident(ctx: Ctx, i: UptimeIncidentSpec, cmd: string): CmdResult {
+  const st = own(ctx.s.uptime!.incidents, i.id)!;
+  if (st.state === 'resolved') return fail([`${cmd} ${i.id} is resolved; there is nothing to acknowledge.`], 1);
+  if (st.state === 'acknowledged') return ok([`Incident ${i.id} is already acknowledged by you.`]);
+  st.state = 'acknowledged';
+  st.acked = uptimeNow(ctx.s);
+  return ok([`Incident ${i.id} acknowledged by you${st.escalated ? `, after it went to ${i.escalate_to ?? 'the next person on call'}` : ''}. The paging stops; the incident is yours.`]);
+}
+
+/** Resolve an incident, refused while its monitor still fails (incident resolve, and the vendor-shaped command). */
+export function resolveIncident(ctx: Ctx, spec: UptimeSpec, i: UptimeIncidentSpec, cmd: string): CmdResult {
+  const u = ctx.s.uptime!;
+  const st = own(u.incidents, i.id)!;
+  const now = uptimeNow(ctx.s);
+  const m = spec.monitors.find((x) => x.id === i.monitor);
+  const name = m?.name ?? i.monitor;
   if (st.state === 'resolved') return ok([`Incident ${i.id} is already resolved.`]);
   if (m && !upAt(u, m.id, now)) {
     st.refused++;
-    return fail([`incident ${i.id}: ${name(i.monitor)} still fails its checks (${m.error ?? 'connection timed out'}).`, 'Resolving now would only open a new incident at the next check. Fix it first, then watch the monitor pass.'], 1);
+    return fail([`${cmd} ${i.id}: ${name} still fails its checks (${m.error ?? 'connection timed out'}).`, 'Resolving now would only open a new incident at the next check. Fix it first, then watch the monitor pass.'], 1);
   }
   st.state = 'resolved';
   st.resolved = now;
   const mins = Math.max(1, Math.round((now - st.started) / 60000));
   return ok([`Incident ${i.id} resolved by you, ${mins} minute${mins === 1 ? '' : 's'} after it started.`]);
-};
+}
 
-const LABEL: Record<PageStatus, string> = { operational: 'Operational', investigating: 'Investigating', identified: 'Identified', monitoring: 'Monitoring', resolved: 'Resolved' };
+export const LABEL: Record<PageStatus, string> = { operational: 'Operational', investigating: 'Investigating', identified: 'Identified', monitoring: 'Monitoring', resolved: 'Resolved' };
 
 const statuspage: Command = (ctx, args) => {
   const spec = need(ctx);
   const page = spec?.statuspage;
   if (!spec || !page) return notFound('statuspage');
   const u = ctx.s.uptime!;
-  const now = uptimeNow(ctx.s);
   const [sub = 'show', status, ...words] = args;
   if (sub === 'show') {
     const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
@@ -197,14 +209,21 @@ const statuspage: Command = (ctx, args) => {
   const text = (sub === 'resolve' ? [status ?? '', ...words] : words).join(' ').trim();
   if (st === undefined || !PAGE_STATUSES.includes(st) || st === 'operational') return fail([`statuspage post: the status is one of investigating, identified, monitoring, resolved`, `usage: ${USAGE['statuspage']}`], 2);
   if (text === '') return fail([`statuspage post: an update needs a message for the people reading the page, in quotes`], 2);
+  return postPage(ctx, spec, page, st, text, 'statuspage');
+};
+
+/** Post an update on the status page (statuspage post, and the vendor-shaped status-report create). */
+export function postPage(ctx: Ctx, spec: UptimeSpec, page: StatusPageSpec, st: Exclude<PageStatus, 'operational'>, text: string, cmd: string, list = 'monitors'): CmdResult {
+  const u = ctx.s.uptime!;
+  const now = uptimeNow(ctx.s);
   const open = u.page.status !== 'operational' && u.page.status !== 'resolved';
-  if (st === 'resolved' && !open) return fail(['statuspage: the page has no open incident to resolve.'], 1);
+  if (st === 'resolved' && !open) return fail([`${cmd}: the page has no open incident to resolve.`], 1);
   const down = anyDown(ctx.s, spec);
   if (!open) u.page.affected = downComponents(ctx.s, page, spec);
   if (!open && u.page.affected.length === 0) u.page.affected = page.components.map((c) => c.name);
   u.page.status = st;
   u.page.updates.push({ at: now, status: st, text, whileDown: down });
-  return ok([`Posted to ${page.url}: ${LABEL[st]}: ${text}`, ...(st === 'resolved' && down ? ['Note: a monitor still fails its checks (monitors).'] : [])]);
-};
+  return ok([`Posted to ${page.url}: ${LABEL[st]}: ${text}`, ...(st === 'resolved' && down ? [`Note: a monitor still fails its checks (${list}).`] : [])]);
+}
 
 export const UPTIME_COMMANDS: Record<string, Command> = { monitors, logs, incident, statuspage };

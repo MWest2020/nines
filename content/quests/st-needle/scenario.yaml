@@ -22,8 +22,11 @@ files:
     MAIL_RETRIES=5
   /home/dev/handover.txt: |
     Checkout answers 502 since the deploy, about twelve minutes ago.
-    Everything on this box logs to the log search: logs sources lists them,
-    logs search '<query>' searches them all (help logs).
+    Every service on this box sends its logs to a log source:
+      betterstack source list            the sources
+      betterstack tail <source> [-f]     a source's newest lines
+      betterstack console <source> -q "SELECT dt, level, message FROM logs WHERE ..."
+    (betterstack --help for more; the short form logs search '<query>' searches them all)
 services:
   shop:
     description: Shop web app
@@ -56,12 +59,16 @@ uptime:
     - {source: nginx, level: info, every: 20s, from: "-60m", text: '"GET / HTTP/1.1" 200', fields: {status: 200}}
     - {source: search, level: warn, every: 2m, from: "-60m", text: "slow query: 1.4s for q=socks"}
     - {source: worker, level: error, every: 3m, from: "-60m", text: "mail provider timeout, will retry in 60s"}
+# the tower's vendor-shaped command first (src/sim/shell/towercli.ts); the short form logs works too.
+# A quick command holds at most 48 characters, so a console query is typed, as betterstack console --help shows
 quick:
   - cat ~/handover.txt
-  - logs sources
-  - "logs search 'level:error'"
+  - betterstack source list
+  - betterstack tail nginx -f
+  - betterstack tail shop
+  - edit /etc/shop/shop.env
   - systemctl restart shop
-  - help logs
+  - betterstack console --help
 objectives:
   - {id: found, text: obj.found, done_when: 'logs_found("5433")'}
   - {id: up, text: obj.up, done_when: 'monitor_state("checkout") == "up"'}

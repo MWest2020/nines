@@ -936,7 +936,7 @@
           "hint.start": "The exhibit is a repository: cd git, then git log. The README in your home folder says what the card wants.",
           "hint.newest": "That's the newest commit of the exhibit: git log puts the latest on top. The card asks for the very first one.",
           "hint.first": "git log lists the newest commit first, so git's first commit is the last one it prints: git log --oneline gives one line each. Or turn the log round, oldest on top: git log --reverse. A short hash is the first seven characters.",
-          "hint.write": "Found it? Put it on the card: open ~/card.txt with edit or nano and type it after \"First commit\", or add a line with echo and >>."
+          "hint.write": "Found it? Put it on the card: open ~/card.txt with edit or vim and type it after \"First commit\", or add a line with echo and >>."
         },
         "forbid": [
           "cd git",
@@ -956,7 +956,7 @@
           "hint.start": "De tentoonstelling is een repository: cd git, dan git log. De README in je thuismap zegt wat er op de kaart moet.",
           "hint.newest": "Dat is de nieuwste commit van de tentoonstelling: git log zet de laatste bovenaan. De kaart vraagt om de allereerste.",
           "hint.first": "git log zet de nieuwste commit bovenaan, dus de eerste commit van git is de laatste die hij laat zien: git log --oneline geeft één regel per commit. Of draai de log om, de oudste bovenaan: git log --reverse. Een korte hash is de eerste zeven tekens.",
-          "hint.write": "Gevonden? Zet hem op de kaart: open ~/card.txt met edit of nano en typ hem achter \"First commit\", of voeg een regel toe met echo en >>."
+          "hint.write": "Gevonden? Zet hem op de kaart: open ~/card.txt met edit of vim en typ hem achter \"First commit\", of voeg een regel toe met echo en >>."
         },
         "forbid": [
           "cd git",
@@ -1702,7 +1702,7 @@
         "hints": {
           "hint.status": "systemctl status nginx shows the service and its last log lines.",
           "hint.journal": "Restarting again won't help. Read why it failed: journalctl -u nginx",
-          "hint.typo": "The log names a file and a line: /etc/nginx/conf.d/shop.conf:2. Open it with edit or nano (or vim, after sudo apt install vim) and look closely at that line. nginx -t tells you whether the config is right before you restart."
+          "hint.typo": "The log names a file and a line: /etc/nginx/conf.d/shop.conf:2. Open it with edit (or vim, after sudo apt install vim) and look closely at that line. nginx -t tells you whether the config is right before you restart."
         },
         "forbid": [
           "listen 80;",
@@ -1719,7 +1719,7 @@
         "hints": {
           "hint.status": "systemctl status nginx toont de service en zijn laatste logregels.",
           "hint.journal": "Nog eens herstarten helpt niet. Lees waarom het misging: journalctl -u nginx",
-          "hint.typo": "Het log noemt een bestand en een regel: /etc/nginx/conf.d/shop.conf:2. Open het met edit of nano (of met vim, na sudo apt install vim) en kijk goed naar die regel. nginx -t vertelt je of de config klopt voordat je herstart."
+          "hint.typo": "Het log noemt een bestand en een regel: /etc/nginx/conf.d/shop.conf:2. Open het met edit (of met vim, na sudo apt install vim) en kijk goed naar die regel. nginx -t vertelt je of de config klopt voordat je herstart."
         },
         "forbid": [
           "listen 80;",

@@ -339,7 +339,7 @@ quick:                                  # the tap-to-fill command strip (at most
   service of this scenario, `ran("...")` a command of the terminal, `flag("...")` one an event
   sets. A typo fails the validator, not the player.
 - Quick commands must start with a command the terminal has: `help`, `ls`, `cd`, `pwd`, `cat`,
-  `less`, `tail`, `grep`, `df`, `du`, `rm`, `mv`, `edit` (`nano`, `vi`, `vim`), `systemctl`,
+  `less`, `tail`, `grep`, `df`, `du`, `rm`, `mv`, `edit` (`vi`, `vim`; never suggest `nano`), `systemctl`,
   `journalctl`, `kubectl`, `git`, `clear`, `exit`. ARCHITECTURE.md (Commands) lists their flags.
   There is no `dig`, `ping` or `curl`, which is why the sample's clues are in the files and the
   journal. A command your quest really needs is a code change: ask for it in an issue first.

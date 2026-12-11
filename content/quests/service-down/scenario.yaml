@@ -16,7 +16,7 @@ files:
     Night shift handover (Bas):
     - 02:55 changed the shop's listen port back to 80 in /etc/nginx/conf.d/shop.conf
     - 03:12 restarted nginx, went to bed. All fine I think!
-    PS: app-01 was reinstalled last week, so no vim yet (sudo apt install vim). nano works.
+    PS: app-01 was reinstalled last week, so no vim yet (sudo apt install vim). edit works.
   /etc/nginx/nginx.conf: |
     user www-data;
     events {}

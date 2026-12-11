@@ -43,6 +43,8 @@ import { metricsService, OBS_COMMANDS, onMetricsReload, onMetricsRestart } from 
 import { UPTIME_COMMANDS } from './uptime';
 import { GCX_COMMANDS } from './gcx';
 import { AMTOOL_COMMANDS } from './amtool';
+import { TOWER_CLI, TOWER_CLI_COMMANDS, TOWER_CLI_USAGE } from './towercli';
+import { STATUSTOWER_CLI } from '../../core/flags';
 import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
@@ -830,7 +832,7 @@ const git: Command = (ctx, argsIn) => {
 
 /** `help` lists these with a line each; the base shell's everyday commands follow on one line. */
 export const HELP_ORDER = [
-  'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'nano', 'vim',
+  'ls', 'cd', 'pwd', 'cat', 'less', 'tail', 'grep', 'find', 'df', 'du', 'rm', 'mv', 'cp', 'edit', 'vim',
   'systemctl', 'journalctl', 'nginx', 'kubectl', 'cloud', 'tofu', 'promtool', 'logcli', 'gcx', 'amtool', 'dashboard', 'monitors', 'logs', 'incident', 'statuspage', 'git', 'accuse', 'opsbot', 'storage', 'apt', 'apk', 'dnf', 'sudo', 'ps', 'kill', 'who', 'clear', 'exit',
 ];
 /** The rest of the base shell, named on one line under the list. */
@@ -866,6 +868,8 @@ export function installed(s: SimState, name: string): boolean {
   if (name === 'logs') return s.uptime?.has.logs === true;
   if (name === 'incident') return s.uptime?.has.incidents === true;
   if (name === 'statuspage') return s.uptime?.has.statuspage === true;
+  // the status tower's vendor-shaped command (src/sim/shell/towercli.ts) wherever there are monitors
+  if (STATUSTOWER_CLI && name === TOWER_CLI) return s.uptime !== null;
   return true;
 }
 
@@ -878,7 +882,7 @@ const help: Command = (ctx, args) => {
     return ok([usage, `  ${ctx.t(`help.${name}`)}`]);
   }
   const there = (c: string) => commandAvailable(ctx.catalog, ctx.s, c);
-  const list = HELP_ORDER.filter(there);
+  const list = [...HELP_ORDER, ...(STATUSTOWER_CLI ? [TOWER_CLI] : [])].filter(there);
   const more = HELP_MORE.filter(there);
   return ok([ctx.t('help.intro'), ...list.map((c) => `  ${c.padEnd(11)} ${ctx.t(`help.${c}`)}`), '', ctx.t('help.more', { list: more.join(' ') }), ctx.t('help.chains')]);
 };
@@ -945,8 +949,12 @@ export const COMMANDS: Record<string, Command> = {
   ...GCX_COMMANDS,
   ...AMTOOL_COMMANDS,
   ...UPTIME_COMMANDS,
+  // only in a build with the release flag statustower (STATUSTOWER_CLI, a build-time constant): every
+  // other build leaves the module out, name and all (tools/check-dist.mjs)
+  ...(STATUSTOWER_CLI ? TOWER_CLI_COMMANDS : {}),
 };
 useCommands(COMMANDS);
+if (STATUSTOWER_CLI) USAGE[TOWER_CLI] = TOWER_CLI_USAGE;
 
 /** A command this machine has: nginx, cloud and tofu where the scenario sets them up, and a
  *  command a package provides only where that package is installed (src/sim/pkg.ts). */
@@ -964,4 +972,4 @@ COMMANDS['type'] = makeType((ctx, name) => commandAvailable(ctx.catalog, ctx.s, 
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
 // nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx', 'promtool', 'logcli', 'dashboard', 'gcx', 'amtool']);
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx', 'promtool', 'logcli', 'dashboard', 'gcx', 'amtool', ...(STATUSTOWER_CLI ? [TOWER_CLI] : [])]);

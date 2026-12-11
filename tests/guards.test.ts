@@ -131,7 +131,8 @@ describe('strings live in locale files', () => {
       for (const m of readFileSync(f, 'utf8').matchAll(/'((?:sh|help|ui)\.[a-z0-9_.]+)'/g)) keys.add(m[1]!);
     }
     for (const c of HELP_ORDER) keys.add(`help.${c}`);
-    for (const k of ['help.intro', 'sh.unterminated_quote', 'sh.empty_pipe', 'sh.outage']) keys.add(k);
+    // help.nano: nano is out of the help list (tests/content/no-nano.test.ts) but `help nano` still answers
+    for (const k of ['help.intro', 'help.nano', 'sh.unterminated_quote', 'sh.empty_pipe', 'sh.outage']) keys.add(k);
     const missing = [...keys].filter((k) => !(k in locales.en) || !(k in locales.nl));
     expect(missing).toEqual([]);
     expect(keys.size).toBeGreaterThan(50);

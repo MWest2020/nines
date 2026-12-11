@@ -494,6 +494,27 @@ Facts (`src/rules/registries.ts`): `monitor_state(id)`, `monitor_viewed(id)`, `l
 that monitors, log lines, incidents and the page name each other correctly. A reset of the machine
 keeps the monitors, incidents and page: they are not on the machine.
 
+**The vendor's command, simulated** (Mark, 10 Dec 2026: "same for betterstack. did we implement that?";
+`src/sim/shell/towercli.ts`, the SQL in `src/sim/logsql.ts`). The tower's terminals also have
+`betterstack`, named and shaped after the vendor's own command-line tool as its public documentation
+describes it: `monitor list|get|create|update|pause|resume`, `incident list|get|acknowledge|resolve`,
+`on-call-schedule list`, `status-page list|get`, `status-report create|list`, `source list`,
+`tail <source> [-n N] [-f]`, `console <source> [--start-time now-1h] -q "<SQL>"`, `whoami`, `signin`,
+`signout`, `update`; `--help` at every level and `--json` on lists, with errors in the shape such tools
+print (`Error: unknown command "ack" for "betterstack incident"`, "Did you mean this?"). The words, output
+and IDs are our own. Where the documentation names no subcommand (pausing a monitor, acknowledging,
+resolving, posting on a status page) the names follow the vendor's API resources and actions. It runs on
+the same simulator state as the short commands, which stay as they were: both ways finish the quests,
+and they can be mixed. `tail -f` follows for 30 seconds of game time, printed line by line; `console`
+has no interactive prompt, so the query comes with `-q`, after the source, or on stdin. The SQL subset:
+`SELECT *|count(*)|col, ... FROM logs|<source> [WHERE ...] [ORDER BY col [ASC|DESC], ...] [LIMIT n]`,
+with `= != <> < <= > >=`, `[NOT] LIKE`/`ILIKE` (`%`, `_`; a linear match, no regular expression), `AND`,
+`OR`, `NOT` and brackets, over the columns `dt`, `source`, `level`, `message`, `raw` and the source's own
+fields. What `tail` and `console` show counts for the same facts as a search (`logs_found`,
+`logs_limited`, `log_searches`). The command is a build-time constant (`STATUSTOWER_CLI`,
+`__NINES_STATUSTOWER__` in `vite.config.ts`): only a build with the release flag `statustower` (and the
+unit tests) has it, so every other build carries neither its code nor its name (`tools/check-dist.mjs`).
+
 ### Consequences, not blocks
 
 Destructive commands are allowed and have effects:
