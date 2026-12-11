@@ -461,10 +461,14 @@ def main() -> int:
         check(page.locator(".nt-input").input_value() == "", "the input is empty after it")
         check("nt-input" not in look(page)["focused"], "no keyboard needed")
         page.wait_for_timeout(500)
-        # four quick taps: two pairs, two sends, never more
+        # four quick taps, 100 ms apart: two pairs, two sends, never more (the third starts a new pair)
         btn_label = "du -sh /var/*"
-        for _ in range(2):
-            double_tap_key(page, btn_label, gap=100)
+        quad = page.locator(".nt-quick button").filter(has_text=btn_label).first
+        quad.scroll_into_view_if_needed()
+        qb = quad.bounding_box()
+        for _ in range(4):
+            page.touchscreen.tap(qb["x"] + qb["width"] / 2, qb["y"] + qb["height"] / 2)
+            page.wait_for_timeout(100)
         page.wait_for_function("() => document.querySelector('.nt-screen .xterm-rows').innerText.includes('/var/log')")
         page.wait_for_timeout(300)
         check(prompts(page, btn_label) == 2, f"two double taps send twice, never more ({prompts(page, btn_label)})")
@@ -552,7 +556,7 @@ def main() -> int:
         check(k["last"].startswith("dev@web-01"), f"keyboard up: the prompt line is in view ('{k['last'][:30]}')")
         # a tap on the output puts the keyboard down (the input loses its focus; the browser then drops it)
         tap_at(page, ".nt-screen", 0.2, 0.3)
-        check("nt-input" not in look(page)["focused"], "a tap on the output: the input lets go, the keyboard goes down")
+        check(look(page)["focused"] == "", f"a tap on the output: nothing keeps the focus, the keyboard goes down ({look(page)['focused']!r})")
         page.evaluate("() => window.__keyboard(null)")
         page.wait_for_timeout(500)
         k = look(page)

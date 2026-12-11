@@ -419,6 +419,10 @@ export class TerminalOverlay {
       this.submit();
     });
     this.input.addEventListener('keydown', (e) => this.onKey(e));
+    // typing between two taps on a quick command: no double tap
+    this.input.addEventListener('input', () => {
+      this.lastTap = null;
+    });
     this.dialog = el('div', 'nt-dialog');
     this.dialog.setAttribute('role', 'alertdialog');
     this.dialog.setAttribute('aria-live', 'assertive');
@@ -451,6 +455,8 @@ export class TerminalOverlay {
       // keep the soft keyboard up: do not move focus away from the input
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => {
+        // any other key between two taps on a quick command: no double tap
+        if (!cls.includes('nt-cmd')) this.lastTap = null;
         action();
         // on a phone a quick command leaves the keyboard as it is: down, a double tap sends it without the
         // keyboard ever coming up (and so without the strip moving under the second tap)
@@ -932,7 +938,7 @@ export class TerminalOverlay {
     }
   }
 
-  /** Ctrl-C (the key, or ^C on a phone's strip): drop the line, or give up the question. */
+  /** Ctrl-C: drop the line, or give up the question. */
   private interruptLine(): void {
     if (this.busy) return;
     if (this.asking) {
@@ -951,7 +957,7 @@ export class TerminalOverlay {
   /**
    * A tap on a phone's output: the soft keyboard goes down, the objectives and hints panel closes, and a
    * question that only asks whether to go on ("Leave?", the challenge offer) is answered the way that
-   * changes nothing (Stay, Not now), as the back button does. A quest's own message and the done banner
+   * changes nothing (Stay, Not now). A quest's own message and the done banner
    * stay until their button is tapped: they carry the quest's words and the reward.
    */
   private putAway(): void {
@@ -959,7 +965,8 @@ export class TerminalOverlay {
     const d = this.dialog.hidden ? null : this.shown;
     if (d?.tapAway && d.alt) d.alt.then();
     this.win.classList.remove('nt-show-side');
-    if (document.activeElement === this.input) this.input.blur();
+    const active = document.activeElement as HTMLElement | null;
+    if (active && (active === this.input || this.screen.contains(active))) active.blur();
   }
 
   /** A quick command tapped: it fills the input; on a phone a second tap on it within DOUBLE_TAP_MS sends it,
@@ -1008,6 +1015,8 @@ export class TerminalOverlay {
     if (!this.ready || this.busy || !this.dialog.hidden || !this.editor.box.hidden || this.modal.isOpen) return;
     const line = this.input.value;
     this.input.value = '';
+    // a line sent: the next tap on a quick command starts a new pair
+    this.lastTap = null;
     // a command typed: back to the newest line, whatever was scrolled
     if (this.phone) this.follow();
     const question = this.asking;
@@ -1621,6 +1630,9 @@ export class TerminalOverlay {
     let lastY = 0;
     let carry = 0;
     let moved = false;
+    // the finger went further than a tap's wobble, in any direction: no tap, even when it never scrolled
+    let wandered = false;
+    let startX = 0;
     let samples: { t: number; y: number }[] = [];
     let pinch: { distance: number; size: number } | null = null;
     // a pinch ended with a finger still down: that finger scrolls nothing until every finger is up
@@ -1652,8 +1664,10 @@ export class TerminalOverlay {
         }
         if (pinch || afterPinch) return;
         lastY = fingers(e)[0]!.clientY;
+        startX = fingers(e)[0]!.clientX;
         carry = 0;
         moved = false;
+        wandered = false;
         samples = [{ t: performance.now(), y: lastY }];
       },
       opts,
@@ -1674,6 +1688,7 @@ export class TerminalOverlay {
         }
         if (pinch || afterPinch || samples.length === 0 || fingers(e).length === 0) return;
         const y = fingers(e)[0]!.clientY;
+        if (Math.hypot(fingers(e)[0]!.clientX - startX, y - samples[0]!.y) >= 10) wandered = true;
         if (!moved && Math.abs(y - samples[0]!.y) < 6) return;
         e.preventDefault();
         moved = true;
@@ -1699,13 +1714,22 @@ export class TerminalOverlay {
         return;
       }
       if (afterPinch) {
+        // the last finger of a pinch lifting is no tap: no mouse events, nothing put away
+        e.preventDefault();
         if (fingers(e).length === 0) afterPinch = false;
         return;
       }
       const flicked = moved;
       moved = false;
-      // a tap: the mouse events that follow give the input its focus
-      if (!flicked) return;
+      if (!flicked) {
+        // a tap puts the keyboard and the panels away, here and not on the mouse events that would follow:
+        // xterm would focus its own textarea on their mousedown
+        if (e.type === 'touchend' && !wandered && fingers(e).length === 0) {
+          e.preventDefault();
+          if (!this.term.hasSelection()) this.putAway();
+        }
+        return;
+      }
       e.preventDefault();
       // an interrupted gesture (the system took it) does not coast
       if (e.type === 'touchcancel') return;

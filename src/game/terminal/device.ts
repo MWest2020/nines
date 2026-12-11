@@ -3,7 +3,6 @@
 // key like nines.controls.
 
 import { MOBILE_TERMINAL } from '../../core/flags';
-import { browserStorage } from '../storage';
 import { isPhone, ROTATE_ASKED, ROTATE_KEY, rotateAsked, type ScreenShape } from './phone';
 
 /** The screen as the phone rules see it: its size and orientation, which a soft keyboard does not change,
@@ -25,19 +24,33 @@ export function phoneTerminal(): boolean {
   return MOBILE_TERMINAL && isPhone(screenShape());
 }
 
+/** localStorage itself, or null where the browser refuses it, like the terminal's own (TerminalOverlay.ts):
+ *  the row and the card read the same place, and a refused storage leaves the card as it was. */
+function local(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null {
+  try {
+    return (globalThis as { localStorage?: Storage }).localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** The menu's "Rotate tip": 'ask' while the card has not been shown on this device, else 'off'. */
 export function rotateTip(): 'ask' | 'off' {
-  return rotateAsked(browserStorage().getItem(ROTATE_KEY)) ? 'off' : 'ask';
+  try {
+    return rotateAsked(local()?.getItem(ROTATE_KEY) ?? null) ? 'off' : 'ask';
+  } catch {
+    return 'ask';
+  }
 }
 
 /** The menu row: 'off' asks once more next time (the reset), 'ask' never asks. Returns the new value. */
 export function toggleRotateTip(): 'ask' | 'off' {
-  const store = browserStorage();
   try {
-    // anything but ROTATE_ASKED asks once more (phone.ts, rotateAsked)
-    store.setItem(ROTATE_KEY, rotateTip() === 'off' ? 'ask' : ROTATE_ASKED);
+    const store = local();
+    if (rotateTip() === 'off') store?.removeItem(ROTATE_KEY);
+    else store?.setItem(ROTATE_KEY, ROTATE_ASKED);
   } catch {
-    // storage refused: the card behaves as before for this page
+    // storage full or refused: the card behaves as before
   }
   return rotateTip();
 }

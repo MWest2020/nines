@@ -17,7 +17,7 @@ describe('the release flag', () => {
     expect(releaseFlags([]).mobileTerminal).toBe(true);
   });
 
-  it('is on in the hints preview only, never in the observatory or status tower previews', () => {
+  it('the hints preview names it (on in production too since 11 Dec 2026); the observatory and status tower previews do not', () => {
     const deploy = readFileSync(new URL('../../tools/preview/deploy.sh', import.meta.url), 'utf8');
     const line = (name: string) => deploy.split('\n').find((l) => l.trim().startsWith(`${name})`)) ?? '';
     expect(line('hints')).toMatch(/release=[^;]*\bmobileTerminal\b/);
@@ -235,7 +235,7 @@ describe('the menu\'s "Rotate tip" (src/game/terminal/device.ts)', () => {
       expect(rotateTip()).toBe('off');
       // the reset
       expect(toggleRotateTip()).toBe('ask');
-      expect(rotateAsked(data.get(ROTATE_KEY) ?? null)).toBe(false);
+      expect(data.has(ROTATE_KEY)).toBe(false);
       // and back: never ask
       expect(toggleRotateTip()).toBe('off');
       expect(data.get(ROTATE_KEY)).toBe(ROTATE_ASKED);

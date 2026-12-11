@@ -1739,11 +1739,11 @@ the app, Stripe plus a signed code on the website), early players free, and a no
     - **Scrolling.** The output takes every touch itself (`touch-action: none`, listeners in the capture
       phase that stop the event, so neither xterm's own gesture code nor the page sees it): a drag moves
       whole lines (the rest carried to the next move), a flick coasts on and slows down (`coast`, none
-      with `prefers-reduced-motion`), a pinch sizes the letters. A tap (no drag, no pinch) puts things
+      with `prefers-reduced-motion`), a pinch sizes the letters. A tap (no drag, no pinch, the finger within 10 px; handled on `touchend`, so xterm never sees a
+      mousedown that would focus its own textarea) puts things
       away (Mark: "Klikken op de screen van terminal altijd de modal of keyboard weghalen"): the keyboard
       goes down, the objectives and hints panel closes, and a question that only asks whether to go on
-      ("Leave?", the challenge offer) is answered the way that changes nothing (Stay, Not now), as the back
-      button does. A quest's message and the done banner stay until their own button: they carry the
+      ("Leave?", the challenge offer) is answered the way that changes nothing (Stay, Not now). A quest's message and the done banner stay until their own button: they carry the
       quest's words and the reward. The input line itself raises the keyboard.
       The output follows its newest line while it is at the bottom and stays put once the player
       scrolled up; a round ↓ button (jump to the newest line) then shows over its bottom right; a
