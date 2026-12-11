@@ -133,7 +133,7 @@ src/
     flags.ts        release flags (flags.json): wildEncounters, Mark's "A wild ..." lines (Battles);
                     cloudSave, off: no cloud save yet (content asks release("cloudSave"));
                     observatory, off: flagged content left out (Release flags in content);
-                    mobileTerminal, off: the terminal on a phone (The Phaser layer, TerminalOverlay)
+                    mobileTerminal, on (11 Dec 2026): the terminal on a phone (The Phaser layer, TerminalOverlay)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -180,7 +180,8 @@ src/
                     pixel font (glyphs.json, shared with the art scripts)
     terminal/       TerminalOverlay.ts (DOM + xterm.js), ModalEditor.ts (vim and nano on screen, a key
                     strip with Esc and Ctrl for phones), ime.ts (a phone keyboard's changes as keys),
-                    phone.ts (pure: the phone rules of the release flag mobileTerminal),
+                    phone.ts (pure: the phone rules of the release flag mobileTerminal), device.ts
+                    (the screen's shape, the menu's Rotate tip),
                     terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
     touch/          layout.ts (pure: where the view and controls go), controls.ts (the D-pad and
@@ -1702,7 +1703,8 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   - **Underscores.** xterm draws with `lineHeight: 1.2` (and `fit()` counts rows with it), so a
     glyph's descender stays inside its row: Mark's screenshots showed "[U_]" as "[U ]". The smoke
     test prints `a_b` and checks the underscore's pixels on a desktop and on an emulated phone.
-  - **On a phone** (release flag `mobileTerminal`, off; Mark's mail of 11 Dec 2026: "scrolling a
+  - **On a phone** (release flag `mobileTerminal`, on since Mark's "Mag door. met die aanpassingen" of
+    11 Dec 2026, issue #137; Mark's mail of 11 Dec 2026: "scrolling a
     terminal screen is kinda difficult [...] detect when a screen is telephone size? Only accept
     landscape or something?"). Measured first on emulated phones (iPhone 13, Pixel 7, a 360 x 640
     Android; the first quest, an observatory and a status tower quest): 14 px letters gave 39 to 46
@@ -1719,7 +1721,12 @@ the app, Stripe plus a signed code on the website), early players free, and a no
     - **Landscape only.** Held upright (`screen.orientation`, else the orientation media query; never
       the page's shape, which a keyboard makes wide), a calm card says "Rotate your phone" over the
       terminal, which is `inert` meanwhile; the keyboard goes down. Close leaves the terminal, "Stay
-      upright" keeps portrait for this visit (rotation lock, a phone in a stand). The card follows
+      upright" keeps portrait (rotation lock, a phone in a stand). The card asks once per device (Mark,
+      11 Dec 2026: "Keuze voor roteren 1 x vragen"): shown, it stores `nines.termRotate` = `asked` (a
+      device setting like `nines.termFont`), and after that neither a turn back upright nor a later
+      terminal brings it back, whether the player turned the phone or chose Stay upright. The menu's
+      "Rotate tip" (Ask / Off, only on a phone in a build with the flag; `device.ts`) shows it once more.
+      The card follows
       `resize`, `orientationchange` and `screen.orientation`'s change. The map stays playable in portrait:
       the measurement showed the view and the controls fit well (Mobile controls); only the terminal asks.
       There is no web app manifest (the game is a page with a service worker, not an installable PWA),
@@ -1732,7 +1739,12 @@ the app, Stripe plus a signed code on the website), early players free, and a no
     - **Scrolling.** The output takes every touch itself (`touch-action: none`, listeners in the capture
       phase that stop the event, so neither xterm's own gesture code nor the page sees it): a drag moves
       whole lines (the rest carried to the next move), a flick coasts on and slows down (`coast`, none
-      with `prefers-reduced-motion`), a pinch sizes the letters, a tap still gives the input its focus.
+      with `prefers-reduced-motion`), a pinch sizes the letters. A tap (no drag, no pinch) puts things
+      away (Mark: "Klikken op de screen van terminal altijd de modal of keyboard weghalen"): the keyboard
+      goes down, the objectives and hints panel closes, and a question that only asks whether to go on
+      ("Leave?", the challenge offer) is answered the way that changes nothing (Stay, Not now), as the back
+      button does. A quest's message and the done banner stay until their own button: they carry the
+      quest's words and the reward. The input line itself raises the keyboard.
       The output follows its newest line while it is at the bottom and stays put once the player
       scrolled up; a round ↓ button (jump to the newest line) then shows over its bottom right; a
       command typed always goes back to the bottom.
@@ -1742,11 +1754,15 @@ the app, Stripe plus a signed code on the website), early players free, and a no
       line and the quick strip in one row under the output, so the output keeps a few lines; the newest
       line is scrolled into view after every resize. The quick strip lives in the output's column on a
       phone for this.
-    - **Touch keys.** The strip gains `^C` (drop the line, or give up a question, as Ctrl-C) and `Esc`
-      (close the objectives panel, else clear the line) after Tab, ↑ and ↓; the chips follow and still
-      scroll sideways in landscape.
-    - **Turning it on.** `src/core/flags.json` `mobileTerminal: true` (Mark's word "mobile live"). The
-      hints preview has it on (`tools/preview/deploy.sh hints`, docs/how-to/preview.md).
+    - **Touch keys.** Tab, ↑, ↓, `|`, `/` and `~`, then the quick commands (Mark, 11 Dec 2026: "^C esc
+      knoppen kunnen weg [...] dashes ook. tilde is wel handig. * ook weg"; `insertKeys`): no `^C`, `Esc`,
+      `-` or `*` on a phone (the first version had `^C` and `Esc`); a tablet and a desktop keep `| / - ~ *`.
+      A quick command fills the input and leaves the keyboard as it is; a second tap on it within 400 ms
+      sends it (`quickTap`: the second tap of the pair sends and is forgotten, so a double tap sends once,
+      never twice), so a step needs no keyboard at all. A tablet and a desktop only fill, as before.
+    - **Turning it off.** `src/core/flags.json` `mobileTerminal: false` gives a phone the terminal of
+      before; a merge to main deploys it to GitHub Pages and worldofnines.com, the app gets it with its next
+      version. The hints preview has it on regardless (`tools/preview/deploy.sh hints`).
   - **Look.** The device's monospace font (`ui-monospace, monospace`), DESIGN.md's terminal
     colours (prompt in ice, failed commands in orange). xterm is sized by measuring one cell in
     that font, without the fit addon. Every string is a locale key; the machine's own output
