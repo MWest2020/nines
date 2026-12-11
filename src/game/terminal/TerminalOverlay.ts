@@ -550,7 +550,9 @@ export class TerminalOverlay {
     this.term.open(this.screen);
     if (this.phone) this.phoneOutput();
     // a click on the output gives the input back its focus, unless the player selected text
-    this.screen.addEventListener('mouseup', () => {
+    this.screen.addEventListener('mouseup', (e) => {
+      // the jump button keeps a phone's keyboard down, like the strip's keys
+      if (this.jumpBtn?.contains(e.target as Node)) return;
       if (!this.term.hasSelection()) this.focus();
     });
     this.resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.fit());
@@ -561,9 +563,11 @@ export class TerminalOverlay {
       this.root.append(this.rotateCard);
       const turned = () => this.phoneLayout();
       // a turn: after it settles (the layout does the same, src/game/touch/controls.ts)
+      let settle: number | undefined;
       const later = () => {
         turned();
-        window.setTimeout(turned, 350);
+        window.clearTimeout(settle);
+        settle = window.setTimeout(turned, 350);
       };
       window.addEventListener('resize', turned);
       window.addEventListener('orientationchange', later);
@@ -572,6 +576,7 @@ export class TerminalOverlay {
         window.removeEventListener('resize', turned);
         window.removeEventListener('orientationchange', later);
         screen.orientation?.removeEventListener?.('change', later);
+        window.clearTimeout(settle);
       };
       this.phoneLayout();
     }
@@ -584,7 +589,7 @@ export class TerminalOverlay {
     if (examEnds !== null && !this.won) this.startExamClock(examEnds);
     // The Android back button: Esc in the editor (a changed buffer asks twice), Stay while
     // "Leave?" is asked, else ✕.
-    this.unback = pushBack(() => (this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
+    this.unback = pushBack(() => (this.rotateCard && !this.rotateCard.hidden ? this.close() : this.modal.isOpen ? this.modal.back() : !this.editor.box.hidden ? this.editorEscape() : this.leaving ? this.nextDialog() : this.requestClose()));
     // the page hidden or closed, the app backgrounded: the machine is kept, then the save written
     this.unsave = onSaveNow(() => this.persist());
     this.focus();
@@ -862,14 +867,17 @@ export class TerminalOverlay {
 
   /** Size xterm to its box without the fit addon: measure one cell in the same font. */
   private fit(): void {
-    const box = this.screen.getBoundingClientRect();
-    if (box.width === 0 || box.height === 0) return;
     // a reflow (new letters, the keyboard, a turn) may scroll xterm: whether it followed counts from before
     const follow = this.phone && this.pinned;
     if (this.phone) {
+      // from the overlay's own size, before the output is measured: the keyboard folds the header first
       const compact = this.root.clientHeight > 0 && this.root.clientHeight < 300;
       this.root.classList.toggle('nt-compact', compact);
       this.root.classList.toggle('nt-split', compact && this.root.clientWidth >= 560);
+    }
+    const box = this.screen.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return;
+    if (this.phone) {
       const size = this.fontSize(box.width);
       if (size !== this.term.options.fontSize) this.term.options.fontSize = size;
     }
@@ -883,10 +891,18 @@ export class TerminalOverlay {
     if (cw <= 0 || ch <= 0) return;
     // 6 px left padding, and xterm 6 draws its 14 px scrollbar over the content
     const cols = Math.max(20, Math.floor((box.width - 6 - 14) / cw));
-    const rows = Math.max(5, Math.floor((box.height - 8) / ch));
+    // a phone with its keyboard up may have room for two or three lines only: never more rows than fit
+    const rows = Math.max(this.phone ? 2 : 5, Math.floor((box.height - 8) / ch));
     if (cols !== this.term.cols || rows !== this.term.rows) this.term.resize(cols, rows);
-    // the keyboard opening or a turn keeps the newest line (the prompt) in view
-    if (follow) this.follow();
+    // the keyboard opening or a turn keeps the newest line (the prompt) in view; xterm syncs its viewport
+    // to the new size on the next frame, so the check waits for it
+    if (this.phone) {
+      requestAnimationFrame(() => {
+        if (this.closedAlready) return;
+        if (follow) this.follow();
+        else this.scrolled();
+      });
+    }
   }
 
   // ---- the input line
@@ -1522,7 +1538,8 @@ export class TerminalOverlay {
     const row = el('div', 'nt-buttons');
     const leave = el('button', 'nt-btn nt-primary', t('ui.terminal.close'));
     leave.type = 'button';
-    leave.addEventListener('click', () => this.requestClose());
+    // the terminal behind the card is out of reach, so no "Leave?" there: close keeps the machine anyway
+    leave.addEventListener('click', () => this.close());
     const stay = el('button', 'nt-btn nt-again', t('ui.terminal.rotate_stay'));
     stay.type = 'button';
     stay.addEventListener('click', () => {
@@ -1584,25 +1601,35 @@ export class TerminalOverlay {
     let moved = false;
     let samples: { t: number; y: number }[] = [];
     let pinch: { distance: number; size: number } | null = null;
-    const distance = (e: TouchEvent) => Math.hypot(e.touches[0]!.clientX - e.touches[1]!.clientX, e.touches[0]!.clientY - e.touches[1]!.clientY);
+    // a pinch ended with a finger still down: that finger scrolls nothing until every finger is up
+    let afterPinch = false;
+    const fingers = (e: TouchEvent) => e.targetTouches;
+    const distance = (e: TouchEvent) => {
+      const t = fingers(e);
+      return Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    };
     const scrollPx = (px: number) => {
       const r = linesFor(px, carry, lineHeight());
       carry = r.carry;
       if (r.lines !== 0) term.scrollLines(r.lines);
     };
+    const onJump = (e: TouchEvent) => this.jumpBtn?.contains(e.target as Node) === true;
     const opts = { capture: true, passive: false } as const;
     this.screen.addEventListener(
       'touchstart',
       (e) => {
+        // the jump button is a button: its tap is its own
+        if (onJump(e)) return;
         e.stopPropagation();
         if (this.coastFrame) cancelAnimationFrame(this.coastFrame);
         this.coastFrame = 0;
-        if (e.touches.length >= 2) {
+        if (fingers(e).length >= 2) {
           pinch = { distance: distance(e), size: this.fontSize() };
           e.preventDefault();
           return;
         }
-        lastY = e.touches[0]!.clientY;
+        if (pinch || afterPinch) return;
+        lastY = fingers(e)[0]!.clientY;
         carry = 0;
         moved = false;
         samples = [{ t: performance.now(), y: lastY }];
@@ -1612,9 +1639,10 @@ export class TerminalOverlay {
     this.screen.addEventListener(
       'touchmove',
       (e) => {
+        if (onJump(e)) return;
         e.stopPropagation();
-        e.preventDefault();
-        if (pinch && e.touches.length >= 2) {
+        if (pinch && fingers(e).length >= 2) {
+          e.preventDefault();
           const size = pinchFont(pinch.size, pinch.distance, distance(e));
           if (size !== this.fontSize()) {
             this.fontSetting = size;
@@ -1622,8 +1650,10 @@ export class TerminalOverlay {
           }
           return;
         }
-        const y = e.touches[0]!.clientY;
+        if (pinch || afterPinch || samples.length === 0 || fingers(e).length === 0) return;
+        const y = fingers(e)[0]!.clientY;
         if (!moved && Math.abs(y - samples[0]!.y) < 6) return;
+        e.preventDefault();
         moved = true;
         // a finger moving up shows later lines
         scrollPx(lastY - y);
@@ -1634,27 +1664,40 @@ export class TerminalOverlay {
       opts,
     );
     const end = (e: TouchEvent) => {
+      if (onJump(e)) return;
       e.stopPropagation();
       if (pinch) {
-        if (e.touches.length < 2) {
+        e.preventDefault();
+        if (fingers(e).length < 2) {
           if (this.fontSetting !== null) this.setFont(this.fontSetting);
           pinch = null;
+          afterPinch = fingers(e).length > 0;
+          samples = [];
         }
-        e.preventDefault();
         return;
       }
-      if (!moved) return; // a tap: the mouse events that follow give the input its focus
+      if (afterPinch) {
+        if (fingers(e).length === 0) afterPinch = false;
+        return;
+      }
+      const flicked = moved;
+      moved = false;
+      // a tap: the mouse events that follow give the input its focus
+      if (!flicked) return;
       e.preventDefault();
+      // an interrupted gesture (the system took it) does not coast
+      if (e.type === 'touchcancel') return;
       let speed = releaseSpeed(samples, performance.now());
+      samples = [];
       if (speed === 0 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       let last = performance.now();
       const step = (now: number) => {
-        const r = coast(speed, Math.min(48, now - last));
-        last = now;
+        const r = coast(speed, Math.max(0, Math.min(48, now - last)));
+        last = Math.max(last, now);
         speed = r.speed;
         scrollPx(r.px);
         const top = term.buffer.active.viewportY;
-        if (speed === 0 || (r.px > 0 && this.isAtBottom()) || (r.px < 0 && top === 0)) {
+        if (this.closedAlready || speed === 0 || (r.px > 0 && this.isAtBottom()) || (r.px < 0 && top === 0)) {
           this.coastFrame = 0;
           return;
         }
@@ -1682,7 +1725,10 @@ export class TerminalOverlay {
     this.coastFrame = 0;
     this.pinned = true;
     this.term.scrollToBottom();
+    const hadFocus = this.jumpBtn !== null && document.activeElement === this.jumpBtn;
     if (this.jumpBtn) this.jumpBtn.hidden = true;
+    // activated from a keyboard or a screen reader: the focus goes on to the input, not to the page
+    if (hadFocus) this.focus();
   }
 
   // ---- closing

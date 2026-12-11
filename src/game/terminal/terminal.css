@@ -840,6 +840,18 @@
   color: var(--ice);
 }
 
+.nt-phone .nt-speaker {
+  margin-top: 0;
+}
+
+/* upright on purpose ("Stay upright"): the header keeps its room for the close button and its tags; a
+   pinch still sizes the letters */
+@media (max-width: 440px) {
+  .nt-phone .nt-fontbtn {
+    display: none;
+  }
+}
+
 /* the output takes every touch itself: a drag scrolls it with momentum, a pinch sizes its letters */
 .nt-phone .nt-screen {
   touch-action: none;
@@ -851,8 +863,10 @@
   background-color: var(--ink);
 }
 
-/* a dialogue box may be taller than a landscape phone's output: it scrolls, never runs off the top */
+/* a dialogue box may be taller than a landscape phone's output: it scrolls, never runs off the top; above
+   the jump button (12) and xterm's scrollbar (11), and its speaker's tab inside it (the box clips) */
 .nt-phone .nt-dialog {
+  z-index: 14;
   bottom: 8px;
   max-height: calc(100% - 16px);
   overflow-y: auto;
@@ -882,7 +896,7 @@
 /* the soft keyboard up (the overlay under 300 px tall): the header folds away (Android's back button
    still leaves; the keyboard down brings it back), and in a wide window the input line and the strip
    share one row, so the output keeps a few lines */
-.nt-phone.nt-compact .nt-head {
+.nt-phone.nt-compact .nt-window > .nt-head {
   display: none;
 }
 

@@ -11,8 +11,9 @@ built here into test-results/preview-mobile (never dist/). It checks:
      from the keyboard;
   2. a phone with the flag off is unchanged too (no rotate card, no phone keys);
   3. with the flag on, a phone held upright gets the "Rotate your phone" card over an inert terminal; turned
-     sideways the card goes and the input has the focus; upright again, the card is back; "Stay upright"
-     lets the player carry on in portrait;
+     sideways the card goes and the input has the focus; upright again, the card is back, and the back
+     button closes the terminal from it, keeping the work; "Stay upright" lets the player carry on in
+     portrait, and the card's Close closes at once; a tablet keeps the terminal as it was;
   4. in landscape the first quest (Disk full) is played to its end by touch: quick commands and the touch
      keys tapped (Tab, ↑, ^C, Esc, / and *), at least 60 columns at 14 px or less, A+ and A− change the
      letters and are kept, a finger drags the output back, a flick coasts on, the jump button brings back
@@ -308,12 +309,33 @@ def main() -> int:
         l = look(page)
         check(not l["rotate"] and not l["inert"], "sideways: the card is gone")
         check("nt-input" in l["focused"], f"the input has the focus ({l['focused']})")
+        type_line(page, "cd /var/log")
+        enter(page)
         turn(page, 412, 839)
         check(look(page)["rotate"], "upright again: the card is back")
+        # the back button from the card: the terminal closes and keeps its work (no hidden "Leave?")
+        page.evaluate("() => window.ninesBack()")
+        page.locator(".nt-overlay").wait_for(state="detached")
+        kept = page.evaluate("() => localStorage.getItem('nines.terminal.disk-full')") or ""
+        check('"cwd":"/var/log"' in kept, "Back on the card closes the terminal and keeps the machine")
+        open_terminal(page)
+        check(look(page)["rotate"], "opened again upright: the card")
         tap(page, ".nt-rotate .nt-again")
         l = look(page)
         check(not l["rotate"] and not l["inert"], "Stay upright: the terminal is usable in portrait")
+        check("Welcome back" in page.locator(".nt-dialog").inner_text(), "the kept machine says welcome back")
         close_terminal(page)
+        open_terminal(page)
+        tap(page, ".nt-rotate .nt-primary")
+        page.locator(".nt-overlay").wait_for(state="detached")
+        check(True, "Close on the card closes the terminal at once")
+        page.context.close()
+
+        print("3b. a tablet with the flag on: no phone rules")
+        page = open_page(browser, on, {**PHONE, "viewport": {"width": 820, "height": 1180}})
+        open_terminal(page)
+        l = look(page)
+        check(not l["phone"] and not l["rotate"] and l["fontButtons"] == 0 and "^C" not in l["keys"], "an upright tablet keeps the terminal as it was")
         page.context.close()
 
         print("4. landscape: Disk full by touch")

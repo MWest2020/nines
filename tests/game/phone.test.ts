@@ -153,4 +153,9 @@ describe('scrolling', () => {
     expect(px).toBeLessThan(1000);
     expect(frames).toBeLessThan(200);
   });
+
+  it('a frame with no time in it moves nothing', () => {
+    expect(coast(2, 0)).toEqual({ px: 0, speed: 2 });
+    expect(coast(2, -5)).toEqual({ px: 0, speed: 2 });
+  });
 });

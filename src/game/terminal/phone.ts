@@ -37,9 +37,8 @@ export function wantsRotate(s: ScreenShape, stayed: boolean): boolean {
 }
 
 /** The columns a phone's terminal aims for in landscape: most tool output (df, ls -l, a log line's
- *  start) fits 80; 60 is the least we let the automatic size go to before the font stops shrinking. */
+ *  start) fits 80. */
 export const TARGET_COLS = 80;
-export const MIN_COLS = 60;
 /** The automatic size stays between these (CSS px). A− and A+ (and a pinch) go from 8 to 20. */
 export const AUTO_FONT = { min: 10, max: 14 } as const;
 export const FONT_RANGE = { min: 8, max: 20 } as const;
@@ -113,6 +112,8 @@ export function releaseSpeed(samples: readonly { t: number; y: number }[], now: 
 
 /** One frame of a flick: the distance moved in `dt` ms and the speed after it. */
 export function coast(speed: number, dt: number): { px: number; speed: number } {
+  // a frame stamped before the release (or a clock that went back) moves nothing
+  if (!(dt > 0)) return { px: 0, speed };
   const next = speed * FRICTION ** dt;
   const px = ((speed + next) / 2) * dt;
   return { px, speed: Math.abs(next) < MIN_SPEED ? 0 : next };
