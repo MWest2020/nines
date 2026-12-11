@@ -338,8 +338,12 @@ export class ModalEditor {
   }
 
   private visibleRows(): number {
-    const lh = parseFloat(getComputedStyle(this.screen).lineHeight) || 18;
-    return Math.max(3, Math.floor(this.screen.clientHeight / lh));
+    const cs = getComputedStyle(this.screen);
+    const lh = parseFloat(cs.lineHeight) || 18;
+    // the rows go inside the padding: counted from the whole height, a 284 px area (a landscape phone with
+    // the keyboard just down) drew a fifteenth row 3 px below its bottom edge
+    const room = this.screen.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    return Math.max(3, Math.floor(room / lh));
   }
 
   private render(): void {

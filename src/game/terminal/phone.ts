@@ -31,9 +31,58 @@ export function isPortrait(s: ScreenShape): boolean {
   return s.h > s.w;
 }
 
-/** The terminal asks to be turned sideways: a phone held upright, unless the player chose to stay. */
-export function wantsRotate(s: ScreenShape, stayed: boolean): boolean {
-  return !stayed && isPhone(s) && isPortrait(s);
+/** The terminal asks to be turned sideways: a phone held upright, unless the card was answered already. */
+export function wantsRotate(s: ScreenShape, answered: boolean): boolean {
+  return !answered && isPhone(s) && isPortrait(s);
+}
+
+// ---- "Rotate your phone" once (Mark, 11 Dec 2026: "Keuze voor roteren 1 x vragen")
+
+/** localStorage: the card was shown on this device. A device setting like nines.termFont, never in the
+ *  save; the menu's "Rotate tip" turns it back (src/game/ui/HudScene.ts). */
+export const ROTATE_KEY = 'nines.termRotate';
+/** The stored value once the card has been shown. */
+export const ROTATE_ASKED = 'asked';
+
+/** Was the card shown on this device before? Anything but ROTATE_ASKED (nothing stored, a stray value)
+ *  means not yet: the card then asks once more. */
+export function rotateAsked(stored: string | null): boolean {
+  return stored === ROTATE_ASKED;
+}
+
+// ---- the strip's keys
+
+/** The keys that insert at the cursor on a tablet or a desktop (DESIGN.md, Terminal on a phone). */
+export const INSERT_KEYS = ['|', '/', '-', '~', '*'] as const;
+/** On a phone (Mark, 11 Dec 2026: "^C esc knoppen kunnen weg [...] dashes ook. tilde is wel handig. *
+ *  ook weg"): the pipe, the slash and the tilde; Tab, the arrows and the quick commands stay. */
+export const PHONE_INSERT_KEYS = ['|', '/', '~'] as const;
+
+export function insertKeys(phone: boolean): readonly string[] {
+  return phone ? PHONE_INSERT_KEYS : INSERT_KEYS;
+}
+
+// ---- a double tap on a quick command sends it ("Double tap op de voorgeschreven commando's gelijk
+// versturen?")
+
+/** Two taps on the same quick command within this many ms are a double tap. */
+export const DOUBLE_TAP_MS = 400;
+
+export interface Tap {
+  /** the command tapped */
+  line: string;
+  /** when, in ms (performance.now()) */
+  at: number;
+}
+
+/**
+ * A tap on a quick command: whether it is the second of a double tap (send), and the tap to remember for
+ * the next one. The second tap sends and is then forgotten, so a third tap starts a new pair: a double tap
+ * sends once, never twice.
+ */
+export function quickTap(prev: Tap | null, line: string, now: number): { send: boolean; prev: Tap | null } {
+  const send = prev !== null && prev.line === line && now - prev.at >= 0 && now - prev.at <= DOUBLE_TAP_MS;
+  return { send, prev: send ? null : { line, at: now } };
 }
 
 /** The columns a phone's terminal aims for in landscape: most tool output (df, ls -l, a log line's

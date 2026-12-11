@@ -167,12 +167,17 @@ phone keyboard hides: Tab, ↑, ↓, `|`, `/`, `-`, `~`, `*`.
 
 Mark, 11 Dec 2026: "scrolling a terminal screen is kinda difficult. I think the letters could be a bit
 smaller [...] Only accept landscape or something?" Behind the release flag `mobileTerminal` (off until
-Mark says "mobile live"), on a phone only (a finger, the screen's short side under 500 CSS px); tablets
+Mark's "Mag door. met die aanpassingen", 11 Dec 2026: on), on a phone only (a finger, the screen's short side under 500 CSS px); tablets
 and desktops keep the layouts above.
 
 Held upright, the terminal waits behind a calm card: a phone outline that tips onto its side (still,
 already on its side, with reduced motion), "Rotate your phone" in gold, one line of paper text, and two
-48 px buttons: Close the terminal, Stay upright. Walking the map in portrait stays as it is.
+48 px buttons: Close the terminal, Stay upright. It asks once per device, whatever the answer; the
+menu's "Rotate tip: Ask" shows it once more. Walking the map in portrait stays as it is.
+
+The strip on a phone: Tab, ↑, ↓, `|`, `/`, `~`, then the quick commands (no `^C`, `Esc`, `-` or `*`). A tap
+on a quick command fills the input and leaves the keyboard down; a double tap sends it. A tap on the output
+puts the keyboard and the objectives panel away.
 
 Sideways, the whole screen is the terminal: the objectives are a count in the header, A− and A+ beside
 it, letters sized to about 80 columns (10 to 14 px; a pinch or A−/A+ choose 8 to 20 and the phone keeps
@@ -185,7 +190,7 @@ up, the header folds away and the input line and the strip share one row:
 │ dev@web-01:~$ du -sh /var/*                                  │
 │ 8.4G    /var/log                                         (↓) │
 ├──────────────────────────────┬───────────────────────────────┤
-│ dev@web-01:~$ cd /var/lo▏    │ Tab ↑ ↓ ^C Esc | / - ~ * df -h│
+│ dev@web-01:~$ cd /var/lo▏    │ Tab  ↑  ↓  |  /  ~  df -h  du │
 ├──────────────────────────────┴───────────────────────────────┤
 │                    soft keyboard                             │
 └──────────────────────────────────────────────────────────────┘

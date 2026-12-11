@@ -4,5 +4,5 @@
   "observatory": false,
   "statustower": false,
   "mentorHints": false,
-  "mobileTerminal": false
+  "mobileTerminal": true
 }

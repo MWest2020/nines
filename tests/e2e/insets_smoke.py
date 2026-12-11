@@ -105,7 +105,9 @@ MEASURE = r"""
   };
   const root = modal || document.body;
   const actionable = [...root.querySelectorAll('button, a[href], input, textarea, select, [role="button"], [role="radio"], [role="checkbox"]')]
-    .filter((el) => !el.closest('.tc') && visible(el));
+    // a disabled control takes no tap, so something may lie over it: the terminal's input line and keys
+    // while its dialogue box asks something (on a phone the box covers them; mobile_terminal_smoke.py)
+    .filter((el) => !el.closest('.tc') && visible(el) && !el.disabled);
   let checked = 0;
   for (const el of actionable) {
     const r = el.getBoundingClientRect();
@@ -140,6 +142,8 @@ def check(cond: bool, what: str) -> None:
 
 def open_page(browser, origin: str, outside: list, size: tuple[int, int], insets: dict) -> Page:
     ctx = browser.new_context(**S23, viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce")
+    # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
+    ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     css = ";".join(f"--safe-area-inset-{k}: {v}px" for k, v in insets.items())
     ctx.add_init_script(
         f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save())}); localStorage.setItem('nines.debug', '1'); sessionStorage.setItem('seeded', '1'); }}"

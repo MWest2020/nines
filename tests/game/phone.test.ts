@@ -2,23 +2,22 @@
 // phones, when the terminal asks to be turned, the font that fits about 80 columns, A−/A+ and a pinch,
 // the stored setting, following the newest line, and the momentum of a flick.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import flags from '../../src/core/flags.json';
 import { MOBILE_TERMINAL, releaseFlags } from '../../src/core/flags';
-import { AUTO_FONT, atBottom, autoFontSize, coast, FONT_RANGE, isPhone, isPortrait, linesFor, parseFontSetting, pinchFont, releaseSpeed, stepFont, TARGET_COLS, wantsRotate } from '../../src/game/terminal/phone';
+import { AUTO_FONT, atBottom, autoFontSize, coast, DOUBLE_TAP_MS, FONT_RANGE, INSERT_KEYS, insertKeys, isPhone, isPortrait, linesFor, parseFontSetting, PHONE_INSERT_KEYS, pinchFont, quickTap, releaseSpeed, ROTATE_ASKED, ROTATE_KEY, rotateAsked, stepFont, type Tap, TARGET_COLS, wantsRotate } from '../../src/game/terminal/phone';
 import { readFileSync } from 'node:fs';
 
 const ADVANCE = 0.6; // a typical monospace glyph: 0.6 of its size wide
 
 describe('the release flag', () => {
-  it('is off in flags.json and in this build, and a preview turns it on', () => {
-    expect(flags.mobileTerminal).toBe(false);
-    expect(MOBILE_TERMINAL).toBe(false);
-    expect(releaseFlags(['mobileTerminal']).mobileTerminal).toBe(true);
-    expect(releaseFlags([]).mobileTerminal).toBe(false);
+  it('is on in flags.json and in this build (Mark, 11 Dec 2026: "Mag door met die aanpassingen")', () => {
+    expect(flags.mobileTerminal).toBe(true);
+    expect(MOBILE_TERMINAL).toBe(true);
+    expect(releaseFlags([]).mobileTerminal).toBe(true);
   });
 
-  it('is on in the hints preview only, never in the observatory or status tower previews', () => {
+  it('the hints preview names it (on in production too since 11 Dec 2026); the observatory and status tower previews do not', () => {
     const deploy = readFileSync(new URL('../../tools/preview/deploy.sh', import.meta.url), 'utf8');
     const line = (name: string) => deploy.split('\n').find((l) => l.trim().startsWith(`${name})`)) ?? '';
     expect(line('hints')).toMatch(/release=[^;]*\bmobileTerminal\b/);
@@ -157,5 +156,96 @@ describe('scrolling', () => {
   it('a frame with no time in it moves nothing', () => {
     expect(coast(2, 0)).toEqual({ px: 0, speed: 2 });
     expect(coast(2, -5)).toEqual({ px: 0, speed: 2 });
+  });
+});
+
+describe('"Rotate your phone" once per device', () => {
+  const upright = { w: 390, h: 844, coarse: true, orientation: 'portrait' as const };
+
+  it('asks while nothing is stored, never once the card was shown', () => {
+    expect(rotateAsked(null)).toBe(false);
+    expect(rotateAsked(ROTATE_ASKED)).toBe(true);
+    expect(wantsRotate(upright, rotateAsked(null))).toBe(true);
+    expect(wantsRotate(upright, rotateAsked(ROTATE_ASKED))).toBe(false);
+  });
+
+  it('a stray value or the menu\'s Ask asks once more', () => {
+    for (const v of ['', 'ask', 'yes', '1', 'ASKED']) expect(rotateAsked(v)).toBe(false);
+  });
+});
+
+describe('the strip\'s keys', () => {
+  it('a tablet or a desktop keeps all five, unchanged', () => {
+    expect([...insertKeys(false)]).toEqual(['|', '/', '-', '~', '*']);
+    expect(insertKeys(false)).toBe(INSERT_KEYS);
+  });
+
+  it('a phone: the pipe, the slash and the tilde; no dash, no star', () => {
+    expect([...insertKeys(true)]).toEqual(['|', '/', '~']);
+    expect(insertKeys(true)).toBe(PHONE_INSERT_KEYS);
+    for (const k of ['-', '*', '^C', 'Esc']) expect(insertKeys(true)).not.toContain(k);
+  });
+});
+
+describe('a double tap on a quick command', () => {
+  /** taps at these times (ms) on these commands; how many were sent */
+  const play = (taps: [string, number][]) => {
+    let prev: Tap | null = null;
+    const sent: string[] = [];
+    for (const [line, at] of taps) {
+      const r = quickTap(prev, line, at);
+      prev = r.prev;
+      if (r.send) sent.push(`${line}@${at}`);
+    }
+    return sent;
+  };
+
+  it('a single tap only fills', () => {
+    expect(play([['df -h', 1000]])).toEqual([]);
+    expect(quickTap(null, 'df -h', 1000)).toEqual({ send: false, prev: { line: 'df -h', at: 1000 } });
+  });
+
+  it('the second tap of a pair sends', () => {
+    expect(play([['df -h', 1000], ['df -h', 1200]])).toEqual(['df -h@1200']);
+    expect(play([['df -h', 1000], ['df -h', 1000 + DOUBLE_TAP_MS]])).toEqual([`df -h@${1000 + DOUBLE_TAP_MS}`]);
+  });
+
+  it('never sends twice: a third quick tap starts a new pair, a fourth sends again', () => {
+    expect(play([['df -h', 1000], ['df -h', 1150], ['df -h', 1300]])).toEqual(['df -h@1150']);
+    expect(play([['df -h', 1000], ['df -h', 1150], ['df -h', 1300], ['df -h', 1450]])).toEqual(['df -h@1150', 'df -h@1450']);
+  });
+
+  it('two taps too far apart, or on two commands, send nothing', () => {
+    expect(play([['df -h', 1000], ['df -h', 1001 + DOUBLE_TAP_MS]])).toEqual([]);
+    expect(play([['df -h', 1000], ['du -sh /var/*', 1100]])).toEqual([]);
+    // a clock that went back is no double tap
+    expect(play([['df -h', 1000], ['df -h', 900]])).toEqual([]);
+  });
+});
+
+describe('the menu\'s "Rotate tip" (src/game/terminal/device.ts)', () => {
+  it('Ask until the card was shown; Off then; a tap toggles, and Ask shows it once more', async () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, String(v)), removeItem: (k: string) => void data.delete(k) });
+    try {
+      const { rotateTip, toggleRotateTip } = await import('../../src/game/terminal/device');
+      expect(rotateTip()).toBe('ask');
+      // the terminal showed the card
+      data.set(ROTATE_KEY, ROTATE_ASKED);
+      expect(rotateTip()).toBe('off');
+      // the reset
+      expect(toggleRotateTip()).toBe('ask');
+      expect(data.has(ROTATE_KEY)).toBe(false);
+      // and back: never ask
+      expect(toggleRotateTip()).toBe('off');
+      expect(data.get(ROTATE_KEY)).toBe(ROTATE_ASKED);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('is not in the menu without a phone (a desktop, or the tests: no screen, no finger)', async () => {
+    const { phoneTerminal } = await import('../../src/game/terminal/device');
+    expect(phoneTerminal()).toBe(false);
   });
 });

@@ -1,24 +1,32 @@
 """Browser check of the terminal on a phone (release flag mobileTerminal, src/game/terminal/phone.ts; Mark's
 mail of 11 Dec 2026: "scrolling a terminal screen is kinda difficult [...] detect when a screen is telephone
-size? Only accept landscape or something?").
+size? Only accept landscape or something?", and his tweaks after trying it: "Keuze voor roteren 1 x vragen.
+[...] ^C esc knoppen kunnen weg [...] dashes ook. tilde is wel handig. * ook weg. Double tap op de
+voorgeschreven commando's gelijk versturen? [...] Klikken op de screen van terminal altijd de modal of
+keyboard weghalen").
 
-Two builds: dist/ (the flag off, as production) and a copy with the flag on: MOBILE_TERMINAL_BUILD names
-one (CI's mentor hint preview, built with mentorHints,mobileTerminal), else NINES_RELEASE=mobileTerminal is
-built here into test-results/preview-mobile (never dist/). It checks:
+Two builds: dist/ (production: the flag as src/core/flags.json has it, on since 11 Dec 2026) and a copy with
+the flag on: MOBILE_TERMINAL_BUILD names one (CI's mentor hint preview, built with mentorHints,mobileTerminal),
+else NINES_RELEASE=mobileTerminal is built here into test-results/preview-mobile (never dist/). It checks:
 
-  1. a desktop (1280 x 720, a mouse) gets exactly the same terminal with the flag off and on: no phone
-     class, no rotate card, no A−/A+, the same keys in the strip, the same font and columns; Tab completes
-     from the keyboard;
-  2. a phone with the flag off is unchanged too (no rotate card, no phone keys);
-  3. with the flag on, a phone held upright gets the "Rotate your phone" card over an inert terminal; turned
-     sideways the card goes and the input has the focus; upright again, the card is back, and the back
-     button closes the terminal from it, keeping the work; "Stay upright" lets the player carry on in
-     portrait, and the card's Close closes at once; a tablet keeps the terminal as it was;
-  4. in landscape the first quest (Disk full) is played to its end by touch: quick commands and the touch
-     keys tapped (Tab, ↑, ^C, Esc, / and *), at least 60 columns at 14 px or less, A+ and A− change the
-     letters and are kept, a finger drags the output back, a flick coasts on, the jump button brings back
-     the newest line, the soft keyboard (a smaller visual viewport) folds the header away and puts the input
-     line and the strip in one row with the output still showing lines; the done banner's Close is tapped.
+  1. a desktop (1280 x 720, a mouse) gets exactly the terminal of before in both builds: no phone class, no
+     rotate card, no A−/A+, the strip Tab ↑ ↓ | / - ~ * and the quick commands, 14 px letters; Tab completes
+     from the keyboard; a double click on a quick command only fills it, as before;
+  2. a phone on dist/ follows flags.json: the phone rules when it is on, the terminal of before when off;
+  3. "Rotate your phone" asks once per device: upright the card shows over an inert terminal and is stored as
+     asked; turned sideways it goes and the input has the focus; upright again it does not come back, nor in
+     the next terminal; the back button closes the terminal from it, keeping the work; "Stay upright" and
+     the card's Close answer it too; the menu's Ask (nines.termRotate not "asked") shows it once more; a
+     tablet keeps the terminal as it was, its strip with - and *;
+  4. in landscape the first quest (Disk full) is played to its end by touch: the strip is Tab ↑ ↓ | / ~ and
+     the quick commands (no ^C, Esc, - or *); a tap on a quick command fills the input and leaves the
+     keyboard down, a double tap sends it once; Tab, ↑, / and ~ work; at least 60 columns at 14 px or less;
+     A+ and A− change the letters and are kept; a pinch sizes them; a finger drags the output back without
+     closing the objectives panel, a flick coasts on, the jump button brings back the newest line; a tap on
+     the output closes the objectives panel, answers "Leave?" with Stay and puts the keyboard down; the soft
+     keyboard (a smaller visual viewport) folds the header away and puts the input line and the strip in one
+     row with the prompt in view, and down again the header is back with the prompt still in view; the done
+     banner's Close is tapped.
 
 It fails on any request that leaves the page's origin and on any page error. After `npm run build`, under
 the memory cap from AGENTS.md:
@@ -43,8 +51,13 @@ from playwright.sync_api import Page, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results" / "mobile-terminal-shots"
 CHROME = os.environ.get("CHROME")
-OFF = ROOT / "dist"
+PROD = ROOT / "dist"
 ON = ROOT / "test-results" / "preview-mobile"
+# production's setting (src/core/flags.json): on since Mark's "Mag door. met die aanpassingen" (11 Dec 2026)
+PROD_ON = json.loads((ROOT / "src" / "core" / "flags.json").read_text())["mobileTerminal"] is True
+# the strips of before: a desktop and a tablet keep them exactly; a phone drops ^C, Esc, - and *
+DESKTOP_KEYS = ["Tab", "↑", "↓", "|", "/", "-", "~", "*", "df -h", "du -sh /var/*", "ls -lh", "cd /var/log", "cat ~/NOTES.txt", "help", "exit"]
+PHONE_KEYS = ["Tab", "↑", "↓", "|", "/", "~", "df -h", "du -sh /var/*", "ls -lh", "cd /var/log", "cat ~/NOTES.txt", "help", "exit"]
 UA = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 PHONE = {"user_agent": UA, "device_scale_factor": 2, "is_mobile": True, "has_touch": True, "locale": "en-US"}
 DESKTOP = {"viewport": {"width": 1280, "height": 720}, "locale": "en-US"}
@@ -243,6 +256,51 @@ async (dy) => {
 """
 
 
+def tap_at(page: Page, selector: str, fx: float, fy: float) -> None:
+    """A tap at a fraction of an element's box (the output's left half: clear of the objectives panel)."""
+    box = page.locator(selector).first.bounding_box()
+    assert box, selector
+    page.touchscreen.tap(box["x"] + box["width"] * fx, box["y"] + box["height"] * fy)
+    page.wait_for_timeout(200)
+
+
+def double_tap_key(page: Page, label: str, gap: int = 120) -> None:
+    """Two taps on one quick command, `gap` ms apart, as a thumb does."""
+    btn = page.locator(".nt-quick button").filter(has_text=label).locator(f"xpath=self::*[normalize-space(.)={json.dumps(label, ensure_ascii=False)}]")
+    btn.first.scroll_into_view_if_needed()
+    box = btn.first.bounding_box()
+    assert box, label
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(gap)
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(250)
+
+
+# Two fingers on the output moving apart by `grow` px each, played inside the page (CDP's touch events go
+# one at a time); returns nothing, the letters are read after
+PINCH = r"""
+async (grow) => {
+  const s = document.querySelector('.nt-screen');
+  const b = s.getBoundingClientRect();
+  const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  const fire = (type, d) => {
+    const t = d === null ? [] : [new Touch({ identifier: 1, target: s, clientX: cx - d, clientY: cy }), new Touch({ identifier: 2, target: s, clientX: cx + d, clientY: cy })];
+    s.dispatchEvent(new TouchEvent(type, { touches: t, targetTouches: t, changedTouches: t, bubbles: true, cancelable: true }));
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  fire('touchstart', 40);
+  for (let i = 1; i <= 6; i++) { await wait(16); fire('touchmove', 40 + (grow * i) / 6); }
+  fire('touchend', null);
+}
+"""
+
+
+def prompts(page: Page, command: str) -> int:
+    """How often the output shows the prompt with this command: how often it ran."""
+    return page.evaluate("c => document.querySelector('.nt-screen .xterm-rows').innerText.split('\\n').filter((l) => l.includes('$ ' + c)).length", command)
+
+
 def close_terminal(page: Page) -> None:
     page.evaluate("() => window.ninesBack && window.ninesBack()")
     page.wait_for_timeout(300)
@@ -260,9 +318,13 @@ def desktop_look(browser, origin: str) -> dict:
     page.keyboard.press("Tab")
     assert page.locator(".nt-input").input_value() == "cd /var/log/", page.locator(".nt-input").input_value()
     enter(page)
+    # a double click on a quick command only fills it on a desktop, as before (a double tap sends on a phone)
+    page.locator(".nt-quick .nt-cmd").filter(has_text="df -h").first.dblclick()
+    page.wait_for_timeout(300)
+    filled = page.locator(".nt-input").input_value()
     l = look(page)
     page.context.close()
-    return {k: l[k] for k in ("phone", "rotate", "fontButtons", "jump", "keys", "font", "cols", "rowsShown", "head")}
+    return {**{k: l[k] for k in ("phone", "rotate", "fontButtons", "jump", "keys", "font", "cols", "rowsShown", "head")}, "dblclick": filled, "ran": "/dev/sdb1" in l["text"]}
 
 
 def turn(page: Page, w: int, h: int) -> None:
@@ -272,38 +334,45 @@ def turn(page: Page, w: int, h: int) -> None:
 
 
 def main() -> int:
-    if not (OFF / "index.html").exists():
+    if not (PROD / "index.html").exists():
         print("dist/ is missing: run npm run build first", file=sys.stderr)
         return 1
     on_dir = build_on()
-    off_srv, off = serve(OFF)
+    prod_srv, prod = serve(PROD)
     on_srv, on = serve(on_dir)
     with sync_playwright() as p:
         browser = p.chromium.launch(**({"executable_path": CHROME} if CHROME else {}))
 
-        print("1. a desktop: the same terminal with the flag off and on")
-        a = desktop_look(browser, off)
+        print(f"1. a desktop: the terminal of before, in production (mobileTerminal {'on' if PROD_ON else 'off'}) and with the flag on")
+        a = desktop_look(browser, prod)
         b = desktop_look(browser, on)
-        check(a == b, f"desktop, flag off == flag on: {a}" if a == b else f"desktop differs: off {a} / on {b}")
+        check(a == b, f"desktop, production == flag on: {a}" if a == b else f"desktop differs: production {a} / flag on {b}")
         check(not b["phone"] and not b["rotate"] and b["fontButtons"] == 0 and not b["jump"], "no phone class, rotate card, A−/A+ or jump button on a desktop")
-        check("^C" not in b["keys"] and "Esc" not in b["keys"], "the desktop strip has no phone keys")
+        check(b["keys"] == DESKTOP_KEYS, f"the desktop strip as before: {b['keys']}")
+        check(b["font"] == 14, f"14 px letters on a desktop ({b['font']})")
+        check(b["dblclick"] == "df -h" and not b["ran"], "a double click on a quick command only fills it on a desktop")
 
-        print("2. a phone with the flag off: as production today")
-        page = open_page(browser, off, {**PHONE, "viewport": {"width": 412, "height": 839}})
+        print(f"2. a phone on production (mobileTerminal {'on' if PROD_ON else 'off'} in flags.json)")
+        page = open_page(browser, prod, {**PHONE, "viewport": {"width": 412, "height": 839}})
         open_terminal(page)
         l = look(page)
-        check(not l["phone"] and not l["rotate"] and l["fontButtons"] == 0, "flag off: no rotate card and no phone controls in portrait")
-        check(l["keys"][:4] == ["Tab", "↑", "↓", "|"], f"flag off: the strip starts as before ({l['keys'][:5]})")
+        if PROD_ON:
+            check(l["phone"] and l["rotate"], "production: the phone rules, the rotate card upright")
+        else:
+            check(not l["phone"] and not l["rotate"] and l["fontButtons"] == 0, "production with the flag off: no rotate card and no phone controls")
+            check(l["keys"] == DESKTOP_KEYS, f"production with the flag off: the strip of before ({l['keys'][:8]})")
         page.context.close()
 
-        print("3. a phone with the flag on, upright and turned")
+        print("3. the rotate card, once per device")
         page = open_page(browser, on, {**PHONE, "viewport": {"width": 412, "height": 839}})
         shot(page, "phone-portrait-world")
+        check(page.evaluate("() => localStorage.getItem('nines.termRotate')") is None, "a new device: nothing stored")
         open_terminal(page)
         l = look(page)
         check(l["phone"] and l["rotate"] and l["inert"], "upright: the rotate card shows and the terminal behind it is inert")
         check("Rotate your phone" in page.locator(".nt-rotate").inner_text(), "it says Rotate your phone")
         check("nt-btn" in l["focused"], f"the card's first button has the focus ({l['focused']})")
+        check(page.evaluate("() => localStorage.getItem('nines.termRotate')") == "asked", "shown: stored as asked for the device")
         shot(page, "phone-portrait-rotate")
         turn(page, 839, 412)
         l = look(page)
@@ -312,30 +381,59 @@ def main() -> int:
         type_line(page, "cd /var/log")
         enter(page)
         turn(page, 412, 839)
-        check(look(page)["rotate"], "upright again: the card is back")
+        l = look(page)
+        check(not l["rotate"] and not l["inert"], "upright again: no card, never asked twice")
+        close_terminal(page)
+        open_terminal(page)
+        check(not look(page)["rotate"], "the next terminal upright: no card")
+        close_terminal(page)
+        # the menu's "Rotate tip: Ask" (src/game/terminal/device.ts) stores anything but "asked": once more
+        page.evaluate("() => localStorage.setItem('nines.termRotate', 'ask')")
+        open_terminal(page)
+        check(look(page)["rotate"], "after the menu's Ask: the card once more")
         # the back button from the card: the terminal closes and keeps its work (no hidden "Leave?")
         page.evaluate("() => window.ninesBack()")
         page.locator(".nt-overlay").wait_for(state="detached")
         kept = page.evaluate("() => localStorage.getItem('nines.terminal.disk-full')") or ""
         check('"cwd":"/var/log"' in kept, "Back on the card closes the terminal and keeps the machine")
         open_terminal(page)
-        check(look(page)["rotate"], "opened again upright: the card")
+        check(not look(page)["rotate"], "and does not ask again after that")
+        close_terminal(page)
+        page.context.close()
+
+        # "Stay upright" on a new device: answered, never again
+        page = open_page(browser, on, {**PHONE, "viewport": {"width": 412, "height": 839}})
+        open_terminal(page)
+        check(look(page)["rotate"], "another device upright: the card")
         tap(page, ".nt-rotate .nt-again")
         l = look(page)
         check(not l["rotate"] and not l["inert"], "Stay upright: the terminal is usable in portrait")
-        check("Welcome back" in page.locator(".nt-dialog").inner_text(), "the kept machine says welcome back")
+        check(l["keys"] == PHONE_KEYS, f"upright, the phone's strip: {l['keys']}")
         close_terminal(page)
+        open_terminal(page)
+        check(not look(page)["rotate"], "after Stay upright: the next terminal does not ask")
+        close_terminal(page)
+        page.context.close()
+
+        # the card's Close on a new device: closes at once, and that answered it too
+        page = open_page(browser, on, {**PHONE, "viewport": {"width": 412, "height": 839}})
         open_terminal(page)
         tap(page, ".nt-rotate .nt-primary")
         page.locator(".nt-overlay").wait_for(state="detached")
         check(True, "Close on the card closes the terminal at once")
+        open_terminal(page)
+        check(not look(page)["rotate"], "after Close: the next terminal does not ask")
         page.context.close()
 
         print("3b. a tablet with the flag on: no phone rules")
         page = open_page(browser, on, {**PHONE, "viewport": {"width": 820, "height": 1180}})
         open_terminal(page)
         l = look(page)
-        check(not l["phone"] and not l["rotate"] and l["fontButtons"] == 0 and "^C" not in l["keys"], "an upright tablet keeps the terminal as it was")
+        check(not l["phone"] and not l["rotate"] and l["fontButtons"] == 0, "an upright tablet keeps the terminal as it was")
+        check(l["keys"] == DESKTOP_KEYS, f"the tablet's strip as before: {l['keys']}")
+        tap_key(page, "df -h")
+        tap_key(page, "df -h")
+        check(prompts(page, "df -h") == 0, "two taps on a tablet only fill, as before")
         page.context.close()
 
         print("4. landscape: Disk full by touch")
@@ -343,15 +441,37 @@ def main() -> int:
         open_terminal(page)
         l = look(page)
         check(l["phone"] and not l["rotate"], "landscape: phone rules, no card")
+        check(page.evaluate("() => localStorage.getItem('nines.termRotate')") is None, "never shown, so not stored: an upright terminal would still ask once")
         check(l["font"] <= 14 and l["cols"] >= 60, f"{l['cols']} columns at {l['font']} px")
         check(l["docW"] <= l["vw"], "the page does not scroll sideways")
-        check(all(k in l["keys"] for k in ["Tab", "↑", "↓", "^C", "Esc", "|", "-", "/"]), f"the touch keys: {l['keys'][:10]}")
+        check(l["keys"] == PHONE_KEYS, f"the phone's strip: Tab ↑ ↓ | / ~ and the quick commands ({l['keys']})")
+        for k in ["^C", "Esc", "-", "*"]:
+            check(k not in l["keys"], f"no {k} on a phone")
         shot(page, "phone-landscape-open")
+        page.evaluate("() => document.activeElement && document.activeElement.blur()")
         tap_key(page, "df -h")
-        check(page.locator(".nt-input").input_value() == "df -h", "a quick command fills the input")
-        enter(page, "/dev/sdb1")
-        tap_key(page, "du -sh /var/*")
-        enter(page, "/var/log")
+        check(page.locator(".nt-input").input_value() == "df -h", "a tap on a quick command fills the input")
+        check("nt-input" not in look(page)["focused"], "and leaves the keyboard down")
+        check(prompts(page, "df -h") == 0, "one tap sends nothing")
+        page.wait_for_timeout(500)
+        double_tap_key(page, "df -h")
+        page.wait_for_function("() => document.querySelector('.nt-screen .xterm-rows').innerText.includes('/dev/sdb1')")
+        page.wait_for_timeout(300)
+        check(prompts(page, "df -h") == 1, "a double tap sends it, once")
+        check(page.locator(".nt-input").input_value() == "", "the input is empty after it")
+        check("nt-input" not in look(page)["focused"], "no keyboard needed")
+        page.wait_for_timeout(500)
+        # four quick taps, 100 ms apart: two pairs, two sends, never more (the third starts a new pair)
+        btn_label = "du -sh /var/*"
+        quad = page.locator(".nt-quick button").filter(has_text=btn_label).first
+        quad.scroll_into_view_if_needed()
+        qb = quad.bounding_box()
+        for _ in range(4):
+            page.touchscreen.tap(qb["x"] + qb["width"] / 2, qb["y"] + qb["height"] / 2)
+            page.wait_for_timeout(100)
+        page.wait_for_function("() => document.querySelector('.nt-screen .xterm-rows').innerText.includes('/var/log')")
+        page.wait_for_timeout(300)
+        check(prompts(page, btn_label) == 2, f"two double taps send twice, never more ({prompts(page, btn_label)})")
         page.locator(".nt-input").focus()
         type_line(page, "cd /var/lo")
         tap_key(page, "Tab")
@@ -364,12 +484,11 @@ def main() -> int:
         enter(page)
         tap_key(page, "↑")
         check(page.locator(".nt-input").input_value() == "help", "↑ brings the last line back")
-        tap_key(page, "^C")
-        check(page.locator(".nt-input").input_value() == "", "^C drops the line")
-        check("help^C" in look(page)["text"].replace("\n", ""), "the screen shows ^C")
-        type_line(page, "oops")
-        tap_key(page, "Esc")
-        check(page.locator(".nt-input").input_value() == "", "Esc clears the line")
+        page.locator(".nt-input").fill("")
+        type_line(page, "ls ")
+        tap_key(page, "~")
+        check(page.locator(".nt-input").input_value() == "ls ~", "~ inserts at the cursor")
+        page.locator(".nt-input").fill("")
         shot(page, "phone-landscape-output")
 
         # the letters: A+ and A− change them and the device keeps the choice
@@ -382,14 +501,26 @@ def main() -> int:
         smaller = look(page)
         check(smaller["font"] < bigger["font"], f"A−: {smaller['font']} px")
         check(page.evaluate("() => localStorage.getItem('nines.termFont')") == str(int(smaller["font"])), "the size is kept for the device")
+        # a pinch: fingers apart, bigger letters, kept for the device
+        page.evaluate(PINCH, 40)
+        page.wait_for_timeout(400)
+        pinched = look(page)
+        check(pinched["font"] > smaller["font"], f"a pinch outwards: {smaller['font']} -> {pinched['font']} px")
+        check(page.evaluate("() => localStorage.getItem('nines.termFont')") == str(int(pinched["font"])), "the pinched size is kept")
+        tap(page, ".nt-fontbtn:text-is('A−')")
 
-        # scrolling with a finger
+        # scrolling with a finger; with the objectives panel open, a drag scrolls and leaves the panel be
         at_bottom = look(page)
+        tap(page, ".nt-objtoggle")
+        check(page.locator(".nt-window.nt-show-side").count() == 1, "the objectives panel opens")
         drag(page, 150, release_wait=400)
         up = look(page)
         check(up["top"] != at_bottom["top"], f"a drag scrolls the output back ('{at_bottom['top'][:30]}' -> '{up['top'][:30]}')")
-        check(up["jump"], "the jump button shows once the output is scrolled up")
+        check(page.locator(".nt-window.nt-show-side").count() == 1, "a drag is no tap: the panel stays open")
         check(page.evaluate("() => scrollY") == 0, "the page itself did not move")
+        tap_at(page, ".nt-screen", 0.2, 0.3)
+        check(page.locator(".nt-window.nt-show-side").count() == 0, "a tap on the output closes the objectives panel")
+        check(look(page)["jump"], "the jump button shows once the output is scrolled up")
         tap(page, ".nt-jump")
         down = look(page)
         check(not down["jump"] and down["top"] == at_bottom["top"], "the jump button brings back the newest line")
@@ -402,8 +533,18 @@ def main() -> int:
         check(lifted != coasted, f"a flick coasts on after the finger lifts ('{lifted[:24]}' -> '{coasted[:24]}')")
         tap(page, ".nt-jump")
 
-        # the soft keyboard: about 58% of the screen
+        # "Leave?" (the back button with work on the machine): a tap on the output answers Stay
+        page.evaluate("() => window.ninesBack()")
+        page.wait_for_timeout(300)
+        check(page.locator(".nt-dialog:not([hidden])").count() == 1 and "Leave" in page.locator(".nt-dialog").inner_text(), "Back asks Leave?")
+        tap_at(page, ".nt-screen", 0.2, 0.15)
+        check(page.locator(".nt-dialog:not([hidden])").count() == 0 and page.locator(".nt-overlay").count() == 1, "a tap on the output: Stay, the terminal stays open")
+
+        # the soft keyboard: about 58% of the screen; a command without output first, so the newest line
+        # is a prompt
         page.locator(".nt-input").focus()
+        type_line(page, "cd /var/log")
+        enter(page)
         page.evaluate("() => window.__keyboard(151)")
         page.wait_for_timeout(600)
         k = look(page)
@@ -412,30 +553,43 @@ def main() -> int:
         check(k["input"]["bottom"] <= 151 + 1, f"the input line stays above the keyboard (bottom {k['input']['bottom']:.0f} of 151)")
         lines = k["screenH"] / (k["font"] * 1.2)
         check(lines >= 3, f"the output still shows {lines:.1f} lines")
-        check(k["last"].startswith("dev@web-01"), f"the prompt line is in view ('{k['last'][:30]}')")
+        check(k["last"].startswith("dev@web-01"), f"keyboard up: the prompt line is in view ('{k['last'][:30]}')")
+        # a tap on the output puts the keyboard down (the input loses its focus; the browser then drops it)
+        tap_at(page, ".nt-screen", 0.2, 0.3)
+        check(look(page)["focused"] == "", f"a tap on the output: nothing keeps the focus, the keyboard goes down ({look(page)['focused']!r})")
         page.evaluate("() => window.__keyboard(null)")
         page.wait_for_timeout(500)
-        check(look(page)["head"], "keyboard down: the header is back")
+        k = look(page)
+        check(k["head"] and not k["compact"], "keyboard down: the header is back")
+        check(k["last"].startswith("dev@web-01") and not k["jump"], f"keyboard down: the prompt line is in view ('{k['last'][:30]}')")
+        # and up again: the prompt still in view
+        page.locator(".nt-input").focus()
+        page.evaluate("() => window.__keyboard(151)")
+        page.wait_for_timeout(600)
+        check(look(page)["last"].startswith("dev@web-01"), "keyboard up again: the prompt line is in view")
+        page.evaluate("() => window.__keyboard(null)")
+        page.wait_for_timeout(500)
 
-        # the win, typed with the phone keys for / and *
+        # the win, typed (the phone's keyboard has * itself) with the strip's /
         page.locator(".nt-input").focus()
         type_line(page, "rm ")
         tap_key(page, "/")
-        type_line(page, "var/log/nginx/")
-        tap_key(page, "*")
-        type_line(page, ".gz")
-        check(page.locator(".nt-input").input_value() == "rm /var/log/nginx/*.gz", "/ and * insert at the cursor")
+        type_line(page, "var/log/nginx/*.gz")
+        check(page.locator(".nt-input").input_value() == "rm /var/log/nginx/*.gz", "/ inserts at the cursor")
         enter(page)
         dialog = page.locator(".nt-dialog")
         dialog.wait_for(state="visible")
         check("complete" in dialog.inner_text().lower(), "the done banner")
+        # the done banner carries the reward: a tap on the output leaves it be
+        tap_at(page, ".nt-screen", 0.2, 0.1)
+        check(page.locator(".nt-dialog:not([hidden])").count() == 1, "a tap on the output leaves the done banner up")
         shot(page, "phone-landscape-done")
         tap(page, ".nt-dialog .nt-primary")
         page.locator(".nt-overlay").wait_for(state="detached")
         check(True, "Close tapped: the terminal is closed, the quest done")
         page.context.close()
         browser.close()
-    off_srv.shutdown()
+    prod_srv.shutdown()
     on_srv.shutdown()
     check(not ERRORS, f"no page errors ({ERRORS[:2]})")
     check(not OUTSIDE, f"no request left the origin ({OUTSIDE[:3]})")
