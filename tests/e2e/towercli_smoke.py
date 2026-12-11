@@ -59,10 +59,10 @@ CLI = {
     "page": [
         ("betterstack incident list", "paging you"),
         ("betterstack incident acknowledge 4211", "acknowledged by you"),
-        ("betterstack status-page get", "automatic"),
+        ("betterstack status-page get", "Downtime"),
         ('betterstack status-report create --title "Checkout errors" --resource checkout --status downtime --message "We\'re investigating failed payments."', "Created status report 9101"),
         ("systemctl restart shop", "dialog:Incident 4211 auto-resolved: checkout is up again."),
-        ("betterstack incident get 4211", "by itself"),
+        ("betterstack incident get 4211", "Resolved"),
     ],
     "page-end": 'betterstack status-update create 9101 --resource checkout --status resolved --message "Checkout works again."',
 }

@@ -16,4 +16,5 @@ hint.early: "The report says resolved, but the monitor still fails. That's the o
 hint.fix: "Customers know. Now the cause: systemctl status shop and journalctl -u shop show what happened to it."
 hint.close: "Checkout is back, and incident 4211 resolved itself, but your status report is still open: customers still read downtime. Close it with a last update (betterstack status-update --help)."
 say.autoresolved: "Incident 4211 auto-resolved: checkout is up again."
-hint.missed: "Incident 4211 resolved itself before anyone acknowledged it: it paged until the very end. To practise the whole drill, leave the terminal, come back and choose Start over, then acknowledge first."
+event.missed: "Incident 4211 resolved itself before anyone acknowledged it: it paged until the very end. To practise the whole drill, leave the terminal, come back and choose Start over, then acknowledge first."
+event.untold: "Checkout is back, but customers never got a word about it while it was down: the page only went red by itself. To practise the whole drill, leave the terminal, come back and choose Start over, and post a status report while it is still broken."

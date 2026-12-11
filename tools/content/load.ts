@@ -1851,8 +1851,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (inc.say !== undefined && inc.escalate_after === undefined) err(sFile, `uptime.incidents[${i}]: say is said when it escalates; give escalate_after`);
           if (inc.resolved_say !== undefined) need(sFile, inc.resolved_say);
           if (inc.resolved_say !== undefined && inc.auto_resolve !== true) err(sFile, `uptime.incidents[${i}]: resolved_say is said when it resolves itself; give auto_resolve: true`);
+          if (inc.auto_resolve === true && m && m.up_when === undefined) err(sFile, `uptime.incidents[${i}]: auto_resolve needs its monitor "${m.id}" to come back up (up_when)`);
         });
         for (const [i, c] of (u.statuspage?.components ?? []).entries()) if (c.monitor !== undefined && !ids.includes(c.monitor)) err(sFile, `uptime.statuspage.components[${i}]: monitor "${c.monitor}" is no monitor of uptime.monitors`);
+        // a status report names a component by its resource ID (its name in lower case, src/sim/uptime.ts resourceId)
+        const resIds = (u.statuspage?.components ?? []).map((c) => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'resource');
+        if (new Set(resIds).size !== resIds.length) err(sFile, `uptime.statuspage.components: two names give the same resource ID (${resIds.join(', ')}); name them apart`);
       }
       // the ops bot (DESIGN.md, The ops bot): its config is a file and its inbox a folder of this
       // machine; its facts need it

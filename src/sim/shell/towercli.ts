@@ -201,6 +201,7 @@ function flagsOf(cmd: string, args: string[], spec: FlagSpec, withJson = false):
   const r = parseFlags(args, { ...spec, long: { ...(withJson ? { json: 'bool' as const } : {}), ...spec.long } });
   if (!r.ok) {
     const bad = r.bad.startsWith('--') ? r.bad.split('=')[0]! : r.bad;
+    if (r.bad.includes('=') && spec.long?.[bad.slice(2)] === 'bool') return err([`flag ${bad} takes no value: give ${bad} alone, or leave it out`, `Run '${B} ${cmd} --help' for usage.`]);
     const known = Object.keys(spec.long ?? {}).length > 0 || spec.value || spec.bool;
     return err([`${known && (spec.long?.[bad.slice(2)] === 'value' || spec.value?.includes(bad.slice(1))) ? `flag needs an argument: ${bad}` : `unknown flag: ${bad}`}`, `Run '${B} ${cmd} --help' for usage.`]);
   }
@@ -440,7 +441,9 @@ function statusPage(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   if (sub === 'list') {
     if (!spec.statuspage) return r.f['json'] ? json([]) : ok(['No status pages.']);
     const p = spec.statuspage;
-    const rows = [{ id: pageId(p), name: p.title, url: p.url, status: open ? LABEL[u.page.status].toLowerCase() : autoDown(ctx, spec, p).length > 0 ? 'downtime' : 'operational', reports: (u.page.reports ?? []).length }];
+    // what visitors see as a whole: an automatic downtime is never hidden behind a milder report
+    const status = autoDown(ctx, spec, p).length > 0 ? 'downtime' : open ? LABEL[u.page.status].toLowerCase() : 'operational';
+    const rows = [{ id: pageId(p), name: p.title, url: p.url, status, reports: (u.page.reports ?? []).length }];
     if (r.f['json']) return json(rows);
     return ok(table(['ID', 'NAME', 'URL', 'STATUS'], rows.map((x) => [x.id, x.name, x.url, x.status])));
   }
@@ -469,8 +472,12 @@ function resourcesOf(p: StatusPageSpec, f: Record<string, string | true>, cmd: s
   if (want === undefined || want === true) return err([`required flag "resource" not set: which resource the update is about. Resources here: ${ids.join(', ')} (${B} status-page get)`, `Usage: ${HELP[cmd]!.subs![0]![0].replace(/^/, `${B} ${cmd} `)}`]);
   if (st === undefined || st === true) return err([`required flag "status" not set: ${RESOURCE_STATUSES.join(', ')}`]);
   if (!(RESOURCE_STATUSES as readonly string[]).includes(st)) {
-    const classic = ['investigating', 'identified', 'monitoring', 'operational'].includes(st.toLowerCase());
-    return err([`invalid value "${st}" for --status: one of ${RESOURCE_STATUSES.join(', ')}`, ...(classic ? [`A resource is down, degraded or resolved; "${st}" is what you are doing, so it goes in --message, as in --message "Investigating failed payments."`] : [])]);
+    const w = st.toLowerCase();
+    const classic = ['investigating', 'identified', 'monitoring'].includes(w);
+    const why = classic ? [`A resource is downtime, degraded or resolved; "${st}" is what you are doing, so it goes in --message, as in --message "Investigating failed payments."`]
+      : w === 'operational' || w === 'up' ? ['A resource that works again is resolved: --status resolved.']
+      : w === 'down' || w === 'outage' ? ['A resource that is down is downtime: --status downtime.'] : [];
+    return err([`invalid value "${st}" for --status: one of ${RESOURCE_STATUSES.join(', ')}`, ...why]);
   }
   const out: Record<string, ResourceStatus> = {};
   for (const w of want.split(',').map((x) => x.trim()).filter((x) => x !== '')) {
@@ -482,8 +489,13 @@ function resourcesOf(p: StatusPageSpec, f: Record<string, string | true>, cmd: s
   return out;
 }
 
-const messageOf = (f: Record<string, string | true>, rest: string[]): string => (typeof f['message'] === 'string' ? f['message'] : rest.join(' ')).trim().slice(0, 280);
 const NO_MESSAGE = 'required flag "message" not set: what the people reading the page should know, in quotes';
+/** --message "...": the words customers read. A stray word (an unquoted message) is refused, never guessed. */
+function messageOf(f: Record<string, string | true>, rest: string[]): string | CmdResult {
+  if (rest.length > 0) return err([`unexpected argument "${rest[0]}": put the whole message in quotes, as in --message "We are investigating failed payments."`]);
+  const m = typeof f['message'] === 'string' ? f['message'].trim().slice(0, 280) : '';
+  return m === '' ? err([NO_MESSAGE]) : m;
+}
 
 function reportOf(u: NonNullable<Ctx['s']['uptime']>, id: string | undefined, cmd: string) {
   const all = u.page.reports ?? [];
@@ -530,7 +542,7 @@ function statusReport(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const res = resourcesOf(p, r.f, 'status-report');
   if (isRes(res)) return res;
   const msg = messageOf(r.f, r.rest);
-  if (msg === '') return err([NO_MESSAGE]);
+  if (isRes(msg)) return msg;
   return asError(createReport(ctx, spec, p, title.trim().slice(0, 60), { resources: res, text: msg, notify: r.f['notify'] === true }, B));
 }
 
@@ -556,7 +568,7 @@ function statusUpdate(ctx: Ctx, spec: UptimeSpec, args: string[]): CmdResult {
   const res = resourcesOf(p, r.f, 'status-update');
   if (isRes(res)) return res;
   const msg = messageOf(r.f, words);
-  if (msg === '') return err([NO_MESSAGE]);
+  if (isRes(msg)) return msg;
   return asError(updateReport(ctx, spec, p, rep, { resources: res, text: msg, notify: r.f['notify'] === true }, B));
 }
 

@@ -22,7 +22,7 @@ import { fstabMounts, mountedAt, tarCompression, tarEntries } from './shell/stor
 import { opsbotSettings, opsbotTools } from './shell/opsbot';
 import { readKey } from './shell/webstorage';
 import { alertRuleState, replays, ruleNamed } from './obs/clock';
-import { monitorState, pageHonest, resolvedHonestly, uptimeNow } from './uptime';
+import { monitorState, pageHonest, resolvedHonestly, toldUpdate, uptimeNow } from './uptime';
 import { matches as promMatches, type MatchOp } from './obs/promql';
 
 export function pipelineFile(spec: ScenarioSpec, s: SimState): string | null {
@@ -113,7 +113,7 @@ export function scenarioEnv(src: FactSource): Env {
       statuspage_status: () => s().uptime?.page.status ?? 'operational',
       statuspage_resolved_honestly: () => resolvedHonestly(s()),
       statuspage_honest: () => (src.spec.uptime ? pageHonest(s(), src.spec.uptime) : true),
-      statuspage_told: () => (s().uptime?.page.updates ?? []).some((x) => x.whileDown && x.status !== 'resolved'),
+      statuspage_told: () => (s().uptime?.page.updates ?? []).some(toldUpdate),
       nginx_config_ok: () => nginxTest(s())?.ok ?? false,
       cloud_bill: () => {
         const c = s().cloud;

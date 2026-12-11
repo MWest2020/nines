@@ -65,6 +65,8 @@ export interface PageUpdate {
   report?: string;
   resources?: Record<string, ResourceStatus>;
   notify?: boolean;
+  /** every component down when it went out was named in it, not resolved (absent in older saves: true) */
+  covers?: boolean;
 }
 
 /** A status report (the vendor's model): a title, its resources with their status, and its updates. */
@@ -425,7 +427,13 @@ export const openReport = (u: UptimeState): StatusReport | undefined => (u.page.
 export function resolvedHonestly(s: SimState): boolean {
   const u = s.uptime;
   const last = u?.page.updates.at(-1);
-  return u?.page.status === 'resolved' && last?.status === 'resolved' && !last.whileDown;
+  return u?.page.status === 'resolved' && last?.status === 'resolved' && !last.whileDown && openReport(u) === undefined;
+}
+
+/** An update told customers about the outage: it went out while a monitor was down, was not a resolution,
+ *  and named every component that was down then (a report about a healthy part does not count). */
+export function toldUpdate(x: PageUpdate): boolean {
+  return x.whileDown && x.status !== 'resolved' && x.covers !== false;
 }
 
 /** The components whose monitor is down now. */

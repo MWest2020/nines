@@ -16,4 +16,5 @@ hint.early: "Het rapport zegt resolved, maar de monitor faalt nog. Dat is de ene
 hint.fix: "Klanten weten het. Nu de oorzaak: systemctl status shop en journalctl -u shop laten zien wat er met hem gebeurde."
 hint.close: "Checkout is terug en incident 4211 sloot zichzelf, maar je statusrapport staat nog open: klanten lezen nog downtime. Sluit het af met een laatste update (betterstack status-update --help)."
 say.autoresolved: "Incident 4211 auto-resolved: checkout is weer up."
-hint.missed: "Incident 4211 sloot zichzelf voordat iemand hem bevestigde: de pager ging tot het einde door. Wil je de hele oefening doen, verlaat dan de terminal, kom terug en kies Opnieuw beginnen, en bevestig deze keer eerst."
+event.missed: "Incident 4211 sloot zichzelf voordat iemand hem bevestigde: de pager ging tot het einde door. Wil je de hele oefening doen, verlaat dan de terminal, kom terug en kies Opnieuw beginnen, en bevestig deze keer eerst."
+event.untold: "Checkout is terug, maar klanten hoorden er geen woord over zolang het plat lag: de pagina kleurde alleen vanzelf rood. Wil je de hele oefening doen, verlaat dan de terminal, kom terug en kies Opnieuw beginnen, en post een statusrapport zolang het nog stuk is."

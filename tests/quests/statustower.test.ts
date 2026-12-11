@@ -233,14 +233,29 @@ describe('The honest page with the short commands (the fallback): acknowledge, t
     expect(sh(s, 'incident list')).toMatch(/escalated to Sam \(next on call\)/);
     expect(sh(s, 'incident ack 4211')).toMatch(/after it went to Sam/);
   });
-  it('fixed before anyone acknowledged it: it resolves itself, the ack is gone, and the hint says how to start over', () => {
+  it('fixed before anyone acknowledged or told: it resolves itself, and the game says for free how to start over', () => {
     const s = open('st-honest-page');
+    run(s, 'ls');
+    run(s, 'pwd');
     const r = run(s, 'systemctl restart shop');
-    expect(r.events.some((e) => e.id === 'uptime.4211.resolved')).toBe(true);
-    expect(hintsOf(r, 'st-honest-page')).toContain('hint.missed');
-    expect(sh(s, 'incident ack 4211')).toMatch(/is resolved \(by itself, before anyone acknowledged it\); there is nothing to acknowledge/);
+    expect(r.events.map((e) => e.id)).toEqual(['uptime.4211.resolved', 'missed', 'untold']);
+    // no paid hint that is wrong now (the pager no longer rings, checkout is not red, no report is open)
+    expect(r.hints).toEqual([]);
+    expect(run(s, 'pwd').hints).toEqual([]);
+    expect(sh(s, 'incident ack 4211')).toMatch(/is resolved \(by itself, before anyone acknowledged it\); there is nothing to acknowledge\.\nTo practise taking it: leave the terminal, come back and choose Start over\./);
     expect(done(run(s, 'true'))).not.toContain('ack');
-    expect(createTranslator(bundle().locales, 'en')('quest.st-honest-page.hint.missed')).toMatch(/Start over/);
+    const t = createTranslator(bundle().locales, 'en');
+    expect(t('quest.st-honest-page.event.missed')).toMatch(/Start over/);
+    expect(t('quest.st-honest-page.event.untold')).toMatch(/Start over/);
+  });
+  it('a report about the healthy storefront only does not count as telling customers', () => {
+    const s = open('st-honest-page');
+    run(s, 'betterstack incident acknowledge 4211');
+    const r = run(s, 'betterstack status-report create --title "Slow" --resource storefront --status degraded --message "Slow pages."');
+    expect(done(r)).toEqual(['ack']);
+    const fix = run(s, 'systemctl restart shop');
+    expect(fix.events.map((e) => e.id)).toContain('untold');
+    expect(run(s, 'betterstack status-update create 9101 --resource storefront --status resolved --message "Fine."').won).toBe(false);
   });
   it('the hints: acknowledge it, then the page, then close the page too', () => {
     const s = open('st-honest-page');
@@ -399,6 +414,8 @@ describe('the validator on auto_resolve', () => {
   it('resolved_say needs auto_resolve, and a locale key the quest has', () => {
     expect(errorsAfter((s) => s.replace('auto_resolve: true, ', ''))).toMatch(/resolved_say is said when it resolves itself; give auto_resolve: true/);
     expect(errorsAfter((s) => s.replace('resolved_say: say.autoresolved', 'resolved_say: say.nothing'))).toMatch(/say\.nothing/);
+    expect(errorsAfter((s) => s.replace(`, up_when: 'service("shop") == "active"'`, ''))).toMatch(/auto_resolve needs its monitor "checkout" to come back up \(up_when\)/);
+    expect(errorsAfter((s) => s.replace('- {name: Storefront, monitor: storefront}', '- {name: Check out, monitor: storefront}').replace('- {name: Checkout, monitor: checkout}', '- {name: Check-out, monitor: checkout}'))).toMatch(/two names give the same resource ID/);
     expect(errorsAfter((s) => s)).not.toMatch(/st-honest-page/);
   });
 });
