@@ -71,7 +71,8 @@
 // and the loader its maps, NPCs, texts and the village's way onto the lane (`release: newGameIntro`; the
 // village's tiles stay as they are), and tools/check-dist.mjs refuses dist/
 // when any of it is there anyway; a save from before skips it, and so does any game past its first map.
-// A preview turns it on: NINES_RELEASE=newGameIntro (the hints preview, tools/preview/deploy.sh hints).
+// With it off again (a rollback), a preview turns it on: NINES_RELEASE=newGameIntro (the hints preview,
+// tools/preview/deploy.sh hints).
 // To roll back: set it false here. To drop it for good: delete src/game/intro/, src/core/intro.ts, the
 // home and lane maps and NPCs (home-*, loopback-lane, lane-*), the village's flagged objects,
 // content/locales/release/newGameIntro and the code that names NEW_GAME_INTRO.

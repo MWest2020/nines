@@ -438,9 +438,14 @@ function organisationsPage(locale, assets) {
 function privacyPage(locale, assets) {
   const c = COPY[locale].privacy;
   // a section about a feature behind a release flag (<!-- release:<flag> -->, tools/vite-plugin-site.ts) is
-  // in the game's own copy only in a build with that flag; the website's game never has one, so neither has
-  // this page (the mentor hint's section stays out of worldofnines.com until Mark says production)
-  const src = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8').replace(/<!-- release:([A-Za-z]+) -->[\s\S]*?<!-- \/release:\1 -->\n?/g, '');
+  // in the game's own copy only in a build with that flag; the website's game is the production build, so this
+  // page keeps exactly the sections whose flag src/core/flags.json has on (the new-game intro's since 12 Dec
+  // 2026; the mentor hint's stays out of worldofnines.com until Mark says production)
+  const flags = JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'flags.json'), 'utf8'));
+  const src = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8').replace(/<!-- release:([A-Za-z]+) -->([\s\S]*?)<!-- \/release:\1 -->\n?/g, (_, flag, body) => {
+    if (!Object.hasOwn(flags, flag)) throw new Error(`site/privacy.html: a section for an unknown release flag ${flag}`);
+    return flags[flag] === true ? body : '';
+  });
   const updated = /<p class="updated">([^<]*)<\/p>/.exec(src)?.[1] ?? '';
   const m = new RegExp(`<section id="${locale}" lang="${locale}">([\\s\\S]*?)</section>`).exec(src);
   if (!m) throw new Error(`site/privacy.html has no <section id="${locale}">`);

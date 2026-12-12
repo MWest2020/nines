@@ -157,12 +157,21 @@ describe('the built site', () => {
     expect(page('/nl/privacy/')).toContain('laadt alleen zijn eigen bestanden');
     expect(src).toContain('Cloudflare Pages');
   });
-  it('the privacy pages leave out the sections of release flags (the mentor hint), as the game does with its flag off', () => {
+  it('the privacy pages keep the sections of release flags on in production and leave out the rest, as the game does', () => {
     const src = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8');
+    const flags = JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'flags.json'), 'utf8')) as Record<string, boolean>;
     expect(src).toContain('<!-- release:mentorHints -->');
+    expect(src).toContain('<!-- release:newGameIntro -->');
     for (const p of ['/privacy/', '/nl/privacy/']) {
-      expect(page(p)).not.toMatch(/anthropic|claude|release:/i);
+      expect(page(p)).not.toMatch(/release:/i);
+      // the mentor hint (off): not a word of it
+      expect(flags.mentorHints).toBe(false);
+      expect(page(p)).not.toMatch(/anthropic|claude/i);
     }
+    // the new-game intro (on since 12 Dec 2026): its answers and where they stay, as the game's own copy says
+    const intro = flags.newGameIntro === true;
+    expect(page('/privacy/').includes('The new-game intro asks your name')).toBe(intro);
+    expect(page('/nl/privacy/').includes('De intro van een nieuw spel vraagt je naam')).toBe(intro);
   });
 });
 

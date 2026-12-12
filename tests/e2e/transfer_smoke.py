@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, serve, PAST_INTRO  # noqa: E402
+from smoke import BASE, MENU_ROWS, serve, PAST_INTRO, menu_xy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -74,12 +74,14 @@ def shot(page: Page, name: str) -> None:
 
 def open_transfer(page: Page) -> None:
     """The HUD's menu icon, then Transfer progress: since the supporter gate's row came in (2 Dec
-    2026) the menu has two columns, and Transfer progress is the fourth row of the right one."""
+    2026) the menu has two columns, and Transfer progress is the third row from the end (Transfer progress,
+    Supporter unlock, Close; smoke.py menu_xy)."""
     box = page.locator("canvas").bounding_box()
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    page.mouse.click(box["x"] + (4 + 8 + 112 + 30) * scale, box["y"] + (24 + 18 + 3 * 15 + 6) * scale)
+    tx, ty = menu_xy(MENU_ROWS - 3)
+    page.mouse.click(box["x"] + tx * scale, box["y"] + ty * scale)
     page.wait_for_selector(".nx-transfer .nx-view-home:not([hidden])", timeout=5000)
 
 

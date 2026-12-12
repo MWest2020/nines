@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, Grid, Player, open_terminal, run, PAST_INTRO  # noqa: E402
+from smoke import BASE, INTRO_ROW, ROOT, Grid, Player, open_terminal, run, PAST_INTRO  # noqa: E402
 from medior_smoke import read_dialogue  # noqa: E402
 from observatory_smoke import dialogue_or_box_open, dialogue_through, serve_preview  # noqa: E402
 
@@ -141,6 +141,9 @@ def credits(page: Page) -> None:
     page.wait_for_timeout(400)
     page.keyboard.press("ArrowRight")
     page.wait_for_timeout(120)
+    for _ in range(INTRO_ROW):  # Work as heads the right column with the intro's row; Credits is next
+        page.keyboard.press("ArrowDown")
+        page.wait_for_timeout(120)
     page.keyboard.press("Enter")
     page.wait_for_timeout(600)
     for _ in range(400):
