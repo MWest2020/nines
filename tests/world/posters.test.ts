@@ -5,10 +5,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { readMap, usableAt } from '../../src/world/grid';
+import { HOME_MAPS } from '../../src/core/intro';
 import { content } from '../helpers';
 
+// the towns' posters; the two in the player's bedroom (the new-game intro, release flag newGameIntro) are
+// furniture with one line each, like the CRT and the bed (tests/world/home.test.ts, the signs in EN and NL)
 const posters = () =>
-  content().maps.flatMap((m) => {
+  content().maps.filter((m) => !HOME_MAPS.includes(m.id)).flatMap((m) => {
     const w = readMap(m.id, m.map);
     return w.objects.filter((o) => o.type === 'sign' && o.name.startsWith('poster-')).map((o) => ({ map: m.id, w, o }));
   });

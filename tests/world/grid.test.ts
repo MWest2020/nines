@@ -51,12 +51,18 @@ describe('the world grid', () => {
       'exit-0-arcade',
       'grachtgarant-lobby',
       'hackerspace',
+      // the player's home and its street (the new-game intro, release flag newGameIntro, on since 12 Dec 2026)
+      'home-downstairs',
+      'home-upstairs',
       'homelab-store',
       'junior-village',
       'kernel-koffie',
       'kraakwijk',
+      'lane-harm',
+      'lane-rik',
       'library',
       'lighthouse',
+      'loopback-lane',
       'medior-city',
       'prompt-tower',
       'rackwerf-office',
@@ -320,11 +326,13 @@ describe('the gate to Medior City', () => {
     // open: a walk from the start reaches the gate door
     expect(findPath(w, objectNamed(w, 'player-start')!, { x: 39, y: 15 }, new Set(), doorTiles(w))).not.toBeNull();
   });
+  // Junior Village with its buildings, and the player's home on Loopback Lane next to it (the new-game intro)
+  const JUNIOR_REACH = ['cafe-localhost', 'home-downstairs', 'home-upstairs', 'homelab-store', 'junior-village', 'lane-harm', 'lane-rik', 'library', 'loopback-lane', 'server-room', 'village-office'];
   it('keeps Medior City and its interior out of reach while shut, and lets a save back in once open', () => {
-    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'library', 'server-room', 'village-office']);
+    expect([...openMaps(allWorlds(), () => false)].sort()).toEqual(JUNIOR_REACH);
     // Junior Village is open (it has no gate), Medior City not, and so neither is anything after it
     // (core/game.ts townOpen follows the road): neither the road nor the taxi goes there
-    expect([...openMaps(allWorlds(), (t) => t === 'junior')].sort()).toEqual(['cafe-localhost', 'homelab-store', 'junior-village', 'library', 'server-room', 'village-office']);
+    expect([...openMaps(allWorlds(), (t) => t === 'junior')].sort()).toEqual(JUNIOR_REACH);
     // and the way back from Senior Metropolis is a door with town: medior, so even a ride to the
     // Metropolis with Medior City shut (no real save can) would not reach the city
     expect(openMaps(allWorlds(), (t) => t !== 'medior').has('medior-city')).toBe(false);
@@ -337,12 +345,18 @@ describe('the gate to Medior City', () => {
       'exit-0-arcade',
       'grachtgarant-lobby',
       'hackerspace',
+      // the player's home and its street (the new-game intro, release flag newGameIntro, on since 12 Dec 2026)
+      'home-downstairs',
+      'home-upstairs',
       'homelab-store',
       'junior-village',
       'kernel-koffie',
       'kraakwijk',
+      'lane-harm',
+      'lane-rik',
       'library',
       'lighthouse',
+      'loopback-lane',
       'medior-city',
       'prompt-tower',
       'rackwerf-office',

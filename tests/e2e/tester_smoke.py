@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, run, serve, tester_yaml, Handler  # noqa: E402
+from smoke import BASE, ROOT, run, serve, tester_yaml, Handler, PAST_INTRO  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 OUT = ROOT / "test-results" / "dist-tester"
@@ -131,6 +131,7 @@ def main() -> int:
         # 0. the built dist/ has no route: the hold does nothing, and a stored switch is ignored
         httpd, origin = serve()
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
@@ -157,6 +158,7 @@ def main() -> int:
 
         httpd, origin = serve_test_copy()
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)

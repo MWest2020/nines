@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, Grid, Player, Touch  # noqa: E402
+from smoke import BASE, ROOT, Grid, Player, Touch, PAST_INTRO  # noqa: E402
 from observatory_smoke import serve_preview  # noqa: E402
 
 ARGS = sys.argv[1:]
@@ -63,6 +63,7 @@ def build() -> None:
 def phone(browser, origin: str, village: Grid, gate: tuple[int, int], device: dict) -> None:
     """A touch screen without a keyboard: tap the barrier, tap the field, type, tap Open."""
     ctx = browser.new_context(**device)
+    ctx.add_init_script(PAST_INTRO)
     page = ctx.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -132,6 +133,7 @@ def main() -> None:
             exe = os.environ.get("CHROME")
             browser = pw.chromium.launch(**({"executable_path": exe} if exe else {}))
             ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US")
+            ctx.add_init_script(PAST_INTRO)
             ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith(origin) and not r.url.startswith(("data:", "blob:")) else None)
             page = ctx.new_page()
             errors: list[str] = []
@@ -183,6 +185,7 @@ def main() -> None:
             ctx.close()
             # Dutch, a fresh device
             ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="nl-NL")
+            ctx.add_init_script(PAST_INTRO)
             page = ctx.new_page()
             page.goto(origin + BASE)
             page.wait_for_timeout(2500)

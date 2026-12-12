@@ -134,7 +134,7 @@ src/
                     cloudSave, off: no cloud save yet (content asks release("cloudSave"));
                     observatory, off: flagged content left out (Release flags in content);
                     mobileTerminal, on (11 Dec 2026): the terminal on a phone (The Phaser layer, TerminalOverlay)
-                    newGameIntro, off: the new-game intro (The new-game intro, below)
+                    newGameIntro, on (12 Dec 2026): the new-game intro (The new-game intro, below)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -2106,8 +2106,10 @@ in the chunk with the endpoint, and checks the CSP. CI builds and checks that pr
 ## The new-game intro (release flag newGameIntro)
 
 DESIGN.md, The new-game intro, has what the player sees. `NEW_GAME_INTRO` (`src/core/flags.ts`) is a
-build-time constant (`__NINES_NEW_GAME_INTRO__`, vite.config.ts): off in `src/core/flags.json`, on in a
-preview built with `NINES_RELEASE=newGameIntro` (the hints preview has it). With it on, and only then:
+build-time constant (`__NINES_NEW_GAME_INTRO__`, vite.config.ts): on in `src/core/flags.json` since Mark's
+"I liv it. go live" of 12 Dec 2026 (#144), so in production and in every preview. To roll back: set it
+`false` there; a build is then without all of it again (a preview can still turn it on with
+`NINES_RELEASE=newGameIntro`). With it on, and only then:
 
 - the loader keeps what is marked `release: newGameIntro`: the two maps of the player's home
   (`home-upstairs`, `home-downstairs`, with their own sheet `assets/tiles/home.png`), the street the house
@@ -2122,7 +2124,11 @@ preview built with `NINES_RELEASE=newGameIntro` (the hints preview has it). With
   narration, and on every arrival downstairs while the intro is `home` starts the morning talk with the
   household NPC (`api.talk`), then sets the intro `done` (`GameStore.finishIntro`);
 - the menu has "Replay the intro" (and `ninesOpen('intro')` with the debug switch): the board with the
-  answers given before, then back to `home-start`; closing it changes nothing.
+  answers given before, then back to `home-start`; closing it changes nothing;
+- `main.ts` starts a new game past the intro (intro `done`, in Junior Village) when localStorage has
+  `nines.debug = 1` and `nines.debug.intro = skip`: the switch of the browser checks that play from the
+  village (`PAST_INTRO` in `tests/e2e/smoke.py`); no player sets it, and `tests/e2e/intro_smoke.py`
+  checks that production opens the board without it and skips it with it.
 
 Two small engine pieces serve it and cost nothing while it is off: an NPC's `appears` (a progress
 condition; WorldScene places the NPC only while it holds, and NPCs may share a slot only when each has

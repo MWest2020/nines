@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, serve, tester_yaml  # noqa: E402
+from smoke import BASE, ROOT, serve, tester_yaml, PAST_INTRO  # noqa: E402
 from tester_smoke import VERSION_AT, build_test_copy, hold, open_menu, route_row, serve_test_copy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
@@ -95,6 +95,7 @@ def main() -> int:
         exe = os.environ.get("CHROME")
         browser = pw.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--disable-gpu"])
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
@@ -138,6 +139,7 @@ def main() -> int:
 
         # 3. a phone, in Dutch: floor 3
         ctx = browser.new_context(viewport={"width": 393, "height": 851}, is_mobile=True, has_touch=True, device_scale_factor=2, locale="nl-NL")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)

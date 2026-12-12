@@ -18,7 +18,8 @@ import { CONTENT_DIR, SCHEMA_DIR } from '../helpers';
 const bundles = new Map<boolean, ContentBundle>();
 const load = (flag: boolean): ContentBundle => {
   if (!bundles.has(flag)) {
-    const r = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags(flag ? ['newGameIntro'] : []) });
+    // the flag set either way, whatever src/core/flags.json has (on in production since 12 Dec 2026)
+    const r = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: { ...releaseFlags([]), newGameIntro: flag } });
     if (!r.bundle) throw new Error(r.errors.join('\n'));
     bundles.set(flag, r.bundle);
   }

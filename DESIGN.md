@@ -1312,7 +1312,7 @@ the house build lol. And some other houses with people. Also, intro 4 slides eno
 And I don't like the who pushes you [...] the spouse is opposite gender. We are not getting into that.
 Otherwise just the kid": four pages, no question about who is at home, and a real house on a street with
 neighbours. Behind the release flag `newGameIntro`
-(off until Mark says live; ARCHITECTURE.md, The new-game intro). Our own character, room and words: the
+(live since Mark's "I liv it. go live" of 12 Dec 2026, #144; ARCHITECTURE.md, The new-game intro). Our own character, room and words: the
 "What we never do" list above applies in full, and the denylist refuses the well-known opening lines.
 
 **The mentor: Tilde.** A retired sysop, named after `~`, your home directory: grey hair in a bun, glasses,

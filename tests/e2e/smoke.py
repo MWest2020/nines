@@ -41,6 +41,11 @@ KEYS = {"up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "Arr
 # NPC slots, as the game reads them (isNpcSlot in src/world/grid.ts): an NPC may stand there, so
 # the walk never plans through one, whichever quests the content folder holds.
 NPC_SLOT = re.compile(r"^(npc|cameo)-[0-9]+$|^gate-[a-z0-9-]+$")
+# A new game in these checks starts in Junior Village, past the new-game intro (release flag newGameIntro,
+# on in production since 12 Dec 2026): every context of a suite that starts one adds this init script, the
+# switch src/main.ts reads (nines.debug = 1 and nines.debug.intro = skip; no player sets them).
+# tests/e2e/intro_smoke.py plays the intro itself and checks that the switch skips it.
+PAST_INTRO = "try { localStorage.setItem('nines.debug', '1'); localStorage.setItem('nines.debug.intro', 'skip'); } catch (e) {}"
 
 
 def tester_yaml() -> str:
@@ -1208,6 +1213,7 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
     """A Pixel-class phone in portrait: tap to walk and use, the terminal with a soft keyboard,
     the D-pad, the use, back and menu buttons, and the controls setting."""
     ctx = browser.new_context(**device, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
     ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     ctx.add_init_script(FAKE_KEYBOARD)
@@ -1375,6 +1381,7 @@ def phone_editors(page: Page, f: "Touch", vh: int, shots: Path | None = None) ->
 
 def touch_landscape(browser, origin: str, device: dict, village: Grid, room: Grid, shots: Path | None, watch) -> None:
     ctx = browser.new_context(**device, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
     ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     watch(ctx)
@@ -1398,6 +1405,7 @@ def touch_landscape(browser, origin: str, device: dict, village: Grid, room: Gri
 
 def touch_layout_only(browser, origin: str, name: str, device: dict, mode: str, shot: str, shots: Path | None, watch) -> None:
     ctx = browser.new_context(**device, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
     ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     watch(ctx)
@@ -1465,6 +1473,7 @@ def main() -> int:
             # play everything with the network off.
             print("desktop, offline after the first load")
             ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+            ctx.add_init_script(PAST_INTRO)
             # the dev-only list of commands no machine has (src/sim/unknown.ts), printed at the end
             ctx.add_init_script("try { localStorage.setItem('nines.debug', '1') } catch (e) {}")
             watch(ctx)

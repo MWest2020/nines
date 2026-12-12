@@ -59,7 +59,7 @@
 //
 // newGameIntro (Mark's mail of 12 Dec 2026: "Als een nieuwe speler begint hebben we eigenlijk een soort van
 // [mentor] nodig [...] Die de wonderlijke wereld van internet en computers uitlegt. Dan moet nines in een
-// huis wakker worden"): off. A new game opens with Tilde, a retired sysop of our own, on an old bulletin
+// huis wakker worden"): on since Mark's "I liv it. go live" (mail of 12 Dec 2026, #144). A new game opens with Tilde, a retired sysop of our own, on an old bulletin
 // board: four pages about the internet and computers, then three questions (name, boy/girl/rather not
 // say, age). The player wakes up in a bedroom full of consoles, PCs and a rack (content/maps/home-
 // upstairs.json); downstairs mom (under 18, and for rather not say) or a boy's wife or a girl's husband

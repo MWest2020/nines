@@ -106,11 +106,13 @@ jobs:
         env:
           MOBILE_TERMINAL_BUILD: test-results/preview-mentor
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/mobile_terminal_smoke.py "$RUNNER_TEMP/mobile-terminal-shots"'
-      # The new-game intro (release flag newGameIntro, off in production; DESIGN.md, The new-game intro): the
-      # flag-on copy builds and passes check-dist; a new game played through Tilde's board, the bedroom and the
-      # talk downstairs to Femke's first quest, on a desktop and on a phone in landscape; a save from before
-      # skips it; dist/ (the flag off) has none of it (tests/e2e/intro_smoke.py)
-      - name: The new-game intro, flag on and off
+      # The new-game intro (release flag newGameIntro, on in production since 12 Dec 2026; DESIGN.md, The new-game
+      # intro): the flag-on copy builds and passes check-dist, so a rollback to false keeps this play-through; a
+      # new game played through Tilde's board, the house and Loopback Lane to Femke's first quest, on a desktop
+      # and on a phone in landscape; a save from before skips it; dist/ follows flags.json: with the flag on its
+      # new game opens the board and the other checks' switch skips it, with it off it has none of it
+      # (tests/e2e/intro_smoke.py)
+      - name: The new-game intro, the flag-on copy and production
         run: |
           NINES_RELEASE=newGameIntro npx vite build --outDir test-results/preview-intro --logLevel warn
           node tools/check-dist.mjs test-results/preview-intro --release=newGameIntro

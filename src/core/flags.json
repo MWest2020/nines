@@ -5,5 +5,5 @@
   "statustower": false,
   "mentorHints": false,
   "mobileTerminal": true,
-  "newGameIntro": false
+  "newGameIntro": true
 }

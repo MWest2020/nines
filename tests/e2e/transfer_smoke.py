@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, serve  # noqa: E402
+from smoke import BASE, serve, PAST_INTRO  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -173,7 +173,10 @@ def main() -> None:
     try:
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=CHROME, args=args) if CHROME else pw.chromium.launch(args=args)
-            new = lambda: browser.new_context(viewport={"width": 1000, "height": 800}, locale="en-US", accept_downloads=True)  # noqa: E731
+            def new():
+                ctx = browser.new_context(viewport={"width": 1000, "height": 800}, locale="en-US", accept_downloads=True)
+                ctx.add_init_script(PAST_INTRO)
+                return ctx
 
             # 1. device A exports a file
             ca = new()
