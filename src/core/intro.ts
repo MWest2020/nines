@@ -56,12 +56,16 @@ export const HOUSEHOLD_NPC: Readonly<Record<Household, string>> = { mom: 'home-m
  * The letters a name may use: what the pixel font draws (src/game/ui/glyphs.json), without braces or
  * anything that reads as markup or a placeholder. Everything else is left out as it is typed.
  */
-const NAME_CHAR = /[A-Za-z0-9 .'_\-éèëêáàäíïóöúüçñÉÈËÊÁÀÄÍÏÓÖÚÜÇÑ]/;
+const NAME_CHAR = /[A-Za-z0-9 .'_\-éèëêáàäíïóöúüçñ]/;
+
+/** Accented capitals the pixel font has no glyph for: written without the accent (É becomes E). */
+const UPPER_ACCENTED = /[ÉÈËÊÁÀÄÍÏÓÖÚÜÇÑ]/;
 
 /** A typed name made safe: allowed characters only, spaces evened out, at most NAME_MAX; empty is "Nines". */
 export function cleanName(raw: unknown): string {
   if (typeof raw !== 'string') return DEFAULT_NAME;
-  const kept = [...raw.normalize('NFC')].filter((c) => NAME_CHAR.test(c)).join('');
+  const folded = [...raw.normalize('NFC')].map((c) => (UPPER_ACCENTED.test(c) ? c.normalize('NFD')[0]! : c));
+  const kept = folded.filter((c) => NAME_CHAR.test(c)).join('');
   const name = kept.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).trim();
   return name === '' ? DEFAULT_NAME : name;
 }
@@ -116,9 +120,9 @@ export function needsIntro(game: Pick<GameState, 'intro' | 'ticks' | 'player'>, 
  * The answers given: kept in the save, the intro at "home" (the morning talk downstairs comes next). A
  * new game also gets the look for the answer; a replay keeps the outfit the player chose since.
  */
-export function withProfile(game: GameState, answers: IntroAnswers): GameState {
+export function withProfile(game: GameState, answers: IntroAnswers, replay = false): GameState {
   const profile = profileOf(answers);
-  const outfit = game.intro === 'new' ? introLook(game.outfit, profile.gender) : game.outfit;
+  const outfit = replay ? game.outfit : introLook(game.outfit, profile.gender);
   return { ...game, profile, intro: 'home', outfit };
 }
 

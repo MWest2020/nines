@@ -38,7 +38,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
 };
 
 const btn = (cls: string, text: string, onClick: () => void): HTMLButtonElement => {
-  const b = el('button', `ni-btn ${cls}`, text);
+  const b = el('button', `nin-btn ${cls}`, text);
   b.type = 'button';
   b.addEventListener('click', onClick);
   return b;
@@ -70,37 +70,41 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
     const root = el('div', 'nines-intro');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-labelledby', 'ni-title');
-    const screen = el('div', 'ni-screen');
-    const head = el('header', 'ni-head');
-    const title = el('h2', 'ni-title', t('intro.title'));
-    title.id = 'ni-title';
-    const count = el('span', 'ni-count');
+    root.setAttribute('aria-labelledby', 'nin-title');
+    const screen = el('div', 'nin-screen');
+    const head = el('header', 'nin-head');
+    const title = el('h2', 'nin-title', t('intro.title'));
+    title.id = 'nin-title';
+    const count = el('span', 'nin-count');
     count.setAttribute('aria-hidden', 'true');
-    const skip = btn('ni-skip', t('intro.skip'), () => go(firstQuestion()));
+    const skip = btn('nin-skip', t('intro.skip'), () => go(firstQuestion()));
     head.append(title, count, skip);
-    if (o.replay) head.append(btn('ni-close', '×', () => done(null)));
-    const body = el('div', 'ni-body');
-    const face = el('figure', 'ni-face');
+    if (o.replay) {
+      const close = btn('nin-close', '×', () => done(null));
+      close.setAttribute('aria-label', t('intro.close'));
+      head.append(close);
+    }
+    const body = el('div', 'nin-body');
+    const face = el('figure', 'nin-face');
     if (o.portrait) {
-      o.portrait.className = 'ni-portrait';
+      o.portrait.className = 'nin-portrait';
       o.portrait.setAttribute('role', 'img');
       o.portrait.setAttribute('aria-label', t('intro.portrait'));
       face.append(o.portrait);
     }
-    const talk = el('div', 'ni-talk');
-    const who = el('p', 'ni-who');
-    const text = el('p', 'ni-text');
+    const talk = el('div', 'nin-talk');
+    const who = el('p', 'nin-who');
+    const text = el('p', 'nin-text');
     text.setAttribute('aria-live', 'polite');
-    const form = el('form', 'ni-form');
+    const form = el('form', 'nin-form');
     form.noValidate = true;
-    const note = el('p', 'ni-note');
+    const note = el('p', 'nin-note');
     note.setAttribute('aria-live', 'polite');
     talk.append(who, text, form, note);
     body.append(face, talk);
-    const foot = el('footer', 'ni-foot');
-    const back = btn('ni-back', t('intro.back'), () => previous());
-    const next = btn('ni-next ni-primary', t('intro.next'), () => primary());
+    const foot = el('footer', 'nin-foot');
+    const back = btn('nin-back', t('intro.back'), () => previous());
+    const next = btn('nin-next nin-primary', t('intro.next'), () => primary());
     foot.append(back, next);
     screen.append(head, body, foot);
     root.append(screen);
@@ -109,10 +113,10 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
 
     /** The step's choices (gender, who is at home), as buttons; the one picked before is pressed. */
     const choices = (values: readonly string[], picked: string | null, label: (v: string) => string, pick: (v: string) => void): void => {
-      const row = el('div', 'ni-choices');
+      const row = el('div', 'nin-choices');
       row.setAttribute('role', 'group');
       for (const v of values) {
-        const b = btn('ni-choice', label(v), () => {
+        const b = btn('nin-choice', label(v), () => {
           pick(v);
           go(at + 1);
         });
@@ -123,7 +127,7 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
     };
 
     const field = (cls: string, label: string, value: string, numeric: boolean): HTMLInputElement => {
-      const input = el('input', `ni-field ${cls}`);
+      const input = el('input', `nin-field ${cls}`);
       input.type = 'text';
       input.value = value;
       input.autocomplete = 'off';
@@ -159,25 +163,25 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       back.disabled = at === 0;
       next.hidden = s.kind === 'gender' || s.kind === 'home';
       next.textContent = s.kind === 'name' || s.kind === 'age' ? t('intro.ok') : t('intro.next');
-      root.classList.toggle('ni-system', s.kind === 'say' && s.system === true);
+      root.classList.toggle('nin-system', s.kind === 'say' && s.system === true);
       who.textContent = s.kind === 'say' && s.system ? '' : t('intro.mentor');
       const player = cleanName(answers.name);
       if (s.kind === 'say') text.textContent = t(s.key, { player });
       else if (s.kind === 'name') {
         text.textContent = t('intro.q.name');
-        input = field('ni-name', t('intro.name_label'), answers.name, false);
+        input = field('nin-name', t('intro.name_label'), answers.name, false);
       } else if (s.kind === 'gender') {
         text.textContent = t('intro.q.gender');
         choices(GENDERS, answers.gender, (v) => t(`intro.a.${v}`), (v) => (answers.gender = v as Gender));
       } else if (s.kind === 'age') {
         text.textContent = t('intro.q.age');
-        input = field('ni-age', t('intro.age_label'), answers.age, true);
+        input = field('nin-age', t('intro.age_label'), answers.age, true);
       } else {
         text.textContent = t('intro.q.home');
         choices(SPOUSES, answers.spouse, (v) => t(`intro.a.${v}`), (v) => (answers.spouse = v as Spouse));
       }
       // focus what answers this step: the field, the choice picked before (or the first), else Next
-      const pressed = form.querySelector<HTMLButtonElement>('.ni-choice[aria-pressed="true"]') ?? form.querySelector<HTMLButtonElement>('.ni-choice');
+      const pressed = form.querySelector<HTMLButtonElement>('.nin-choice[aria-pressed="true"]') ?? form.querySelector<HTMLButtonElement>('.nin-choice');
       (input ?? pressed ?? next).focus({ preventScroll: true });
       if (input) input.select();
     };
@@ -190,6 +194,10 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
     };
 
     const previous = (): void => {
+      // what was typed is kept for when the player comes back to that question
+      const s = steps()[at]!;
+      if (input && s.kind === 'name') answers.name = input.value;
+      if (input && s.kind === 'age') answers.age = input.value.trim();
       if (at > 0) go(at - 1);
       else if (o.replay) done(null);
     };
@@ -226,6 +234,27 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       // other DOM overlays do). Typing into a field still works: that is the browser's default action.
       e.stopPropagation();
       const target = e.target as HTMLElement | null;
+      // keys aimed at anything behind the board (the touch controls) do nothing; Tab stays on the board
+      if (!target || !root.contains(target)) {
+        e.preventDefault();
+        if (e.key === 'Tab') (input ?? next).focus();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = [...root.querySelectorAll<HTMLElement>('button:not([disabled]):not([hidden]), input')].filter((x) => x.getClientRects().length > 0);
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && target === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && target === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+        return;
+      }
+      // a key held down, or Enter that ends a composed character (an accent, a phone keyboard's word), is not an answer
+      if (e.isComposing || (e.repeat && (e.key === 'Enter' || e.key === ' '))) return;
       const onButton = target instanceof HTMLButtonElement;
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -237,8 +266,8 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       } else if (e.key === ' ' && !onButton && target?.tagName !== 'INPUT') {
         e.preventDefault();
         primary();
-      } else if (e.key.startsWith('Arrow') && onButton && target.classList.contains('ni-choice')) {
-        const list = [...form.querySelectorAll<HTMLButtonElement>('.ni-choice')];
+      } else if (e.key.startsWith('Arrow') && onButton && target.classList.contains('nin-choice')) {
+        const list = [...form.querySelectorAll<HTMLButtonElement>('.nin-choice')];
         const i = list.indexOf(target as HTMLButtonElement);
         const d = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1;
         list[(i + d + list.length) % list.length]?.focus();

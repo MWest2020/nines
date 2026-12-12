@@ -58,7 +58,7 @@ export async function playIntro(game: Phaser.Game, api: GameApi, replay: boolean
   try {
     const answers: IntroAnswers | null = await openIntro({ t: api.t, prefill: api.store.game.profile, portrait: portrait(game, api), replay });
     if (!answers) return;
-    api.store.answerIntro(answers);
+    api.store.answerIntro(answers, replay);
     if (replay) {
       const world = game.scene.getScene('world');
       if (world) world.scene.restart({ map: HOME_START.map, point: HOME_START.point });
@@ -72,17 +72,28 @@ export async function playIntro(game: Phaser.Game, api: GameApi, replay: boolean
 
 let talking = false;
 
-/** Downstairs after the questions: whoever waits there says it is time to start taking jobs; that ends the intro. */
-async function morningTalk(api: GameApi): Promise<void> {
-  const who = householdOf(api.store.game);
-  if (talking || api.store.game.intro !== 'home' || !who) return;
+/**
+ * Downstairs after the questions: whoever waits there says it is time to start taking jobs; that ends the
+ * intro. The world is held still from the arrival on (the fade in, then the talk), and nothing is said
+ * when the player is no longer downstairs or Tilde's board is open (a replay).
+ */
+function morningTalk(api: GameApi, delay: number): void {
+  if (talking || api.store.game.intro !== 'home') return;
   talking = true;
-  try {
-    await api.talk(HOUSEHOLD_NPC[who]);
-    api.store.finishIntro();
-  } finally {
-    talking = false;
-  }
+  const release = api.hold();
+  setTimeout(() => {
+    void (async () => {
+      const who = householdOf(api.store.game);
+      if (running || !who || api.store.game.intro !== 'home' || api.store.game.player.map !== DOWNSTAIRS) return;
+      await api.talk(HOUSEHOLD_NPC[who]);
+      api.store.finishIntro();
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        talking = false;
+        release();
+      });
+  }, delay);
 }
 
 /**
@@ -91,12 +102,11 @@ async function morningTalk(api: GameApi): Promise<void> {
  */
 export function installIntro(game: Phaser.Game, api: GameApi, ready: () => void): void {
   game.events.on(WORLD_EVENTS.enter, (e: EnterEvent) => {
-    if (e.map !== DOWNSTAIRS || api.store.game.intro !== 'home') return;
     // after the fade in, so the player sees the room and who is in it first
-    game.events.once(Phaser.Core.Events.POST_STEP, () => setTimeout(() => void morningTalk(api).catch(() => undefined), 400));
+    if (e.map === DOWNSTAIRS) morningTalk(api, 450);
   });
-  // a reload downstairs, between the questions and the talk
-  if (api.store.game.intro === 'home' && api.store.game.player.map === DOWNSTAIRS) setTimeout(() => void morningTalk(api).catch(() => undefined), 600);
+  // a reload downstairs, between the questions and the talk, when the world was up before this module
+  if (game.scene.isActive('world') && api.store.game.player.map === DOWNSTAIRS) morningTalk(api, 450);
   if (needsIntro(api.store.game, true)) {
     // once the world is up (its sheets loaded, so Tilde's portrait can be drawn from the drip layers)
     const start = (): void => {

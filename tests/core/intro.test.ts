@@ -42,6 +42,9 @@ describe('the default name', () => {
     expect(cleanName('  Sam  ')).toBe('Sam');
     expect(cleanName('Anne  Marie')).toBe('Anne Marie');
     expect(cleanName('Zoë')).toBe('Zoë');
+    // accented capitals the font lacks lose the accent, so the name tab never shows a missing glyph
+    expect(cleanName('Éva')).toBe('Eva');
+    expect(cleanName('Ömer')).toBe('Omer');
     expect(cleanName('Zéno')).toBe('Zéno'); // composed first, so é is the font's own glyph
     expect(cleanName('Bo{player}')).toBe('Boplayer');
     expect(cleanName('<b>Kim</b>')).toBe('bKimb');
@@ -95,7 +98,7 @@ describe('the answers in the save', () => {
     expect(introLook(DEFAULT_OUTFIT, 'girl').hair).toBe('long');
     expect(introLook(DEFAULT_OUTFIT, 'unsaid')).toBe(DEFAULT_OUTFIT);
     const dressed = { ...finishIntro(withProfile(newGame('en'), answers)), outfit: { ...DEFAULT_OUTFIT, hair: 'curls' } };
-    expect(withProfile(dressed, { ...answers, gender: 'boy' }).outfit.hair).toBe('curls');
+    expect(withProfile(dressed, { ...answers, gender: 'boy' }, true).outfit.hair).toBe('curls');
   });
 
   it('round-trip through the save, and a broken profile is repaired or dropped', () => {
@@ -108,6 +111,10 @@ describe('the answers in the save', () => {
     expect(repairProfile('Robin')).toBeNull();
     expect(repairIntroStage('home')).toBe('home');
     expect(repairIntroStage('nonsense')).toBe('done');
+    // waiting for the morning talk without answers could never end: such a save is past the intro
+    const stuck = { ...newGame('en'), intro: 'home', profile: { age: 'x' } };
+    const out = deserialize(JSON.stringify({ format: 'nines-save', version: SAVE_VERSION, game: stuck }), 'en');
+    expect(out.kind === 'ok' && [out.game.intro, out.game.profile]).toEqual(['done', null]);
   });
 
   it('travel with Transfer progress like the rest of the save', () => {

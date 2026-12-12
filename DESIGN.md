@@ -1331,7 +1331,7 @@ first. Then the sysop "wants a few fields filled in". Skip jumps to the question
    (`GENDERS` in `src/core/intro.ts`).
 3. *Age*: whole years, typed (a numeric keyboard on a phone), "in years, not in uptime". Under 18, mom waits
    downstairs.
-4. *Who is at home* (18 and over only): "Who at home is going to nag you about getting a job?" My wife, my
+4. *Who is at home* (18 and over only): "Who at home keeps asking when you're going to get a job?" My wife, my
    husband or my partner. A question, not a guess from the second answer: guessing a spouse from the
    player's gender would be wrong for some players, and asking costs one tap. Partner is the default when
    nothing is picked.

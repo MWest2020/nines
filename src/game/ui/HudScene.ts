@@ -28,6 +28,10 @@ import { cycleMentor, MENTOR_MENU, mentorSetting } from '../hints/setting';
 import { BAND, C, CANVAS, dimmer, hex, panel, VIEW } from './theme';
 import { type Button, button, freshKeys, keyboardNav, navigate } from './widgets';
 
+/** The new-game intro's module (src/game/intro/), only in a build with the release flag newGameIntro: decided
+ *  at the top level, so the bundler leaves the import out of every other build (as terminal/wire.ts does). */
+const loadIntro = NEW_GAME_INTRO ? () => import('../intro/intro') : null;
+
 /** the bar fills the band; its last row is a slate rule */
 const BAR_H = BAND - 1;
 const ICON = { w: 14, h: 12 } as const;
@@ -246,7 +250,7 @@ export class HudScene extends Phaser.Scene {
       [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
       // the new-game intro again (release flag newGameIntro; src/game/intro/intro.ts): Tilde's board, the
       // bedroom, the talk downstairs. Only a build with the flag has this row and the module behind it
-      ...(NEW_GAME_INTRO ? [[t('intro.menu'), () => this.fromMenu(() => import('../intro/intro').then((m) => m.replayIntro(this.game, this.ui)))] as [string, () => void]] : []),
+      ...(NEW_GAME_INTRO ? [[t('intro.menu'), () => this.fromMenu(() => this.replayIntro())] as [string, () => void]] : []),
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
       // the terminal on a phone (release flag mobileTerminal): "Rotate your phone" asks once per device; Ask
@@ -404,6 +408,20 @@ export class HudScene extends Phaser.Scene {
     const quest = store.content.quests.find((q) => q.id === a.quest);
     if (quest?.scenario) return openQuestTerminal(this.ui, quest, undefined, { tester: true, ...(a.challenge ? { challenge: true } : {}) });
     if (quest?.battle) return openBattle(this.game, this.ui, quest.id, { tester: true });
+  }
+
+  /** The menu's "Replay the intro": the world stays still while the module loads (playIntro holds it from then on). */
+  private async replayIntro(): Promise<void> {
+    const release = this.ui.hold();
+    try {
+      if (!loadIntro) return;
+      const m = await loadIntro();
+      const going = m.replayIntro(this.game, this.ui);
+      release();
+      await going;
+    } finally {
+      release();
+    }
   }
 
   private fromMenu(open: () => Promise<void>): void {

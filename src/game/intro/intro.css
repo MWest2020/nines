@@ -18,7 +18,7 @@
   -webkit-text-size-adjust: 100%;
 }
 
-.ni-screen {
+.nin-screen {
   display: flex;
   flex-direction: column;
   width: min(640px, 100%);
@@ -29,7 +29,7 @@
   box-sizing: border-box;
 }
 
-.ni-head {
+.nin-head {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -38,7 +38,7 @@
   color: #88b8e8;
 }
 
-.ni-title {
+.nin-title {
   flex: 1;
   margin: 0;
   font-size: 15px;
@@ -46,12 +46,12 @@
   letter-spacing: 0.06em;
 }
 
-.ni-count {
+.nin-count {
   color: #788890;
   font-size: 13px;
 }
 
-.ni-body {
+.nin-body {
   display: flex;
   gap: 16px;
   padding: 14px 14px 8px;
@@ -59,7 +59,7 @@
   overflow-y: auto;
 }
 
-.ni-face {
+.nin-face {
   flex: none;
   margin: 0;
   width: 112px;
@@ -71,75 +71,75 @@
   justify-content: center;
 }
 
-.ni-portrait {
+.nin-portrait {
   width: 96px;
   height: 96px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
-.ni-talk {
+.nin-talk {
   flex: 1;
   min-width: 0;
 }
 
-.ni-who {
+.nin-who {
   margin: 0 0 4px;
   color: #f8d070;
   font-weight: 600;
 }
 
-.ni-who:empty {
+.nin-who:empty {
   display: none;
 }
 
-.ni-text {
+.nin-text {
   margin: 0;
   white-space: pre-line;
 }
 
-.ni-text::after {
+.nin-text::after {
   content: '\2588';
   margin-left: 2px;
-  animation: ni-blink 1s steps(1) infinite;
+  animation: nin-blink 1s steps(1) infinite;
 }
 
-@keyframes ni-blink {
+@keyframes nin-blink {
   50% {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ni-text::after {
+  .nin-text::after {
     animation: none;
   }
 }
 
 /* the modem's line: no portrait yet, only the connection */
-.ni-system .ni-face {
+.nin-system .nin-face {
   visibility: hidden;
 }
 
-.ni-system .ni-text {
+.nin-system .nin-text {
   color: #88b8e8;
 }
 
-.ni-form {
+.nin-form {
   margin: 12px 0 0;
 }
 
-.ni-form:empty {
+.nin-form:empty {
   display: none;
 }
 
-.ni-choices {
+.nin-choices {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.ni-field {
+.nin-field {
   width: 100%;
   max-width: 18em;
   min-height: 48px;
@@ -152,28 +152,28 @@
   caret-color: #88e090;
 }
 
-.ni-age {
+.nin-age {
   max-width: 6em;
 }
 
-.ni-note {
+.nin-note {
   min-height: 1.45em;
   margin: 6px 0 0;
   color: #e89858;
 }
 
-.ni-note:empty {
+.nin-note:empty {
   min-height: 0;
 }
 
-.ni-foot {
+.nin-foot {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px 12px;
 }
 
-.ni-btn {
+.nin-btn {
   min-width: 48px;
   min-height: 48px;
   padding: 0 16px;
@@ -184,57 +184,57 @@
   cursor: pointer;
 }
 
-.ni-btn[hidden] {
+.nin-btn[hidden] {
   display: none;
 }
 
-.ni-btn:disabled {
+.nin-btn:disabled {
   visibility: hidden;
 }
 
-.ni-primary,
-.ni-choice {
+.nin-primary,
+.nin-choice {
   border-color: #88e090;
 }
 
-.ni-choice[aria-pressed='true'] {
+.nin-choice[aria-pressed='true'] {
   background: #183020;
   color: #f8f0d8;
 }
 
-.ni-skip,
-.ni-close {
-  min-height: 40px;
+.nin-skip,
+.nin-close {
+  min-height: 48px;
   color: #b0b8b8;
   font-size: 14px;
 }
 
-.ni-close {
+.nin-close {
   min-width: 48px;
   min-height: 48px;
   font-size: 20px;
 }
 
-.ni-btn:focus-visible,
-.ni-field:focus-visible {
+.nin-btn:focus-visible,
+.nin-field:focus-visible {
   outline: 2px solid #f8d070;
   outline-offset: 2px;
 }
 
 /* a phone upright: the portrait above the text */
 @media (max-width: 480px) {
-  .ni-body {
+  .nin-body {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
 
-  .ni-face {
+  .nin-face {
     width: 72px;
     height: 72px;
   }
 
-  .ni-portrait {
+  .nin-portrait {
     width: 64px;
     height: 64px;
   }
@@ -248,36 +248,36 @@
     padding-bottom: max(4px, var(--inset-bottom, 0px));
   }
 
-  .ni-screen {
+  .nin-screen {
     height: 100%;
   }
 
-  .ni-head {
+  .nin-head {
     padding-top: 0;
     padding-bottom: 0;
   }
 
-  .ni-body {
+  .nin-body {
     flex: 1;
     padding: 8px 12px 4px;
   }
 
-  .ni-face {
+  .nin-face {
     width: 72px;
     height: 72px;
   }
 
-  .ni-portrait {
+  .nin-portrait {
     width: 64px;
     height: 64px;
   }
 
-  .ni-foot {
+  .nin-foot {
     padding: 4px 12px 6px;
   }
 }
 
 /* the soft keyboard up (touch/viewport.ts fitted the overlay): the portrait makes room for the field */
-.nines-intro.vv-fitted .ni-face {
+.nines-intro.vv-fitted .nin-face {
   display: none;
 }

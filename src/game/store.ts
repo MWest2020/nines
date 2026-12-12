@@ -235,8 +235,8 @@ export class GameStore {
 
   /** The mentor's questions answered (a new game, or a replay from the menu): kept and saved; the
    *  morning talk downstairs comes next. */
-  answerIntro(answers: intro.IntroAnswers): void {
-    this.commit(intro.withProfile(this.state, answers), { kind: 'intro', stage: 'home' }, true);
+  answerIntro(answers: intro.IntroAnswers, replay = false): void {
+    this.commit(intro.withProfile(this.state, answers, replay), { kind: 'intro', stage: 'home' }, true);
   }
 
   /** The morning talk downstairs was had: the intro is done (saved). */

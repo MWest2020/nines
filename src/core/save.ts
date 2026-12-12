@@ -374,7 +374,8 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       // quest ids as strings, each once; a star for a quest the content no longer has is shown nowhere
       stars: strings(game['stars']),
       // a broken stage is "done" (no intro by surprise); answers checked and cleaned (core/intro.ts)
-      intro: repairIntroStage(game['intro']),
+      // waiting for the morning talk without answers (a broken profile) could never end: done
+      intro: repairIntroStage(game['intro']) === 'home' && repairProfile(game['profile']) === null ? 'done' : repairIntroStage(game['intro']),
       profile: repairProfile(game['profile']),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
