@@ -55,13 +55,16 @@ def notes(name: str) -> list[dict[str, str]]:
     return out
 
 
-def aab_code(aab: str) -> str:
+def aab_built(aab: str) -> tuple[str, str]:
+    """The versionName and version code the AAB's web files were built for; a test-route build stops."""
     with zipfile.ZipFile(aab) as z:
         built = json.loads(z.read("base/assets/public/version.json"))
     code = str(built.get("code") or "")
     if not code.isdigit():
         sys.exit(f"{aab}: no version code in base/assets/public/version.json: stop")
-    return code
+    if built.get("testRoute"):
+        sys.exit(f"{aab}: built with the hidden test route, never for production (PLAY_STORE.md, Release): stop")
+    return str(built.get("version") or ""), code
 
 
 def lifecycle() -> list[tuple[str, list, str]]:
@@ -94,7 +97,7 @@ def preflight(edits, edit: str, code: str) -> list[str]:
         problems.append(f"the AAB's version code {code} is not above the highest on any track ({highest})")
     states = lifecycle()
     print("  production releases:", states)
-    if any(s and s not in ("RELEASE_LIFECYCLE_STATE_PUBLISHED",) for _, _, s in states):
+    if any(s != "RELEASE_LIFECYCLE_STATE_PUBLISHED" for _, _, s in states):  # a missing state fails too
         problems.append(f"a production release is not published yet (in review or waiting): {states}")
     return problems
 
@@ -109,9 +112,9 @@ def main() -> int:
 
     if not os.path.isfile(a.aab):
         sys.exit(f"no such file: {a.aab}")
-    code = aab_code(a.aab)
-    if not a.name.endswith(f"({code})"):
-        sys.exit(f"the AAB was built for version code {code}, the release name is {a.name!r}: stop")
+    version, code = aab_built(a.aab)
+    if a.name != f"{version} ({code})":
+        sys.exit(f"the AAB was built as {version} ({code}), the release name is {a.name!r}: stop")
     rel_notes = notes(a.name)
     texts = play_listing.wanted() if a.with_texts else None
     if texts:
