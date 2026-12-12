@@ -65,6 +65,8 @@ new Phaser.Game({
         Object.assign(globalThis, {
           ninesBattleRounds: () => battleRounds(api),
           ninesPreviewRound: (quest: string, index: number) => previewRound(game, api, quest, index),
+          // who stands on the map the player is on (the household downstairs, the neighbours: tests/e2e/intro_smoke.py)
+          ninesNpcs: () => (game.scene.getScene('world') as WorldScene | null)?.npcIds() ?? [],
           // the screens with their own buttons, for the check that none sits under A or B (tests/e2e/insets_smoke.py)
           // and that each can still be closed after the phone turns (tests/e2e/rotate_smoke.py)
           ninesOpen: (what: string, arg?: string) => {

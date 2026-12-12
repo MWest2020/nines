@@ -254,6 +254,11 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Who stands on this map now (their NPC ids), for the browser checks (src/main.ts ninesNpcs, debug only). */
+  npcIds(): string[] {
+    return this.npcs.map((n) => n.entry.npc.id);
+  }
+
   /** Cars on the map's lanes; none with reduced motion, or where the car sheet did not load. */
   private placeTraffic(): void {
     const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
