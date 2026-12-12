@@ -9,8 +9,10 @@ import {
   cleanName,
   DEFAULT_NAME,
   finishIntro,
+  GENDERS,
   HOME_START,
   householdFor,
+  HOUSEHOLDS,
   introLook,
   NAME_MAX,
   needsIntro,
@@ -61,20 +63,25 @@ describe('the age', () => {
     expect(parseAge(18)).toBe(18);
     for (const bad of ['', 'abc', '0', '121', '17.5', '-3', '1e2', 17.5, NaN, null, undefined]) expect(parseAge(bad)).toBeNull();
   });
-  it('decides who waits downstairs: mom under 18, from 18 the wife, husband or partner (partner when unsaid)', () => {
+  it("decides who waits downstairs with the gender: mom under 18; from 18 a boy's wife, a girl's husband; mom for rather not say", () => {
     expect(ADULT_AGE).toBe(18);
-    expect(householdFor(9)).toBe('mom');
-    expect(householdFor(17, 'wife')).toBe('mom');
-    expect(householdFor(18, 'wife')).toBe('wife');
-    expect(householdFor(18, 'husband')).toBe('husband');
-    expect(householdFor(40, 'partner')).toBe('partner');
-    expect(householdFor(40)).toBe('partner');
-    expect(householdFor(40, null)).toBe('partner');
+    for (const g of GENDERS) {
+      expect(householdFor(9, g)).toBe('mom');
+      expect(householdFor(17, g)).toBe('mom');
+    }
+    expect(householdFor(18, 'boy')).toBe('wife');
+    expect(householdFor(18, 'girl')).toBe('husband');
+    expect(householdFor(18, 'unsaid')).toBe('mom');
+    expect(householdFor(40, 'boy')).toBe('wife');
+    expect(householdFor(40, 'girl')).toBe('husband');
+    expect(householdFor(40, 'unsaid')).toBe('mom');
+    // no partner any more (Mark, 12 Dec 2026): three people can wait downstairs
+    expect([...HOUSEHOLDS]).toEqual(['mom', 'wife', 'husband']);
   });
 });
 
 describe('the answers in the save', () => {
-  const answers = { name: ' Robin ', gender: 'girl' as const, age: 34, spouse: 'husband' as const };
+  const answers = { name: ' Robin ', gender: 'girl' as const, age: 34 };
 
   it('are kept cleaned, the intro moves on to the morning talk, a new game gets the look for the answer', () => {
     const g = withProfile(newGame('en'), answers);
@@ -88,9 +95,11 @@ describe('the answers in the save', () => {
     expect(rest).toEqual(fresh);
   });
 
-  it('a minor gets mom, whatever was picked for later', () => {
+  it('a minor gets mom, and so does an adult who would rather not say', () => {
     expect(withProfile(newGame('en'), { ...answers, age: 15 }).profile?.household).toBe('mom');
     expect(profileOf({ name: '', gender: 'unsaid', age: 12 })).toEqual({ name: 'Nines', gender: 'unsaid', age: 12, household: 'mom' });
+    expect(profileOf({ name: 'Sam', gender: 'unsaid', age: 40 })).toEqual({ name: 'Sam', gender: 'unsaid', age: 40, household: 'mom' });
+    expect(profileOf({ name: 'Sam', gender: 'boy', age: 40 }).household).toBe('wife');
   });
 
   it('the look: short hair for a boy, long for a girl, the default look for rather not say; a replay keeps the outfit', () => {
@@ -105,7 +114,7 @@ describe('the answers in the save', () => {
     const g = finishIntro(withProfile(newGame('nl', 7), answers));
     expect(g.intro).toBe('done');
     expect(deserialize(serialize(g), 'en')).toEqual({ kind: 'ok', game: g });
-    expect(repairProfile({ name: 'X'.repeat(40), gender: 'robot', age: 30, household: 'cat' })).toEqual({ name: 'X'.repeat(NAME_MAX), gender: 'unsaid', age: 30, household: 'partner' });
+    expect(repairProfile({ name: 'X'.repeat(40), gender: 'robot', age: 30, household: 'cat' })).toEqual({ name: 'X'.repeat(NAME_MAX), gender: 'unsaid', age: 30, household: 'mom' });
     expect(repairProfile({ name: 'Kid', gender: 'boy', age: 10, household: 'wife' })?.household).toBe('mom');
     expect(repairProfile({ name: 'Old', gender: 'boy', age: 'many' })).toBeNull();
     expect(repairProfile('Robin')).toBeNull();
@@ -115,6 +124,28 @@ describe('the answers in the save', () => {
     const stuck = { ...newGame('en'), intro: 'home', profile: { age: 'x' } };
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: SAVE_VERSION, game: stuck }), 'en');
     expect(out.kind === 'ok' && [out.game.intro, out.game.profile]).toEqual(['done', null]);
+  });
+
+  it('the first intro\'s saves, which asked an adult who was at home, are moved to the rule on load', () => {
+    const old = (gender: string, age: number, household: string) =>
+      deserialize(JSON.stringify({ format: 'nines-save', version: SAVE_VERSION, game: { ...newGame('en'), intro: 'done', profile: { name: 'Robin', gender, age, household } } }), 'en');
+    const household = (gender: string, age: number, stored: string) => {
+      const out = old(gender, age, stored);
+      return out.kind === 'ok' ? out.game.profile?.household : out.kind;
+    };
+    // the removed answer: a partner becomes what the rule says
+    expect(household('unsaid', 30, 'partner')).toBe('mom');
+    expect(household('boy', 30, 'partner')).toBe('wife');
+    expect(household('girl', 30, 'partner')).toBe('husband');
+    // a spouse picked against the rule follows the rule as well; a minor keeps mom
+    expect(household('boy', 30, 'husband')).toBe('wife');
+    expect(household('girl', 30, 'wife')).toBe('husband');
+    expect(household('unsaid', 25, 'wife')).toBe('mom');
+    expect(household('girl', 15, 'husband')).toBe('mom');
+    // everything else of the answers stays
+    const out = old('unsaid', 30, 'partner');
+    expect(out.kind === 'ok' && out.game.profile).toEqual({ name: 'Robin', gender: 'unsaid', age: 30, household: 'mom' });
+    expect(SAVE_VERSION).toBe(13);
   });
 
   it('travel with Transfer progress like the rest of the save', () => {
@@ -164,7 +195,10 @@ describe('content asks about the intro', () => {
     expect(holds('household == "none"', g)).toBe(true);
     const home = withProfile(g, { name: 'Sam', gender: 'unsaid', age: 16 });
     expect(holds('intro == "home" && household == "mom"', home)).toBe(true);
-    expect(holds('household == "wife"', withProfile(g, { name: 'Sam', gender: 'boy', age: 30, spouse: 'wife' }))).toBe(true);
+    expect(holds('household == "wife"', withProfile(g, { name: 'Sam', gender: 'boy', age: 30 }))).toBe(true);
+    expect(holds('household == "husband"', withProfile(g, { name: 'Sam', gender: 'girl', age: 30 }))).toBe(true);
+    expect(holds('household == "mom"', withProfile(g, { name: 'Sam', gender: 'unsaid', age: 30 }))).toBe(true);
+    expect(() => compile('household == "partner"', PROGRESS_FACTS)).toThrow(/never a value/);
     expect(holds('intro == "done"', finishIntro(home))).toBe(true);
     expect(() => compile('household == "dad"', PROGRESS_FACTS)).toThrow(/never a value/);
   });

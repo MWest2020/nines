@@ -1,6 +1,7 @@
 // The new-game intro (release flag newGameIntro, src/core/flags.ts; DESIGN.md, The new-game intro). Pure:
-// the three answers the mentor asks for (name, boy/girl/rather not say, age, and for 18 and over who is at
-// home), how they are cleaned and kept in the save, who waits downstairs, and where the intro stands.
+// the three answers the mentor asks for (name, boy/girl/rather not say, age), how they are cleaned and kept
+// in the save, who waits downstairs (decided by the age and the gender, never asked), and where the intro
+// stands.
 //
 // The answers stay in the save on the device, like the language or the outfit; nothing here is sent
 // anywhere, and the mentor hint (src/game/hints/) never reads them.
@@ -9,9 +10,9 @@ import type { Outfit } from './drip';
 import type { GameState } from './save';
 
 export type Gender = 'boy' | 'girl' | 'unsaid';
-export type Spouse = 'wife' | 'husband' | 'partner';
-/** Who waits downstairs: mom under 18, else the wife, husband or partner the player named. */
-export type Household = 'mom' | Spouse;
+/** Who waits downstairs (Mark, 12 Dec 2026): mom under 18; from 18 a boy's wife or a girl's husband; mom for
+ *  "rather not say" at any age, the kid's version of the story. */
+export type Household = 'mom' | 'wife' | 'husband';
 /** new: a new game that has not seen the intro; home: answered, the morning talk downstairs still to
  *  come; done: past the intro, or a save from before it (save format 13). */
 export type IntroStage = 'new' | 'home' | 'done';
@@ -29,8 +30,6 @@ export interface IntroAnswers {
   name: string;
   gender: Gender;
   age: number;
-  /** asked only from ADULT_AGE; ignored under it */
-  spouse?: Spouse | null;
 }
 
 /** The player's name until they type another: the name the game always had. */
@@ -41,16 +40,17 @@ export const ADULT_AGE = 18;
 export const AGE_MIN = 1;
 export const AGE_MAX = 120;
 export const GENDERS: readonly Gender[] = ['boy', 'girl', 'unsaid'];
-export const SPOUSES: readonly Spouse[] = ['wife', 'husband', 'partner'];
-export const HOUSEHOLDS: readonly Household[] = ['mom', ...SPOUSES];
+export const HOUSEHOLDS: readonly Household[] = ['mom', 'wife', 'husband'];
 
 /** The maps of the player's home (content/maps, release newGameIntro) and the spawn a new game wakes at. */
 export const HOME_MAPS: readonly string[] = ['home-upstairs', 'home-downstairs'];
+/** The street the home stands on (release newGameIntro), next to Junior Village, with the neighbours. */
+export const HOME_STREET = 'loopback-lane';
 export const HOME_START = { map: 'home-upstairs', point: 'home-start' } as const;
 /** Downstairs, where the morning talk starts on arrival. */
 export const DOWNSTAIRS = 'home-downstairs';
 /** The NPC (content/npcs/home-<who>) who stands downstairs for each answer; their `appears` says which. */
-export const HOUSEHOLD_NPC: Readonly<Record<Household, string>> = { mom: 'home-mom', wife: 'home-wife', husband: 'home-husband', partner: 'home-partner' };
+export const HOUSEHOLD_NPC: Readonly<Record<Household, string>> = { mom: 'home-mom', wife: 'home-wife', husband: 'home-husband' };
 
 /**
  * The letters a name may use: what the pixel font draws (src/game/ui/glyphs.json), without braces or
@@ -78,10 +78,16 @@ export function parseAge(raw: unknown): number | null {
 
 export const isAdult = (age: number): boolean => age >= ADULT_AGE;
 
-/** Under 18 mom waits downstairs; from 18 the wife, husband or partner the player named (partner when unsaid). */
-export function householdFor(age: number, spouse?: Spouse | null): Household {
+/**
+ * Who waits downstairs (Mark's mail of 12 Dec 2026: "the spouse is opposite gender [...] Otherwise just the
+ * kid"): under 18 mom; from 18 a boy's wife and a girl's husband; "rather not say" keeps the kid's version,
+ * mom downstairs, at any age. Never asked: the age and the gender decide.
+ */
+export function householdFor(age: number, gender: Gender): Household {
   if (!isAdult(age)) return 'mom';
-  return spouse && SPOUSES.includes(spouse) ? spouse : 'partner';
+  if (gender === 'boy') return 'wife';
+  if (gender === 'girl') return 'husband';
+  return 'mom';
 }
 
 /**
@@ -98,12 +104,8 @@ export function introLook(outfit: Outfit, gender: Gender): Outfit {
 /** The answers as they are kept: cleaned, the household decided by the age. */
 export function profileOf(answers: IntroAnswers): Profile {
   const age = parseAge(answers.age) ?? ADULT_AGE;
-  return {
-    name: cleanName(answers.name),
-    gender: GENDERS.includes(answers.gender) ? answers.gender : 'unsaid',
-    age,
-    household: householdFor(age, answers.spouse),
-  };
+  const gender = GENDERS.includes(answers.gender) ? answers.gender : 'unsaid';
+  return { name: cleanName(answers.name), gender, age, household: householdFor(age, gender) };
 }
 
 /**
@@ -150,14 +152,15 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 
 /**
  * A stored profile, checked: the name cleaned, a known gender (else "rather not say"), a whole age in
- * range (else no profile at all), and a household that fits the age (mom under 18, whatever was stored).
+ * range (else no profile at all), and the household decided again by the rule (householdFor), whatever was
+ * stored. That is also the migration of the first intro's saves, which asked an adult who was at home: a
+ * stored "partner" (or a wife or husband that no longer fits the gender) becomes what the rule says, so
+ * an adult who would rather not say gets mom, the kid's version. No format change: it runs on every load.
  */
 export function repairProfile(v: unknown): Profile | null {
   if (!isObj(v)) return null;
   const age = parseAge(v['age']);
   if (age === null) return null;
   const gender = GENDERS.includes(v['gender'] as Gender) ? (v['gender'] as Gender) : 'unsaid';
-  const stored = v['household'];
-  const spouse = SPOUSES.includes(stored as Spouse) ? (stored as Spouse) : null;
-  return { name: cleanName(v['name']), gender, age, household: householdFor(age, spouse) };
+  return { name: cleanName(v['name']), gender, age, household: householdFor(age, gender) };
 }
