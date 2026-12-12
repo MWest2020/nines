@@ -288,6 +288,8 @@ const OTHER_DENIED = [
   '\\bfight\\b[^\\n]{0,40}\\bbag\\b[^\\n]{0,40}\\brun\\b',
   // badges are earned at a study desk's exam (AGENTS.md rule 1, Mark's exception of 30 Nov 2026):
   // never a badge case, never a gym's badge, never one for beating a town's leader
+  // the new-game intro (DESIGN.md, The new-game intro) is our own: never the well-known opening's mentor or lines
+  'professor\\s+oak', '\\bare\\s+you\\s+a\\s+boy\\s+or\\s+a\\s+girl\\b', '\\bben\\s+je\\s+een\\s+jongen\\s+of\\s+een\\s+meisje\\b', '\\binhabited\\s+by\\s+creatures\\b',
   '\\bbadge\\s?case\\b', 'badge\\s?koffer', '\\bgym\\s?badges?\\b', '\\bbadges?\\b[^\\n]{0,30}\\b(town|gym)\\s?leaders?\\b', '\\b(town|gym)\\s?leaders?\\b[^\\n]{0,30}\\bbadges?\\b',
 ];
 const DENIED = new RegExp([...OTHER_DENIED, ...WILD_PHRASES].join('|'), 'i');
@@ -1269,6 +1271,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       checkExpr(file, `dialogue[${i}].when`, d.when, PROGRESS_FACTS);
       progressExprs.push({ file, src: d.when });
     });
+    // appears: a progress condition; the NPC stands in the world only while it holds (the household
+    // downstairs in the new-game intro: one of four, by the player's answers)
+    if (npc.appears !== undefined) {
+      checkExpr(file, 'appears', npc.appears, PROGRESS_FACTS);
+      progressExprs.push({ file, src: npc.appears });
+    }
     checkMap(file, npc.spawn.map);
     checkObject(file, 'spawn', npc.spawn.map, npc.spawn.slot, ['spawn']);
     if (!isNpcSlot(npc.spawn.slot)) err(file, `spawn.slot "${npc.spawn.slot}" must be npc-<n>, cameo-<n> or gate-<town>`);
@@ -2012,8 +2020,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const id of new Set(npcIds)) if (npcIds.filter((x) => x === id).length > 1) errors.push(`content: npc id "${id}" is used twice`);
   const coaches = npcs.filter((n) => n.npc.role === 'coach').map((n) => n.npc.id);
   if (coaches.length > 1) errors.push(`content: only one career coach, found ${coaches.join(', ')}`);
+  // a slot holds one NPC, or several that each say when they appear (`appears`: one at a time, by the
+  // player's answers, as the household downstairs)
   const slots = npcs.map((n) => `${n.npc.spawn.map}/${n.npc.spawn.slot}`);
-  for (const s of new Set(slots)) if (slots.filter((x) => x === s).length > 1) errors.push(`content: spawn slot ${s} is taken twice`);
+  for (const s of new Set(slots)) {
+    const on = npcs.filter((n) => `${n.npc.spawn.map}/${n.npc.spawn.slot}` === s);
+    if (on.length > 1 && on.some((n) => n.npc.appears === undefined)) errors.push(`content: spawn slot ${s} is taken twice (NPCs may share a slot only when each has appears)`);
+  }
   for (const q of quests) {
     if (!npcIds.includes(q.quest.giver)) errors.push(`content/quests/${q.id}/quest.yaml: giver "${q.quest.giver}" is not an npc`);
   }

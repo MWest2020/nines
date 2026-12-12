@@ -24,6 +24,7 @@ import * as jobs from '../core/jobs';
 import * as drip from '../core/drip';
 import * as taxi from '../core/taxi';
 import * as unlock from '../core/unlock';
+import * as intro from '../core/intro';
 import type { FiredEvent } from '../sim/session';
 import { facingOf, readMap } from '../world/grid';
 
@@ -42,6 +43,7 @@ export type Change =
   | { kind: 'unlock'; on: boolean }
   | { kind: 'study'; badge: string }
   | { kind: 'arcade'; game: string; score: number; best: boolean }
+  | { kind: 'intro'; stage: intro.IntroStage }
   | { kind: 'other' };
 
 export type Listener = (game: GameState, change: Change) => void;
@@ -78,8 +80,9 @@ export class GameStore {
     return this.state;
   }
 
-  /** Translate a locale key in the player's language. */
-  readonly t: Translate = (key, params) => this.translate(key, params);
+  /** Translate a locale key in the player's language. {player} is the player's name (core/intro.ts:
+   *  "Nines" unless the new-game intro was answered with another); a caller's own params win. */
+  readonly t: Translate = (key, params) => this.translate(key, { player: intro.playerName(this.state), ...params });
 
   subscribe(fn: Listener): () => void {
     this.listeners.add(fn);
@@ -226,6 +229,19 @@ export class GameStore {
     const r = drip.wear(this.state, this.content.wardrobe, choice, value);
     if (r.ok) this.commit(r.game, { kind: 'outfit', choice, value }, true);
     return r.ok;
+  }
+
+  // ---- the new-game intro (core/intro.ts, release flag newGameIntro)
+
+  /** The mentor's questions answered (a new game, or a replay from the menu): kept and saved; the
+   *  morning talk downstairs comes next. */
+  answerIntro(answers: intro.IntroAnswers, replay = false): void {
+    this.commit(intro.withProfile(this.state, answers, replay), { kind: 'intro', stage: 'home' }, true);
+  }
+
+  /** The morning talk downstairs was had: the intro is done (saved). */
+  finishIntro(): void {
+    this.commit(intro.finishIntro(this.state), { kind: 'intro', stage: 'done' }, true);
   }
 
   // ---- the player's shell (DESIGN.md, Your own shell)

@@ -231,16 +231,21 @@ export function closedGates(w: WorldMap, open: (town: string) => boolean, locked
   return out;
 }
 
+/** The spawn point where the new-game intro wakes the player (core/intro.ts HOME_START): a second start. */
+export const HOME_START_POINT = 'home-start';
+
 /**
- * The maps the player can reach: from the map with `player-start`, through every door except
+ * The maps the player can reach: from the map with `player-start` (and the home with `home-start`), through every door except
  * shut gates, and by taxi (core/taxi.ts) to every other taxi stand whose town is open, the same
  * rule as the road. A save that stands on a map outside this set (hand-edited, or from a newer
  * game) is put back at the start, so no save skips a gate, on foot or by taxi.
  */
 export function openMaps(worlds: readonly WorldMap[], open: (town: string) => boolean): Set<string> {
-  const start = worlds.find((w) => w.objects.some((o) => o.name === 'player-start'));
-  const seen = new Set<string>(start ? [start.id] : []);
-  const queue = start ? [start] : [];
+  // the map with player-start, and the player's home where the new-game intro wakes them (home-start,
+  // only in a build with the release flag newGameIntro; its stairs and front door lead on from there)
+  const starts = worlds.filter((w) => w.objects.some((o) => o.name === 'player-start' || o.name === HOME_START_POINT));
+  const seen = new Set<string>(starts.map((w) => w.id));
+  const queue = [...starts];
   // a stand's line (core/taxi.ts): Ctrl+Cab without one; a ride stays on its line
   const lineOf = (o: WorldObject) => own(o.props, 'line') ?? 'taxi';
   const stands = worlds.flatMap((w) => w.objects.filter((o) => o.type === 'taxi' && own(o.props, 'town') !== undefined).map((o) => ({ map: w.id, town: own(o.props, 'town')!, line: lineOf(o) })));

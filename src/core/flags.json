@@ -4,5 +4,6 @@
   "observatory": false,
   "statustower": false,
   "mentorHints": false,
-  "mobileTerminal": true
+  "mobileTerminal": true,
+  "newGameIntro": false
 }

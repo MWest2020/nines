@@ -426,9 +426,13 @@ function checkShape(value: unknown): void {
 type Kind = 'number' | 'string' | 'boolean' | 'null' | 'array' | 'object';
 const kindOf = (v: unknown): Kind => (v === null ? 'null' : Array.isArray(v) ? 'array' : (typeof v as Kind));
 
+/** Fields that are null in a new game and an object once filled in: the intro's answers (core/intro.ts),
+ *  checked and cleaned by deserialize like any stored save. */
+const NULL_OR_OBJECT = new Set(['profile']);
+
 /**
  * Every field a new game has must be there, with the same kind of value (a field that is null in
- * a new game, the career path, may also be a string). Fields of nested objects with fixed keys
+ * a new game, the career path, may also be a string; the intro's answers an object). Fields of nested objects with fixed keys
  * (the player's position, ...) are checked the same way, one level down. Unknown fields are
  * dropped later by deserialize.
  */
@@ -438,7 +442,7 @@ function checkFields(game: Record<string, unknown>, template: Record<string, unk
     const got = game[key];
     const kw = kindOf(want);
     const kg = kindOf(got);
-    if (kw === 'null' ? kg !== 'null' && kg !== 'string' : kg !== kw) refuse('content');
+    if (kw === 'null' ? kg !== 'null' && kg !== 'string' && !(kg === 'object' && NULL_OR_OBJECT.has(key)) : kg !== kw) refuse('content');
     if (kw === 'object' && depth < 2 && Object.keys(want as object).length > 0) checkFields(got as Record<string, unknown>, want as Record<string, unknown>, depth + 1);
   }
 }

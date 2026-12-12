@@ -380,6 +380,9 @@ export interface NpcSpec {
   author: Author;
   /** a release flag (src/core/flags.json): the NPC is in a build only while it is on */
   release?: string;
+  /** a progress condition: the NPC stands in the world only while it holds (the household downstairs in
+   *  the new-game intro, one of four by the player's answers); NPCs that share a slot each have one */
+  appears?: string;
   /** keeper (role): her info screen */
   info?: InfoSpec;
   name: string;

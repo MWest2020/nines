@@ -1,0 +1,5 @@
+npc.name: "Your partner"
+morning.1: "Good morning, {player}. The CRT was still humming when I came down. Did you sleep at all?"
+morning.2: "We agreed: one more rack, then first a job. You bought the rack."
+morning.3: "So: time to start taking jobs. Femke at the server room is looking for someone: out the door, turn left. Go, before the coffee gets cold."
+idle.1: "Front door, then left to the server room. You've got this."

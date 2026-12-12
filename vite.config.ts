@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { mentorHintsOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn } from './src/core/flags';
+import { mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn } from './src/core/flags';
 import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
@@ -56,6 +56,9 @@ const mentorHints = mentorHintsOn(release);
 // without the release flag statustower carries none of it (tools/check-dist.mjs refuses its name there);
 // the unit tests always have it, as they have every command
 const statustowerCli = process.env['VITEST'] ? true : statustowerOn(release);
+// The new-game intro (release flag newGameIntro, src/core/flags.ts): a build-time constant, so a build without
+// it carries none of its code (src/game/intro/ is loaded with import() behind it; tools/check-dist.mjs checks)
+const newGameIntro = newGameIntroOn(release);
 export const MENTOR_ENDPOINT = 'https://api.worldofnines.com/v1/hint';
 const mentorCsp = (): Plugin => ({
   name: 'nines-mentor-csp',
@@ -140,8 +143,9 @@ export default defineConfig({
     __NINES_PREVIEW_PASSWORD__: JSON.stringify(previewPassword),
     __NINES_MENTOR_HINTS__: JSON.stringify(mentorHints),
     __NINES_STATUSTOWER__: JSON.stringify(statustowerCli),
+    __NINES_NEW_GAME_INTRO__: JSON.stringify(newGameIntro),
   },
-  plugins: [testBuildGuard(), testRouteDefine(), mentorCsp(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints }), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), mentorCsp(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro }), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

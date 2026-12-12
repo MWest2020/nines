@@ -49,6 +49,8 @@ export function progressEnv(game: GameState, quests: readonly QuestSpec[]): Env 
       path_chosen: () => game.path !== null,
       badges: () => game.badges.length,
       certs: () => game.certs.length,
+      intro: () => game.intro,
+      household: () => game.profile?.household ?? 'none',
     },
     funcs: {
       quest: (id) => questState(game, quests, String(id)),

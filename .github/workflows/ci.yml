@@ -106,6 +106,23 @@ jobs:
         env:
           MOBILE_TERMINAL_BUILD: test-results/preview-mentor
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/mobile_terminal_smoke.py "$RUNNER_TEMP/mobile-terminal-shots"'
+      # The new-game intro (release flag newGameIntro, off in production; DESIGN.md, The new-game intro): the
+      # flag-on copy builds and passes check-dist; a new game played through Tilde's board, the bedroom and the
+      # talk downstairs to Femke's first quest, on a desktop and on a phone in landscape; a save from before
+      # skips it; dist/ (the flag off) has none of it (tests/e2e/intro_smoke.py)
+      - name: The new-game intro, flag on and off
+        run: |
+          NINES_RELEASE=newGameIntro npx vite build --outDir test-results/preview-intro --logLevel warn
+          node tools/check-dist.mjs test-results/preview-intro --release=newGameIntro
+          INTRO_BUILD=test-results/preview-intro "$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/intro_smoke.py "$RUNNER_TEMP/intro-shots"
+      - name: Keep the new-game intro screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: intro-screenshots
+          path: ${{ runner.temp }}/intro-shots
+          if-no-files-found: ignore
+          retention-days: 14
       # vim, nano and the built-in editor with a phone keyboard that composes words, opening and
       # closing, turned (Mark's S23, 2 Dec 2026: "vim openen brak ook alles"; tests/e2e/editor_smoke.py).
       - name: Check the editors with a phone keyboard

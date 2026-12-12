@@ -1,0 +1,5 @@
+npc.name: "Je partner"
+morning.1: "Goeiemorgen, {player}. De CRT zoemde nog toen ik beneden kwam. Heb je eigenlijk wel geslapen?"
+morning.2: "We hadden afgesproken: nog een rack, dan eerst een baan. Jij hebt het rack gekocht."
+morning.3: "Dus: tijd om eens klussen aan te nemen. Femke bij de serverruimte zoekt iemand: de deur uit, naar links. Ga, voor de koffie koud wordt."
+idle.1: "Voordeur uit, dan links naar de serverruimte. Dat lukt je wel."

@@ -17,6 +17,7 @@
 
 import Phaser from 'phaser';
 import { questKey } from '../content/types';
+import { NEW_GAME_INTRO } from '../core/flags';
 import type { DialogueLine, GameApi } from './api';
 import { battleOpen, gateLater, openBattle } from './battle/open';
 import { openQuestTerminal } from './terminal/wire';
@@ -147,7 +148,8 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
   game.events.on(WORLD_EVENTS.enter, (e: EnterEvent) => {
     const pager = api.enterMap({ map: e.map, x: e.x, y: e.y, facing: e.facing });
     // not over another overlay or a dialogue (the save notice at boot, say): the page is missed
-    if (!pager || battleOpen() || api.isBusy()) return;
+    // nor in the new-game intro, before the morning talk at home (core/intro.ts)
+    if (!pager || battleOpen() || api.isBusy() || (NEW_GAME_INTRO && api.store.game.intro === 'home')) return;
     // The 3 AM page: the quest starts now, and the battle opens over the world.
     api.startQuest(pager);
     void openBattle(game, api, pager).catch(() => undefined);

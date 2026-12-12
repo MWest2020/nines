@@ -4,6 +4,7 @@
 
 import type { LocaleId } from '../content/types';
 import { DEFAULT_OUTFIT, type Outfit, repairOutfit } from './drip';
+import { type IntroStage, type Profile, repairIntroStage, repairProfile } from './intro';
 import { clampKarma } from './karma';
 import { PAYWALL_ENABLED } from './paywall';
 import { repairUnlock } from './unlock';
@@ -17,7 +18,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -93,6 +94,12 @@ export interface GameState {
   /** the terminal quests won in challenge mode, a star each (core/challenge.ts, DESIGN.md, Challenge
    *  mode; since format 12): cosmetic, never a cost or a reward */
   stars: string[];
+  /** the new-game intro (core/intro.ts, DESIGN.md, The new-game intro; since format 13): "new" for a new
+   *  game, "home" once the questions are answered, "done" after the morning talk and for every older save */
+  intro: IntroStage;
+  /** the intro's answers (name, boy/girl/rather not say, age, who is at home); null until answered. On the
+   *  device only, like the rest of the save */
+  profile: Profile | null;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
 
@@ -137,6 +144,8 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     arcade: {},
     par: {},
     stars: [],
+    intro: 'new',
+    profile: null,
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
@@ -183,6 +192,9 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // 12 (challenge mode, 2 Dec 2026): nobody could play a challenge before, so an older save has no
   // star. Nothing else changes: a star never pays or costs.
   11: (game) => ({ ...game, stars: [] }),
+  // 13 (the new-game intro, 12 Dec 2026, behind the release flag newGameIntro): an older save is past the
+  // start of the game, so it skips the intro and has no answers; its player stays "Nines".
+  12: (game) => ({ ...game, intro: 'done', profile: null }),
 };
 
 /**
@@ -361,6 +373,10 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       par: rec(game['par'], (x): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 10_000),
       // quest ids as strings, each once; a star for a quest the content no longer has is shown nowhere
       stars: strings(game['stars']),
+      // a broken stage is "done" (no intro by surprise); answers checked and cleaned (core/intro.ts)
+      // waiting for the morning talk without answers (a broken profile) could never end: done
+      intro: repairIntroStage(game['intro']) === 'home' && repairProfile(game['profile']) === null ? 'done' : repairIntroStage(game['intro']),
+      profile: repairProfile(game['profile']),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

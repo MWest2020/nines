@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import content from 'virtual:nines-content';
+import { NEW_GAME_INTRO } from './core/flags';
 import { defaultLocale } from './core/i18n';
+import { needsIntro } from './core/intro';
 import { openSave } from './core/persist';
 import { BootScene } from './game/BootScene';
 import { bridgeWorld } from './game/bridge';
@@ -74,6 +76,8 @@ new Phaser.Game({
             if (what === 'badges') return api.openBadges();
             if (what === 'transfer') return api.openTransfer();
             if (what === 'doc') return api.openDoc(arg === 'privacy' ? 'privacy' : 'licenses');
+            // the new-game intro again, as the menu's "Replay the intro" (only a build with the flag)
+            if (what === 'intro' && NEW_GAME_INTRO) return import('./game/intro/intro').then((m) => m.replayIntro(game, api));
             return undefined;
           },
         });
@@ -87,6 +91,13 @@ new Phaser.Game({
       installBackButton(game, getGameApi(game));
       // the supporter gate (src/game/paygate.ts): with the gate off, only a code in the save is checked
       void startPaygate(store, getGameApi(game)).catch(() => undefined);
+      // the new-game intro (release flag newGameIntro): only a build with the flag has this branch and the
+      // module; the world waits for a new game's intro to take the screen
+      if (NEW_GAME_INTRO) {
+        const api = getGameApi(game);
+        const ready = needsIntro(store.game, true) ? api.hold() : () => undefined;
+        void import('./game/intro/intro').then((m) => m.installIntro(game, api, ready)).catch(() => ready());
+      }
     },
   },
   // World scenes first; the UI scenes draw over them.

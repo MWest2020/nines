@@ -6,7 +6,8 @@ import Phaser from 'phaser';
 import content from 'virtual:nines-content';
 import { getGameApi } from './api';
 import { createSprites, drawOutfit, PLAYER_KEY, preloadSprites } from './world/sprites';
-import { PREVIEW } from '../core/flags';
+import { NEW_GAME_INTRO, PREVIEW } from '../core/flags';
+import { HOME_START, needsIntro } from '../core/intro';
 import { previewPoint, spawnPoint } from '../world/grid';
 import { barrierShut } from './previewgate';
 import type { WorldStart } from './world/events';
@@ -47,6 +48,9 @@ export class BootScene extends Phaser.Scene {
     // Back where the save says, once the player has entered a map (positions are only saved
     // on arrival, so they are always a spawn point or a door's landing).
     const { game } = store;
-    this.scene.start('world', game.ticks > 0 ? { ...game.player } : previewStart());
+    // a new game in a build with the new-game intro wakes up at home (src/game/intro/intro.ts opens the
+    // board over it); every other game starts as before
+    const start: WorldStart = NEW_GAME_INTRO && needsIntro(game, true) ? { map: HOME_START.map, point: HOME_START.point } : game.ticks > 0 ? { ...game.player } : previewStart();
+    this.scene.start('world', start);
   }
 }
