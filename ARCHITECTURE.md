@@ -146,8 +146,9 @@ src/
     challenge.ts    challenge mode: which quests have one, the goal line, the star kept once per
                     quest (`stars`), the Stars tab's rows (DESIGN.md, Challenge mode)
     intro.ts        the new-game intro (release flag newGameIntro): the answers (a name, Nines by
-                    default; boy, girl or rather not say; an age; from 18 who is at home), cleaned and
-                    kept in the save; who waits downstairs (mom under 18); who sees the intro
+                    default; boy, girl or rather not say; an age), cleaned and kept in the save; who
+                    waits downstairs (householdFor: mom under 18 and for rather not say, from 18 a
+                    boy's wife or a girl's husband); who sees the intro
   world/          the map as a grid (pure)
     grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
                     (closedGates, openMaps), what using a tile does (usableAt), a terminal's rack;
@@ -227,9 +228,11 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
   e2e/paygate_smoke.py the supporter gate forced on in a test build: taxi, gate screen, codes, link
   e2e/badges_smoke.py  a study read, an exam won, the Badges screen, a bookcase and the magazines (desktop, phone)
-  e2e/intro_smoke.py   the new-game intro (flag newGameIntro): a new game through Tilde's board, the
-                    bedroom, the talk downstairs and Femke's first quest, on a desktop and a phone in
-                    landscape; a save from before skips it; production has none of it
+  e2e/intro_smoke.py   the new-game intro (flag newGameIntro): a new game through Tilde's four pages and
+                    three questions, the bedroom, who waits downstairs (husband, mom, wife, mom), out of
+                    the front door onto Loopback Lane, the neighbours, Harm's house, the street into the
+                    village and Femke's first quest, on a desktop and a phone in landscape; a save from
+                    before skips it; production has none of it and the village's west end leads nowhere
   e2e/metropolis_smoke.py  the gate into Senior Metropolis, a company's interview won (the job), a SOC
                     incident, the data centre's man-trap and one arcade run (desktop, phone)
 ```
@@ -879,7 +882,7 @@ with the state they read:
 | `has_badge(id)`, `studied(id)`, `badges` | booleans: the badge is earned; its study was read to the end (its exam's `available_when`); a number: badges earned (ids from `badges.yaml`; called `has_cert` and `certs` until 30 Nov 2026) |
 | `has_cert(id)`, `certs` | boolean: the certificate (`certificates.yaml`) is earned, its hands-on exam passed; a number of them |
 | `hired(id)` | boolean: the company (`companies.yaml`) hired the player, its interview won; an assignment's `available_when` asks it |
-| `intro`, `household` | the new-game intro (`core/intro.ts`, release flag `newGameIntro`): `new` \| `home` \| `done`; who waits downstairs: `none` \| `mom` \| `wife` \| `husband` \| `partner` (an NPC's `appears` and dialogue ask them) |
+| `intro`, `household` | the new-game intro (`core/intro.ts`, release flag `newGameIntro`): `new` \| `home` \| `done`; who waits downstairs: `none` \| `mom` \| `wife` \| `husband` (an NPC's `appears` and dialogue ask them) |
 
 | Battle facts (`battle/engine.ts`) | Type |
 | --------------------------------- | ---- |
@@ -1341,7 +1344,9 @@ terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in
   "Nines". A new game has `intro: "new"`. Loading keeps `new` and `home` and turns anything else into
   `done` (no intro by surprise); a profile keeps a cleaned name (`core/intro.ts cleanName`), a known
   gender (else `unsaid`) and a whole age from 1 to 120 (else no profile at all), and its household is
-  recomputed from the age (`mom` under 18, whatever was stored). Transfer progress carries both (a
+  recomputed from the age and the gender (`core/intro.ts householdFor`), whatever was stored: that is also
+  how the saves of the first intro, which asked an adult who was at home (wife, husband or partner), move
+  to the rule of 12 Dec 2026 (a stored `partner` becomes `mom`, `wife` or `husband`), with no format change. Transfer progress carries both (a
   `profile` may be null or an object, `core/transfer.ts NULL_OR_OBJECT`). Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
@@ -2105,8 +2110,10 @@ build-time constant (`__NINES_NEW_GAME_INTRO__`, vite.config.ts): off in `src/co
 preview built with `NINES_RELEASE=newGameIntro` (the hints preview has it). With it on, and only then:
 
 - the loader keeps what is marked `release: newGameIntro`: the two maps of the player's home
-  (`home-upstairs`, `home-downstairs`, with their own sheet `assets/tiles/home.png`), the four household
-  NPCs (`content/npcs/home-*`) and the global strings in `content/locales/release/newGameIntro`;
+  (`home-upstairs`, `home-downstairs`, with their own sheet `assets/tiles/home.png`), the street the house
+  stands on and the neighbours' two houses (`loopback-lane`, `lane-harm`, `lane-rik`), the three household
+  NPCs (`content/npcs/home-*`), the four neighbours (`content/npcs/lane-*`), Junior Village's way onto the
+  street (two doors and a spawn point, below) and the global strings in `content/locales/release/newGameIntro`;
 - `BootScene` starts a new game (`core/intro.ts needsIntro`: intro `new`, no map entered yet or only the
   home) at `home-start` in the bedroom instead of `player-start`, and `main.ts` loads
   `src/game/intro/intro.ts` with `import()`, holding the world still until it has the screen;
@@ -2121,13 +2128,19 @@ Two small engine pieces serve it and cost nothing while it is off: an NPC's `app
 condition; WorldScene places the NPC only while it holds, and NPCs may share a slot only when each has
 one), with the progress facts `intro` and `household`; and `openMaps` (`src/world/grid.ts`), which also
 starts from a map with `home-start`, so the home counts as reachable and a reload there is not sent back
-to the village. The house's front door leads to `player-start` in Junior Village (there is no way back
-in yet). `{player}` in any string is the player's name (`GameStore.t`; "Nines" unless the intro was
+to the village. The house is a building on Loopback Lane (Mark, 12 Dec 2026: "we will need the house
+build"): its door leads into the living room, whose front door leads back out onto its doorstep, and the
+street runs east into the west end of Junior Village's main street. That way in is two release doors with
+`barrier: none` and a spawn point with `release`, added to the village's objects and nothing else: with the
+flag off the loader leaves them out and changes no tile, so the village is exactly the village without
+them (`tests/world/lane.test.ts` builds both and compares); with it on the way is open from the start, also
+in a preview with a password (`closedGates` and `tools/preview/barrier.ts` pass over a door with no barrier).
+`ninesNpcs()` (the debug switch) lists who stands on the current map, for the browser check. `{player}` in any string is the player's name (`GameStore.t`; "Nines" unless the intro was
 answered with another). The pager rolls nothing while the intro is `home`.
 
 The answers are data like the language: in the save, on the device, in a transfer code, nowhere else. No
 request is added; `tools/check-dist.mjs` refuses a `dist/` without the flag that carries the board, the
-home's maps or their sheet. CI builds and checks the flag-on copy and plays it in a browser
+home's maps, the street, the neighbours or their sheet. CI builds and checks the flag-on copy and plays it in a browser
 (`tests/e2e/intro_smoke.py`).
 
 ## Dependencies

@@ -1307,7 +1307,11 @@ if leaderboards or prizes ever matter, and then it needs Mark's approval for the
 Mark, 12 Dec 2026: a new player should first meet a mentor who explains "de wonderlijke wereld van
 internet en computers", then wake up at home, in a room full of consoles and computers; downstairs mom, or
 a wife or husband, says it is time to start taking jobs. Three questions: a name (Nines by default), boy or
-girl, and an age (under 18: mom; 18 and over: wife or husband). Behind the release flag `newGameIntro`
+girl, and an age (under 18: mom; 18 and over: wife or husband). Mark tried it the same day: "we will need
+the house build lol. And some other houses with people. Also, intro 4 slides enough, then the questions.
+And I don't like the who pushes you [...] the spouse is opposite gender. We are not getting into that.
+Otherwise just the kid": four pages, no question about who is at home, and a real house on a street with
+neighbours. Behind the release flag `newGameIntro`
 (off until Mark says live; ARCHITECTURE.md, The new-game intro). Our own character, room and words: the
 "What we never do" list above applies in full, and the denylist refuses the well-known opening lines.
 
@@ -1315,10 +1319,11 @@ girl, and an age (under 18: mom; 18 and over: wife or husband). Behind the relea
 a green sweater, drawn from the drip layers like everyone else. She still runs the bulletin board she
 started in 1991, and the intro is a late-night call to it: a modem's CONNECT line, then her pages on a
 dark phosphor screen (our terminal's colours and the device's monospace font, her portrait in a frame on
-the left, the buttons along the bottom), not a dialogue box. Five short pages in the game's dry tone: who
-she is, the internet as billions of computers politely asking each other for things, the cables, routers
-and forgotten servers in between, and the tired people who keep it running and read the error message
-first. Then the sysop "wants a few fields filled in". Skip jumps to the questions.
+the left, the buttons along the bottom), not a dialogue box. Four short pages in the game's dry tone, the
+first under the modem's line: who she is; the internet as billions of computers politely asking each other
+for things, through cables under the sea and a server somebody forgot to update; the tired people who keep
+it running and read the error message first; then the sysop "wants a few fields filled in". Skip jumps to
+the questions.
 
 **The questions.**
 
@@ -1329,20 +1334,34 @@ first. Then the sysop "wants a few fields filled in". Skip jumps to the question
    girl, the default look for rather not say. Nothing else reads it, and the Drip rules hold: the wardrobe
    changes anything, for anyone, from the first minute. Dropping the third choice is one line
    (`GENDERS` in `src/core/intro.ts`).
-3. *Age*: whole years, typed (a numeric keyboard on a phone), "in years, not in uptime". Under 18, mom waits
-   downstairs.
-4. *Who is at home* (18 and over only): "Who at home keeps asking when you're going to get a job?" My wife, my
-   husband or my partner. A question, not a guess from the second answer: guessing a spouse from the
-   player's gender would be wrong for some players, and asking costs one tap. Partner is the default when
-   nothing is picked.
+3. *Age*: whole years, typed (a numeric keyboard on a phone), "in years, not in uptime".
+
+**Who waits downstairs** is never asked; the age and the gender decide (`core/intro.ts householdFor`, Mark,
+12 Dec 2026): under 18, mom; from 18, a boy's wife and a girl's husband; for "rather not say" mom at any
+age, the kid's version of the story that the classic RPGs of this kind tell. The first version asked adults
+who was at home (wife, husband or partner); that question and the partner are gone, and a save that stored
+an answer to it follows the rule when it loads.
 
 **Home.** The player wakes up in the bedroom (`home-upstairs`): a CRT on the desk still saying NO CARRIER,
 consoles and controllers, a PC, cables everywhere and a small rack in the corner, each with a sign to read.
 Down the stairs (`home-downstairs`) the household member is in the kitchen and starts talking at once:
-three lines that end with "time to start taking jobs" and point at Femke by the server room. Each of the
-four (mom, wife, husband, partner) has their own look and lines; afterwards they have one idle line. The
-front door opens onto Junior Village's main street, where everything goes on as before: Femke's Disk full
-is the first quest, offered when the player talks to her.
+three lines that end with "time to start taking jobs" and point at Femke by the server room, down the lane
+into the village. Each of the three (mom, wife, husband) has their own look and lines; afterwards they have
+one idle line.
+
+**Loopback Lane.** The front door opens onto the street the home stands on (`loopback-lane`), west of Junior
+Village: the player steps out of a real house, No. 1, a red-roofed cottage whose door leads back into the
+living room. Two neighbours' houses stand beside it, with four people of our own and one to three lines
+each, no quests: Hennie gardening among her lettuce and carrots in front of No. 3 (her gnome has a laptop),
+Harm inside No. 3 on dial-up ("Pictures load top to bottom, the way nature intended"), Kai on the pavement
+in front of No. 5 with a cracked handheld console, and his brother Rik inside at a gaming desk he never
+leaves ("Sleep? Tried it once. Terrible latency"). The houses are Kenney's Tiny Town cottages (CC0, already
+in the shared sheet); the garden beds, the gnome, the console, the modem, the gaming desk and the cans are
+our own tiles in the home's sheet. A signpost in each front garden is the house's name plate ("Number 1,
+Loopback Lane: home. The address is 127.0.0.1"). The street runs east into the west end of Junior Village's
+main street, where everything goes on as before: Femke's Disk full is the first quest, offered when the
+player talks to her. With the flag off the village is exactly as it was: the west end of the main street
+is the dead end it always was.
 
 **Saves.** A new game shows the intro; every save from before skips it (save format 13), and so does a game
 started while the flag was off. The menu's "Replay the intro" runs it again with the answers filled in and
