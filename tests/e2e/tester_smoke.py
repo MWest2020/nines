@@ -33,13 +33,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, run, serve, tester_yaml, Handler  # noqa: E402
+from smoke import BASE, MENU_ROWS, ROOT, run, serve, tester_yaml, Handler, PAST_INTRO, menu_xy, version_xy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 OUT = ROOT / "test-results" / "dist-tester"
-# the version number on the menu's title row, in canvas pixels (240 wide): the menu has two columns
-# since the supporter gate's row came in (2 Dec 2026)
-VERSION_AT = (200, 30)
+# the version number on the menu's title row, in canvas pixels (240 wide), with the route off: the menu has
+# two columns since the supporter gate's row came in (2 Dec 2026); smoke.py menu_box has the layout
+VERSION_AT = version_xy()
+# with the route on, the menu has one row more (Test route, before Close)
+VERSION_AT_ROUTE = version_xy(MENU_ROWS + 1)
 
 
 def build_test_copy() -> None:
@@ -109,9 +111,9 @@ def save(page: Page) -> dict:
 
 
 def route_row(page: Page) -> None:
-    """The menu with the route on has 14 rows in two columns (the supporter gate's row is on since
-    2 Dec 2026); Test route is the sixth of the right one."""
-    page.mouse.click(*xy(page, 4 + 8 + 112 + 30, 24 + 18 + 5 * 15 + 6))
+    """The menu with the route on: one row more than MENU_ROWS, in two columns; Test route is the row before
+    Close (smoke.py menu_xy)."""
+    page.mouse.click(*xy(page, *menu_xy(MENU_ROWS - 1, MENU_ROWS + 1)))
     page.wait_for_timeout(400)
 
 
@@ -131,6 +133,7 @@ def main() -> int:
         # 0. the built dist/ has no route: the hold does nothing, and a stored switch is ignored
         httpd, origin = serve()
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
@@ -157,6 +160,7 @@ def main() -> int:
 
         httpd, origin = serve_test_copy()
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)

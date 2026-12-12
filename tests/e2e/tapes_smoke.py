@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, run, serve  # noqa: E402
+from smoke import BASE, MENU_ROWS, ROOT, run, serve, PAST_INTRO, menu_xy  # noqa: E402
 from tester_smoke import VERSION_AT, build_test_copy, serve_test_copy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
@@ -56,7 +56,7 @@ def save(page: Page) -> dict:
 def route_row(page: Page) -> None:
     """The menu with the route on has 14 rows in two columns (the supporter gate's row is on since
     2 Dec 2026); Test route is the sixth of the right one."""
-    page.mouse.click(*xy(page, 4 + 8 + 112 + 30, 24 + 18 + 5 * 15 + 6))
+    page.mouse.click(*xy(page, *menu_xy(MENU_ROWS - 1, MENU_ROWS + 1)))  # Test route, before Close
     page.wait_for_timeout(400)
 
 
@@ -73,6 +73,7 @@ def main() -> int:
         exe = os.environ.get("CHROME")
         browser = pw.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--disable-gpu"])
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)

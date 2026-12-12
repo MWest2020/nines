@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, DIST, Grid, Player, input_ready, objectives, open_terminal, run, serve, term_text, wait_term  # noqa: E402
+from smoke import BASE, DIST, Grid, Player, input_ready, objectives, open_terminal, run, serve, term_text, wait_term, PAST_INTRO  # noqa: E402
 from drip_smoke import check  # noqa: E402
 from badges_smoke import open_menu_entry  # noqa: E402
 
@@ -177,6 +177,7 @@ def main() -> None:
             browser = pw.chromium.launch(executable_path=CHROME) if CHROME else pw.chromium.launch()
             try:
                 ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+                ctx.add_init_script(PAST_INTRO)
                 ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save_json())}); sessionStorage.setItem('seeded', '1'); }}")
                 page = ctx.new_page()
                 page.on("request", lambda r: None if r.url.startswith(origin) or r.url.startswith(("data:", "blob:")) else outside.append(r.url))

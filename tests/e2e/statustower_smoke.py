@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, Grid, Player, open_terminal, run  # noqa: E402
+from smoke import BASE, INTRO_ROW, ROOT, Grid, Player, open_terminal, run, PAST_INTRO  # noqa: E402
 from medior_smoke import read_dialogue  # noqa: E402
 from observatory_smoke import dialogue_or_box_open, dialogue_through, serve_preview  # noqa: E402
 
@@ -141,6 +141,9 @@ def credits(page: Page) -> None:
     page.wait_for_timeout(400)
     page.keyboard.press("ArrowRight")
     page.wait_for_timeout(120)
+    for _ in range(INTRO_ROW):  # Work as heads the right column with the intro's row; Credits is next
+        page.keyboard.press("ArrowDown")
+        page.wait_for_timeout(120)
     page.keyboard.press("Enter")
     page.wait_for_timeout(600)
     for _ in range(400):
@@ -156,6 +159,7 @@ def later_quests(browser, page: Page, origin: str) -> None:
     save = json.loads(page.evaluate("() => localStorage.getItem('nines.save')"))
     save["game"]["quests"]["st-red-light"] = "done"
     ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     watch(ctx)
     ctx.add_init_script(f"try {{ if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(json.dumps(save))}); sessionStorage.setItem('seeded', '1'); }} }} catch (e) {{}}")
     fresh = ctx.new_page()
@@ -186,6 +190,7 @@ def later_quests(browser, page: Page, origin: str) -> None:
 def barrier(browser, origin: str) -> None:
     """The observatory-only build: the trail east of Observatory Hill ends at a shut barrier, no name."""
     ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     watch(ctx)
     page = ctx.new_page()
     page.goto(origin + BASE)
@@ -213,6 +218,7 @@ def main() -> None:
             browser = pw.chromium.launch()
             for locale in ["en", "nl"]:
                 ctx = browser.new_context(viewport={"width": 960, "height": 640}, locale="en-US" if locale == "en" else "nl-NL")
+                ctx.add_init_script(PAST_INTRO)
                 watch(ctx)
                 page = ctx.new_page()
                 play(page, origin, locale)

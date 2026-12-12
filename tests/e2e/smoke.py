@@ -41,6 +41,47 @@ KEYS = {"up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "Arr
 # NPC slots, as the game reads them (isNpcSlot in src/world/grid.ts): an NPC may stand there, so
 # the walk never plans through one, whichever quests the content folder holds.
 NPC_SLOT = re.compile(r"^(npc|cameo)-[0-9]+$|^gate-[a-z0-9-]+$")
+# A new game in these checks starts in Junior Village, past the new-game intro (release flag newGameIntro,
+# on in production since 12 Dec 2026): every context of a suite that starts one adds this init script, the
+# switch src/main.ts reads (nines.debug = 1 and nines.debug.intro = skip; no player sets them).
+# tests/e2e/intro_smoke.py plays the intro itself and checks that the switch skips it.
+PAST_INTRO = "try { localStorage.setItem('nines.debug', '1'); localStorage.setItem('nines.debug.intro', 'skip'); } catch (e) {}"
+# The menu (src/game/ui/HudScene.ts openMenu) has "Replay the intro" as its fourth row in a build with the
+# intro, which every build has while src/core/flags.json has it on: the rows after it move one down, and the
+# menu's two columns get one row more. MENU_ROWS is the menu of dist/ on a desktop: Career Trail, Badges,
+# Wardrobe, (Replay the intro), Language, Controls, Keys, Work as, Credits, Open source licences, Privacy,
+# Transfer progress, Supporter unlock, Close. A phone adds Rotate tip after Controls; the test route, Test
+# route before Close.
+INTRO_ROW = 1 if json.loads((ROOT / "src" / "core" / "flags.json").read_text()).get("newGameIntro") is True else 0
+MENU_ROWS = 13 + INTRO_ROW
+
+
+def menu_box(rows: int) -> tuple[int, int, int, int, int, int]:
+    """HudScene.openMenu's layout on the 240 x 172 canvas, without the save note: x, y, column width,
+    rows per column, row height and the first row's offset."""
+    fits = 172 - 2 - rows * 13 >= 14
+    cols = 1 if fits else 2
+    per_col = -(-rows // cols)
+    col_w = 140 - 16 if cols == 1 else 104
+    width = 140 if cols == 1 else 2 * col_w + 24
+    x = (240 - width) // 2
+    row = max(13, min(15, (172 - 22) // per_col))
+    top = min(18, 172 - 2 - per_col * row)
+    h = top + 2 + per_col * row
+    y = int((172 - h) / 2 + 0.5)
+    return x, y, col_w, per_col, row, top
+
+
+def menu_xy(index: int, rows: int = MENU_ROWS) -> tuple[int, int]:
+    """A point inside the menu's row `index` (0 = Career Trail), in canvas pixels."""
+    x, y, col_w, per_col, row, top = menu_box(rows)
+    return x + 8 + (index // per_col) * (col_w + 8) + 30, y + top + (index % per_col) * row + 6
+
+
+def version_xy(rows: int = MENU_ROWS) -> tuple[int, int]:
+    """A point on the build's version, right-aligned on the menu's title row."""
+    x, y, _, _, _, _ = menu_box(rows)
+    return 200, y + 6
 
 
 def tester_yaml() -> str:
@@ -794,9 +835,13 @@ def toggle_contractor(page: Page) -> None:
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    for _ in range(6):  # Career Trail, Badges, Wardrobe, Language, Controls, Keys, Work as
-        page.keyboard.press("ArrowDown")
+    if INTRO_ROW:  # two columns of seven: Work as heads the right one
+        page.keyboard.press("ArrowRight")
         page.wait_for_timeout(120)
+    else:
+        for _ in range(6):  # Career Trail, Badges, Wardrobe, Language, Controls, Keys, Work as
+            page.keyboard.press("ArrowDown")
+            page.wait_for_timeout(120)
     page.keyboard.press("Enter")
     page.wait_for_function("() => JSON.parse(localStorage.getItem('nines.save')).game.contractor === true", timeout=5000)
     page.keyboard.press("Escape")
@@ -811,11 +856,11 @@ def menu_documents(page: Page, shots: Path | None) -> None:
     for steps, doc, expect in [(8, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (9, "privacy", ["mark@westerweel.work", "Nothing."])]:
         page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
         page.wait_for_timeout(400)
-        # two columns since the supporter gate's row (2 Dec 2026): Credits heads the right one,
-        # then Open source licences and Privacy
+        # two columns since the supporter gate's row (2 Dec 2026): Credits heads the right one, then Open
+        # source licences and Privacy; with the intro's row Work as heads it, one above Credits
         page.keyboard.press("ArrowRight")
         page.wait_for_timeout(120)
-        for _ in range(steps - 7):
+        for _ in range(steps - 7 + INTRO_ROW):
             page.keyboard.press("ArrowDown")
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")
@@ -1208,6 +1253,7 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
     """A Pixel-class phone in portrait: tap to walk and use, the terminal with a soft keyboard,
     the D-pad, the use, back and menu buttons, and the controls setting."""
     ctx = browser.new_context(**device, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
     ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     ctx.add_init_script(FAKE_KEYBOARD)
@@ -1306,7 +1352,7 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
 
     # the menu button, the D-pad and the use button change the controls setting; back closes
     f.button(".tc-menu")
-    for _ in range(4):  # Career Trail, Badges, Wardrobe, Language, Controls
+    for _ in range(4 + INTRO_ROW):  # Career Trail, Badges, Wardrobe, (Replay the intro), Language, Controls
         f.button(".tc-down")
     f.button(".tc-use")
     assert page.evaluate("localStorage.getItem('nines.controls')") == "on"
@@ -1375,6 +1421,7 @@ def phone_editors(page: Page, f: "Touch", vh: int, shots: Path | None = None) ->
 
 def touch_landscape(browser, origin: str, device: dict, village: Grid, room: Grid, shots: Path | None, watch) -> None:
     ctx = browser.new_context(**device, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
     ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     watch(ctx)
@@ -1398,6 +1445,7 @@ def touch_landscape(browser, origin: str, device: dict, village: Grid, room: Gri
 
 def touch_layout_only(browser, origin: str, name: str, device: dict, mode: str, shot: str, shots: Path | None, watch) -> None:
     ctx = browser.new_context(**device, locale="en-US")
+    ctx.add_init_script(PAST_INTRO)
     # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
     ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     watch(ctx)
@@ -1465,6 +1513,7 @@ def main() -> int:
             # play everything with the network off.
             print("desktop, offline after the first load")
             ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+            ctx.add_init_script(PAST_INTRO)
             # the dev-only list of commands no machine has (src/sim/unknown.ts), printed at the end
             ctx.add_init_script("try { localStorage.setItem('nines.debug', '1') } catch (e) {}")
             watch(ctx)

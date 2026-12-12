@@ -1,7 +1,8 @@
 """Browser check of the new-game intro (release flag newGameIntro, src/game/intro/; DESIGN.md, The new-game
 intro; Mark's mail of 12 Dec 2026).
 
-Two builds: dist/ (production, the flag off as src/core/flags.json has it) and a copy with the flag on:
+Two builds: dist/ (production, the flag as src/core/flags.json has it: on since 12 Dec 2026) and a copy with
+the flag on, which keeps the full play-through in CI after a rollback:
 INTRO_BUILD names one (CI's intro preview), else NINES_RELEASE=newGameIntro is built here into
 test-results/preview-intro (never dist/). It checks:
 
@@ -23,8 +24,10 @@ test-results/preview-intro (never dist/). It checks:
      his wife, an adult who would rather not say finds mom;
   4. an existing save (format 12) on the flag-on build skips the intro: no board, the player where the
      save left them, intro "done", the name Nines;
-  5. production (dist/, flag off): a new game has no board and starts in Junior Village as before, and the
-     west end of the main street leads nowhere (no Loopback Lane).
+  5. production (dist/), following src/core/flags.json: with the flag on (live since 12 Dec 2026, #144) a new
+     game opens the board and wakes up at home, and the switch the other browser checks use (smoke.py
+     PAST_INTRO) starts it in Junior Village past the intro; with the flag off (a rollback) a new game has no
+     board and starts in Junior Village as before, and the west end of the main street leads nowhere.
 
 It fails on any request that leaves the page's origin and on any page error. After `npm run build`, under
 the memory cap from AGENTS.md:
@@ -49,7 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from medior_smoke import dialogue_open, read_dialogue  # noqa: E402
-from smoke import Grid, Player  # noqa: E402
+from smoke import PAST_INTRO, Grid, Player  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results" / "intro-shots"
@@ -121,8 +124,10 @@ def old_save() -> str:
     return json.dumps({"format": "nines-save", "version": 12, "game": game})
 
 
-def open_page(browser, origin: str, options: dict, save: str | None) -> Page:
+def open_page(browser, origin: str, options: dict, save: str | None, past_intro: bool = False) -> Page:
     ctx = browser.new_context(**options)
+    if past_intro:
+        ctx.add_init_script(PAST_INTRO)
     seed = f"localStorage.setItem('nines.save', {json.dumps(save)});" if save else ""
     ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ {seed} localStorage.setItem('nines.debug', '1'); sessionStorage.setItem('seeded', '1'); }}")
     ctx.add_init_script(FAKE_KEYBOARD)
@@ -377,9 +382,24 @@ def existing_save(browser, origin: str) -> None:
 
 
 def production(browser, origin: str) -> None:
-    print("production (dist/, flag off), a new game")
+    on = json.loads((ROOT / "src" / "core" / "flags.json").read_text())["newGameIntro"] is True
+    print(f"production (dist/, the flag {'on' if on else 'off'} as src/core/flags.json has it), a new game")
     page = open_page(browser, origin, DESKTOP, None)
     page.wait_for_timeout(2500)
+    if on:
+        # live since Mark's go of 12 Dec 2026 ("I liv it. go live", #144): production is the flag-on build
+        check(page.locator(".nines-intro").count() == 1, "production: Tilde's board opens on a new game")
+        g = game(page)
+        check(g["player"]["map"] == "home-upstairs" and g["intro"] == "new", "production: a new game wakes up at home")
+        page.context.close()
+        # the switch the other browser checks use (tests/e2e/smoke.py PAST_INTRO, src/main.ts) starts past it
+        page = open_page(browser, origin, DESKTOP, None, past_intro=True)
+        page.wait_for_timeout(2500)
+        check(page.locator(".nines-intro").count() == 0, "with the checks' switch: no board")
+        g = game(page)
+        check(g["player"]["map"] == "junior-village" and g["intro"] == "done", "with the checks' switch: a new game starts in Junior Village, past the intro")
+        page.context.close()
+        return
     check(page.locator(".nines-intro").count() == 0, "no board in production")
     g = game(page)
     check(g["player"]["map"] == "junior-village", "a new game starts in Junior Village as before")

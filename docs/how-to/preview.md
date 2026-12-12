@@ -9,7 +9,7 @@ mail is his go for this one public surface: a preview build on its own Cloudflar
 | ------- | ------- | ------- | ------------- |
 | observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory`, `mentorHints` (since 10 Dec 2026) |
 | statustower | `nines-statustower-preview` | https://nines-statustower-preview.pages.dev/ | `observatory`, `statustower` (the tower is reached through Observatory Hill), `mentorHints` (since 10 Dec 2026) |
-| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints`, `mobileTerminal` (since 11 Dec 2026: the terminal on a phone, for Mark to try; ARCHITECTURE.md, The terminal on a phone), `newGameIntro` (since 12 Dec 2026: the new-game intro, for Mark to try; a new game wakes up at home, and its front door opens onto Junior Village's main street, a short walk from the barrier; DESIGN.md, The new-game intro) (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
+| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints`, `mobileTerminal` (since 11 Dec 2026: the terminal on a phone, for Mark to try; ARCHITECTURE.md, The terminal on a phone), `newGameIntro` (since 12 Dec 2026: the new-game intro, for Mark to try, and on in production too since his go of the same day, #144; a new game wakes up at home, and its front door opens onto Junior Village's main street, a short walk from the barrier; DESIGN.md, The new-game intro) (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
 
 The two are separate on purpose: the link Mark sends to Grafana Labs has no trace of the status tower
 (its build has `statustower` off, so check-dist refuses the name), and the one for Better Stack's demo
@@ -20,7 +20,11 @@ The two are separate on purpose: the link Mark sends to Grafana Labs has no trac
 - The game as it is, with the release flags of that preview on (the preview build of
   docs/plans/grafana-observatory.md, section 4). The supporter gate works as in production; there is
   no test route.
-- A new game starts in Junior Village, just below the barrier on the trail north. Walking into the
+- Since the new-game intro is on in production (12 Dec 2026, #144), every preview has it too: a new game
+  first opens Tilde's board and wakes up at home on Loopback Lane, as the hints preview did before, instead
+  of at the preview's own start; Loopback Lane leads into Junior Village and on to the barrier below. A
+  save from before skips the intro (a fresh profile in a browser shows it).
+- Without the intro (with `newGameIntro` off again), a new game starts in Junior Village, just below the barrier on the trail north. Walking into the
   barrier (or pressing A in front of it, or on a phone or tablet tapping the barrier itself) opens a small screen: "A sign hangs on the barrier: Closed for
   now. Password, please." The right word, in any case, lifts the barrier; a wrong one says "Nog even
   geduld" (in English: "Not yet. A little patience."), as often as it is typed, with no lockout.

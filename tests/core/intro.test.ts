@@ -3,6 +3,8 @@
 // every save from before skips the intro.
 
 import { describe, expect, it } from 'vitest';
+import flags from '../../src/core/flags.json';
+import { NEW_GAME_INTRO, newGameIntroOn, releaseFlags } from '../../src/core/flags';
 import { DEFAULT_OUTFIT } from '../../src/core/drip';
 import {
   ADULT_AGE,
@@ -211,5 +213,14 @@ describe('our own opening, not the well-known one', () => {
       expect(DENYLIST.test(bad)).toBe(true);
     // Tilde's own lines pass
     expect(DENYLIST.test('Next field on the form: boy, girl, or rather not say? The form insists. I don\'t.')).toBe(false);
+  });
+});
+
+describe('the release flag', () => {
+  it('is on in flags.json and in this build (Mark, 12 Dec 2026: "I liv it. go live", #144)', () => {
+    expect(flags.newGameIntro).toBe(true);
+    expect(NEW_GAME_INTRO).toBe(true);
+    expect(releaseFlags([]).newGameIntro).toBe(true);
+    expect(newGameIntroOn([])).toBe(true);
   });
 });

@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, run, serve, tester_yaml  # noqa: E402
+from smoke import BASE, MENU_ROWS, ROOT, run, serve, tester_yaml, PAST_INTRO, menu_xy  # noqa: E402
 from tester_smoke import VERSION_AT, build_test_copy, hold, open_menu, route_row, save, serve_test_copy, xy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
@@ -71,6 +71,7 @@ def main() -> int:
         exe = os.environ.get("CHROME")
         browser = pw.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--disable-gpu"])
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
+        ctx.add_init_script(PAST_INTRO)
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(origin + BASE)
@@ -133,7 +134,7 @@ def main() -> int:
 
         # 4. the Stars tab: Badges, then Certificates, then Stars (each tab's button leads on)
         open_menu(page)
-        page.mouse.click(*xy(page, 4 + 8 + 30, 24 + 18 + 15 + 6))  # Badges, the second row of the left column
+        page.mouse.click(*xy(page, *menu_xy(1, MENU_ROWS + 1)))  # Badges, the second row of the left column (the route on)
         page.wait_for_timeout(600)
         page.mouse.click(*xy(page, 162, 12 + 61))  # the Certificates tab button (tests/e2e/exams_smoke.py)
         page.wait_for_timeout(600)

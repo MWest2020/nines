@@ -34,7 +34,7 @@ from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from battle_smoke import check  # noqa: E402
 from medior_smoke import dialogue_open, game_save, read_dialogue  # noqa: E402
-from smoke import BASE, DIST, MAPS, TILE, Grid, Player, serve  # noqa: E402
+from smoke import BASE, DIST, MAPS, TILE, Grid, Player, serve, PAST_INTRO  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -156,6 +156,7 @@ def through_every_door(page: Page, p: Player, town: str, shots: list[str], insid
 
 def desktop(browser, origin: str, outside: list, shots: list[str]) -> list[str]:
     ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script(PAST_INTRO)
     ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save_json())}); sessionStorage.setItem('seeded', '1'); }}")
     page = ctx.new_page()
     page.on("request", lambda r: None if r.url.startswith(origin) or r.url.startswith(("data:", "blob:")) else outside.append(r.url))
@@ -209,6 +210,7 @@ def desktop(browser, origin: str, outside: list, shots: list[str]) -> list[str]:
 def phone(browser, origin: str, outside: list, shots: list[str], device: dict) -> None:
     print("a phone, in Dutch: a sign in the dialogue box, and the A and B buttons")
     ctx = browser.new_context(**device)
+    ctx.add_init_script(PAST_INTRO)
     ctx.add_init_script(
         f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save_json('nl', ('medior-city', 36, 11, 'up')))}); sessionStorage.setItem('seeded', '1'); }}"
     )

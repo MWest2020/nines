@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from battle_smoke import INTERVIEW, answer_for, card_ids, check, cont, pick_by_click, press_until_overlay, send_by_keys  # noqa: E402
-from smoke import BASE, DIST, Grid, Player, edit_file, finish, objectives, png_pixels, run, serve  # noqa: E402
+from smoke import BASE, DIST, Grid, Player, edit_file, finish, objectives, png_pixels, run, serve, PAST_INTRO  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -123,6 +123,7 @@ def main() -> None:
             browser = pw.chromium.launch(executable_path=CHROME) if CHROME else pw.chromium.launch()
             try:
                 ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+                ctx.add_init_script(PAST_INTRO)
                 ctx.add_init_script(
                     f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save_json())}); sessionStorage.setItem('seeded', '1'); }}"
                 )

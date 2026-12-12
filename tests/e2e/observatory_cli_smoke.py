@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, ROOT, Grid, Player, Touch, term_text  # noqa: E402
+from smoke import BASE, ROOT, Grid, Player, Touch, term_text, PAST_INTRO  # noqa: E402
 from observatory_smoke import serve_preview  # noqa: E402
 
 ARGS = sys.argv[1:]
@@ -275,6 +275,7 @@ def play(browser, origin: str, phone: bool) -> None:
     else:
         opts = {"viewport": {"width": 960, "height": 640}, "locale": "en-US"}
     ctx = browser.new_context(**opts)
+    ctx.add_init_script(PAST_INTRO)
     # a phone that has seen "Rotate your phone" once (it asks once per device; mobile_terminal_smoke.py tests the card)
     ctx.add_init_script("try { localStorage.setItem('nines.termRotate', 'asked'); } catch (e) {}")
     ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith(origin) and not r.url.startswith(("data:", "blob:")) else None)

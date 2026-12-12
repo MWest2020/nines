@@ -32,7 +32,19 @@ const debugOn = (): boolean => {
 
 // The save is opened before Phaser starts: a newer version's save is detected here and never
 // written over (src/core/persist.ts).
-const { game: saved, slot } = openSave(browserStorage(), defaultLocale(navigator.languages ?? [navigator.language]), newSeed());
+const { game: opened, slot } = openSave(browserStorage(), defaultLocale(navigator.languages ?? [navigator.language]), newSeed());
+// The browser checks that play from Junior Village (tests/e2e) start a new game past the new-game intro:
+// with localStorage nines.debug = 1 and nines.debug.intro = skip, like the switch above. No player sets
+// these; every other new game sees the intro (release flag newGameIntro). tests/e2e/intro_smoke.py
+// checks both.
+const skipIntro = (): boolean => {
+  try {
+    return debugOn() && localStorage.getItem('nines.debug.intro') === 'skip';
+  } catch {
+    return false;
+  }
+};
+const saved = NEW_GAME_INTRO && slot.status === 'new' && opened.intro === 'new' && skipIntro() ? { ...opened, intro: 'done' as const } : opened;
 const store = new GameStore(content, saved, slot);
 
 new Phaser.Game({

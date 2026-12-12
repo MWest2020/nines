@@ -27,6 +27,7 @@ case "$name" in
   # its flag that door is a wall (tools/preview/barrier.ts; the hints preview of 10 Dec 2026)
   # mobileTerminal: the terminal on a phone (Mark's mail of 11 Dec 2026), for him to try on his own phone
   # newGameIntro: the new-game intro (Mark's mail of 12 Dec 2026), for him to try: a new game wakes up at home
+  # (on in production too since his "go live" of 12 Dec 2026, #144)
   hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro; start=mentorHints ;;
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac

@@ -59,7 +59,7 @@
 //
 // newGameIntro (Mark's mail of 12 Dec 2026: "Als een nieuwe speler begint hebben we eigenlijk een soort van
 // [mentor] nodig [...] Die de wonderlijke wereld van internet en computers uitlegt. Dan moet nines in een
-// huis wakker worden"): off. A new game opens with Tilde, a retired sysop of our own, on an old bulletin
+// huis wakker worden"): on since Mark's "I liv it. go live" (mail of 12 Dec 2026, #144). A new game opens with Tilde, a retired sysop of our own, on an old bulletin
 // board: four pages about the internet and computers, then three questions (name, boy/girl/rather not
 // say, age). The player wakes up in a bedroom full of consoles, PCs and a rack (content/maps/home-
 // upstairs.json); downstairs mom (under 18, and for rather not say) or a boy's wife or a girl's husband
@@ -71,7 +71,8 @@
 // and the loader its maps, NPCs, texts and the village's way onto the lane (`release: newGameIntro`; the
 // village's tiles stay as they are), and tools/check-dist.mjs refuses dist/
 // when any of it is there anyway; a save from before skips it, and so does any game past its first map.
-// A preview turns it on: NINES_RELEASE=newGameIntro (the hints preview, tools/preview/deploy.sh hints).
+// With it off again (a rollback), a preview turns it on: NINES_RELEASE=newGameIntro (the hints preview,
+// tools/preview/deploy.sh hints).
 // To roll back: set it false here. To drop it for good: delete src/game/intro/, src/core/intro.ts, the
 // home and lane maps and NPCs (home-*, loopback-lane, lane-*), the village's flagged objects,
 // content/locales/release/newGameIntro and the code that names NEW_GAME_INTRO.

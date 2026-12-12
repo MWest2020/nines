@@ -36,7 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from battle_smoke import check  # noqa: E402
-from smoke import BASE, ROOT, Grid, Handler, Player  # noqa: E402
+from smoke import BASE, ROOT, Grid, Handler, Player, PAST_INTRO  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -90,6 +90,7 @@ def gate_open(page: Page) -> bool:
 
 def open_page(browser, origin: str, save: str, outside: list[str], errors: list[str], fragment: str = ""):
     ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    ctx.add_init_script(PAST_INTRO)
     ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save)}); sessionStorage.setItem('seeded', '1'); }}")
     page = ctx.new_page()
     page.on("request", lambda r: None if r.url.startswith(origin) or r.url.startswith(("data:", "blob:")) else outside.append(r.url))

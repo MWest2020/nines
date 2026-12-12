@@ -33,7 +33,7 @@ from playwright.sync_api import Page, sync_playwright  # noqa: E402
 from battle_smoke import card_ids, cont, order_by_keys, pick_by_click, press_until_overlay, send_by_keys  # noqa: E402
 from badges_smoke import open_menu_entry, use  # noqa: E402
 from drip_smoke import check, dialogue_open, game_save, panel_open, read_dialogue  # noqa: E402
-from smoke import BASE, DIST, Grid, Player, serve, through_door  # noqa: E402
+from smoke import BASE, DIST, Grid, Player, serve, through_door, PAST_INTRO  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -215,6 +215,7 @@ def main() -> None:
             try:
                 for prefix, locale, device in [("desktop", "en", None), ("phone", "nl", pw.devices["Pixel 7"])]:
                     ctx = browser.new_context(**device) if device else browser.new_context(viewport={"width": 1280, "height": 800})
+                    ctx.add_init_script(PAST_INTRO)
                     ctx.add_init_script(
                         f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save_json(locale))}); sessionStorage.setItem('seeded', '1'); }}"
                     )
