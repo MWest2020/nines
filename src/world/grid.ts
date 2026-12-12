@@ -219,14 +219,16 @@ export function doorTiles(w: WorldMap): Set<string> {
  * town and stays closed (a wall, for walking and for tap paths) until `open(town)` says the road
  * is open, which is when its gate battle has been won (core/game.ts townOpen). A door with a
  * `release` property (the trail to a map behind a release flag that is on; tools/content/load.ts)
- * is open, unless `locked` says a preview's password still keeps it shut (src/core/previewgate.ts).
+ * is open, unless `locked` says a preview's password still keeps it shut (src/core/previewgate.ts);
+ * one with `barrier: none` (a way with no barrier, Loopback Lane's) is always open.
  */
 export function closedGates(w: WorldMap, open: (town: string) => boolean, locked = false): Set<string> {
   const out = new Set<string>();
   for (const o of w.objects) {
     if (o.type !== 'door') continue;
     const town = own(o.props, 'town');
-    if ((town !== undefined && !open(town)) || (locked && own(o.props, 'release') !== undefined)) out.add(key(o.x, o.y));
+    // a release door with barrier: none (tools/content/load.ts) has no barrier for a password to keep shut
+    if ((town !== undefined && !open(town)) || (locked && own(o.props, 'release') !== undefined && own(o.props, 'barrier') !== 'none')) out.add(key(o.x, o.y));
   }
   return out;
 }

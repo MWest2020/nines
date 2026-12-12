@@ -255,9 +255,10 @@ function lamp(m, x, y) {
   m.put('detail', x, y, U(191), true);
 }
 
-// ---- Junior Village: 40 x 37 (the library's lane in the south since 29 Nov 2026)
+// ---- Junior Village: 40 x 37 (the library's lane in the south since 29 Nov 2026). withLane: false builds
+// it without Loopback Lane's flagged objects (tests/world/lane.test.ts: the lane adds no tile to the village)
 const JV_H = 37;
-function juniorVillage() {
+export function juniorVillage({ withLane = true } = {}) {
   const H = JV_H;
   const m = mapBuilder(40, H);
   m.fill('ground', 0, 0, 40, H, TT(0));
@@ -518,6 +519,15 @@ function juniorVillage() {
   parkedCab(m, 'cab-library', 30, 34, 'ctrl'); // on the library lane
   lane(m, 'lane-east', 0, 37, 15, 'right', 2);
   lane(m, 'lane-west', 16, 36, 14, 'left', 1);
+  // Loopback Lane, the street of the player's home (release flag newGameIntro): the west end of the main
+  // street leads on to it. Objects only, every one marked with the flag, and no tile changes: while the flag
+  // is off the loader leaves them all out and the village is exactly as it was (barrier: none, a way with no
+  // barrier drawn, tools/content/load.ts). The tiles at the edge were walkable grass before and stay so.
+  if (withLane) {
+    // rows 13 and 14: row 15 is where the main street's cars come in (lane-east)
+    for (const y of [13, 14]) m.object(`loopback-lane-${y - 12}`, 'door', 0, y, { to_map: 'loopback-lane', to_point: 'village-road', release: 'newGameIntro', barrier: 'none' });
+    m.object('loopback-lane', 'spawn', 1, 14, { facing: 'right', release: 'newGameIntro' }); // back from Loopback Lane
+  }
   return m;
 }
 
@@ -1752,7 +1762,7 @@ function promptTower() {
 // intro): the player wakes up in the bedroom upstairs and walks down to the living room and kitchen,
 // where someone from home says it is time to start taking jobs. Two 15 x 10 rooms in the home's own
 // sheet. The bedroom has no door to the village: the only way out is the stairs, and the front door
-// downstairs lets out onto Junior Village's main street.
+// downstairs lets out onto Loopback Lane, in front of the house (loopbackLane below).
 
 /** A room of the home: wallpaper two tiles high, dark edges round the rest, a floor. */
 function homeRoom(upper, lower, floor) {
@@ -1864,10 +1874,167 @@ function homeDownstairs() {
   signAt(m, 'photo', 'detail', 8, 1, HM('family-photo'), 'sign.home.photo');
   m.put('detail', 13, 2, IN(16), true); // plants
   m.put('detail', 13, 8, IN(17), true);
-  // the front door onto Junior Village's main street
+  // the front door onto Loopback Lane, in front of the house (Mark, 12 Dec 2026: "we will need the house build")
   m.put('ground', 7, 9, HM('door-mat'));
   m.solid(7, 9, false);
-  m.object('front-door', 'door', 7, 9, { to_map: 'junior-village', to_point: 'player-start', facing: 'down' });
+  m.object('front-door', 'door', 7, 9, { to_map: 'loopback-lane', to_point: 'home-door', facing: 'down' });
+  m.object('front-hall', 'spawn', 7, 8, { facing: 'up' }); // in from the street
+  return m;
+}
+
+// ---- Loopback Lane (release flag newGameIntro; DESIGN.md, The new-game intro): the street the player's
+// home stands on, west of Junior Village, 32 x 16. Three houses on the north side, built from Tiny Town's
+// cottage tiles (Kenney, CC0; the shared sheet): No. 1, the player's home, whose door leads into the
+// living room; No. 3, Hennie and Harm's, Hennie in the front garden among her vegetables and Harm inside
+// on dial-up; No. 5, Rik and Kai's, Rik inside at a gaming desk he never leaves and his little brother Kai
+// on the pavement with a broken console. A signpost on each front garden is the house's name plate. The
+// street runs east into the west end of Junior Village's main street; woods everywhere else.
+const LANE_W = 32;
+const LANE_H = 16;
+const LANE_ROAD = 9; // the street's top row; three rows of pavement
+
+/**
+ * A cottage of Tiny Town's tiles, `w` wide (odd, at least 3), its door in the middle: a roof two rows high
+ * with a gable over the door, a wall two rows high with windows either side. Everything solid but the door.
+ * roof: 'red' | 'grey'; wall: 'wood' | 'stone'. Returns the door's x (on row y0 + 3).
+ */
+function cottage(m, x0, y0, w, roof, wall) {
+  const R = roof === 'red' ? { top: [52, 53, 54, 55], bottom: [64, 65, 66, 67] } : { top: [48, 49, 50, 51], bottom: [60, 61, 62, 63] };
+  const Wl = wall === 'wood' ? { top: [72, 73, 75], window: 84, door: 86 } : { top: [76, 77, 79], window: 88, door: 90 };
+  const door = x0 + Math.floor(w / 2);
+  for (let x = x0; x < x0 + w; x++) {
+    const edge = x === x0 ? 0 : x === x0 + w - 1 ? 2 : 1;
+    m.put('ground', x, y0, TT(x === door ? R.top[3] : R.top[edge]), true);
+    m.put('ground', x, y0 + 1, TT(x === door ? R.bottom[3] : R.bottom[edge]), true);
+    m.put('ground', x, y0 + 2, TT(Wl.top[edge]), true);
+    m.put('ground', x, y0 + 3, TT(x === door ? Wl.door : (x - x0) % 2 === 1 ? Wl.window : Wl.top[1]), x !== door);
+  }
+  return door;
+}
+
+/** A house's name plate: a signpost in its front garden (a sign titled sign.<id>.label, as the validator asks of a door). */
+function housePlate(m, id, x, y) {
+  m.put('detail', x, y, TT(83), true);
+  m.sign(`plate-${id}`, x, y, 1, 1, { title: `sign.${id}.label`, text: `sign.${id}.text` });
+}
+
+function loopbackLane() {
+  const W = LANE_W;
+  const H = LANE_H;
+  const m = mapBuilder(W, H);
+  m.tilesets = [...TILESETS, HOME_TILESET];
+  m.release = 'newGameIntro';
+  m.fill('ground', 0, 0, W, H, TT(0));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const h = (x * 59 + y * 97) % 17;
+    if (h === 0) m.put('ground', x, y, TT(1));
+    else if (h === 9) m.put('ground', x, y, TT(2));
+  }
+  // the woods all round; open in the east, where the street runs into Junior Village
+  for (let x = 0; x < W; x++) {
+    m.put('detail', x, 0, x % 2 ? TT(4) : TT(3), true);
+    tree(m, x, 1, x % 3 === 2 ? 'orange' : 'green');
+    tree(m, x, H - 1, x % 4 === 1 ? 'orange' : 'green');
+  }
+  for (let y = 2; y < H - 1; y++) {
+    tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
+    if (y < LANE_ROAD || y >= LANE_ROAD + 3) tree(m, W - 1, y, y % 4 === 1 ? 'orange' : 'green');
+  }
+  // the street, three rows of pavement, west to east and on into the village
+  m.blob('ground', 1, LANE_ROAD, W - 1, 3, SIDEWALK);
+  m.fill('ground', W - 2, LANE_ROAD, 2, 3, SIDEWALK[4]);
+  for (const x of [2, 10, 18, 26]) lamp(m, x, LANE_ROAD + 3);
+
+  // No. 1: the player's home, a red roof and wooden walls; the door leads into the living room
+  const home = cottage(m, 3, 2, 5, 'red', 'wood');
+  m.fill('ground', home, 6, 1, 3, PATH[4]);
+  housePlate(m, 'lane-1', home + 2, 6);
+  m.put('detail', home - 2, 7, U(305), true); // the letterbox
+  m.put('detail', 2, 6, TT(5), true); // a bush
+  m.object('home-front-door', 'door', home, 5, { to_map: 'home-downstairs', to_point: 'front-hall' });
+  m.object('home-door', 'spawn', home, 6, { facing: 'down' });
+
+  // No. 3: Hennie and Harm, a grey roof and stone walls; Hennie's vegetables and her gnome out front
+  const harm = cottage(m, 11, 2, 5, 'grey', 'stone');
+  m.fill('ground', harm, 6, 1, 3, PATH[4]);
+  housePlate(m, 'lane-3', harm + 2, 6);
+  m.put('detail', 11, 7, HM('veg-lettuce'), true);
+  m.put('detail', 12, 7, HM('veg-carrots'), true);
+  m.put('detail', 15, 7, HM('veg-carrots'), true);
+  m.put('detail', 16, 7, HM('veg-lettuce'), true);
+  m.put('detail', 16, 6, HM('watering-can'), true);
+  signAt(m, 'gnome', 'detail', 11, 6, HM('gnome'), 'sign.lane.gnome');
+  m.object('npc-1', 'spawn', 12, 6, { facing: 'down' }); // Hennie, in her front garden
+  m.object('harm-front-door', 'door', harm, 5, { to_map: 'lane-harm', to_point: 'entrance' });
+  m.object('harm-door', 'spawn', harm, 6, { facing: 'down' });
+
+  // No. 5: Rik and Kai, a grey roof and wooden walls, the curtains shut; Kai on the pavement out front
+  const rik = cottage(m, 19, 2, 5, 'grey', 'wood');
+  m.fill('ground', rik, 6, 1, 3, PATH[4]);
+  housePlate(m, 'lane-5', rik + 2, 6);
+  m.put('detail', 19, 6, TT(5), true);
+  signAt(m, 'broken-console', 'detail', 19, LANE_ROAD, HM('broken-console'), 'sign.lane.console');
+  m.object('npc-2', 'spawn', 20, LANE_ROAD, { facing: 'down' }); // Kai, by his console
+  m.object('rik-front-door', 'door', rik, 5, { to_map: 'lane-rik', to_point: 'entrance' });
+  m.object('rik-door', 'spawn', rik, 6, { facing: 'down' });
+
+  // the east end: a lawn, a bench and the street's signpost by the way into the village
+  signAt(m, 'lane-signpost', 'detail', 27, LANE_ROAD - 1, TT(83), 'sign.lane.signpost');
+  m.put('detail', 25, 6, TT(5), true);
+  tree(m, 28, 5);
+  tree(m, 25, 13, 'orange');
+  m.put('detail', 14, LANE_ROAD + 3, U(270), true); // a bench across the street
+  m.put('detail', 7, LANE_ROAD + 4, TT(5), true);
+  m.put('detail', 21, LANE_ROAD + 4, TT(5), true);
+  for (let y = LANE_ROAD; y < LANE_ROAD + 3; y++) m.object(`village-road-${y - LANE_ROAD + 1}`, 'door', W - 1, y, { to_map: 'junior-village', to_point: 'loopback-lane' });
+  m.object('village-road', 'spawn', W - 2, LANE_ROAD + 1, { facing: 'left' }); // in from Junior Village
+  return m;
+}
+
+/** A neighbour's house inside (release flag newGameIntro): an interior with the home's wallpaper and sheet. */
+function laneHouse(back, upper, lower) {
+  const m = interior(WOOD, back);
+  m.tilesets = [...TILESETS, HOME_TILESET];
+  m.release = 'newGameIntro';
+  for (let x = 1; x < 14; x++) {
+    m.put('ground', x, 0, HM(upper), true);
+    m.put('ground', x, 1, HM(lower), true);
+  }
+  return m;
+}
+
+// No. 3 inside: Harm at his desk with the dial-up modem, an armchair, Hennie's plants on every surface
+function laneHarm() {
+  const m = laneHouse({ to_map: 'loopback-lane', to_point: 'harm-door' }, 'wall-home-upper', 'wall-home-lower');
+  signAt(m, 'modem', 'detail', 3, 2, HM('modem-desk'), 'sign.lane.modem');
+  m.put('detail', 4, 2, IN(7), true);
+  m.put('props', 4, 2, N(5)); // an old laptop beside it
+  m.object('npc-1', 'spawn', 3, 3, { facing: 'down' }); // Harm, by his modem
+  // the sofa, a rug, the armchair round a low table, the bookcase
+  m.put('detail', 9, 2, IN(428), true);
+  m.put('detail', 10, 2, IN(429), true);
+  for (const [k, x] of [9, 10, 11].entries()) m.put('detail', x, 4, IN(421 + k));
+  m.put('detail', 9, 6, IN(430), true);
+  m.put('detail', 10, 6, IN(7), true);
+  m.put('detail', 11, 8, N(28), true);
+  for (const [x, y] of [[1, 2], [6, 2], [13, 2], [12, 2], [1, 8], [13, 8], [11, 6]]) m.put('detail', x, y, y === 8 ? IN(17) : IN(16), true);
+  return m;
+}
+
+// No. 5 inside: the curtains shut, Rik at the gaming desk, the cans, a rug and a beanbag, a bed nobody sleeps in
+function laneRik() {
+  const m = laneHouse({ to_map: 'loopback-lane', to_point: 'rik-door' }, 'wall-bed-upper', 'wall-bed-lower');
+  signAt(m, 'gaming-desk', 'detail', 7, 2, HM('gaming-desk'), 'sign.lane.gaming-desk');
+  signAt(m, 'cans', 'detail', 9, 2, HM('energy-cans'), 'sign.lane.cans');
+  m.object('npc-1', 'spawn', 7, 3, { facing: 'up' }); // Rik, at his desk
+  m.blob('ground', 3, 5, 4, 3, HOME_RUG.map((i) => HOME_TILESET.firstgid + i));
+  m.put('detail', 4, 6, HM('beanbag'), true);
+  // the bed, made: nobody has slept in it
+  m.put('detail', 13, 2, HM('bed-head'), true);
+  m.put('detail', 13, 3, HM('bed-foot'), true);
+  m.sign('rik-bed', 13, 2, 1, 2, { text: 'sign.lane.rik-bed' });
+  m.put('detail', 11, 4, HM('cables-a'));
+  m.put('detail', 13, 8, IN(17), true);
   return m;
 }
 
@@ -1901,9 +2068,12 @@ export const MAPS = {
   'status-tower': statusTower,
   'home-upstairs': homeUpstairs,
   'home-downstairs': homeDownstairs,
+  'loopback-lane': loopbackLane,
+  'lane-harm': laneHarm,
+  'lane-rik': laneRik,
 };
 
-function toTiled(m) {
+export function toTiled(m) {
   const names = ['ground', 'detail', 'props', 'above', 'collision'];
   let id = 1;
   const layers = names.map((name) => ({

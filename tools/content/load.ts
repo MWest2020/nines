@@ -828,18 +828,27 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     // is left out and its tile is solid, a shut barrier with no name; while it is on, the door keeps
     // its release and the barrier drawn on its tile's props layer, which the world lifts as the map
     // opens (src/world/grid.ts closedGates), unless a preview's password keeps it shut for now
-    // (src/game/previewgate.ts)
+    // (src/game/previewgate.ts).
+    // A release door with `barrier: none` is a way with no barrier at all (the west end of Junior Village's
+    // main street onto Loopback Lane, release flag newGameIntro): while the flag is off it is only left out,
+    // its tile as it was, so the map is exactly the map without it; while it is on it is open from the
+    // start, also in a preview with a password. A spawn point may carry a release too (the arrival from
+    // such a way): it is left out while the flag is off.
     delete map.properties;
     for (const l of map.layers) {
       if (l.type !== 'objectgroup') continue;
       l.objects = l.objects.filter((o) => {
         const flag = (o.properties ?? []).find((x) => x.name === 'release')?.value;
         if (flag === undefined) return true;
+        if (o.type === 'spawn') return flagOn(file, flag);
         if (o.type !== 'door') {
-          err(file, `object "${o.name}": release is for a door (the way to a flagged map), not a ${o.type}`);
+          err(file, `object "${o.name}": release is for a door (the way to a flagged map) or a spawn point, not a ${o.type}`);
           return true;
         }
         const on = flagOn(file, flag);
+        const barrier = (o.properties ?? []).find((x) => x.name === 'barrier')?.value;
+        if (barrier !== undefined && barrier !== 'none') err(file, `door "${o.name}": barrier is "none" or left out`);
+        if (barrier === 'none') return on;
         const tile = objectTile(o);
         const at = tile.y * map.width + tile.x;
         if (on) {
@@ -925,9 +934,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const props = new Map((o.properties ?? []).map((x) => [x.name, x.value]));
       const allowed =
         o.type === 'spawn'
-          ? ['facing']
+          ? ['facing', 'release']
           : o.type === 'door'
-            ? ['to_map', 'to_point', 'facing', 'town', 'release']
+            ? ['to_map', 'to_point', 'facing', 'town', 'release', 'barrier']
             : o.type === 'terminal'
               ? ['host']
               : o.type === 'sign'
@@ -948,6 +957,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const k of props.keys()) if (!allowed.includes(k)) err(file, `object "${o.name}" (${o.type}) may not have the property "${k}"`);
       if (props.has('facing') && !isFacing(props.get('facing'))) err(file, `object "${o.name}": facing must be up, down, left or right`);
       if (o.type === 'door' && (!props.has('to_map') || !props.has('to_point'))) err(file, `door "${o.name}" needs the properties to_map and to_point`);
+      if (props.has('barrier') && !props.has('release')) err(file, `door "${o.name}": barrier is for a release door`);
       // a gated door (town: medior) stays shut until the road to that town is open
       if (o.type === 'door' && props.has('town') && !(roadmap?.towns ?? []).some((t) => t.id === props.get('town'))) err(file, `door "${o.name}": town "${String(props.get('town'))}" is not a town in roadmap.yaml`);
       // a terminal names its machine (DESIGN.md, Racks and hosts)

@@ -18,7 +18,8 @@ export function barrierFlags(maps: readonly TiledMap[]): string[] {
   for (const m of maps) {
     const objects = (m.layers ?? []).flatMap((l) => (l.type === 'objectgroup' ? (l.objects ?? []) : []));
     if (!objects.some((o) => o.name === 'preview-gate')) continue;
-    return [...new Set(objects.filter((o) => o.type === 'door' && typeof prop(o, 'release') === 'string').map((o) => prop(o, 'release') as string))];
+    // a release door with barrier: none (Loopback Lane's way) has no barrier for the password to lift
+    return [...new Set(objects.filter((o) => o.type === 'door' && typeof prop(o, 'release') === 'string' && prop(o, 'barrier') !== 'none').map((o) => prop(o, 'release') as string))];
   }
   return [];
 }
