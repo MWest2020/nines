@@ -1,0 +1,5 @@
+npc.name: "Je vrouw"
+morning.1: "Goeiemorgen, {player}. Je lag weer te snurken achter het toetsenbord. Het rack boven overstemde je. Net."
+morning.2: "Dat rack verbruikt meer stroom dan de koelkast. Tijd dat het zichzelf terugverdient, en jij ook."
+morning.3: "Tijd om eens klussen aan te nemen. Femke bij de serverruimte zoekt hulp: de deur uit, naar links. Ga maar, ik drink je koffie wel op."
+idle.1: "Nog steeds hier? Junior Village is die kant op. De voordeur uit."

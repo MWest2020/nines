@@ -1,0 +1,5 @@
+npc.name: "Mam"
+morning.1: "Daar ben je, {player}. Weer in slaap gevallen achter dat scherm? Je hebt een toetsenbord op je wang."
+morning.2: "Ik vind het mooi dat je zo van computers houdt. Maar die spelcomputers boven betalen hun eigen stroom niet."
+morning.3: "Tijd om eens klusjes aan te nemen. Femke bij de serverruimte zoekt hulp, hoorde ik. De deur uit, naar links, en doe de groeten!"
+idle.1: "Hup, ga maar. En neem een jas mee: serverruimtes zijn koud."

@@ -1,0 +1,5 @@
+npc.name: "Your wife"
+morning.1: "Morning, {player}. You were snoring at the keyboard again. The rack upstairs drowned you out. Just."
+morning.2: "That rack uses more power than the fridge. Time it earned its keep, and so do you."
+morning.3: "Time to start taking jobs. Femke at the server room is asking around for help: out the door, turn left. Go on, I'll finish your coffee."
+idle.1: "Still here? Junior Village is that way. Out the front door."

@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { SIGNS_FILE, signLayout } from '../art/signs.mjs';
 import { blockTile, OBS_FILE, obsLayout } from '../art/observatory.mjs';
 import { TOWER_FILE, towerLayout, towerTile } from '../art/statustower.mjs';
+import { HOME, HOME_FILE, HOME_RUG, homeLayout } from '../art/home.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const T = 16;
@@ -104,6 +105,23 @@ const TOWER_TILESET = {
   ...(TOWER.plate.nl !== TOWER.plate.en ? { tiles: Array.from({ length: TOWER.plate.width }, (_, k) => ({ id: TOWER.plate.en + k, properties: [{ name: 'nl', type: 'int', value: TOWER.plate.nl + k }] })) } : {}),
 };
 const TW = (i) => TOWER_TILESET.firstgid + i; // the status tower's tiles
+// the home's own sheet (tools/art/home.mjs), only in the two home maps of a new game's intro (release
+// flag newGameIntro), after the shared ones
+const HOME_SHEET = homeLayout();
+const HOME_TILESET = {
+  name: 'home',
+  image: `../../${HOME_FILE}`,
+  imagewidth: HOME_SHEET.columns * 16,
+  imageheight: HOME_SHEET.rows * 16,
+  columns: HOME_SHEET.columns,
+  tilecount: HOME_SHEET.tilecount,
+  spacing: 0,
+  firstgid: TILESETS.at(-1).firstgid + TILESETS.at(-1).tilecount,
+};
+const HM = (name) => {
+  if (!Object.hasOwn(HOME, name)) throw new Error(`no home tile "${name}" in tools/art/home.mjs`);
+  return HOME_TILESET.firstgid + HOME[name];
+}; // the home's tiles, by name
 const U = (i) => TILESETS[0].firstgid + i; // RPG Urban Pack
 const TT = (i) => TILESETS[1].firstgid + i; // Tiny Town
 const IN = (i) => TILESETS[2].firstgid + i; // Roguelike Indoors
@@ -1730,6 +1748,129 @@ function promptTower() {
   return m;
 }
 
+// ---- the home of a new game (release flag newGameIntro, src/core/flags.ts; DESIGN.md, The new-game
+// intro): the player wakes up in the bedroom upstairs and walks down to the living room and kitchen,
+// where someone from home says it is time to start taking jobs. Two 15 x 10 rooms in the home's own
+// sheet. The bedroom has no door to the village: the only way out is the stairs, and the front door
+// downstairs lets out onto Junior Village's main street.
+
+/** A room of the home: wallpaper two tiles high, dark edges round the rest, a floor. */
+function homeRoom(upper, lower, floor) {
+  const W = 15;
+  const H = 10;
+  const m = mapBuilder(W, H);
+  m.tilesets = [...TILESETS, HOME_TILESET];
+  m.release = 'newGameIntro';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.put('ground', x, y, floor);
+  for (let x = 0; x < W; x++) {
+    m.put('ground', x, 0, HM(upper), true);
+    m.put('ground', x, 1, HM(lower), true);
+    m.put('ground', x, H - 1, N(11), true);
+  }
+  for (let y = 0; y < H; y++) {
+    m.put('ground', 0, y, N(11), true);
+    m.put('ground', W - 1, y, N(11), true);
+  }
+  return m;
+}
+
+// The bedroom: the stairwell in the top-left corner, the desk with the CRT and the PC along the back
+// wall, a server rack in the top-right corner, posters and a shelf of games on the wall, the bed by the
+// left wall, two consoles and a beanbag on the rug, cables everywhere, last night's pizza box.
+function homeUpstairs() {
+  const m = homeRoom('wall-bed-upper', 'wall-bed-lower', WOOD());
+  // the stairwell down
+  m.put('ground', 1, 2, HM('stairs-down'));
+  m.object('stairs-down', 'door', 1, 2, { to_map: 'home-downstairs', to_point: 'stairs-landing' });
+  m.object('stairs-top', 'spawn', 1, 3, { facing: 'down' });
+  // the desk: the CRT, the keyboard and a mug, and the PC beside it
+  m.put('detail', 3, 2, HM('crt-desk'), true);
+  m.put('detail', 4, 2, HM('keyboard-desk'), true);
+  m.sign('crt', 3, 2, 2, 1, { text: 'sign.home.crt' });
+  signAt(m, 'pc', 'detail', 5, 2, HM('pc-tower'), 'sign.home.pc');
+  // the homelab in the corner, an old PC beside it: one sign for both
+  m.put('detail', 13, 2, HM('homelab-top'), true);
+  m.put('detail', 13, 3, HM('homelab-bottom'), true);
+  m.put('detail', 12, 2, HM('pc-tower'), true);
+  m.sign('rack', 12, 2, 2, 2, { text: 'sign.home.rack' });
+  // on the wall
+  signAt(m, 'poster-prompt', 'detail', 7, 1, HM('poster-prompt'), 'sign.home.poster');
+  signAt(m, 'poster-uptime', 'detail', 9, 1, HM('poster-uptime'), 'sign.home.uptime');
+  signAt(m, 'game-shelf', 'detail', 11, 1, HM('game-shelf'), 'sign.home.shelf');
+  // the bed by the left wall, head to the wall above
+  m.put('detail', 1, 6, HM('bed-head'), true);
+  m.put('detail', 1, 7, HM('bed-foot'), true);
+  m.sign('bed', 1, 6, 1, 2, { text: 'sign.home.bed' });
+  m.object('home-start', 'spawn', 2, 6, { facing: 'down' });
+  // the rug, two consoles on it and a beanbag in front of them
+  m.blob('ground', 6, 5, 4, 3, HOME_RUG.map((i) => HOME_TILESET.firstgid + i));
+  m.put('detail', 7, 5, HM('console-a'), true);
+  m.put('detail', 8, 5, HM('console-b'), true);
+  m.sign('consoles', 7, 5, 2, 1, { text: 'sign.home.consoles' });
+  m.put('detail', 7, 7, HM('beanbag'), true);
+  // cables: from the desk to the consoles, and round the rack
+  m.put('detail', 5, 3, HM('cables-a'));
+  m.put('detail', 6, 4, HM('cables-b'));
+  m.put('detail', 12, 3, HM('cables-a'));
+  m.put('detail', 10, 6, HM('cables-a'));
+  signAt(m, 'pizza-box', 'detail', 11, 7, HM('pizza-box'), 'sign.home.pizza');
+  // more computers: a laptop on a side table, a Raspberry Pi on another
+  table(m, 4, 7, { laptop: true, chair: 'left' });
+  m.put('detail', 11, 4, IN(7), true);
+  m.put('props', 11, 4, N(12));
+  m.put('detail', 13, 8, IN(17), true);
+  return m;
+}
+
+// The living room and kitchen: the stairs up in the top-left corner, the kitchen beside them (the
+// fridge, the counter with the coffee machine, the sink and the stove), where someone from home waits;
+// the living room on the right (the sofa, the TV, the router on its shelf, the family photo); the front
+// door in the middle of the bottom wall.
+function homeDownstairs() {
+  const m = homeRoom('wall-home-upper', 'wall-home-lower', WOOD());
+  // the stairs up, against the back wall
+  m.put('ground', 1, 1, HM('stairs-up-upper'), true);
+  m.put('ground', 1, 2, HM('stairs-up-lower'));
+  m.object('stairs-up', 'door', 1, 2, { to_map: 'home-upstairs', to_point: 'stairs-top' });
+  m.object('stairs-landing', 'spawn', 1, 3, { facing: 'down' });
+  // the kitchen: its own floor, the fridge (two tiles high), the counter
+  m.fill('ground', 2, 2, 6, 3, HM('kitchen-floor'));
+  m.put('detail', 3, 1, HM('fridge-top'), true);
+  m.put('detail', 3, 2, HM('fridge-bottom'), true);
+  m.sign('fridge', 3, 1, 1, 2, { text: 'sign.home.fridge' });
+  m.put('detail', 4, 2, IN(324), true);
+  m.put('props', 4, 2, HM('coffee-machine'));
+  m.put('detail', 5, 2, IN(386), true); // the sink
+  m.put('detail', 6, 2, IN(392), true); // the stove
+  m.put('detail', 7, 2, IN(326), true);
+  m.sign('coffee', 4, 2, 1, 1, { text: 'sign.home.coffee' });
+  // the kitchen table
+  m.put('detail', 6, 5, IN(7), true);
+  m.put('detail', 5, 5, IN(83), true);
+  // whoever is home stands in the kitchen, a few steps from the stairs
+  m.object('npc-1', 'spawn', 4, 4, { facing: 'left' });
+  // the living room: the sofa against the wall, the TV, a rug, the router and the photo on the wall
+  m.put('detail', 9, 2, IN(428), true);
+  m.put('detail', 10, 2, IN(429), true);
+  signAt(m, 'tv', 'detail', 12, 2, HM('tv'), 'sign.home.tv');
+  for (const [k, x] of [9, 10, 11].entries()) m.put('detail', x, 4, IN(421 + k));
+  // two armchairs round a low table, a bookcase, a plant by the stairs
+  m.put('detail', 9, 6, IN(430), true);
+  m.put('detail', 10, 6, IN(7), true);
+  m.put('detail', 11, 6, IN(431), true);
+  m.put('detail', 11, 8, N(28), true);
+  m.put('detail', 1, 8, IN(16), true);
+  signAt(m, 'router', 'detail', 11, 1, HM('router-shelf'), 'sign.home.router');
+  signAt(m, 'photo', 'detail', 8, 1, HM('family-photo'), 'sign.home.photo');
+  m.put('detail', 13, 2, IN(16), true); // plants
+  m.put('detail', 13, 8, IN(17), true);
+  // the front door onto Junior Village's main street
+  m.put('ground', 7, 9, HM('door-mat'));
+  m.solid(7, 9, false);
+  m.object('front-door', 'door', 7, 9, { to_map: 'junior-village', to_point: 'player-start', facing: 'down' });
+  return m;
+}
+
 export const MAPS = {
   'junior-village': juniorVillage,
   'server-room': serverRoom,
@@ -1758,6 +1899,8 @@ export const MAPS = {
   observatory,
   'tower-ridge': towerRidge,
   'status-tower': statusTower,
+  'home-upstairs': homeUpstairs,
+  'home-downstairs': homeDownstairs,
 };
 
 function toTiled(m) {

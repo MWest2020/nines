@@ -16,6 +16,7 @@ import { decodePng, encodePng } from './png.mjs';
 import { drawText, measure, SIGNS_FILE, signLayout } from './signs.mjs';
 import { blockTile, OBS_FILE, obsLayout } from './observatory.mjs';
 import { TOWER_FILE, towerLayout, towerTile } from './statustower.mjs';
+import { drawHome, HOME_FILE } from './home.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -1112,6 +1113,13 @@ DRESSED.evi = ['content/npcs/evi/evi.png', look(['wood', 'bark'], ['ink', 'shado
 DRESSED.gijs = ['content/npcs/gijs/gijs.png', look(['porcelain', 'porcelainShade'], ['mist', 'grey'], { hair: 'bald', face: 'moustache', top: 'sweater', bottom: 'trousers', shoes: 'socks', accessory: 'glasses' }, { top: { main: 'forest', shade: 'deepGreen', accent: 'sand' }, bottom: { main: 'sand', shade: 'wood' }, shoes: { main: 'paper', accent: 'grey' }, accessory: { main: 'gold' } })];
 DRESSED.lieke = ['content/npcs/lieke/lieke.png', look(['tan', 'tanShade'], ['clay', 'brick'], { hair: 'long', top: 'blazer', bottom: 'skirt', shoes: 'boots', accessory: 'none' }, { top: { main: 'plum', shade: 'ink', accent: 'gold' }, bottom: { main: 'night', shade: 'ink', accent: 'gold' }, shoes: { main: 'ink', shade: 'ink' } })];
 
+// the household downstairs in a new game's home (release flag newGameIntro, src/core/flags.ts): who
+// greets the player depends on the intro's answers, one of these four stands in the kitchen
+DRESSED['home-mom'] = ['content/npcs/home-mom/home-mom.png', look(['orange', 'clay'], ['bark', 'shadow'], { hair: 'bun', top: 'sweater', bottom: 'trousers', shoes: 'socks', accessory: 'mug' }, { top: { main: 'clay', shade: 'brick', accent: 'paper' }, bottom: { main: 'night', shade: 'ink' }, shoes: { main: 'paper', accent: 'clay' }, accessory: { accent: 'sky' } })];
+DRESSED['home-wife'] = ['content/npcs/home-wife/home-wife.png', look(['tan', 'tanShade'], ['shadow', 'ink'], { hair: 'long', top: 'tee', bottom: 'trousers', shoes: 'sneakers', accessory: 'glasses' }, { top: { main: 'sky', shade: 'water' }, bottom: { main: 'slate', shade: 'shadow' }, shoes: { main: 'paper', accent: 'sky' }, accessory: { main: 'ink' } })];
+DRESSED['home-husband'] = ['content/npcs/home-husband/home-husband.png', look(['sand', 'wood'], ['wood', 'bark'], { hair: 'short', face: 'beard', top: 'hoodie', bottom: 'trousers', shoes: 'sneakers', accessory: 'mug' }, { top: { main: 'forest', shade: 'deepGreen' }, bottom: { main: 'night', shade: 'ink' }, shoes: { main: 'ink', accent: 'paper' }, accessory: { accent: 'clay' } })];
+DRESSED['home-partner'] = ['content/npcs/home-partner/home-partner.png', look(['deep', 'deepShade', 'mist'], ['shadow', 'ink'], { hair: 'curls', top: 'sweater', bottom: 'trousers', shoes: 'boots', accessory: 'headphones' }, { top: { main: 'plum', shade: 'ink', accent: 'gold' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'gold' } })];
+
 export function drawDressed() {
   const layers = Object.fromEntries(LAYER_ORDER.map((l) => [l, drawLayer(l)]));
   return Object.values(DRESSED).map(([file, outfit]) => [file, composeOutfit(layers, outfit)]);
@@ -1242,6 +1250,7 @@ export function allArt() {
   out.push([SIGNS_FILE, drawSigns()]);
   out.push([OBS_FILE, drawObservatory()]);
   out.push([TOWER_FILE, drawStatusTower()]);
+  out.push([HOME_FILE, drawHome()]);
   out.push([SEALS_FILE, drawSeals()]);
   out.push([CARS_FILE, drawCars()]);
   out.push(...drawIcons());

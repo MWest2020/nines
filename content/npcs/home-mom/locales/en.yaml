@@ -1,0 +1,5 @@
+npc.name: "Mom"
+morning.1: "There you are, {player}. Asleep at that screen again? You have a keyboard printed on your cheek."
+morning.2: "I love that you love computers. But those consoles upstairs don't pay their own electricity."
+morning.3: "Time to start taking jobs. Femke by the server room is looking for help, I heard. Out the door, turn left, and say hello from me!"
+idle.1: "Go on, then. And take a coat: server rooms are cold."
