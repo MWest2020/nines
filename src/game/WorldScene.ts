@@ -242,8 +242,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private placeNpcs(): void {
+    // an NPC with `appears` stands here only while its condition holds (the household downstairs)
+    const env = progressEnv(this.api.store.game, content.quests.map((q) => q.quest));
     for (const entry of allNpcs(content)) {
       if (entry.npc.spawn.map !== this.world.id) continue;
+      if (entry.npc.appears !== undefined && !test(compile(entry.npc.appears, PROGRESS_FACTS), env)) continue;
       const slot = objectNamed(this.world, entry.npc.spawn.slot);
       if (!slot) continue;
       const a = this.actor(entry.textureKey, slot.x, slot.y, entry.npc.spawn.facing ?? 'down');

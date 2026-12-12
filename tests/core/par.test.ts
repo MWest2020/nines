@@ -58,7 +58,7 @@ describe('save format 11', () => {
     const v10 = { ...newGame('en', 3) } as Record<string, unknown>;
     delete v10['par'];
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 10, game: v10 }), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v10, par: {}, stars: [] } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v10, par: {}, stars: [], intro: 'done', profile: null } });
   });
   it('keeps whole, non-negative counts and drops broken ones', () => {
     const game = { ...newGame('en', 3), par: { 'disk-full': 3, 'service-down': -1, 'its-always-dns': 2.5, x: 'four', y: 0 } };

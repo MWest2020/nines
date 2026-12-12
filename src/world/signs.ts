@@ -27,6 +27,9 @@ export const SIGN_TILES: Readonly<Record<string, readonly number[] | 'all'>> = {
   // the status tower (tools/art/statustower.mjs): the four screens, the uptime board and the name
   // plate (rows 10 and 11, wherever its tiles end)
   'assets/tiles/statustower.png': [70, 71, 72, 73, 80, 81, 82, 83, 90, 91, 92, 93, ...Array.from({ length: 20 }, (_, i) => 100 + i)],
+  // the home of a new game (tools/art/home.mjs HOME_SIGN_TILES, release flag newGameIntro): desk, PC, consoles,
+  // bed, posters, fridge, coffee machine, router, TV, photo, game shelf, pizza box, the homelab
+  'assets/tiles/home.png': [5, 6, 7, 8, 9, 12, 13, 14, 15, 28, 29, 30, 31, 33, 34, 36, 37, 38, 39],
 };
 
 /** Tile ids (local to their sheet) that look like a door or a doorway. */

@@ -258,6 +258,12 @@ export const PROGRESS_FACTS: Registry = {
     badges: { args: [], returns: 'number' },
     /** certificates earned (content/certificates.yaml; core/certs.ts): hands-on exams passed */
     certs: { args: [], returns: 'number' },
+    /** where the new-game intro stands (core/intro.ts; release flag newGameIntro): new, home (answered, the
+     *  morning talk downstairs to come) or done (also every save from before the intro) */
+    intro: { args: [], returns: 'string', values: ['new', 'home', 'done'] },
+    /** who waits downstairs (core/intro.ts): mom under 18, else the wife, husband or partner named in the
+     *  intro; none before the questions were answered */
+    household: { args: [], returns: 'string', values: ['none', 'mom', 'wife', 'husband', 'partner'] },
   },
   funcs: {
     /** the chosen career path is this one (a path id from roadmap.yaml) */

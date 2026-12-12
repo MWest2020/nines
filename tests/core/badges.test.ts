@@ -177,7 +177,7 @@ describe('save format 8: certificates, and format 10: they are badges now', () =
     expect(MIGRATIONS[7]!({ a: 1 })).toEqual({ a: 1, certs: [], studied: [], titles: [] });
     const { badges: _b, certs: _c, studied: _s, titles: _t, dotfiles: _d, shell: _sh, jobs: _j, arcade: _a, ...v7game } = { ...newGame('nl', 9), money: 420, quests: { 'disk-full': 'done' as const } };
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 7, game: v7game }), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v7game, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {}, par: {}, stars: [] } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v7game, badges: [], certs: [], studied: [], titles: [], dotfiles: {}, shell: 'bash', jobs: [], arcade: {}, par: {}, stars: [], intro: 'done', profile: null } });
   });
   it('format 10 (Mark, 30 Nov 2026): what format 9 called certificates become badges, as they were; the new certificates start empty', () => {
     expect(MIGRATIONS[9]!({ a: 1, certs: ['shell-scout', 'threat-spotter'] })).toEqual({ a: 1, badges: ['shell-scout', 'threat-spotter'], certs: [], dotfiles: {}, shell: 'bash' });
@@ -185,7 +185,7 @@ describe('save format 8: certificates, and format 10: they are badges now', () =
     const { badges: _b, certs: _c, dotfiles: _d, shell: _sh, ...rest } = g({ money: 99, studied: ['shell-scout', 'commit-keeper'], titles: ['localhost-legend'], quests: { 'exam-shell-scout': 'done' } });
     const v9 = { ...rest, certs: ['shell-scout'] };
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 9, game: v9 }), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...rest, badges: ['shell-scout'], certs: [], dotfiles: {}, shell: 'bash' } });
+    expect(out).toEqual({ kind: 'ok', game: { ...rest, badges: ['shell-scout'], certs: [], dotfiles: {}, shell: 'bash', intro: 'done', profile: null } });
     // and a store that loads it shows the badge on the Badges screen, not a certificate
     const { slot, game } = openSave(memoryStorage({ [SAVE_KEY]: JSON.stringify({ format: 'nines-save', version: 9, game: v9 }) }), 'en', 1);
     const store = new GameStore(content(), game, slot);

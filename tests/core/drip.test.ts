@@ -169,7 +169,7 @@ describe('save format 6: the outfit', () => {
     const { outfit: _, ...v5game } = { ...newGame('nl', 9), money: 420, items: ['raspberry-pi'] };
     const raw = JSON.stringify({ format: 'nines-save', version: 5, game: v5game });
     const out = deserialize(raw, 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v5game, outfit: DEFAULT_OUTFIT, unlock: null } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v5game, outfit: DEFAULT_OUTFIT, unlock: null, intro: 'done', profile: null } });
   });
   it('round-trips an outfit, and repairs a broken one field by field', () => {
     const g = { ...newGame('en'), outfit: { ...DEFAULT_OUTFIT, skin: 'tan', hair: 'curls', accessory: null } };

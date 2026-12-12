@@ -39,6 +39,10 @@
       }
     },
     "release": { "$ref": "common.schema.json#/$defs/release" },
+    "appears": {
+      "$ref": "common.schema.json#/$defs/expr",
+      "description": "a progress condition: the NPC stands in the world only while it holds (the household downstairs in the new-game intro); NPCs that share a spawn slot must each have one"
+    },
     "role": {
       "enum": ["coach", "keeper"],
       "description": "coach: the career coach; after her lines the career path screen opens (DESIGN.md, Career paths). keeper: after the keeper's lines her info screen (info) opens (src/game/ui/InfoOverlay.ts)"
