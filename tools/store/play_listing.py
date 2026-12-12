@@ -167,11 +167,15 @@ def main() -> int:
             print("listing", lang, "set")
         edits.validate(packageName=PKG, editId=edit).execute()
         print("validated")
-        res = edits.commit(packageName=PKG, editId=edit).execute()
+        # never cancel a submission that is in Google's review: the API's default for a commit is
+        # CANCEL_IN_REVIEW_AND_SUBMIT, which would pull it out of review and resubmit it with this edit
+        res = edits.commit(packageName=PKG, editId=edit, changesInReviewBehavior="ERROR_IF_IN_REVIEW").execute()
         committed = True
         print("COMMITTED edit", res.get("id"))
     except HttpError as e:
         print("PLAY REFUSED:", e.resp.status, e.content.decode("utf-8", "replace"))
+        if b"review" in e.content.lower():
+            print("changes are in Google's review: nothing committed; run again once the review is done")
         return 1
     finally:
         if not committed:  # any failure, also a timeout or Ctrl-C: nothing of this edit goes live

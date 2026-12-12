@@ -524,6 +524,15 @@ build is unsigned and says so; with only some set, it stops. A signed build also
    track and no images, then reads them back. Pushing is Mark's word too: on 4 Dec 2026 ("moet
    overal prijs 1 euro zijn", #88) it replaced the live page's "€4.99" with this file's price-free
    paragraph (edit 13213634556924008871, read back the same day; production 7 and internal 9 untouched).
+   **Phone screenshots** go with `tools/store/play_images.py`: a dry run by default (it checks the
+   files in `store/screenshots/en` and `nl` against Play's size rules and compares their sha256 with
+   the live ones), `--commit` replaces them in one edit (per language `deleteall`, then each file in
+   name order, each upload checked against the file's sha256), with no bundle, no track and no
+   price; `--with-texts` puts the listing texts of this file in the same edit. It checks the tracks
+   before the commit and reads screenshots and tracks back after it. Committing is Mark's word too.
+   Both scripts commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`: the API's default cancels a
+   submission that is in Google's review and resubmits it with the edit, so while a release is in
+   review they refuse and discard the edit; run them again once the review is done.
 
 Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded; do not
 upload it), 2 (`nines-0.1.0-2-release-signed.aab`, built from main after #35 merged: the first one
