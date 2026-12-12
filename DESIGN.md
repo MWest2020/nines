@@ -1302,6 +1302,53 @@ faked. Two options:
 **Recommendation: A first.** It is fun, private and needs no infrastructure. B only makes sense
 if leaderboards or prizes ever matter, and then it needs Mark's approval for the server.
 
+### The new-game intro (behind a release flag)
+
+Mark, 12 Dec 2026: a new player should first meet a mentor who explains "de wonderlijke wereld van
+internet en computers", then wake up at home, in a room full of consoles and computers; downstairs mom, or
+a wife or husband, says it is time to start taking jobs. Three questions: a name (Nines by default), boy or
+girl, and an age (under 18: mom; 18 and over: wife or husband). Behind the release flag `newGameIntro`
+(off until Mark says live; ARCHITECTURE.md, The new-game intro). Our own character, room and words: the
+"What we never do" list above applies in full, and the denylist refuses the well-known opening lines.
+
+**The mentor: Tilde.** A retired sysop, named after `~`, your home directory: grey hair in a bun, glasses,
+a green sweater, drawn from the drip layers like everyone else. She still runs the bulletin board she
+started in 1991, and the intro is a late-night call to it: a modem's CONNECT line, then her pages on a
+dark phosphor screen (our terminal's colours and the device's monospace font, her portrait in a frame on
+the left, the buttons along the bottom), not a dialogue box. Five short pages in the game's dry tone: who
+she is, the internet as billions of computers politely asking each other for things, the cables, routers
+and forgotten servers in between, and the tired people who keep it running and read the error message
+first. Then the sysop "wants a few fields filled in". Skip jumps to the questions.
+
+**The questions.**
+
+1. *Name*: a text field with "Nines" in it; empty means Nines. What the pixel font can draw is kept (letters
+   with Dutch accents, digits, space, `.`, `'`, `-`, `_`), at most 12 characters. Content says `{player}`.
+2. *Boy, girl, or rather not say*: Mark asked for boy or girl; the third choice is ours, quiet and neutral
+   ("The form insists. I don't."). It only picks the starting look: short hair for a boy, long hair for a
+   girl, the default look for rather not say. Nothing else reads it, and the Drip rules hold: the wardrobe
+   changes anything, for anyone, from the first minute. Dropping the third choice is one line
+   (`GENDERS` in `src/core/intro.ts`).
+3. *Age*: whole years, typed (a numeric keyboard on a phone), "in years, not in uptime". Under 18, mom waits
+   downstairs.
+4. *Who is at home* (18 and over only): "Who at home is going to nag you about getting a job?" My wife, my
+   husband or my partner. A question, not a guess from the second answer: guessing a spouse from the
+   player's gender would be wrong for some players, and asking costs one tap. Partner is the default when
+   nothing is picked.
+
+**Home.** The player wakes up in the bedroom (`home-upstairs`): a CRT on the desk still saying NO CARRIER,
+consoles and controllers, a PC, cables everywhere and a small rack in the corner, each with a sign to read.
+Down the stairs (`home-downstairs`) the household member is in the kitchen and starts talking at once:
+three lines that end with "time to start taking jobs" and point at Femke by the server room. Each of the
+four (mom, wife, husband, partner) has their own look and lines; afterwards they have one idle line. The
+front door opens onto Junior Village's main street, where everything goes on as before: Femke's Disk full
+is the first quest, offered when the player talks to her.
+
+**Saves.** A new game shows the intro; every save from before skips it (save format 13), and so does a game
+started while the flag was off. The menu's "Replay the intro" runs it again with the answers filled in and
+does not touch progress or the outfit. The answers stay in the save on the device; nothing is sent, and the
+mentor hint does not read them (the privacy page says so in a build with the flag).
+
 ### Drip: your own character
 
 Mark, 28 Nov 2026: "drip moet ons character customisable maken". The player's sprite is layered and

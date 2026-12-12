@@ -227,6 +227,13 @@ phases:
       - {item: "Quest 3 (The honest page) on Better Stack's own status-page model (Mark's feedback, 10 Dec 2026): a status report holds status updates, each resource downtime, degraded or resolved, investigating in the message, subscribers only with --notify, resources red by themselves with their monitor, incidents that resolve themselves when the check passes; the short commands still finish it", status: done, evidence: "merged with green CI: https://github.com/MWest2020/nines/pull/133 (guessed flags marked there; notify default asked in https://github.com/MWest2020/nines/issues/134)"}
       - {item: "Better Stack's written OK on every use of its name (or the changes it asks for)", status: open, evidence: "demo with Better Stack on Fri 11 Dec 2026, 13:30; REVIEW-betterstack.md goes to Better Stack after the demo, the flag statustower stays off in production until its written OK (https://github.com/MWest2020/nines/issues/116, defaults)"}
       - {item: "Optional: a fourth quest, a heartbeat monitor that catches a silent cron job", status: open, evidence: "not started, not before the demo (https://github.com/MWest2020/nines/issues/116, default); the tower's heartbeat screen hints at it"}
+  - id: intro
+    name: "New-game intro"
+    summary: "Mark, 12 Dec 2026: a mentor of our own explains the internet and computers, three questions (name, boy or girl, age), the player wakes up at home among consoles and PCs, and downstairs mom (under 18) or the wife/husband says it is time to start taking jobs; behind the release flag newGameIntro (DESIGN.md, The new-game intro)"
+    done_means:
+      - {item: "Built behind the release flag newGameIntro (off): Tilde, a retired sysop on her own bulletin board; the name (Nines by default), boy/girl/rather not say (the starting look only), the age and from 18 wife/husband/partner; the bedroom and downstairs as maps with own tiles; the morning talk into Femke's first quest; save format 13 (older saves skip it); Replay the intro in the menu; answers on the device only; unit tests, tests/e2e/intro_smoke.py on a desktop and a phone in landscape in CI, check-dist clean with the flag off", status: open, evidence: "PR_URL"}
+      - {item: "In the hints preview for Mark to try (nines-hints-preview, with newGameIntro)", status: open, evidence: "waits on the deploy after the merge"}
+      - {item: "Live in production (newGameIntro true): Mark's reply 'intro live'", status: open, evidence: "waits on Mark"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"

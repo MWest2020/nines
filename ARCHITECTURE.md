@@ -134,6 +134,7 @@ src/
                     cloudSave, off: no cloud save yet (content asks release("cloudSave"));
                     observatory, off: flagged content left out (Release flags in content);
                     mobileTerminal, on (11 Dec 2026): the terminal on a phone (The Phaser layer, TerminalOverlay)
+                    newGameIntro, off: the new-game intro (The new-game intro, below)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -144,6 +145,9 @@ src/
                     seeded deal of puzzles
     challenge.ts    challenge mode: which quests have one, the goal line, the star kept once per
                     quest (`stars`), the Stars tab's rows (DESIGN.md, Challenge mode)
+    intro.ts        the new-game intro (release flag newGameIntro): the answers (a name, Nines by
+                    default; boy, girl or rather not say; an age; from 18 who is at home), cleaned and
+                    kept in the save; who waits downstairs (mom under 18); who sees the intro
   world/          the map as a grid (pure)
     grid.ts         collision, objects (signs cover rectangles), facing, steps, reachability, gates
                     (closedGates, openMaps), what using a tile does (usableAt), a terminal's rack;
@@ -195,6 +199,9 @@ src/
                     start check of a code in the save, the notice; ui/PaygateOverlay.ts is its screen
     billing-native.ts  Google Play Billing in the app (cordova-plugin-purchase): buy, restore,
                     acknowledge, a slow payment that goes through later
+    intro/          the new-game intro, loaded with import() only in a build with the release flag
+                    newGameIntro: intro.ts (a new game, the morning talk downstairs, the menu's replay),
+                    IntroOverlay.ts + intro.css (Tilde's board: her pages and the questions, a DOM overlay)
   offline/sw.js     the service worker (hand-written; the build adds the file list and version)
 assets/           tilesets and sheets outside content (Kenney packs, own art), each in ASSETS.md;
                   store/icon-512.png for the Play listing
@@ -220,6 +227,9 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
   e2e/drip_smoke.py    the swag shop, the wardrobe, the outfit in the world, the taxi and the café
   e2e/paygate_smoke.py the supporter gate forced on in a test build: taxi, gate screen, codes, link
   e2e/badges_smoke.py  a study read, an exam won, the Badges screen, a bookcase and the magazines (desktop, phone)
+  e2e/intro_smoke.py   the new-game intro (flag newGameIntro): a new game through Tilde's board, the
+                    bedroom, the talk downstairs and Femke's first quest, on a desktop and a phone in
+                    landscape; a save from before skips it; production has none of it
   e2e/metropolis_smoke.py  the gate into Senior Metropolis, a company's interview won (the job), a SOC
                     incident, the data centre's man-trap and one arcade run (desktop, phone)
 ```
@@ -869,6 +879,7 @@ with the state they read:
 | `has_badge(id)`, `studied(id)`, `badges` | booleans: the badge is earned; its study was read to the end (its exam's `available_when`); a number: badges earned (ids from `badges.yaml`; called `has_cert` and `certs` until 30 Nov 2026) |
 | `has_cert(id)`, `certs` | boolean: the certificate (`certificates.yaml`) is earned, its hands-on exam passed; a number of them |
 | `hired(id)` | boolean: the company (`companies.yaml`) hired the player, its interview won; an assignment's `available_when` asks it |
+| `intro`, `household` | the new-game intro (`core/intro.ts`, release flag `newGameIntro`): `new` \| `home` \| `done`; who waits downstairs: `none` \| `mom` \| `wife` \| `husband` \| `partner` (an NPC's `appears` and dialogue ask them) |
 
 | Battle facts (`battle/engine.ts`) | Type |
 | --------------------------------- | ---- |
@@ -1228,7 +1239,7 @@ own); it never sees content files. OpenTofu's `*.tf` files are read by our own H
 ```json
 {
   "format": "nines-save",
-  "version": 12,
+  "version": 13,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -1260,6 +1271,8 @@ own); it never sees content files. OpenTofu's `*.tf` files are read by our own H
     "arcade": {"shell-sprint": 1340},
     "par": {"disk-full": 3, "service-down": 5},
     "stars": ["disk-full"],
+    "intro": "done",
+    "profile": {"name": "Robin", "gender": "girl", "age": 34, "household": "husband"},
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
                "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
                "accessory": "headphones-gold"},
@@ -1282,7 +1295,8 @@ end and `titles` the titles earned (DESIGN.md, Badges, certificates and the libr
 player's shell configuration and `shell` their login shell (DESIGN.md, Your own shell); `jobs` the companies that hired the player, in order, and
 `arcade` the best score per arcade game (DESIGN.md, Senior Metropolis); `par` the fewest commands a
 terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in challenge mode
-(DESIGN.md, Challenge mode).
+(DESIGN.md, Challenge mode); `intro` where the new-game intro stands (`new`, `home`, `done`) and
+`profile` its answers, null until given (DESIGN.md, The new-game intro).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -1321,7 +1335,14 @@ terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in
   (2 Dec 2026, par on terminal quests) adds `par`; `MIGRATIONS[10]` starts it empty (no run was
   counted before). Loading keeps whole counts from 0 to 10000 only; a broken one is dropped. Version 12
   (2 Dec 2026, challenge mode) adds `stars`; `MIGRATIONS[11]` starts it empty (nobody could play a
-  challenge before). Loading keeps quest ids as strings, each once. Bad values are repaired (a missing, negative or fractional token count
+  challenge before). Loading keeps quest ids as strings, each once. Version 13 (12 Dec 2026, the new-game
+  intro behind the release flag `newGameIntro`) adds `intro` and `profile`; `MIGRATIONS[12]` sets `intro`
+  to `done` and `profile` to null, so every save from before skips the intro and its player stays
+  "Nines". A new game has `intro: "new"`. Loading keeps `new` and `home` and turns anything else into
+  `done` (no intro by surprise); a profile keeps a cleaned name (`core/intro.ts cleanName`), a known
+  gender (else `unsaid`) and a whole age from 1 to 120 (else no profile at all), and its household is
+  recomputed from the age (`mom` under 18, whatever was stored). Transfer progress carries both (a
+  `profile` may be null or an object, `core/transfer.ts NULL_OR_OBJECT`). Bad values are repaired (a missing, negative or fractional token count
   to 0, never a gift; non-string hint keys dropped); the store drops a `path` the roadmap does not
   have. A save from a newer version loads as `{kind: 'newer'}`: the game tells the player
   to update and does not autosave, so the newer save is never overwritten. `core/persist.ts`
@@ -2076,6 +2097,38 @@ for this visit only: a resumed machine shows the static hint. The Android app (`
 callback. With the flag off the bundler drops all of it, and `tools/check-dist.mjs` refuses a `dist/`
 that names Anthropic or Claude, the setting's key, or the URL; with it on, it allows exactly one `fetch`,
 in the chunk with the endpoint, and checks the CSP. CI builds and checks that preview on every change.
+
+## The new-game intro (release flag newGameIntro)
+
+DESIGN.md, The new-game intro, has what the player sees. `NEW_GAME_INTRO` (`src/core/flags.ts`) is a
+build-time constant (`__NINES_NEW_GAME_INTRO__`, vite.config.ts): off in `src/core/flags.json`, on in a
+preview built with `NINES_RELEASE=newGameIntro` (the hints preview has it). With it on, and only then:
+
+- the loader keeps what is marked `release: newGameIntro`: the two maps of the player's home
+  (`home-upstairs`, `home-downstairs`, with their own sheet `assets/tiles/home.png`), the four household
+  NPCs (`content/npcs/home-*`) and the global strings in `content/locales/release/newGameIntro`;
+- `BootScene` starts a new game (`core/intro.ts needsIntro`: intro `new`, no map entered yet or only the
+  home) at `home-start` in the bedroom instead of `player-start`, and `main.ts` loads
+  `src/game/intro/intro.ts` with `import()`, holding the world still until it has the screen;
+- `installIntro` opens Tilde's board (`IntroOverlay.ts`) for such a game, saves the answers
+  (`GameStore.answerIntro`: intro `home`, the profile, a new game's starting look), shows two lines of
+  narration, and on every arrival downstairs while the intro is `home` starts the morning talk with the
+  household NPC (`api.talk`), then sets the intro `done` (`GameStore.finishIntro`);
+- the menu has "Replay the intro" (and `ninesOpen('intro')` with the debug switch): the board with the
+  answers given before, then back to `home-start`; closing it changes nothing.
+
+Two small engine pieces serve it and cost nothing while it is off: an NPC's `appears` (a progress
+condition; WorldScene places the NPC only while it holds, and NPCs may share a slot only when each has
+one), with the progress facts `intro` and `household`; and `openMaps` (`src/world/grid.ts`), which also
+starts from a map with `home-start`, so the home counts as reachable and a reload there is not sent back
+to the village. The house's front door leads to `player-start` in Junior Village (there is no way back
+in yet). `{player}` in any string is the player's name (`GameStore.t`; "Nines" unless the intro was
+answered with another). The pager rolls nothing while the intro is `home`.
+
+The answers are data like the language: in the save, on the device, in a transfer code, nowhere else. No
+request is added; `tools/check-dist.mjs` refuses a `dist/` without the flag that carries the board, the
+home's maps or their sheet. CI builds and checks the flag-on copy and plays it in a browser
+(`tests/e2e/intro_smoke.py`).
 
 ## Dependencies
 
