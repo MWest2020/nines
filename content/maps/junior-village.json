@@ -1525,6 +1525,98 @@
      "width": 336,
      "x": 256,
      "y": 224
+    },
+    {
+     "height": 0,
+     "id": 68,
+     "name": "loopback-lane-1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "loopback-lane"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "village-road"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "newGameIntro"
+      },
+      {
+       "name": "barrier",
+       "type": "string",
+       "value": "none"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 8,
+     "y": 216
+    },
+    {
+     "height": 0,
+     "id": 69,
+     "name": "loopback-lane-2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "loopback-lane"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "village-road"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "newGameIntro"
+      },
+      {
+       "name": "barrier",
+       "type": "string",
+       "value": "none"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 8,
+     "y": 232
+    },
+    {
+     "height": 0,
+     "id": 70,
+     "name": "loopback-lane",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "right"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "newGameIntro"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 24,
+     "y": 232
     }
    ],
    "opacity": 1,
@@ -1535,7 +1627,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 68,
+ "nextobjectid": 71,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

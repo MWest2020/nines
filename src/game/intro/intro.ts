@@ -6,7 +6,8 @@
 // (IntroOverlay.ts): her pages, the questions, her goodbye. The answers are saved, the player wakes up
 // (two lines of narration), and walking down the stairs starts the morning talk with whoever waits
 // downstairs (an NPC with `appears`, content/npcs/home-*), which ends the intro. The front door opens onto
-// Junior Village and the first quest, as before.
+// Loopback Lane, the street of the house and the neighbours, which runs into Junior Village and the first
+// quest, as before.
 //
 // The menu's "Replay the intro" runs the same: the board (with the answers given before), back in the
 // bedroom, the talk downstairs again. Progress, money and the outfit stay as they are.

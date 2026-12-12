@@ -1,5 +1,5 @@
 # Mom, downstairs in the player's home (the new-game intro, release flag newGameIntro;
-# DESIGN.md, The new-game intro): one of four who share the slot, by the intro's answers (appears). On
+# DESIGN.md, The new-game intro): one of three who share the slot, by the intro's answers (appears; core/intro.ts householdFor). On
 # arrival downstairs after the questions, the morning talk starts by itself: time to start taking jobs.
 # Dressed from the drip layers.
 schema: 1

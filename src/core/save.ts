@@ -97,7 +97,7 @@ export interface GameState {
   /** the new-game intro (core/intro.ts, DESIGN.md, The new-game intro; since format 13): "new" for a new
    *  game, "home" once the questions are answered, "done" after the morning talk and for every older save */
   intro: IntroStage;
-  /** the intro's answers (name, boy/girl/rather not say, age, who is at home); null until answered. On the
+  /** the intro's answers (name, boy/girl/rather not say, age, and who waits downstairs, which they decide); null until answered. On the
    *  device only, like the rest of the save */
   profile: Profile | null;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };

@@ -116,13 +116,14 @@
   }
 }
 
-/* the modem's line: no portrait yet, only the connection */
-.nin-system .nin-face {
-  visibility: hidden;
+/* the modem's line over her first page */
+.nin-line {
+  margin: 0 0 8px;
+  color: #88b8e8;
 }
 
-.nin-system .nin-text {
-  color: #88b8e8;
+.nin-line:empty {
+  display: none;
 }
 
 .nin-form {

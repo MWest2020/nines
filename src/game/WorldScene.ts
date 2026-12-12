@@ -231,6 +231,8 @@ export class WorldScene extends Phaser.Scene {
     this.gates = closedGates(this.world, (town) => townOpen(store.game, store.content, town), barrierShut());
     for (const o of this.world.objects) {
       if (o.type !== 'door' || (own(o.props, 'town') === undefined && own(o.props, 'release') === undefined) || this.gates.has(`${o.x},${o.y}`)) continue;
+      // a way with no barrier (barrier: none, Loopback Lane's) has nothing to lift: what is drawn there stays
+      if (own(o.props, 'barrier') === 'none') continue;
       this.tilemap?.removeTileAt(o.x, o.y, true, true, 'props');
     }
   }
@@ -252,6 +254,11 @@ export class WorldScene extends Phaser.Scene {
       const a = this.actor(entry.textureKey, slot.x, slot.y, entry.npc.spawn.facing ?? 'down');
       this.npcs.push({ ...a, entry });
     }
+  }
+
+  /** Who stands on this map now (their NPC ids), for the browser checks (src/main.ts ninesNpcs, debug only). */
+  npcIds(): string[] {
+    return this.npcs.map((n) => n.entry.npc.id);
   }
 
   /** Cars on the map's lanes; none with reduced motion, or where the car sheet did not load. */

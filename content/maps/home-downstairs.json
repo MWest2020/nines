@@ -279,12 +279,12 @@
       {
        "name": "to_map",
        "type": "string",
-       "value": "junior-village"
+       "value": "loopback-lane"
       },
       {
        "name": "to_point",
        "type": "string",
-       "value": "player-start"
+       "value": "home-door"
       },
       {
        "name": "facing",
@@ -298,6 +298,25 @@
      "width": 0,
      "x": 120,
      "y": 152
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "front-hall",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "up"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 120,
+     "y": 136
     }
    ],
    "opacity": 1,
@@ -308,7 +327,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 10,
+ "nextobjectid": 11,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",
@@ -1506,12 +1525,12 @@
    "columns": 8,
    "firstgid": 1345,
    "image": "../../assets/tiles/home.png",
-   "imageheight": 80,
+   "imageheight": 96,
    "imagewidth": 128,
    "margin": 0,
    "name": "home",
    "spacing": 0,
-   "tilecount": 40,
+   "tilecount": 48,
    "tileheight": 16,
    "tilewidth": 16
   }

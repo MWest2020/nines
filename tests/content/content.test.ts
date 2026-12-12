@@ -479,9 +479,14 @@ describe('the validator rejects broken content', () => {
     expect(on.errors).toEqual([]);
     expect(on.bundle!.maps.find((m) => m.id === 'library')!.map.properties).toBeUndefined();
   });
-  it('release flags: an unknown flag is refused, and release is for doors only among map objects', () => {
+  it('release flags: an unknown flag is refused, and release is for doors and spawn points only among map objects', () => {
     expect(errorsAfter('npcs/evi/npc.yaml', (s) => s.replace('id: evi\n', 'id: evi\nrelease: observatorium\n'))).toMatch(/release: "observatorium" is not a release flag of src\/core\/flags\.json/);
-    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "server-room-exit",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'))).toMatch(/object "server-room-exit": release is for a door/);
+    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "swag-stand",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'))).toMatch(/object "swag-stand": release is for a door \(the way to a flagged map\) or a spawn point, not a shop/);
+  });
+  it('release flags: barrier none is for a release door, and is none or nothing', () => {
+    // Loopback Lane's way out of the village (release newGameIntro, barrier none)
+    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/"value": "none"/, '"value": "tape"'))).toMatch(/door "loopback-lane-1": barrier is "none" or left out/);
+    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "library-door",[\s\S]*?"properties": \[)/, '$1\n        {"name": "barrier", "type": "string", "value": "none"},'))).toMatch(/door "library-door": barrier is for a release door/);
   });
   it('release flag wildEncounters: the flag excuses the phrase, in that file only', () => {
     // the same phrase anywhere else is still refused, flag on or not

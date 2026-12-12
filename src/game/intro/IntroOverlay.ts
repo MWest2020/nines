@@ -1,16 +1,18 @@
 // Tilde's bulletin board (the new-game intro, release flag newGameIntro; DESIGN.md, The new-game intro): a
 // DOM overlay over the whole screen, in the terminal's colours (phosphor on a dark screen, the device's
 // monospace font) and our own layout: her portrait on the left, what she says on the right, one step at
-// a time, the buttons along the bottom. Her pages, then the questions (a name, boy/girl/rather not say,
-// an age and, from 18, who is at home), then her goodbye. Resolves with the answers; a replay from the
-// menu may also be closed, which resolves with null and changes nothing.
+// a time, the buttons along the bottom. Four pages (the first under the modem's CONNECT line; Mark, 12 Dec
+// 2026: "intro 4 slides enough, then the questions"), then the questions (a name, boy/girl/rather not
+// say, an age), then her goodbye. Who waits downstairs is never asked: the age and the gender decide
+// (core/intro.ts householdFor). Resolves with the answers; a replay from the menu may also be closed,
+// which resolves with null and changes nothing.
 //
 // Keyboard: Enter or Space for Next, Escape for Back, the arrow keys between the choices, Tab as usual.
 // Touch: every control at least 48 CSS px. The two text fields are real inputs, so a tap brings up a
 // phone's own keyboard (a numeric one for the age); while it is up, the overlay follows the visual
 // viewport (touch/viewport.ts), the same rule as the terminal on a phone. The Android back button is Back.
 
-import { ADULT_AGE, DEFAULT_NAME, type Gender, GENDERS, type IntroAnswers, NAME_MAX, parseAge, type Profile, SPOUSES, type Spouse, cleanName } from '../../core/intro';
+import { DEFAULT_NAME, type Gender, GENDERS, type IntroAnswers, NAME_MAX, parseAge, type Profile, cleanName } from '../../core/intro';
 import type { Params } from '../../core/i18n';
 import { pushBack } from '../back';
 import { followVisualViewport } from '../touch/viewport';
@@ -26,9 +28,10 @@ export interface IntroOptions {
   replay: boolean;
 }
 
-type Step = { kind: 'say'; key: string; system?: boolean } | { kind: 'name' } | { kind: 'gender' } | { kind: 'age' } | { kind: 'home' };
+type Step = { kind: 'say'; key: string; line?: string } | { kind: 'name' } | { kind: 'gender' } | { kind: 'age' };
 
-const PAGES = ['intro.page.1', 'intro.page.2', 'intro.page.3', 'intro.page.4', 'intro.page.5'];
+/** Tilde's four pages before the questions; the first under the modem's CONNECT line. */
+export const PAGES = ['intro.page.1', 'intro.page.2', 'intro.page.3', 'intro.page.4'];
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -52,16 +55,12 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       name: o.prefill?.name ?? DEFAULT_NAME,
       gender: (o.prefill?.gender ?? null) as Gender | null,
       age: o.prefill ? String(o.prefill.age) : '',
-      spouse: (o.prefill && o.prefill.household !== 'mom' ? o.prefill.household : null) as Spouse | null,
     };
-    const adult = (): boolean => (parseAge(answers.age) ?? 0) >= ADULT_AGE;
     const steps = (): Step[] => [
-      { kind: 'say', key: 'intro.connect', system: true },
-      ...PAGES.map((key): Step => ({ kind: 'say', key })),
+      ...PAGES.map((key, i): Step => (i === 0 ? { kind: 'say', key, line: 'intro.connect' } : { kind: 'say', key })),
       { kind: 'name' },
       { kind: 'gender' },
       { kind: 'age' },
-      ...(adult() ? [{ kind: 'home' } as Step] : []),
       { kind: 'say', key: 'intro.bye.1' },
       { kind: 'say', key: 'intro.bye.2' },
     ];
@@ -93,6 +92,8 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       face.append(o.portrait);
     }
     const talk = el('div', 'nin-talk');
+    // the modem's CONNECT line, over her first page
+    const line = el('p', 'nin-line');
     const who = el('p', 'nin-who');
     const text = el('p', 'nin-text');
     text.setAttribute('aria-live', 'polite');
@@ -100,7 +101,7 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
     form.noValidate = true;
     const note = el('p', 'nin-note');
     note.setAttribute('aria-live', 'polite');
-    talk.append(who, text, form, note);
+    talk.append(line, who, text, form, note);
     body.append(face, talk);
     const foot = el('footer', 'nin-foot');
     const back = btn('nin-back', t('intro.back'), () => previous());
@@ -111,7 +112,7 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
 
     const firstQuestion = (): number => steps().findIndex((s) => s.kind === 'name');
 
-    /** The step's choices (gender, who is at home), as buttons; the one picked before is pressed. */
+    /** The step's choices (boy, girl, rather not say), as buttons; the one picked before is pressed. */
     const choices = (values: readonly string[], picked: string | null, label: (v: string) => string, pick: (v: string) => void): void => {
       const row = el('div', 'nin-choices');
       row.setAttribute('role', 'group');
@@ -161,10 +162,10 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       count.textContent = `${at + 1}/${all.length}`;
       skip.hidden = !(s.kind === 'say' && at < firstQuestion());
       back.disabled = at === 0;
-      next.hidden = s.kind === 'gender' || s.kind === 'home';
+      next.hidden = s.kind === 'gender';
       next.textContent = s.kind === 'name' || s.kind === 'age' ? t('intro.ok') : t('intro.next');
-      root.classList.toggle('nin-system', s.kind === 'say' && s.system === true);
-      who.textContent = s.kind === 'say' && s.system ? '' : t('intro.mentor');
+      line.textContent = s.kind === 'say' && s.line ? t(s.line) : '';
+      who.textContent = t('intro.mentor');
       const player = cleanName(answers.name);
       if (s.kind === 'say') text.textContent = t(s.key, { player });
       else if (s.kind === 'name') {
@@ -173,12 +174,9 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       } else if (s.kind === 'gender') {
         text.textContent = t('intro.q.gender');
         choices(GENDERS, answers.gender, (v) => t(`intro.a.${v}`), (v) => (answers.gender = v as Gender));
-      } else if (s.kind === 'age') {
+      } else {
         text.textContent = t('intro.q.age');
         input = field('nin-age', t('intro.age_label'), answers.age, true);
-      } else {
-        text.textContent = t('intro.q.home');
-        choices(SPOUSES, answers.spouse, (v) => t(`intro.a.${v}`), (v) => (answers.spouse = v as Spouse));
       }
       // focus what answers this step: the field, the choice picked before (or the first), else Next
       const pressed = form.querySelector<HTMLButtonElement>('.nin-choice[aria-pressed="true"]') ?? form.querySelector<HTMLButtonElement>('.nin-choice');
@@ -214,14 +212,14 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
           return;
         }
         answers.age = input.value.trim();
-      } else if (s.kind === 'gender' || s.kind === 'home') return;
+      } else if (s.kind === 'gender') return;
       go(at + 1);
     };
 
     const finish = (): void => {
       const age = parseAge(answers.age);
       if (age === null) return go(steps().findIndex((s) => s.kind === 'age'));
-      done({ name: cleanName(answers.name), gender: answers.gender ?? 'unsaid', age, spouse: age >= ADULT_AGE ? answers.spouse ?? 'partner' : null });
+      done({ name: cleanName(answers.name), gender: answers.gender ?? 'unsaid', age });
     };
 
     form.addEventListener('submit', (e) => {
@@ -237,7 +235,8 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       // keys aimed at anything behind the board (the touch controls) do nothing; Tab stays on the board
       if (!target || !root.contains(target)) {
         e.preventDefault();
-        if (e.key === 'Tab') (input ?? next).focus();
+        // back to what answers this step: the field, the choice picked before (or the first), else Next
+        if (e.key === 'Tab') (input ?? form.querySelector<HTMLButtonElement>('.nin-choice[aria-pressed="true"]') ?? form.querySelector<HTMLButtonElement>('.nin-choice') ?? next).focus();
         return;
       }
       if (e.key === 'Tab') {

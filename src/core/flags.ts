@@ -60,18 +60,21 @@
 // newGameIntro (Mark's mail of 12 Dec 2026: "Als een nieuwe speler begint hebben we eigenlijk een soort van
 // [mentor] nodig [...] Die de wonderlijke wereld van internet en computers uitlegt. Dan moet nines in een
 // huis wakker worden"): off. A new game opens with Tilde, a retired sysop of our own, on an old bulletin
-// board: a few pages about the internet and computers, then three questions (name, boy/girl/rather not
-// say, age; for 18 and over one more: who is at home). The player wakes up in a bedroom full of consoles,
-// PCs and a rack (content/maps/home-upstairs.json); downstairs mom (under 18) or the wife, husband or
-// partner says it is time to start taking jobs, and the front door opens onto Junior Village, where the
-// first quest waits as before (DESIGN.md, The new-game intro). The answers stay in the save, on the
+// board: four pages about the internet and computers, then three questions (name, boy/girl/rather not
+// say, age). The player wakes up in a bedroom full of consoles, PCs and a rack (content/maps/home-
+// upstairs.json); downstairs mom (under 18, and for rather not say) or a boy's wife or a girl's husband
+// says it is time to start taking jobs (Mark's mail of 12 Dec 2026), and the front door opens onto Loopback
+// Lane, the street of the house and its neighbours, which runs into Junior Village, where the first quest
+// waits as before (DESIGN.md, The new-game intro). The answers stay in the save, on the
 // device; nothing is sent. A build-time constant (NEW_GAME_INTRO, vite.config.ts defines
 // __NINES_NEW_GAME_INTRO__): with the flag off the bundler leaves out the intro's code (src/game/intro/),
-// and the loader its maps, NPCs and texts (`release: newGameIntro`), and tools/check-dist.mjs refuses dist/
+// and the loader its maps, NPCs, texts and the village's way onto the lane (`release: newGameIntro`; the
+// village's tiles stay as they are), and tools/check-dist.mjs refuses dist/
 // when any of it is there anyway; a save from before skips it, and so does any game past its first map.
 // A preview turns it on: NINES_RELEASE=newGameIntro (the hints preview, tools/preview/deploy.sh hints).
 // To roll back: set it false here. To drop it for good: delete src/game/intro/, src/core/intro.ts, the
-// home maps and NPCs, content/locales/release/newGameIntro and the code that names NEW_GAME_INTRO.
+// home and lane maps and NPCs (home-*, loopback-lane, lane-*), the village's flagged objects,
+// content/locales/release/newGameIntro and the code that names NEW_GAME_INTRO.
 //
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.

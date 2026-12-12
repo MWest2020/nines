@@ -1,7 +1,9 @@
 # Global strings of the new-game intro, shipped only while the release flag newGameIntro is on
 # (src/core/flags.ts; DESIGN.md, The new-game intro): the signs in the player's home (tools/maps/build-maps.mjs,
 # home-upstairs and home-downstairs), then Tilde's board (src/game/intro/IntroOverlay.ts), the questions and
-# waking up. Tilde is our own character, a retired sysop. {player} is the player's name (core/intro.ts).
+# waking up, then the street the home stands on, Loopback Lane, and the neighbours' houses
+# (tools/maps/build-maps.mjs loopbackLane). Tilde is our own character, a retired sysop. {player} is the
+# player's name (core/intro.ts).
 sign.home.crt: "The CRT hums. On screen: 'NO CARRIER'. Somebody stayed up late again."
 sign.home.pc: "A beige PC tower. It has never been turned off. That is not a boast, the power button is broken."
 sign.home.rack: "Your homelab: a small rack in the corner and an old PC beside it. They run a media server, a DNS filter and a lot of blinking."
@@ -17,25 +19,35 @@ sign.home.tv: "The TV. Its remote has been missing since the last firmware updat
 sign.home.router: "The router on its shelf, lights blinking. Its admin password is on a sticker on the bottom, like everyone's."
 sign.home.photo: "A family photo. Everyone smiles, except the one who was asked to fix the printer that day."
 
+# Loopback Lane, the street the home stands on (tools/maps/build-maps.mjs loopbackLane), and the neighbours' houses
+sign.lane.signpost: "Loopback Lane. East: Junior Village. West: the woods, and nothing past them. That's the point of a loopback."
+sign.lane-1.label: "No. 1"
+sign.lane-1.text: "Number 1, Loopback Lane: home. The address is 127.0.0.1. The postman finds that funny every single time."
+sign.lane-3.label: "No. 3"
+sign.lane-3.text: "Number 3: Hennie and Harm. A note on the letterbox: 'Please don't ring. Harm is online.'"
+sign.lane-5.label: "No. 5"
+sign.lane-5.text: "Number 5: Rik and Kai. The curtains upstairs have been shut since the last patch day. A blue glow leaks out underneath."
+sign.lane.gnome: "A garden gnome with a laptop on his knees. Hennie says he is the garden's on-call. He has never once picked up."
+sign.lane.console: "A handheld console, face up on the pavement. The screen has a crack shaped like a lightning bolt. It still beeps, sadly."
+sign.lane.modem: "A 56k modem, its lights blinking. A sticky note: 'Do NOT pick up the phone while the light is on. H.'"
+sign.lane.gaming-desk: "Two monitors, a keyboard that glows in every colour and a chair shaped like one exact person. The clock on the screen says 04:12. It always does."
+sign.lane.cans: "Energy drink cans, lined up by flavour. It works like monitoring: green means fine, and everything is green."
+sign.lane.rik-bed: "A bed, neatly made. That's how you know nobody has slept in it."
+
 intro.title: "Tilde BBS"
 intro.mentor: "Tilde"
 intro.connect: "CONNECT 2400. TILDE BBS, online since 1991. You are caller number 1,048,576."
 intro.page.1: "Oh! A real person. Most of my callers these days are crawlers. I'm Tilde. I ran this board back when a megabyte was a lot, and I never quite got round to switching it off."
-intro.page.2: "So. The internet. Billions of computers, politely asking each other for things all day long. Most of the time they even answer."
-intro.page.3: "Every page you open travels through cables under the sea, a few dozen routers and at least one server somebody forgot to update. People hold it all together. Mostly tired people."
-intro.page.4: "Those people empty full disks at three in the morning, argue about tabs and spaces, and read the logs nobody else reads. The good ones read the error message first. Twice."
-intro.page.5: "You look like someone who could be one of them. But first the sysop wants a few fields filled in. Old habit."
+intro.page.2: "So. The internet: billions of computers politely asking each other for things all day long, through cables under the sea and at least one server somebody forgot to update. Most of the time they even answer."
+intro.page.3: "People hold it all together. Mostly tired people. They empty full disks at three in the morning, argue about tabs and spaces, and read the error message first. Twice."
+intro.page.4: "You look like someone who could be one of them. But first the sysop wants a few fields filled in. Old habit."
 intro.q.name: "What do they call you? Leave it as it is if Nines suits you."
 intro.q.gender: "Next field on the form: boy, girl, or rather not say? The form insists. I don't."
 intro.q.age: "How old are you? In years, not in uptime."
 intro.q.age_bad: "I can't store that one. Whole years, please, from 1 to 120."
-intro.q.home: "Last one. Who at home keeps asking when you're going to get a job?"
 intro.a.boy: "Boy"
 intro.a.girl: "Girl"
 intro.a.unsaid: "Rather not say"
-intro.a.wife: "My wife"
-intro.a.husband: "My husband"
-intro.a.partner: "My partner"
 intro.bye.1: "{player}. Good name. It'll look fine in a commit log."
 intro.bye.2: "It's late, and Junior Village could use someone who reads error messages. Get some sleep. I'll keep the board running. I always do."
 intro.wake.1: "Morning. You fell asleep at the keyboard again. The CRT still says NO CARRIER."

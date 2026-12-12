@@ -1,8 +1,9 @@
 // The home's tileset (assets/tiles/home.png): the player's bedroom upstairs and the living room and
-// kitchen downstairs, where a new game wakes up (release flag newGameIntro, src/core/flags.ts). Own
-// pixel art in the palette of DESIGN.md, released CC0, drawn by tools/art/draw-art.mjs (drawHome) and
-// placed by tools/maps/build-maps.mjs. Its own sheet, used only by the two home maps, so a build with
-// the flag off leaves the maps out and this image with them; the shared sheets stay as they are.
+// kitchen downstairs, where a new game wakes up (release flag newGameIntro, src/core/flags.ts), and the
+// few things of the street outside and the neighbours' houses that the shared sheets lack. Own pixel art
+// in the palette of DESIGN.md, released CC0, drawn by tools/art/draw-art.mjs (drawHome) and placed by
+// tools/maps/build-maps.mjs. Its own sheet, used only by the maps of the home and its street, so a build
+// with the flag off leaves the maps out and this image with them; the shared sheets stay as they are.
 //
 // Layout, 8 tiles per row (HOME below names each tile):
 //   row 0   wallpaper (bedroom upper, lower; downstairs upper, lower), the kitchen floor, the CRT on
@@ -13,6 +14,9 @@
 //           fridge (top, bottom), the coffee machine and the router on its shelf (both drawn over),
 //           the door mat, the TV, the family photo, a beanbag, a shelf of game boxes, a pizza box, and
 //           the homelab: a small open rack, two tiles high (a switch, a mini PC, a NAS, a UPS)
+//   row 5   Loopback Lane, the street the home stands on, and the neighbours' houses: two garden beds
+//           (lettuce, carrots), a watering can, a cracked handheld console, a dial-up modem on a desk, a
+//           gaming desk with two monitors and a light strip, energy drink cans, a garden gnome with a laptop
 
 import { image, pattern, PALETTE as P, rect, set } from './figure.mjs';
 
@@ -25,12 +29,13 @@ const NAMES = [
   'rug-tl', 'rug-t', 'rug-tr', 'rug-l', 'rug-c', 'rug-r', 'rug-bl', 'rug-b',
   'rug-br', 'stairs-down', 'stairs-up-upper', 'stairs-up-lower', 'fridge-top', 'fridge-bottom', 'coffee-machine', 'router-shelf',
   'door-mat', 'tv', 'family-photo', 'beanbag', 'game-shelf', 'pizza-box', 'homelab-top', 'homelab-bottom',
+  'veg-lettuce', 'veg-carrots', 'watering-can', 'broken-console', 'modem-desk', 'gaming-desk', 'energy-cans', 'gnome',
 ];
 
 /** Tile ids by name: HOME['crt-desk'] is the local id of the CRT on its desk. */
 export const HOME = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 /** The tiles a sign object must cover (src/world/signs.ts SIGN_TILES lists the same ids for this sheet). */
-export const HOME_SIGN_TILES = ['crt-desk', 'keyboard-desk', 'pc-tower', 'console-a', 'console-b', 'bed-head', 'bed-foot', 'poster-prompt', 'poster-uptime', 'fridge-top', 'fridge-bottom', 'coffee-machine', 'router-shelf', 'tv', 'family-photo', 'game-shelf', 'pizza-box', 'homelab-top', 'homelab-bottom'];
+export const HOME_SIGN_TILES = ['crt-desk', 'keyboard-desk', 'pc-tower', 'console-a', 'console-b', 'bed-head', 'bed-foot', 'poster-prompt', 'poster-uptime', 'fridge-top', 'fridge-bottom', 'coffee-machine', 'router-shelf', 'tv', 'family-photo', 'game-shelf', 'pizza-box', 'homelab-top', 'homelab-bottom', 'broken-console', 'modem-desk', 'gaming-desk', 'energy-cans', 'gnome'];
 /** The rug as a 3 x 3 border set (tl, t, tr, l, c, r, bl, b, br), for the map builder's blob(). */
 export const HOME_RUG = ['rug-tl', 'rug-t', 'rug-tr', 'rug-l', 'rug-c', 'rug-r', 'rug-bl', 'rug-b', 'rug-br'].map((n) => HOME[n]);
 
@@ -500,6 +505,182 @@ const TILES = {
       '................',
     ],
     { O: P.ink, k: P.slate, n: P.shadow, B: P.grey, w: P.shadow, G: P.phosphor },
+  ],
+  // ---- Loopback Lane, the street the home stands on (row 5): two raised garden beds (lettuce, carrots)
+  // and a watering can for Hennie's front garden, Kai's broken handheld console, Harm's dial-up modem on
+  // its desk, Rik's gaming desk and his energy drink cans, and Hennie's garden gnome with a laptop
+  'veg-lettuce': [
+    [
+      'WWWWWWWWWWWWWWWW',
+      'BBBBBBBBBBBBBBBB',
+      'SSSSSSSSSSSSSSSS',
+      'SSLLSSSSSSLLSSSS',
+      'SLFLLSSSSLFLLSSS',
+      'SLLFLSSSSLLFLSSS',
+      'SSLLSSdSSSLLSSdS',
+      'SSSSSSSSSSSSSSSS',
+      'SSSSSLLSSSSSLLSS',
+      'SdSSLFLLSdSLFLLS',
+      'SSSSLLFLSSSLLFLS',
+      'SSSSSLLSSSSSLLSS',
+      'SSSSSSSSSSSSSSSS',
+      'SSdSSSSSSSdSSSSS',
+      'BBBBBBBBBBBBBBBB',
+      'WWWWWWWWWWWWWWWW',
+    ],
+    { W: P.sand, B: P.wood, S: P.bark, d: P.shadow, L: P.leaf, F: P.forest },
+  ],
+  'veg-carrots': [
+    [
+      'WWWWWWWWWWWWWWWW',
+      'BBBBBBBBBBBBBBBB',
+      'SSSSSSSSSSSSSSSS',
+      'SSgSSSSgSSSSgSSS',
+      'SgLgSSgLgSSgLgSS',
+      'SScSSSScSSSScSSS',
+      'SSSSSSSSSSSSSSSS',
+      'SSSSdSSSSSSdSSSS',
+      'SSSSgSSSSgSSSSgS',
+      'SSSgLgSSgLgSSgLg',
+      'SSSScSSSScSSSScS',
+      'SSSSSSSSSSSSSSSS',
+      'SdSSSSSSdSSSSSSS',
+      'SSSSSSSSSSSSSSSS',
+      'BBBBBBBBBBBBBBBB',
+      'WWWWWWWWWWWWWWWW',
+    ],
+    { W: P.sand, B: P.wood, S: P.bark, d: P.shadow, g: P.grass, L: P.leaf, c: P.orange },
+  ],
+  'watering-can': [
+    [
+      '................',
+      '................',
+      '................',
+      '.....OOOOO......',
+      '....O.....O.....',
+      '....O.....O.....',
+      '...OOOOOOOOO....',
+      '..OSSSSSSSSSO..O',
+      '..OSSSSSSSSSO.OO',
+      '..OSSkSSSSSSOOSO',
+      '..OSSSSSSSSSSSO.',
+      '..OSSSSSSSSSOO..',
+      '..OkkkkkkkkkO...',
+      '...OOOOOOOOO....',
+      '................',
+      '................',
+    ],
+    { O: P.ink, S: P.sky, k: P.water },
+  ],
+  // a lilac handheld with a cracked screen, face up on the pavement
+  'broken-console': [
+    [
+      '................',
+      '................',
+      '................',
+      '..OOOOOOOOOOOO..',
+      '.OGGGGGGGGGGGGO.',
+      '.OGOOOOOOOOOOGO.',
+      '.OGOKKKKKKPKOGO.',
+      '.OGOKKKKKPKKOGO.',
+      '.OGOKKKPKKKKOGO.',
+      '.OGOKKPKPKKKOGO.',
+      '.OGOOOOOOOOOOGO.',
+      '.OGxGGGGGGGyyGO.',
+      '.OxxxGGGGGGGGGO.',
+      '.OGxGGGGGGGyGGO.',
+      '..OOOOOOOOOOOO..',
+      '................',
+    ],
+    { O: P.ink, G: P.lilac, K: P.screen, P: P.paper, x: P.shadow, y: P.clay },
+  ],
+  // a beige external modem with its lights on a desk, the phone cable down the back
+  'modem-desk': [
+    [
+      '................',
+      '................',
+      '................',
+      '................',
+      '..OOOOOOOOOOO...',
+      '.OPPPPPPPPPPPO..',
+      '.OPrPgPgPgPPPO..',
+      '.OMMMMMMMMMMMO..',
+      '..OOOOOOOOOOO.O.',
+      '..............O.',
+      'OOOOOOOOOOOOOOOO',
+      'OSSSSSSSSSSSSSSO',
+      'OSSSSSSSSSSSSSSO',
+      'OOOOOOOOOOOOOOOO',
+      'OWWWWWWWWWWWWWWO',
+      'OOOOOOOOOOOOOOOO',
+    ],
+    { O: P.ink, P: P.paper, M: P.mist, r: P.clay, g: P.phosphor, S: P.sand, W: P.wood },
+  ],
+  // two monitors on a dark desk, a keyboard, a light strip in every colour along the edge
+  'gaming-desk': [
+    [
+      '................',
+      '.OOOOOO..OOOOOO.',
+      '.OKKKKO..OKKKKO.',
+      '.OKcKKO..OKKgKO.',
+      '.OKKcKO..OKgKKO.',
+      '.OKKKKO..OKKKKO.',
+      '.OOOOOO..OOOOOO.',
+      '...OO......OO...',
+      '..OOOO....OOOO..',
+      'OOOOOOOOOOOOOOOO',
+      'OTTTTTTTTTTTTTTO',
+      'OTOkMkMkMkOTlTTO',
+      'OOOOOOOOOOOOOOOO',
+      'OrrrlllbbbgggyyO',
+      'OOOOOOOOOOOOOOOO',
+      '.OO..........OO.',
+    ],
+    { O: P.ink, K: P.screen, c: P.sky, g: P.phosphor, T: P.shadow, k: P.grey, M: P.mist, l: P.lilac, r: P.clay, b: P.sky, y: P.gold },
+  ],
+  // empty energy drink cans: three standing, one more behind
+  'energy-cans': [
+    [
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '..OOO..OOO......',
+      '.OmmmOOmmmO.....',
+      '.OgggOOgggO.OOO.',
+      '.OgKgOOgKgOOmmmO',
+      '.OgKgOOggKOOgggO',
+      '.OggKOOgKgOOgKgO',
+      '.OgggOOgggOOggKO',
+      '.OmmmOOmmmOOgggO',
+      '..OOO..OOO.OmmmO',
+      '............OOO.',
+    ],
+    { O: P.ink, m: P.mist, g: P.phosphor, K: P.ink },
+  ],
+  // a garden gnome of our own: a red cap, a white beard, a blue coat and a laptop on his knees
+  gnome: [
+    [
+      '................',
+      '.......O........',
+      '......ORO.......',
+      '.....ORRRO......',
+      '.....ORRRO......',
+      '....ORRRRRO.....',
+      '....OOOOOOO.....',
+      '....OsKsKsO.....',
+      '....OsssssO.....',
+      '....OPPPPPO.....',
+      '...OBOPPPOBO....',
+      '...OBBOPOBBO....',
+      '..OOOOOOOOOOO...',
+      '..OMMMMMMMMMO...',
+      '...OBBBBBBBO....',
+      '....OO...OO.....',
+    ],
+    { O: P.ink, R: P.brick, s: P.porcelain, K: P.ink, P: P.paper, B: P.water, M: P.grey },
   ],
 };
 
