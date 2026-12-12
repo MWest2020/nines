@@ -57,6 +57,22 @@
 // with the flag on or off. To roll back: set it false here (the phone gets the terminal of before); to drop
 // it for good: delete the flag, phone.ts, device.ts and the code that names MOBILE_TERMINAL.
 //
+// newGameIntro (Mark's mail of 12 Dec 2026: "Als een nieuwe speler begint hebben we eigenlijk een soort van
+// [mentor] nodig [...] Die de wonderlijke wereld van internet en computers uitlegt. Dan moet nines in een
+// huis wakker worden"): off. A new game opens with Tilde, a retired sysop of our own, on an old bulletin
+// board: a few pages about the internet and computers, then three questions (name, boy/girl/rather not
+// say, age; for 18 and over one more: who is at home). The player wakes up in a bedroom full of consoles,
+// PCs and a rack (content/maps/home-upstairs.json); downstairs mom (under 18) or the wife, husband or
+// partner says it is time to start taking jobs, and the front door opens onto Junior Village, where the
+// first quest waits as before (DESIGN.md, The new-game intro). The answers stay in the save, on the
+// device; nothing is sent. A build-time constant (NEW_GAME_INTRO, vite.config.ts defines
+// __NINES_NEW_GAME_INTRO__): with the flag off the bundler leaves out the intro's code (src/game/intro/),
+// and the loader its maps, NPCs and texts (`release: newGameIntro`), and tools/check-dist.mjs refuses dist/
+// when any of it is there anyway; a save from before skips it, and so does any game past its first map.
+// A preview turns it on: NINES_RELEASE=newGameIntro (the hints preview, tools/preview/deploy.sh hints).
+// To roll back: set it false here. To drop it for good: delete src/game/intro/, src/core/intro.ts, the
+// home maps and NPCs, content/locales/release/newGameIntro and the code that names NEW_GAME_INTRO.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -86,6 +102,16 @@ export const MENTOR_HINTS: boolean = typeof __NINES_MENTOR_HINTS__ === 'boolean'
  *  the unit tests, false in every other build, which then carries none of its code or its name. */
 declare const __NINES_STATUSTOWER__: boolean | undefined;
 export const STATUSTOWER_CLI: boolean = typeof __NINES_STATUSTOWER__ === 'boolean' ? __NINES_STATUSTOWER__ : false;
+
+/** Is the new-game intro (src/game/intro/) in this build? A build-time constant (vite.config.ts defines
+ *  __NINES_NEW_GAME_INTRO__), so a build without the release flag newGameIntro carries none of its code. */
+declare const __NINES_NEW_GAME_INTRO__: boolean | undefined;
+export const NEW_GAME_INTRO: boolean = typeof __NINES_NEW_GAME_INTRO__ === 'boolean' ? __NINES_NEW_GAME_INTRO__ : false;
+
+/** Whether a build with these release flags turned on has the new-game intro (for vite.config.ts). */
+export function newGameIntroOn(release: readonly string[]): boolean {
+  return flags.newGameIntro === true || release.includes('newGameIntro');
+}
 
 /** Whether a build with these release flags turned on has the status tower (for vite.config.ts). */
 export function statustowerOn(release: readonly string[]): boolean {

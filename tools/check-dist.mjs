@@ -31,6 +31,9 @@ const RELEASE_ONLY = {
   // the mentor hint (docs/plans/claude-hints.md): the API provider's and the model's names (the notice and
   // the privacy section name Anthropic), the device setting's key, the Worker's address; no files
   mentorHints: { names: /anthropic|claude|nines\.hints\.|nines-mh\b/i, files: 'src/game/hints/mentor.css', links: [] }, // the styles ship minified: the names are the check
+  // the new-game intro (src/core/flags.ts newGameIntro): Tilde's board (its module and styles), the home's
+  // maps and their sheet; the save's own fields (intro, profile) ship in every build, they are the format
+  newGameIntro: { names: /nines-intro|Tilde BBS|home-upstairs|home-downstairs/i, files: 'assets/tiles/home.png', links: [] },
 };
 // The mentor hint's one request (AGENTS.md rule 3's scoped exception): with the flag on, exactly one
 // fetch call in all of dist/, in the chunk that carries the endpoint, which appears there once; the CSP

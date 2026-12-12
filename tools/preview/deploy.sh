@@ -26,7 +26,8 @@ case "$name" in
   # With observatory too: the barrier the password opens is the door to Observatory Hill, and without
   # its flag that door is a wall (tools/preview/barrier.ts; the hints preview of 10 Dec 2026)
   # mobileTerminal: the terminal on a phone (Mark's mail of 11 Dec 2026), for him to try on his own phone
-  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal; start=mentorHints ;;
+  # newGameIntro: the new-game intro (Mark's mail of 12 Dec 2026), for him to try: a new game wakes up at home
+  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro; start=mentorHints ;;
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 

@@ -67,13 +67,23 @@ describe('the privacy page', () => {
   const html = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8');
 
   it('has the mentor hint section, in English and Dutch, only for a build with the flag', () => {
-    const on = releaseSections(html, { mentorHints: true });
-    const off = releaseSections(html, { mentorHints: false });
+    const on = releaseSections(html, { mentorHints: true, newGameIntro: false });
+    const off = releaseSections(html, { mentorHints: false, newGameIntro: false });
     expect(on).toContain('Anthropic (the API provider)');
     expect(on).toContain('Anthropic (de API-aanbieder)');
     expect(on).not.toContain('release:');
     expect(off).not.toMatch(/anthropic|claude|mentor|release:/i);
     expect(() => releaseSections('<!-- release:nope -->x<!-- /release:nope -->', {})).toThrow(/unknown release flag/);
+  });
+
+  it('says where the new-game intro keeps its answers (on the device, sent nowhere), only for a build with that flag', () => {
+    const on = releaseSections(html, { mentorHints: false, newGameIntro: true });
+    const off = releaseSections(html, { mentorHints: false, newGameIntro: false });
+    expect(on).toContain('The new-game intro asks your name');
+    expect(on).toContain('De intro van een nieuw spel vraagt je naam');
+    expect(on).toContain('never sent anywhere');
+    expect(on).not.toMatch(/anthropic|claude|mentor|release:/i);
+    expect(off).not.toMatch(/new-game intro|nieuw spel vraagt|release:/i);
   });
 });
 

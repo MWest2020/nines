@@ -22,7 +22,7 @@ import { pixelText } from './pixelfont';
 import { PAD_EVENTS } from '../touch/pad';
 import { controlsSetting, cycleControlsSetting } from '../touch/settings';
 import { phoneTerminal, rotateTip, toggleRotateTip } from '../terminal/device';
-import { MENTOR_HINTS } from '../../core/flags';
+import { MENTOR_HINTS, NEW_GAME_INTRO } from '../../core/flags';
 import { inApp } from '../paygate';
 import { cycleMentor, MENTOR_MENU, mentorSetting } from '../hints/setting';
 import { BAND, C, CANVAS, dimmer, hex, panel, VIEW } from './theme';
@@ -244,6 +244,9 @@ export class HudScene extends Phaser.Scene {
       // DESIGN.md, Certificates and the library: the earned seals, the rest as silhouettes
       [t('ui.badges.title'), () => this.fromMenu(() => this.ui.openBadges())],
       [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
+      // the new-game intro again (release flag newGameIntro; src/game/intro/intro.ts): Tilde's board, the
+      // bedroom, the talk downstairs. Only a build with the flag has this row and the module behind it
+      ...(NEW_GAME_INTRO ? [[t('intro.menu'), () => this.fromMenu(() => import('../intro/intro').then((m) => m.replayIntro(this.game, this.ui)))] as [string, () => void]] : []),
       [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
       [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
       // the terminal on a phone (release flag mobileTerminal): "Rotate your phone" asks once per device; Ask
