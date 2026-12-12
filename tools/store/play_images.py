@@ -13,7 +13,8 @@ Without --commit (the default) it is a dry run: it checks the files, reads the l
 an edit that is discarded, and prints what would change. --commit replaces them in one edit: per
 language edits.images.deleteall, then edits.images.upload of each file in order, each upload
 checked against the file's sha256 (Play's sha256 is that of the bytes sent). Before the commit it
-checks that the edit's tracks are what they were when the edit opened; after the commit it reads
+checks that the edit's tracks are what they were when the edit opened, and it commits with
+changesInReviewBehavior=ERROR_IF_IN_REVIEW, so it never cancels a submission in Google's review; after the commit it reads
 back the screenshots (count, order, sha256) and the tracks, and fails when either differs.
 
 The service account is ~/.config/bubbels/play-service-account.json (PLAY_STORE.md, Release).
@@ -170,11 +171,15 @@ def main() -> int:
             raise RuntimeError("the edit's tracks changed: stop")
         edits.validate(packageName=PKG, editId=edit).execute()
         print("validated")
-        res = edits.commit(packageName=PKG, editId=edit).execute()
+        # never cancel a submission that is in Google's review: the API's default for a commit is
+        # CANCEL_IN_REVIEW_AND_SUBMIT, which would pull it out of review and resubmit it with this edit
+        res = edits.commit(packageName=PKG, editId=edit, changesInReviewBehavior="ERROR_IF_IN_REVIEW").execute()
         committed = True
         print("COMMITTED edit", res.get("id"))
     except HttpError as e:
         print("PLAY REFUSED:", e.resp.status, e.content.decode("utf-8", "replace"))
+        if b"review" in e.content.lower():
+            print("changes are in Google's review: nothing committed; run again once the review is done")
         return 1
     except RuntimeError as e:
         print("STOP:", e)
