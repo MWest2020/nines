@@ -34,7 +34,7 @@ const RELEASE_ONLY = {
   // the new-game intro (src/core/flags.ts newGameIntro): Tilde's board (its module and styles), the home's
   // maps and their sheet, Loopback Lane (the street, the neighbours' houses, the neighbours and the village's
   // way onto it); the save's own fields (intro, profile) ship in every build, they are the format
-  newGameIntro: { names: /nines-intro|Tilde BBS|home-upstairs|home-downstairs|loopback[ -]lane|Loopbacklaan|lane-(harm|rik|hennie|kai)\b|Hennie/i, files: 'assets/tiles/home.png', links: [] },
+  newGameIntro: { names: /nines-intro|Tilde BBS|home-upstairs|home-downstairs|home-(mom|wife|husband)\b|loopback[ -]lane|Loopbacklaan|lane-(harm|rik|hennie|kai)\b|Hennie/i, files: 'assets/tiles/home.png', links: [] },
 };
 // The mentor hint's one request (AGENTS.md rule 3's scoped exception): with the flag on, exactly one
 // fetch call in all of dist/, in the chunk that carries the endpoint, which appears there once; the CSP

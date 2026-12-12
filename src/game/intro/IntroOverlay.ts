@@ -235,7 +235,8 @@ export function openIntro(o: IntroOptions): Promise<IntroAnswers | null> {
       // keys aimed at anything behind the board (the touch controls) do nothing; Tab stays on the board
       if (!target || !root.contains(target)) {
         e.preventDefault();
-        if (e.key === 'Tab') (input ?? next).focus();
+        // back to what answers this step: the field, the choice picked before (or the first), else Next
+        if (e.key === 'Tab') (input ?? form.querySelector<HTMLButtonElement>('.nin-choice[aria-pressed="true"]') ?? form.querySelector<HTMLButtonElement>('.nin-choice') ?? next).focus();
         return;
       }
       if (e.key === 'Tab') {

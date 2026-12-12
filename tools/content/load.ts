@@ -957,7 +957,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       for (const k of props.keys()) if (!allowed.includes(k)) err(file, `object "${o.name}" (${o.type}) may not have the property "${k}"`);
       if (props.has('facing') && !isFacing(props.get('facing'))) err(file, `object "${o.name}": facing must be up, down, left or right`);
       if (o.type === 'door' && (!props.has('to_map') || !props.has('to_point'))) err(file, `door "${o.name}" needs the properties to_map and to_point`);
-      if (props.has('barrier') && !props.has('release')) err(file, `door "${o.name}": barrier is for a release door`);
+      if (o.type === 'door' && props.has('barrier') && !props.has('release')) err(file, `door "${o.name}": barrier is for a release door`);
       // a gated door (town: medior) stays shut until the road to that town is open
       if (o.type === 'door' && props.has('town') && !(roadmap?.towns ?? []).some((t) => t.id === props.get('town'))) err(file, `door "${o.name}": town "${String(props.get('town'))}" is not a town in roadmap.yaml`);
       // a terminal names its machine (DESIGN.md, Racks and hosts)

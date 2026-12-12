@@ -101,7 +101,7 @@ export function introLook(outfit: Outfit, gender: Gender): Outfit {
   return outfit;
 }
 
-/** The answers as they are kept: cleaned, the household decided by the age. */
+/** The answers as they are kept: cleaned, the household decided by the age and the gender. */
 export function profileOf(answers: IntroAnswers): Profile {
   const age = parseAge(answers.age) ?? ADULT_AGE;
   const gender = GENDERS.includes(answers.gender) ? answers.gender : 'unsaid';

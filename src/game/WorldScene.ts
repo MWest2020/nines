@@ -231,6 +231,8 @@ export class WorldScene extends Phaser.Scene {
     this.gates = closedGates(this.world, (town) => townOpen(store.game, store.content, town), barrierShut());
     for (const o of this.world.objects) {
       if (o.type !== 'door' || (own(o.props, 'town') === undefined && own(o.props, 'release') === undefined) || this.gates.has(`${o.x},${o.y}`)) continue;
+      // a way with no barrier (barrier: none, Loopback Lane's) has nothing to lift: what is drawn there stays
+      if (own(o.props, 'barrier') === 'none') continue;
       this.tilemap?.removeTileAt(o.x, o.y, true, true, 'props');
     }
   }
