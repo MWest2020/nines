@@ -59,12 +59,12 @@ safety, not in the pitch (Mark, 28 Nov 2026).
 
 **Short description** (78 of 80): A pixel RPG for people who like terminals and want to keep their skills sharp.
 
-**Full description** (2297 of 4000):
+**Full description** (2540 of 4000):
 
 ```text
 For people who like terminals, and want (or need) to keep their skills sharp.
 
-Nines is a retro top-down RPG about the actual job. You start as a Junior in a small pixel-art town. Your colleagues have problems, and the server room has a terminal. The machines are simulated; the problems are real-ish:
+Nines is a retro top-down RPG about the actual job. It begins late at night: Tilde, a retired sysop, explains the internet on her old bulletin board, and you wake up in your own house on Loopback Lane, in a bedroom full of consoles and PCs, with the neighbours down the street. Then you start as a Junior in the small pixel-art town next door. Your colleagues have problems, and the server room has a terminal. The machines are simulated; the problems are real-ish:
 
 • A disk that is full, and something that keeps filling it
 • An nginx config that fails its own test
@@ -96,12 +96,12 @@ Free to download. Junior Village is free; the rest of the world opens with a one
 
 **Korte beschrijving** (76 van 80): Pixel-RPG voor wie graag in de terminal zit en z'n skills scherp wil houden.
 
-**Volledige beschrijving** (2449 van 4000):
+**Volledige beschrijving** (2697 van 4000):
 
 ```text
 Voor wie graag in de terminal zit en z'n skills scherp wil (of moet) houden.
 
-Nines is een retro top-down RPG over het echte werk. Je begint als Junior in een klein pixeldorp. Je collega's hebben problemen, en in de serverruimte staat een terminal. De machines zijn gesimuleerd, de problemen bijna echt:
+Nines is een retro top-down RPG over het echte werk. Het begint 's avonds laat: Tilde, een gepensioneerde sysop, legt op haar oude BBS het internet uit, en je wordt wakker in je eigen huis aan de Loopbacklaan, in een slaapkamer vol consoles en pc's, met de buren verderop in de straat. Daarna begin je als Junior in het kleine pixeldorp ernaast. Je collega's hebben problemen, en in de serverruimte staat een terminal. De machines zijn gesimuleerd, de problemen bijna echt:
 
 • Een volle schijf, en iets wat hem steeds weer vult
 • Een nginx-config die zijn eigen test niet haalt
@@ -156,6 +156,20 @@ First test release of Nines: Junior Village, Medior City, terminal quests, battl
 </en-US>
 <nl-NL>
 Eerste testversie van Nines: Juniordorp, Mediorstad, terminalquests, gesprekken en het loopbaanpad.
+</nl-NL>
+```
+
+### Release notes, 0.1.1 (12)
+
+The production release of 13 Dec 2026 (Mark's mail of 12 Dec 2026: "Submit to store"), sent by
+`tools/store/play_production.py`, which reads them from here (Play allows 500 characters per language).
+
+```text
+<en-US>
+A new start: Tilde, a retired sysop on her old bulletin board, explains the internet and asks your name, look and age. You wake up in your own house on Loopback Lane, in a bedroom full of consoles and PCs, meet the neighbours and walk into Junior Village for your first job. Saved games carry on as before; Replay the intro is in the menu.
+</en-US>
+<nl-NL>
+Een nieuw begin: Tilde, een gepensioneerde sysop op haar oude BBS, legt het internet uit en vraagt je naam, uiterlijk en leeftijd. Je wordt wakker in je eigen huis aan de Loopbacklaan, in een slaapkamer vol consoles en pc's, ontmoet de buren en loopt Junior Village in voor je eerste klus. Opgeslagen spellen gaan gewoon verder; Intro opnieuw spelen staat in het menu.
 </nl-NL>
 ```
 
@@ -533,6 +547,12 @@ build is unsigned and says so; with only some set, it stops. A signed build also
    Both scripts commit with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`: the API's default cancels a
    submission that is in Google's review and resubmits it with the edit, so while a release is in
    review they refuse and discard the edit; run them again once the review is done.
+   **A production release** goes with `tools/store/play_production.py <aab> --name "<versionName> (<N>)"`,
+   on Mark's word only: a dry run by default (the AAB's version code above every track's, no
+   production release in review or waiting, the notes of the section "Release notes, <name>" above
+   within Play's 500 characters, nothing uploaded); `--commit` uploads the bundle, sets production to
+   that one release (status completed) and commits with `ERROR_IF_IN_REVIEW`, then reads the tracks
+   back; `--with-texts` puts this file's listing texts in the same edit (the screenshots stay).
 
 Version codes so far: 1 (`nines-0.1.0-1-release-signed.aab`, 27 Nov 2026, never uploaded; do not
 upload it), 2 (`nines-0.1.0-2-release-signed.aab`, built from main after #35 merged: the first one
@@ -542,7 +562,7 @@ for Play, with the early-player save, the licence notices and the privacy page; 
 wildEncounters flag; uploaded to internal testing on 30 Nov 2026, release "0.1.0 (4)", status
 completed), 5 to 7 (fixes; 7 went to production review on Mark's word). 11 (`nines-0.1.0-11-release-signed.aab`, 12 Dec 2026, built from main afcfdfd with the
 release flag mobileTerminal on: the terminal on a phone; for production on Mark's "Needs to go live on the
-playstore as well" of 11 Dec 2026; release notes in `~/.local/state/experiments/nines_play_production_v11.py`). The first bundle with
+playstore as well" of 11 Dec 2026; release notes in `~/.local/state/experiments/nines_play_production_v11.py`; sent by Mark himself, edit 08341357020228302596). 12 (`nines-0.1.1-12-release-signed.aab`, versionName 0.1.1, 13 Dec 2026, built from main 3c61c71 plus the version bump, with the release flag newGameIntro on: the new-game intro; for production on Mark's "Submit to store" of 12 Dec 2026; sent with `tools/store/play_production.py --with-texts --commit`, edit 18172955318964048607, the release notes and listing texts of this file, the screenshots unchanged; read back: production 0.1.1 (12) completed, in Google's review). The first bundle with
 the supporter gate on and the billing permission is the next free code after the highest on any
 track (check the tracks first: another agent may have uploaded meanwhile), internal testing only,
 built without the test route so that the same bundle can go to production after Mark's "ja,
