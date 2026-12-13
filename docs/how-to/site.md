@@ -51,24 +51,31 @@ feature block without a screenshot is left out of the page.
 
 ## Deploy
 
+worldofnines.com deploys from CI on every merge to main (since 13 Dec 2026, Mark: "Ja secrets").
 CI (`.github/workflows/ci.yml`) builds the site in the `build` job on every pull request and push.
 On a push to main the `cloudflare` job deploys `dist-site/` with `cloudflare/wrangler-action`
-(pinned to a commit) and Wrangler 4.162.0: it creates the Pages project `worldofnines` on the first
-run (production branch `main`), then `wrangler pages deploy`. Cloudflare Pages reads `_headers`
+(pinned to a commit) and Wrangler 4.162.0 to the Pages project `worldofnines` as production
+(`--branch=main`, the project's production branch, with the commit as `--commit-hash`); it creates
+the project only if it does not exist. It touches no other project: the previews
+(docs/how-to/preview.md) are deployed by hand only. Cloudflare Pages reads `_headers`
 (security headers, long caching for `/assets/`, no caching for the game's service worker) and
 `_redirects` (`/privacy.html` to `/privacy/`, so the Play listing's old path keeps working), and
 serves `404.html` for a page that does not exist.
 
-The job needs two repository secrets. Without them it skips with a notice and CI stays green.
+Check a deploy: the `cloudflare` job's log ends with the deployment's URL, and
+`curl -s https://worldofnines.com/play/version.json` shows the merge commit's first 12 characters
+as `sha`.
+
+The job needs two repository secrets (set 13 Dec 2026). Without them it skips with a notice and CI
+stays green, so a missing secret shows up only as that notice.
 
 | Secret | Value |
 | ------ | ----- |
-| `CLOUDFLARE_API_TOKEN` | an API token with **Account > Cloudflare Pages > Edit** for Mark's account, nothing else |
+| `CLOUDFLARE_API_TOKEN` | the account-owned API token `nines-ci-pages`: **Pages Write** (dashboard: Account > Cloudflare Pages > Edit) on Mark's account, nothing else; no zone, DNS or Workers rights; no expiry; the value lives only in the repository secret and on the agents' host in `~/.config/cloudflare/nines-ci-pages.env` (mode 0600, holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`) |
 | `CLOUDFLARE_ACCOUNT_ID` | the account ID (dashboard, Workers & Pages, right-hand column) |
 
-Making the token: Cloudflare dashboard, My Profile, API Tokens, Create Token, Create Custom Token.
-Name `nines-pages-deploy`; Permissions: Account, Cloudflare Pages, Edit; Account Resources: Include,
-the account; no zone permissions, no client IP filter needed, an expiry date if you like. Then:
+A new token, if it is ever needed: Cloudflare dashboard, Manage Account, Account API Tokens, Create
+Token, Custom token; Permissions: Account, Cloudflare Pages, Edit; nothing else. Then:
 
 ```sh
 gh secret set CLOUDFLARE_API_TOKEN -R MWest2020/nines     # paste the token
@@ -76,7 +83,29 @@ gh secret set CLOUDFLARE_ACCOUNT_ID -R MWest2020/nines    # paste the account ID
 gh run rerun --failed -R MWest2020/nines                  # or push to main: the next run deploys
 ```
 
-The site is then at https://worldofnines.pages.dev/ and per deploy at a preview URL.
+### Roll back
+
+Cloudflare dashboard, Workers & Pages, `worldofnines`, Deployments: pick an older production
+deployment, the three dots, Rollback to this deployment. Live in seconds, no CI. The next merge to main deploys over
+it again, so revert the bad change on main as well.
+
+### By hand (fallback only)
+
+Only when CI cannot deploy (the `cloudflare` job failed, or a Cloudflare outage): download the
+`site` artifact of the merge's CI run (kept 7 days) into an empty folder and deploy it with the same
+project and branch.
+
+```sh
+d=$(mktemp -d)
+gh run download <run-id> -R MWest2020/nines -n site -D "$d"
+set -a; . ~/.config/cloudflare/nines-ci-pages.env; set +a
+npx --yes wrangler@3.114.17 pages deploy "$d" --project-name=worldofnines --branch=main --commit-hash=<sha> --commit-dirty=true
+```
+
+Without the artifact (GitHub down, or older than 7 days): build it from a clean checkout of that
+commit with `npm ci && npm run build && npm run build:site` and deploy `dist-site/` the same way.
+
+(Wrangler 3.114.17 because the agents' host runs Node 20; on Node 22.12+ take 4.162.0 like CI.)
 
 ## The domains (Mark, once)
 

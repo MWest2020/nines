@@ -60,6 +60,12 @@ and `--preview-gate`, creates the Pages project if it does not exist and deploys
 (`--branch=main`). It ends by fetching the address and fails on a missing header, a robots.txt that
 lets crawlers in, or the Web Analytics beacon.
 
+Previews are deployed by hand only. CI deploys worldofnines.com and nothing else (the `cloudflare`
+job names `--project-name=worldofnines` and `--branch=main`; docs/how-to/site.md), so a merge to main
+never changes a preview or the status tower's `cli` alias. Main has `newGameIntro` true since 12 Dec
+2026: before redeploying the status tower preview or its `cli` alias (Mark's Better Stack QR link, live
+until at least 31 Jan 2027), make that build skip the intro and tell Mark first.
+
 Then check it from outside the EU, where Cloudflare may inject the beacon that EU visitors never see:
 
 ```sh
