@@ -71,7 +71,7 @@ stays green, so a missing secret shows up only as that notice.
 
 | Secret | Value |
 | ------ | ----- |
-| `CLOUDFLARE_API_TOKEN` | the account-owned API token `nines-ci-pages`: **Pages Write** (dashboard: Account > Cloudflare Pages > Edit) on Mark's account, nothing else; no zone, DNS or Workers rights; no expiry; the value lives only in the repository secret and in `~/.config/cloudflare/nines-ci-pages.env` (mode 0600) on the agents' host |
+| `CLOUDFLARE_API_TOKEN` | the account-owned API token `nines-ci-pages`: **Pages Write** (dashboard: Account > Cloudflare Pages > Edit) on Mark's account, nothing else; no zone, DNS or Workers rights; no expiry; the value lives only in the repository secret and on the agents' host in `~/.config/cloudflare/nines-ci-pages.env` (mode 0600, holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`) |
 | `CLOUDFLARE_ACCOUNT_ID` | the account ID (dashboard, Workers & Pages, right-hand column) |
 
 A new token, if it is ever needed: Cloudflare dashboard, Manage Account, Account API Tokens, Create
@@ -86,19 +86,24 @@ gh run rerun --failed -R MWest2020/nines                  # or push to main: the
 ### Roll back
 
 Cloudflare dashboard, Workers & Pages, `worldofnines`, Deployments: pick an older production
-deployment, the three dots, Rollback. Live in seconds, no CI. The next merge to main deploys over
+deployment, the three dots, Rollback to this deployment. Live in seconds, no CI. The next merge to main deploys over
 it again, so revert the bad change on main as well.
 
 ### By hand (fallback only)
 
-Only when CI cannot deploy (a Cloudflare or GitHub outage): download the `site` artifact of the
-merge's CI run and deploy it with the same project and branch.
+Only when CI cannot deploy (the `cloudflare` job failed, or a Cloudflare outage): download the
+`site` artifact of the merge's CI run (kept 7 days) into an empty folder and deploy it with the same
+project and branch.
 
 ```sh
-gh run download <run-id> -R MWest2020/nines -n site -D /tmp/site
+d=$(mktemp -d)
+gh run download <run-id> -R MWest2020/nines -n site -D "$d"
 set -a; . ~/.config/cloudflare/nines-ci-pages.env; set +a
-npx --yes wrangler@3.114.17 pages deploy /tmp/site --project-name=worldofnines --branch=main --commit-hash=<sha>
+npx --yes wrangler@3.114.17 pages deploy "$d" --project-name=worldofnines --branch=main --commit-hash=<sha> --commit-dirty=true
 ```
+
+Without the artifact (GitHub down, or older than 7 days): build it from a clean checkout of that
+commit with `npm ci && npm run build && npm run build:site` and deploy `dist-site/` the same way.
 
 (Wrangler 3.114.17 because the agents' host runs Node 20; on Node 22.12+ take 4.162.0 like CI.)
 
