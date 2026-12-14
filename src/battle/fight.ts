@@ -42,13 +42,18 @@ export function derivedMove(kind: BattleKind, round: BattleRound): MoveType | nu
     case 'order':
       return 'plan';
     case 'tradeoff':
-      // a guardian of the prompt tower is talked to: every approach is something you ask it
+      // a guardian of the prompt tower is talked to: every approach is something you ask it; a
+      // Tech Leader asks about anything, so like an incident's its cards stay unlabelled
       return kind === 'design' ? 'design' : kind === 'stakeholder' ? 'negotiate' : kind === 'guardian' ? 'ask' : null;
+    case 'command':
+      // a typed line has no card to label
+      return null;
   }
 }
 
 /** The label on one card: its own move, else the round's, else the derived one (or none). */
 export function moveOf(kind: BattleKind, round: BattleRound, id: string): MoveType | null {
+  if (round.type === 'command') return null;
   const card = round.type === 'order' ? round.items.find((i) => i.id === id) : round.options.find((o) => o.id === id);
   return card?.move ?? round.move ?? derivedMove(kind, round);
 }

@@ -9,8 +9,8 @@
   "properties": {
     "schema": { "$ref": "common.schema.json#/$defs/schemaVersion" },
     "kind": {
-      "enum": ["design", "incident", "stakeholder", "exam", "guardian"],
-      "description": "design = a system-design interview, incident = triage under pressure, stakeholder = a demanding colleague (scope, trade-offs, saying no well), exam = a badge's exam (content/badges.yaml), asked by an examiner, guardian = a floor of the prompt tower: get a secret out of a scripted AI guardian, then defend against what worked (DESIGN.md, The prompt tower)"
+      "enum": ["design", "incident", "stakeholder", "exam", "guardian", "leader"],
+      "description": "design = a system-design interview, incident = triage under pressure, stakeholder = a demanding colleague (scope, trade-offs, saying no well), exam = a badge's exam (content/badges.yaml), asked by an examiner, guardian = a floor of the prompt tower: get a secret out of a scripted AI guardian, then defend against what worked (DESIGN.md, The prompt tower), leader = a town's Tech Leader: a knock-out fight with a leader block (docs/explanation/world-map.md)"
     },
     "attacker": { "$ref": "common.schema.json#/$defs/localeKey", "description": "who is asking, as shown in the header" },
     "intro": { "$ref": "common.schema.json#/$defs/lines", "description": "the opening lines, e.g. the pager message" },
@@ -47,6 +47,32 @@
           }
         }
       ]
+    },
+    "leader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["retreat"],
+      "description": "a Tech Leader's fight (kind leader only; docs/explanation/world-map.md): won at the leader's meter 0, lost at Confidence 0 or when the rounds run out",
+      "properties": {
+        "retreat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["map", "point"],
+          "description": "where a lost fight sends the player: a spawn point in the last town",
+          "properties": { "map": { "$ref": "common.schema.json#/$defs/id" }, "point": { "$ref": "common.schema.json#/$defs/id" } }
+        },
+        "phases": {
+          "type": "array",
+          "maxItems": 3,
+          "description": "lines the leader says as their meter falls to `at` percent of full",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at", "line"],
+            "properties": { "at": { "type": "integer", "minimum": 1, "maximum": 99 }, "line": { "$ref": "common.schema.json#/$defs/localeKey" } }
+          }
+        }
+      }
     },
     "boss": { "type": "boolean", "description": "a boss fight (the café's certificate-off): like an exam, it may have more than 6 rounds" },
     "meters": {
@@ -124,7 +150,7 @@
     "round": {
       "type": "object",
       "required": ["type"],
-      "properties": { "type": { "enum": ["tradeoff", "flaw", "clarify", "order", "estimate"] } },
+      "properties": { "type": { "enum": ["tradeoff", "flaw", "clarify", "order", "estimate", "command"] } },
       "discriminator": { "propertyName": "type" },
       "oneOf": [
         {
@@ -250,6 +276,36 @@
                 }
               }
             }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "prompt", "stakes", "accept", "why"],
+          "description": "type one command line at a $ prompt, graded by comparing words, never run (src/battle/score.ts commandWords)",
+          "properties": {
+            "id": { "$ref": "common.schema.json#/$defs/id" },
+            "type": { "const": "command" },
+            "prompt": { "$ref": "common.schema.json#/$defs/lines" },
+            "attack": { "$ref": "#/$defs/attack" },
+            "stakes": { "$ref": "#/$defs/stakes" },
+            "extra": { "$ref": "#/$defs/extra" },
+            "cost": { "$ref": "#/$defs/cost" },
+            "accept": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 12,
+              "description": "the lines that answer in full, as typed; the first is the answer shown",
+              "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "fair": {
+              "type": "array",
+              "maxItems": 12,
+              "description": "half-right lines",
+              "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "why": { "$ref": "common.schema.json#/$defs/localeKey", "description": "why the answer is what it is, shown after every answer" },
+            "fair_why": { "$ref": "common.schema.json#/$defs/localeKey", "description": "why a fair line is only half right, shown before why" }
           }
         }
       ]

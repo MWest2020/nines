@@ -21,7 +21,8 @@ const save = (quests: Record<string, 'active' | 'done'>) => ({ ...newGame('en'),
 
 const battles = () => content().quests.flatMap((q) => (q.battle ? [{ id: q.id, spec: q.battle, quest: q.quest }] : []));
 
-const ids = (r: BattleRound) => (r.type === 'order' ? r.items.map((i) => i.id) : r.options.map((o) => o.id));
+// a command round's "cards": every listed line and one that is none of them
+const ids = (r: BattleRound) => (r.type === 'order' ? r.items.map((i) => i.id) : r.type === 'command' ? [...r.accept, ...(r.fair ?? []), 'echo nope'] : r.options.map((o) => o.id));
 const pickOf = (r: BattleRound) => (r.type === 'order' ? r.items.length : r.type === 'clarify' ? (r.pick ?? 1) : 1);
 
 /** All answers a player can give to a pick round (k-subsets; order does not matter). */
@@ -43,6 +44,7 @@ function keysOf(spec: BattleSpec): string[] {
   for (const r of spec.rounds) {
     keys.push(...r.prompt);
     if (r.type === 'order') keys.push(...r.items.flatMap((i) => [i.text, i.why]));
+    else if (r.type === 'command') keys.push(r.why, ...(r.fair_why !== undefined ? [r.fair_why] : []));
     else keys.push(...r.options.flatMap((o) => [o.text, o.why]));
     if (r.type === 'flaw') keys.push(...r.proposal);
     if (r.type === 'estimate') keys.push(r.working);
@@ -260,7 +262,7 @@ describe('the battles in content', () => {
     const { locales } = content();
     for (const b of battles()) {
       for (const r of b.spec.rounds) {
-        if (r.type === 'order') continue;
+        if (r.type === 'order' || r.type === 'command') continue;
         rounds++;
         const len = (o: { text: string }) => locales.en[questKey(b.id, o.text)]!.length;
         const longest = [...r.options].sort((x, y) => len(y) - len(x))[0]!;
@@ -275,7 +277,7 @@ describe('the battles in content', () => {
     let rounds = 0;
     for (const b of battles()) {
       for (const r of b.spec.rounds) {
-        if (r.type === 'order' || r.type === 'clarify') continue;
+        if (r.type === 'order' || r.type === 'clarify' || r.type === 'command') continue;
         const len = (o: { text: string }) => locales.en[questKey(b.id, o.text)]!.length;
         const rank = [...r.options].sort((x, y) => len(x) - len(y)).findIndex((o) => o.grade === 'best');
         ranks.set(rank, (ranks.get(rank) ?? 0) + 1);
@@ -290,7 +292,7 @@ describe('the battles in content', () => {
       for (const lang of ['en', 'nl'] as const) {
         for (const dir of [1, -1]) {
           const pick = (r: BattleRound) => {
-            if (r.type === 'order') return worstAnswer(r);
+            if (r.type === 'order' || r.type === 'command') return worstAnswer(r);
             const len = (id: string) => locales[lang][questKey(b.id, r.options.find((o) => o.id === id)!.text)]!.length * dir;
             return ids(r).sort((x, y) => len(y) - len(x)).slice(0, pickOf(r));
           };
@@ -305,7 +307,7 @@ describe('the battles in content', () => {
     const { locales } = content();
     for (const b of battles()) {
       for (const lang of ['en', 'nl'] as const) {
-        const rounds = mainRounds(b.spec).flatMap((r) => (r.type === 'order' ? [] : [r]));
+        const rounds = mainRounds(b.spec).flatMap((r) => (r.type === 'order' || r.type === 'command' ? [] : [r]));
         const len = (o: { text: string }) => locales[lang][questKey(b.id, o.text)]!.length;
         const longestIsBest = rounds.filter((r) => [...r.options].sort((x, y) => len(y) - len(x))[0]!.grade === 'best').length;
         expect(longestIsBest / rounds.length, `${b.id} ${lang}: the longest card is the best`).toBeLessThanOrEqual(0.5);

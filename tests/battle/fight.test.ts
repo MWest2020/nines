@@ -176,7 +176,7 @@ describe('every battle in content, as a fight', () => {
   it('never lets a move label single out the best answer', () => {
     for (const q of battles) {
       for (const r of q.battle!.rounds) {
-        if (r.type === 'order') continue;
+        if (r.type === 'order' || r.type === 'command') continue;
         const moves = r.options.map((o) => F.moveOf(q.battle!.kind, r, o.id));
         const best = new Set(perfectAnswer(r).map((id) => F.moveOf(q.battle!.kind, r, id)));
         const others = new Set(r.options.filter((o) => !perfectAnswer(r).includes(o.id)).map((o) => F.moveOf(q.battle!.kind, r, o.id)));
