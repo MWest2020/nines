@@ -15,7 +15,7 @@ import { type CheckNote, grade } from './check';
 import { scenarioEnv } from './facts';
 import { applyManifest, rollout } from './shell/kubectl';
 import { normalize, resolve } from './path';
-import { nginxConfigText } from './shell/nginx';
+import { loadNginx } from './shell/nginx';
 import { type CmdResult, COMMANDS, commandAvailable, type Ctx, SUBCOMMANDS, type Ui } from './shell/commands';
 import { legacyCli } from './shell/gcx';
 import { environment } from './shell/basic';
@@ -178,7 +178,7 @@ export function createSession(raw: ScenarioSpec, opts: { t: Translate; hintBoost
   const spec = expandScenario(raw, clock);
   const initial = createState(spec, opts.flags ?? {}, catalog, clock);
   // the nginx that is running at the start runs the shipped config
-  if (initial.services['nginx']?.state === 'active') initial.nginxLoaded = nginxConfigText(initial);
+  if (initial.services['nginx']?.state === 'active') loadNginx(initial);
   // the player's dotfiles follow them into every machine (DESIGN.md, Your own shell); a scenario
   // that brings its own (a broken .bashrc to fix) keeps it, and that file stays the scenario's
   const ownDotfiles: string[] = [];

@@ -65,7 +65,7 @@ describe('no network at runtime', () => {
     expect(wire).toMatch(/mentorHint && !inApp\(\) \?/);
   });
   it('content links out only to the two allowed pages, from content behind the observatory flag (AGENTS.md rule 3)', () => {
-    // every http(s) URL in content: display-only .invalid hosts (package mirrors), or one of the
+    // every http(s) URL in content: display-only .invalid and .test hosts (package mirrors, a quest's site), or one of the
     // observatory's two outbound links, in a folder whose YAML says release: observatory
     const files = walk(join(ROOT, 'content')).filter((f) => /\.(ya?ml|json)$/.test(f));
     const bad: string[] = [];
@@ -74,6 +74,9 @@ describe('no network at runtime', () => {
       for (const m of text.matchAll(/https?:\/\/[^\s"'<>);]*/g)) {
         const url = m[0];
         if (/^https?:\/\/[a-z0-9.-]+\.invalid(\/|:|$)/.test(url)) continue;
+        // the reserved .test names (the certificate quest's village website) and nginx's redirect with
+        // variables in place of a host: text that never resolves, as tools/check-dist.mjs allows it
+        if (/^https?:\/\/[a-z0-9.-]+\.test(\/|:|$)/.test(url) || url === 'https://$host$request_uri') continue;
         const flagged = /^release: observatory$/m.test(text) && /content[/\\](npcs|quests)[/\\]/.test(f);
         if (!flagged || !OUTBOUND_LINKS['observatory']!.includes(url)) bad.push(`${relative(ROOT, f)}: ${url}`);
       }

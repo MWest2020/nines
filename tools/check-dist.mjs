@@ -35,6 +35,10 @@ const RELEASE_ONLY = {
   // maps and their sheet, Loopback Lane (the street, the neighbours' houses, the neighbours and the village's
   // way onto it); the save's own fields (intro, profile) ship in every build, they are the format
   newGameIntro: { names: /nines-intro|Tilde BBS|home-upstairs|home-downstairs|home-(mom|wife|husband)\b|loopback[ -]lane|Loopbacklaan|lane-(harm|rik|hennie|kai)\b|Hennie/i, files: 'assets/tiles/home.png', links: [] },
+  // the certificate quest (src/core/flags.ts certQuest): the quest folder, its rack's terminal, the village
+  // website's name, and the two commands (src/sim/shell/tls.ts: certbot and its files; the simulated CA);
+  // openssl alone is no mark, the arcade and nginx -V name it in every build
+  certQuest: { names: /expired-cert|rack-web-02|juniorvillage|certbot|letsencrypt|Example ACME CA/i, files: 'src/sim/shell/tls.ts', links: [] },
 };
 // The mentor hint's one request (AGENTS.md rule 3's scoped exception): with the flag on, exactly one
 // fetch call in all of dist/, in the chunk that carries the endpoint, which appears there once; the CSP
@@ -51,8 +55,10 @@ const GATE_MARKS = /PreviewGateOverlay|nines-pvg|Nog even geduld/;
 // XML namespace identifiers.
 const ALLOWED_URLS = new Set(['https://phaser.io', 'https://phaser.io/', 'http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml']);
 // The simulated package mirrors apt and apk print (content/packages.yaml): the .invalid top-level
-// domain can never resolve (RFC 2606), so these are text, never a request.
-const DISPLAY_ONLY = /^https?:\/\/[a-z0-9.-]+\.invalid(\/[A-Za-z0-9./-]*)?$/;
+// domain can never resolve (RFC 2606), so these are text, never a request. The same for .test, the
+// other reserved name (the certificate quest's village website, juniorvillage.example.test), and for
+// nginx's redirect to https with variables in place of a host (https://$host$request_uri).
+const DISPLAY_ONLY = /^(https?:\/\/[a-z0-9.-]+\.(invalid|test)(\/[A-Za-z0-9./-]*)?|https:\/\/\$host\$request_uri)$/;
 
 // Phaser's global-object fallback, inside try/catch; the CSP (no 'unsafe-eval') blocks it.
 const ALLOWED_SNIPPETS = ['new Function("return this")'];

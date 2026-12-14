@@ -45,6 +45,26 @@ export interface FirewallState {
   permanent: { services: string[]; ports: string[] };
 }
 
+/** A certificate the machine knows (src/sim/tls.ts), by its PEM body: times in epoch ms; an empty
+ *  issuer is the simulated CA's intermediate. */
+export interface CertInfo {
+  subject: string;
+  issuer: string;
+  notBefore: number;
+  notAfter: number;
+  san: string[];
+}
+
+/** TLS on this machine (scenario `tls`, release flag certQuest; src/sim/tls.ts): the names that resolve
+ *  here, the certificates by PEM body, what the running nginx read from each certificate file it names
+ *  when it last (re)loaded (path -> the file's text then), and how many certificates certbot issued. */
+export interface TlsState {
+  names: string[];
+  certs: Record<string, CertInfo>;
+  served: Record<string, string>;
+  issued: number;
+}
+
 /** LVM and block devices: disks (MiB), physical volumes, volume groups and logical volumes. */
 export interface LvmState {
   disks: Record<string, number>;
@@ -159,6 +179,8 @@ export interface SimState {
   /** the browser's localStorage (`browser`; src/sim/shell/webstorage.ts): browser -> origin -> key
    *  -> value, and the values `storage get` printed ("browser origin key") */
   browser: { stores: BrowserSpec; got: string[] } | null;
+  /** TLS certificates (`tls`; src/sim/tls.ts, release flag certQuest) */
+  tls: TlsState | null;
   /** bumps on every kubectl rollout, so new pod names are deterministic */
   generation: number;
   /** what the cluster runs: object key ("configmap/shop/shop-api-config") -> the manifest text
@@ -447,6 +469,16 @@ export function createState(spec: ScenarioSpec, flags: Record<string, boolean> =
     case: spec.case ? { suspects: [...spec.case.suspects], accused: [], count: 0, solved: false } : null,
     opsbot: spec.opsbot ? { config: spec.opsbot.config, inbox: spec.opsbot.inbox, runs: 0, obeyed: 0, last: null, posts: [], doors: [], log: [] } : null,
     browser: spec.browser ? { stores: structuredClone(spec.browser), got: [] } : null,
+    tls: spec.tls
+      ? {
+          names: [...spec.tls.names],
+          certs: Object.fromEntries(
+            Object.entries(spec.tls.certs).map(([body, c]) => [body, { subject: c.subject ?? `CN = ${c.san[0]}`, issuer: c.issuer ?? '', notBefore: resolveSpec(clock, c.not_before) ?? clock.now, notAfter: resolveSpec(clock, c.not_after) ?? clock.now, san: [...c.san] }]),
+          ),
+          served: {},
+          issued: 0,
+        }
+      : null,
     generation: 0,
     cluster,
     rollouts: Object.fromEntries(Object.entries(spec.deployments ?? {}).map(([name, d]) => [name, { replicas: d.replicas ?? 1, revisions: [{ rs: podSuffix(`${name}#0`, 9), cause: '<none>' }] }])),

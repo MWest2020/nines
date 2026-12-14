@@ -90,7 +90,7 @@ export const USAGE: Record<string, string> = {
   rm: 'rm [-r] [-f] <path...>',
   mv: 'mv <source...> <destination>',
   edit: 'edit <file>',
-  systemctl: 'systemctl status|restart|start|stop|reload|is-active|is-enabled|enable [--now]|disable [--now] <unit>',
+  systemctl: 'systemctl status|restart|start|stop|reload|is-active|is-enabled|enable [--now]|disable [--now] <unit> | list-timers [--all]',
   journalctl: 'journalctl -u <unit> [-n N] [--since TIME] [--until TIME]',
   kubectl: 'kubectl get pods|deploy|svc|ep|cm|ns|events|rs|nodes|all [-n ns | -A] [-o wide|yaml|name] | describe pod|deploy|svc|cm|node [name] | logs <pod> | apply -f <file> | rollout restart|status|history|undo deployment/<name> | scale deployment/<name> --replicas=N | edit cm/<name> | delete pod <pod> | top pods|nodes | get pvc|secret|role|rolebinding|job|cronjob|netpol|ingress|sa | create namespace|configmap|secret generic|deployment <name> [--from-literal=k=v] [--image=img] [--dry-run=client] | cordon|uncordon|drain <node> [--ignore-daemonsets]',
   git: 'git status | add <path...> | commit -m "message" | log [--oneline] [--reverse] [-n N] | show [<commit>] | diff [--staged] | restore <path> | -C <dir> <command>',

@@ -744,6 +744,12 @@ describe('every command', () => {
         expect(USAGE[name], name).toBeTruthy();
         continue;
       }
+      // the certificate quest's openssl and certbot: the same, their help lines are in content/locales/release/certQuest
+      // (the 'openssl and certbot' tests below and tests/quests/expired-cert.test.ts cover them)
+      if (name === 'openssl' || name === 'certbot') {
+        expect(USAGE[name], name).toBeTruthy();
+        continue;
+      }
       expect(USAGE[name], name).toBeTruthy();
       expect(t(`help.${name}`), name).not.toBe(`help.${name}`);
       const s = session(FIXTURE);
@@ -1175,5 +1181,93 @@ describe('the uptime tools: monitors, logs, incident, statuspage (src/sim/shell/
     expect(e().funcs['incident_state']!('7')).toBe('acknowledged');
     expect(e().funcs['incident_acked']!('7')).toBe(true);
     expect(e().funcs['incident_escalated']!('7')).toBe(false);
+  });
+});
+
+// openssl and certbot (src/sim/shell/tls.ts, src/sim/tls.ts; release flag certQuest, on in the unit tests):
+// a small site with a valid certificate for one name, a wildcard one on disk, and no certbot lineage
+const TLS: ScenarioSpec = {
+  schema: 1,
+  host: 'web-09',
+  user: 'dev',
+  home: '/home/dev',
+  motd: 'motd',
+  mounts: [{ path: '/', device: '/dev/sda1', size: '10G', base_used: '2G' }],
+  files: {
+    '/etc/nginx/nginx.conf': 'events {}\nhttp {\n  include /etc/nginx/conf.d/*.conf;\n}\n',
+    '/etc/nginx/conf.d/site.conf': 'server {\n  listen 443 ssl;\n  server_name shop.example.test;\n  ssl_certificate /etc/ssl/shop/fullchain.pem;\n  ssl_certificate_key /etc/ssl/shop/key.pem;\n  root /var/www/shop;\n}\n',
+    '/etc/ssl/shop/fullchain.pem': '-----BEGIN CERTIFICATE-----\nMIIBshopValidCertForTests01\n-----END CERTIFICATE-----\n-----BEGIN CERTIFICATE-----\nMIIFBTCCAu2gAwIBAgIQExampleAcmeCaEA1IntermediateNotRealAtAll\n-----END CERTIFICATE-----\n',
+    '/etc/ssl/wild.pem': '-----BEGIN CERTIFICATE-----\nMIIBwildcardCertForTests02\n-----END CERTIFICATE-----\n',
+    '/etc/ssl/junk.pem': 'not a certificate\n',
+    '/var/www/shop/index.html': 'shop\n',
+  },
+  packages: { installed: ['curl'] },
+  services: { nginx: { description: 'nginx', state: 'active' } },
+  tls: {
+    names: ['shop.example.test', 'api.example.test'],
+    certs: {
+      MIIBshopValidCertForTests01: { not_before: '-10d', not_after: '+80d', san: ['shop.example.test'] },
+      MIIBwildcardCertForTests02: { subject: 'CN = *.example.test', not_before: '-1d', not_after: '+20d', san: ['*.example.test'] },
+    },
+  },
+  objectives: [{ id: 'x', text: 'obj', done_when: 'tls_ok("shop.example.test")' }],
+};
+
+describe('openssl and certbot', () => {
+  it('openssl x509 reads a file or the pipe: subject, dates, names, -checkend, and no certificate', () => {
+    const s = session(TLS);
+    expect(sh(s, 'openssl version')).toMatch(/^OpenSSL 3\.0\.13 /);
+    expect(sh(s, 'openssl x509 -in /etc/ssl/shop/fullchain.pem -noout -subject -issuer')).toBe('subject=CN = shop.example.test\nissuer=C = NL, O = Example ACME CA, CN = EA1');
+    expect(sh(s, 'cat /etc/ssl/wild.pem | openssl x509 -noout -ext subjectAltName')).toBe('X509v3 Subject Alternative Name: \n    DNS:*.example.test');
+    expect(run(s, 'openssl x509 -in /etc/ssl/wild.pem -noout -checkend 2592000').exit).toBe(1);
+    expect(run(s, 'openssl x509 -in /etc/ssl/shop/fullchain.pem -noout -checkend 2592000').exit).toBe(0);
+    expect(sh(s, 'openssl x509 -in /etc/ssl/shop/fullchain.pem')).toContain('-----BEGIN CERTIFICATE-----');
+    const bad = run(s, 'openssl x509 -in /etc/ssl/junk.pem -noout -dates');
+    expect(bad.exit).toBe(1);
+    expect(bad.out).toContain('Unable to load certificate');
+    expect(run(s, 'openssl x509 -in /etc/ssl/none.pem -noout').out.join('\n')).toContain('No such file or directory');
+    expect(sh(s, 'openssl genrsa')).toBe("Invalid command 'genrsa'; type \"help\" for a list.");
+    // the chain's second block is the CA's intermediate
+    expect(sh(s, 'openssl x509 -in /etc/ssl/shop/fullchain.pem -noout -text')).toContain('Subject Alternative Name');
+  });
+
+  it('openssl s_client: the served chain, ok, a name it is not for, and nothing listening', () => {
+    const s = session(TLS);
+    expect(sh(s, 'openssl s_client -connect shop.example.test:443')).toContain('Verify return code: 0 (ok)');
+    expect(sh(s, 'openssl s_client -connect shop.example.test:443 -brief')).toContain('Verification: OK');
+    expect(sh(s, 'openssl s_client -connect api.example.test:443 -verify_hostname api.example.test')).toContain('Verify return code: 62 (hostname mismatch)');
+    expect(sh(s, 'curl -s https://shop.example.test')).toBe('shop');
+    expect(sh(s, 'curl https://api.example.test')).toContain("no alternative certificate subject name matches target host name 'api.example.test'");
+    expect(run(s, 'openssl s_client -connect nowhere.example.test:443').exit).toBe(1);
+    sh(s, 'systemctl stop nginx');
+    expect(sh(s, 'openssl s_client -connect shop.example.test:443')).toContain('connect:errno=111');
+  });
+
+  it('certbot without lineages, without root, and with an unknown subcommand', () => {
+    const s = session(TLS);
+    expect(sh(s, 'sudo certbot certificates')).toContain('No certificates found.');
+    expect(sh(s, 'certbot certificates')).toContain('Either run as root');
+    expect(run(s, 'sudo certbot frobnicate').exit).toBe(1);
+    expect(sh(s, 'sudo certbot --nginx -d shop.example.test')).toContain('The requested nginx plugin does not appear to be installed');
+    expect(sh(s, 'sudo certbot certonly --standalone -d shop.example.test')).toContain('Could not bind TCP port 80');
+    expect(sh(s, 'certbot --version')).toBe('certbot 2.9.0');
+  });
+
+  it('are commands only where the scenario has TLS certificates', () => {
+    const s = fresh();
+    expect(run(s, 'openssl version').exit).toBe(127);
+    expect(run(s, 'certbot certificates').exit).toBe(127);
+    expect(COMMANDS['openssl']).toBeDefined();
+    expect(USAGE['certbot']).toContain('certonly');
+  });
+
+  it('systemctl list-timers lists running timers, and --all the stopped ones too', () => {
+    const s = session({ ...TLS, services: { nginx: { description: 'nginx', state: 'active' }, 'a.timer': { description: 'A', state: 'active', enabled: true }, 'b.timer': { description: 'B', state: 'inactive' } } });
+    const some = sh(s, 'systemctl list-timers');
+    expect(some).toContain('a.timer');
+    expect(some).not.toContain('b.timer');
+    expect(some).toContain('1 timers listed.');
+    expect(sh(s, 'systemctl list-timers --all')).toContain('b.timer');
+    expect(sh(s, 'systemctl status b.timer')).toContain('○ b.timer - B');
   });
 });

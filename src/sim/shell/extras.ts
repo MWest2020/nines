@@ -16,6 +16,8 @@ import { processes } from './procs';
 import { asText, writeText } from './files';
 import { obsHttp, obsListeners, obsServerAt } from './observe';
 import { abs, type Command, type Ctx, fail, fileLines, flags, isResult, ok, timeOf, USAGE } from './util';
+import { CERT_QUEST } from '../../core/flags';
+import { CA_INTERMEDIATE, clientProblem, resolvesHere } from '../tls';
 
 // ------------------------------------------------------------------ tree
 
@@ -176,9 +178,11 @@ export function listeners(ctx: Ctx): { port: number; proto: 'tcp' | 'tcp6'; addr
   const obs = obsListeners(ctx.s, ctx.spec.observability);
   for (const o of obs) list.push({ port: o.port, proto: 'tcp', addr: '0.0.0.0', prog: o.prog, pid: pidOf(o.prog, 600, 900) });
   for (const [name, svc] of Object.entries(ctx.s.services).sort()) {
-    if (svc.state !== 'active' || obs.some((o) => o.prog === name)) continue;
+    if (svc.state !== 'active' || obs.some((o) => o.prog === name) || name.endsWith('.timer')) continue;
     const port = own(known, name) ?? 8000 + (pidOf(name, 0, 1000) % 1000);
     list.push({ port, proto: 'tcp', addr: own(known, name) !== undefined ? '0.0.0.0' : '127.0.0.1', prog: name, pid: pidOf(name, 600, 900) });
+    // nginx with TLS certificates (the certificate quest, src/sim/tls.ts) serves https as well
+    if (CERT_QUEST && name === 'nginx' && ctx.s.tls) list.push({ port: 443, proto: 'tcp', addr: '0.0.0.0', prog: name, pid: pidOf(name, 600, 900) });
   }
   return list;
 }
@@ -212,7 +216,7 @@ function fetchLocal(ctx: Ctx, url: string, method = 'GET', data?: string): Fetch
   const host = m[2]!;
   const port = Number(m[3] ?? (scheme === 'https' ? 443 : 80));
   const path = m[4] ?? '/';
-  if (!LOCAL.has(host) && host !== ctx.s.host) return { ok: false, code: 6, error: `Could not resolve host: ${host}` };
+  if (!LOCAL.has(host) && host !== ctx.s.host && !(CERT_QUEST && resolvesHere(ctx.s, host))) return { ok: false, code: 6, error: `Could not resolve host: ${host}` };
   const listening = listeners(ctx).find((l) => l.port === port);
   if (!listening) return { ok: false, code: 7, error: `Failed to connect to ${host} port ${port} after 0 ms: Couldn't connect to server` };
   if (listening.prog === 'sshd') return { ok: false, code: 1, error: 'Received HTTP/0.9 when not allowed' };
@@ -240,8 +244,11 @@ const curl: Command = (ctx, args) => {
   if (!url) return fail(["curl: try 'curl --help' or 'curl --manual' for more information"], 2);
   const data = (r.f['d'] ?? r.f['data']) as string | undefined;
   const method = String(r.f['X'] ?? r.f['request'] ?? (data !== undefined ? 'POST' : r.f['I'] || r.f['head'] ? 'HEAD' : 'GET')).toUpperCase();
-  const got = fetchLocal(ctx, url, method, data);
   const silent = r.f['s'] || r.f['silent'];
+  // https on a machine with TLS certificates (the certificate quest): curl checks what nginx serves
+  const tlsError = CERT_QUEST && ctx.s.tls && !(r.f['k'] || r.f['insecure']) ? curlTls(ctx, url) : null;
+  if (tlsError) return { out: silent && !r.f['S'] ? [] : tlsError.lines, exit: tlsError.code, fail: true };
+  const got = fetchLocal(ctx, url, method, data);
   if (!got.ok) return { out: silent && !r.f['S'] ? [] : [`curl: (${got.code}) ${got.error}`], exit: got.code, fail: true };
   const res = got.res;
   if ((r.f['f'] || r.f['fail']) && res.status >= 400) return { out: silent && !r.f['S'] ? [] : [`curl: (22) The requested URL returned error: ${res.status}`], exit: 22, fail: true };
@@ -257,15 +264,44 @@ const curl: Command = (ctx, args) => {
   return ok(body);
 };
 
+/** What curl says when an https URL's certificate does not check out (src/sim/tls.ts), or null. */
+function curlTls(ctx: Ctx, url: string): { code: number; lines: string[] } | null {
+  const m = /^https:\/\/([^/:\s]+)(?::(\d+))?/.exec(url);
+  if (!m || !resolvesHere(ctx.s, m[1]!)) return null;
+  const host = m[1]!;
+  const p = clientProblem(ctx.s, host, Number(m[2] ?? 443));
+  if (!p || p.kind === 'refused') return null;
+  const more = ['', 'curl failed to verify the legitimacy of the server and therefore could not', 'establish a secure connection to it.'];
+  if (p.kind === 'handshake') return { code: 35, lines: ['curl: (35) OpenSSL/3.0.13: error:0A000410:SSL routines::sslv3 alert handshake failure'] };
+  if (p.kind === 'expired') return { code: 60, lines: ['curl: (60) SSL certificate problem: certificate has expired', ...more] };
+  if (p.kind === 'not-yet') return { code: 60, lines: ['curl: (60) SSL certificate problem: certificate is not yet valid', ...more] };
+  if (p.kind === 'issuer') return { code: 60, lines: ['curl: (60) SSL certificate problem: unable to get local issuer certificate', ...more] };
+  return { code: 60, lines: [`curl: (60) SSL: no alternative certificate subject name matches target host name '${host}'`, ...more] };
+}
+
+/** What wget says when an https URL's certificate does not check out, or null. */
+function wgetTls(ctx: Ctx, url: string): string[] | null {
+  const m = /^https:\/\/([^/:\s]+)(?::(\d+))?/.exec(url);
+  if (!m || !resolvesHere(ctx.s, m[1]!)) return null;
+  const host = m[1]!;
+  const p = clientProblem(ctx.s, host, Number(m[2] ?? 443));
+  if (!p || p.kind === 'refused' || p.kind === 'handshake') return null;
+  const issuer = CA_INTERMEDIATE.split(', ').reverse().join(',').replace(/ = /g, '=');
+  const why = p.kind === 'expired' ? '  Issued certificate has expired.' : p.kind === 'not-yet' ? '  Issued certificate not yet valid.' : p.kind === 'issuer' ? '  Unable to locally verify the issuer\'s authority.' : `  The certificate's owner does not match hostname '${host}'`;
+  return [`ERROR: cannot verify ${host}'s certificate, issued by '${issuer}':`, why, `To connect to ${host} insecurely, use \`--no-check-certificate'.`];
+}
+
 const wget: Command = (ctx, args) => {
-  const r = flags(ctx, 'wget', args, { bool: 'qS', value: 'O', long: { quiet: 'bool' } });
+  const r = flags(ctx, 'wget', args, { bool: 'qS', value: 'O', long: { quiet: 'bool', 'no-check-certificate': 'bool' } });
   if (isResult(r)) return r;
   const url = r.rest[0];
   if (!url) return fail(['wget: missing URL', 'Usage: wget [OPTION]... [URL]...'], 1);
-  const got = fetchLocal(ctx, url);
   const host = /^(?:https?:\/\/)?([^/:]+)/.exec(url)?.[1] ?? url;
   const stampNow = timeOf(ctx.s, '%Y-%m-%d %H:%M:%S');
   const head = [`--${stampNow}--  ${url}`];
+  const tlsError = CERT_QUEST && ctx.s.tls && !r.f['no-check-certificate'] ? wgetTls(ctx, url) : null;
+  if (tlsError) return { out: [...head, `Resolving ${host} (${host})... 10.20.0.15`, `Connecting to ${host} (${host})|10.20.0.15|:443... connected.`, ...tlsError], exit: 5, fail: true };
+  const got = fetchLocal(ctx, url);
   if (!got.ok) {
     if (got.code === 6) return { out: [...head, `Resolving ${host} (${host})... failed: Temporary failure in name resolution.`, `wget: unable to resolve host address '${host}'`], exit: 4, fail: true };
     return { out: [...head, `Connecting to ${host} (${host})|127.0.0.1|... failed: Connection refused.`], exit: 4, fail: true };

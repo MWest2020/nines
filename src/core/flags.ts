@@ -77,6 +77,19 @@
 // home and lane maps and NPCs (home-*, loopback-lane, lane-*), the village's flagged objects,
 // content/locales/release/newGameIntro and the code that names NEW_GAME_INTRO.
 //
+// certQuest (Mark's mail of 14 Dec 2026: "Do we have a cert quest in junior village? I think would be a very
+// good one."): off. A Junior Village quest about an expired TLS certificate: Bas's village website says "Your
+// connection is not private", and on web-02 (rack JV-A2 in the server room) the player finds out why with the
+// simulated openssl (s_client, x509) and certbot (certificates, renew, certonly), renews it, reloads nginx,
+// adds the www name the certificate lacks, and turns the renewal timer back on (DESIGN.md, The expired
+// certificate). A build-time constant (CERT_QUEST, vite.config.ts defines __NINES_CERT_QUEST__): with the flag
+// off the bundler leaves out the two commands (src/sim/tls.ts, src/sim/shell/tls.ts) and the loader the quest
+// folder, the rack's terminal and the commands' help lines (`release: certQuest`, content/locales/release/
+// certQuest), and tools/check-dist.mjs refuses dist/ when any of it is there anyway. A preview turns it on:
+// NINES_RELEASE=certQuest (the hints preview, tools/preview/deploy.sh hints). To turn it on: set it true here
+// after Mark's go. To drop it: delete the quest folder, the two modules, the release locales and the code that
+// names CERT_QUEST.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -111,6 +124,17 @@ export const STATUSTOWER_CLI: boolean = typeof __NINES_STATUSTOWER__ === 'boolea
  *  __NINES_NEW_GAME_INTRO__), so a build without the release flag newGameIntro carries none of its code. */
 declare const __NINES_NEW_GAME_INTRO__: boolean | undefined;
 export const NEW_GAME_INTRO: boolean = typeof __NINES_NEW_GAME_INTRO__ === 'boolean' ? __NINES_NEW_GAME_INTRO__ : false;
+
+/** Are the certificate quest's commands (openssl and certbot, src/sim/shell/tls.ts) in this build? A
+ *  build-time constant (vite.config.ts defines __NINES_CERT_QUEST__): true with the release flag certQuest
+ *  and in the unit tests, false in every other build, which then carries none of their code or names. */
+declare const __NINES_CERT_QUEST__: boolean | undefined;
+export const CERT_QUEST: boolean = typeof __NINES_CERT_QUEST__ === 'boolean' ? __NINES_CERT_QUEST__ : false;
+
+/** Whether a build with these release flags turned on has the certificate quest (for vite.config.ts). */
+export function certQuestOn(release: readonly string[]): boolean {
+  return flags.certQuest === true || release.includes('certQuest');
+}
 
 /** Whether a build with these release flags turned on has the new-game intro (for vite.config.ts). */
 export function newGameIntroOn(release: readonly string[]): boolean {
