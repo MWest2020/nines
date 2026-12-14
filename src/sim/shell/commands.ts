@@ -476,11 +476,11 @@ const systemctl: Command = (ctx, args) => {
         svc.state = 'failed';
         const pid = 1200 + ctx.s.counters.commands;
         svc.logs.push(
-          `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
+          `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
           ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${pid}]: ${l}`),
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`,
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
-          `${now} ${ctx.s.host} systemd[1]: Failed to start ${unit}.service - ${svc.description}.`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Control process exited, code=exited, status=1/FAILURE`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
+          `${now} ${ctx.s.host} systemd[1]: Failed to start ${unitFile(unit)} - ${svc.description}.`,
         );
         return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
       }
@@ -491,10 +491,10 @@ const systemctl: Command = (ctx, args) => {
         svc.state = 'failed';
         const pid = 1200 + ctx.s.counters.commands;
         svc.logs.push(
-          `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
+          `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
           ...ruleErrors.map((e) => `${now} ${ctx.s.host} ${unit}[${pid}]: ts=${timeOf(ctx.s, '!%Y-%m-%dT%H:%M:%S.000Z')} caller=main.go:1159 level=error msg="Error loading rules, previous rule set restored" err=${JSON.stringify(e.split('\n').join(' '))}`),
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Main process exited, code=exited, status=1/FAILURE`,
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Main process exited, code=exited, status=1/FAILURE`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
         );
         return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
       }
@@ -508,26 +508,26 @@ const systemctl: Command = (ctx, args) => {
         if (unit === 'nginx') loadNginx(ctx.s);
         svc.logs.push(
           ...(spec?.logs_on_success?.map((l) => stamp(ctx.s, l)) ?? [
-            `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
-            `${now} ${ctx.s.host} systemd[1]: Started ${unit}.service - ${svc.description}.`,
+            `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
+            `${now} ${ctx.s.host} systemd[1]: Started ${unitFile(unit)} - ${svc.description}.`,
           ]),
         );
         return ok();
       }
       svc.state = 'failed';
       svc.logs.push(
-        `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
+        `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
         ...(spec?.logs_on_failure?.map((l) => stamp(ctx.s, l)) ?? []),
-        `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`,
-        `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
-        `${now} ${ctx.s.host} systemd[1]: Failed to start ${unit}.service - ${svc.description}.`,
+        `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Control process exited, code=exited, status=1/FAILURE`,
+        `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
+        `${now} ${ctx.s.host} systemd[1]: Failed to start ${unitFile(unit)} - ${svc.description}.`,
       );
       return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
     }
     case 'stop': {
       if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
       const now = clock(ctx.s);
-      if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Deactivated successfully.`);
+      if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unitFile(unit)} - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Deactivated successfully.`);
       svc.state = 'inactive';
       if (unit === 'firewalld' && ctx.s.firewall) ctx.s.firewall.running = false;
       if (ctx.spec.observability && ctx.s.obs && unit === metricsService(ctx.spec.observability)) onMetricsRestart(ctx.s, ctx.spec.observability, false);
@@ -535,16 +535,16 @@ const systemctl: Command = (ctx, args) => {
     }
     case 'reload': {
       if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
-      if (svc.state !== 'active') return fail([`${unit}.service is not active, cannot reload.`]);
+      if (svc.state !== 'active') return fail([`${unitFile(unit)} is not active, cannot reload.`]);
       const conf = unit === 'nginx' ? nginxTest(ctx.s) : null;
       const now = clock(ctx.s);
       if (conf && !conf.ok) {
         // the running nginx keeps its old config; the reload job fails
-        svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unit}.service - ${svc.description}...`, ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: ${l}`), `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`, `${now} ${ctx.s.host} systemd[1]: Reload failed for ${unit}.service - ${svc.description}.`);
-        return fail([`Job for ${unit}.service failed because the control process exited with error code.`, ctx.t('sh.restart_failed_hint', { unit })]);
+        svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unitFile(unit)} - ${svc.description}...`, ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: ${l}`), `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Control process exited, code=exited, status=1/FAILURE`, `${now} ${ctx.s.host} systemd[1]: Reload failed for ${unitFile(unit)} - ${svc.description}.`);
+        return fail([`Job for ${unitFile(unit)} failed because the control process exited with error code.`, ctx.t('sh.restart_failed_hint', { unit })]);
       }
       if (unit === 'nginx') loadNginx(ctx.s);
-      svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: Reloaded ${unit}.service - ${svc.description}.`);
+      svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unitFile(unit)} - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: Reloaded ${unitFile(unit)} - ${svc.description}.`);
       // the metrics server reloads on SIGHUP: systemd says it reloaded, the server's own log says whether the rules loaded
       const obsSpec = ctx.spec.observability;
       if (obsSpec && ctx.s.obs && unit === metricsService(obsSpec)) {
@@ -563,11 +563,11 @@ const systemctl: Command = (ctx, args) => {
       if (!svc) return { out: ['inactive'], exit: 3, fail: false };
       return { out: [svc.state], exit: svc.state === 'active' ? 0 : 3, fail: false };
     case 'is-enabled':
-      if (!svc) return fail([`Failed to get unit file state for ${unit}.service: No such file or directory`], 1);
+      if (!svc) return fail([`Failed to get unit file state for ${unitFile(unit)}: No such file or directory`], 1);
       return { out: [svc.enabled ? 'enabled' : 'disabled'], exit: svc.enabled ? 0 : 1, fail: false };
     case 'enable':
     case 'disable': {
-      if (!svc) return fail([`Failed to ${sub} unit: Unit file ${unit}.service does not exist.`], 1);
+      if (!svc) return fail([`Failed to ${sub} unit: Unit file ${unitFile(unit)} does not exist.`], 1);
       if (!ctx.root) return fail([`Failed to ${sub} unit: Access denied`], 1);
       const was = svc.enabled;
       svc.enabled = sub === 'enable';

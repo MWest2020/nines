@@ -111,7 +111,7 @@ export interface ServerBlock {
   listen: string[][];
   names: string[];
   directives: Record<string, string>;
-  locations: { path: string; directives: Record<string, string> }[];
+  locations: { path: string; exact: boolean; directives: Record<string, string> }[];
 }
 
 /**
@@ -167,7 +167,7 @@ export function serverBlocksOf(text: string): ServerBlock[] {
         block((w) => {
           if (w[0] !== undefined && directives[w[0]] === undefined) directives[w[0]] = w.slice(1).join(' ');
         }, () => skip());
-        server.locations.push({ path, directives });
+        server.locations.push({ path, exact: h[1] === '=', directives });
       },
     );
     out.push(server);

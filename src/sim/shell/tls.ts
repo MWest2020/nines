@@ -141,7 +141,7 @@ function sClient(ctx: Ctx, args: string[]): CmdResult {
     out.push('verify return:1');
   }
   if (args.includes('-brief')) {
-    return { out: ['CONNECTION ESTABLISHED', 'Protocol version: TLSv1.3', 'Ciphersuite: TLS_AES_256_GCM_SHA384', `Peer certificate: ${leaf.subject}`, 'Hash used: SHA384', 'Signature type: ecdsa_secp256r1_sha256', `Verification: ${code === 0 ? 'OK' : VERIFY_TEXT[code]}`, 'Server Temp Key: X25519, 253 bits', 'DONE'], exit: 0 };
+    return { out: ['CONNECTION ESTABLISHED', 'Protocol version: TLSv1.3', 'Ciphersuite: TLS_AES_256_GCM_SHA384', `Peer certificate: ${leaf.subject}`, 'Hash used: SHA256', 'Signature type: ecdsa_secp256r1_sha256', `Verification: ${code === 0 ? 'OK' : VERIFY_TEXT[code]}`, 'Server Temp Key: X25519, 253 bits', 'DONE'], exit: 0 };
   }
   out.push('---', 'Certificate chain');
   infos.forEach((c, i) => {
@@ -247,11 +247,12 @@ function certificates(ctx: Ctx): CmdResult {
 }
 
 /** Issue a certificate for `domains` into a lineage (new or existing): every name is checked by the CA
- *  through its webroot first. Returns the CA's problems, or the new certificate's expiry. */
-function issue(ctx: Ctx, name: string, domains: string[], webroot: Record<string, string>, dry: boolean): { problems: { domain: string; type: string; detail: string }[] } | { notAfter: number } {
+ *  first, through its webroot, or (webroot null: standalone) through certbot's own server on port 80.
+ *  Returns the CA's problems, or the new certificate's expiry. */
+function issue(ctx: Ctx, name: string, domains: string[], webroot: Record<string, string> | null, dry: boolean): { problems: { domain: string; type: string; detail: string }[] } | { notAfter: number } {
   const problems: { domain: string; type: string; detail: string }[] = [];
   for (const d of domains) {
-    const dir = own(webroot, d);
+    const dir = webroot === null ? null : own(webroot, d);
     const p = dir === undefined ? { type: 'unauthorized', detail: `no webroot for ${d}` } : acmeProblem(ctx.s, d, dir);
     if (p) problems.push({ domain: d, ...p });
   }
@@ -278,9 +279,11 @@ function issue(ctx: Ctx, name: string, domains: string[], webroot: Record<string
   return { notAfter };
 }
 
-/** A renewal file as certbot writes it: where the files are, and how to renew (webroot per name). */
-export function renewalConf(name: string, webroot: Record<string, string>, domains: string[]): string {
-  const first = own(webroot, domains[0] ?? '') ?? Object.values(webroot)[0] ?? '/var/www/html';
+/** A renewal file as certbot writes it: where the files are, and how to renew (webroot per name, or
+ *  standalone: certbot's own server on port 80). */
+export function renewalConf(name: string, webroot: Record<string, string> | null, domains: string[]): string {
+  const first = webroot === null ? null : (own(webroot, domains[0] ?? '') ?? Object.values(webroot)[0] ?? '/var/www/html');
+  const how = webroot === null || first === null ? ['authenticator = standalone', `server = ${ACME_SERVER}`, 'key_type = ecdsa'] : ['authenticator = webroot', `webroot_path = ${first},`, `server = ${ACME_SERVER}`, 'key_type = ecdsa', '[[webroot_map]]', ...domains.map((d) => `${d} = ${own(webroot, d) ?? first}`)];
   return [
     '# renew_before_expiry = 30 days',
     'version = 2.9.0',
@@ -293,25 +296,22 @@ export function renewalConf(name: string, webroot: Record<string, string>, domai
     '# Options used in the renewal process',
     '[renewalparams]',
     'account = 7c3e9a1f04b2d8e6a5c1f09b3d7e2a48',
-    'authenticator = webroot',
-    `webroot_path = ${first},`,
-    `server = ${ACME_SERVER}`,
-    'key_type = ecdsa',
-    '[[webroot_map]]',
-    ...domains.map((d) => `${d} = ${own(webroot, d) ?? first}`),
+    ...how,
     '',
   ].join('\n');
 }
 
-function problemLines(problems: { domain: string; type: string; detail: string }[]): string[] {
+function problemLines(problems: { domain: string; type: string; detail: string }[], standalone = false): string[] {
   return [
-    'Certbot failed to authenticate some domains (authenticator: webroot). The Certificate Authority reported these problems:',
+    `Certbot failed to authenticate some domains (authenticator: ${standalone ? 'standalone' : 'webroot'}). The Certificate Authority reported these problems:`,
     ...problems.flatMap((p) => [`  Domain: ${p.domain}`, `  Type:   ${p.type}`, `  Detail: ${p.detail}`, '']),
-    'Hint: the CA could not download the challenge file certbot put in the webroot. Each name must serve',
-    '/.well-known/acme-challenge/ over http (port 80) from the folder given with --webroot-path/-w.',
-    '',
+    ...(standalone
+      ? ['Hint: the CA could not reach certbot\'s temporary server on port 80. Nothing else may hold port 80 while it runs.', '']
+      : ['Hint: the CA could not download the challenge file certbot put in the webroot. Each name must serve', '/.well-known/acme-challenge/ over http (port 80) from the folder given with --webroot-path/-w.', '']),
   ];
 }
+
+const PORT_80_TAKEN = 'Could not bind TCP port 80 because it is already in use by another process on this system (such as a web server). Please stop the program in question and then try again.';
 
 function renew(ctx: Ctx, args: string[]): CmdResult {
   const dry = args.includes('--dry-run');
@@ -325,12 +325,14 @@ function renew(ctx: Ctx, args: string[]): CmdResult {
   const done: string[] = [];
   const failed: string[] = [];
   const skipped: string[] = [];
+  let parseFailures = 0;
   for (const l of all) {
     out.push(RULE, `Processing ${l.conf}`, RULE);
     const c = current(ctx.s, l);
     if (!c) {
       out.push(`Renewal configuration file ${l.conf} is broken: ${l.cert} holds no certificate. Skipping.`);
       failed.push(`${l.fullchain} (parsefail)`);
+      parseFailures++;
       continue;
     }
     if (!dry && !force && c.info.notAfter - now > 30 * DAY) {
@@ -338,21 +340,27 @@ function renew(ctx: Ctx, args: string[]): CmdResult {
       skipped.push(`${l.fullchain} expires on ${timeOf(ctx.s, '!%Y-%m-%d', c.info.notAfter)} (skipped)`);
       continue;
     }
-    if (l.authenticator !== 'webroot') {
+    const standalone = l.authenticator === 'standalone';
+    if (l.authenticator !== 'webroot' && !standalone) {
       out.push(`Could not choose appropriate plugin: The requested ${l.authenticator} plugin does not appear to be installed`, '');
       failed.push(`${l.fullchain} (failure)`);
       continue;
     }
     const domains = c.info.san;
+    if (standalone && ctx.s.services['nginx']?.state === 'active') {
+      out.push(PORT_80_TAKEN, `Failed to renew certificate ${l.name} with error: Could not bind TCP port 80.`, '');
+      failed.push(`${l.fullchain} (failure)`);
+      continue;
+    }
     const webroot: Record<string, string> = {};
     for (const d of domains) {
       const w = own(l.webroot, d) ?? l.webrootPath;
       if (w !== null && w !== undefined) webroot[d] = w;
     }
     out.push(`${dry ? 'Simulating renewal of' : 'Renewing'} an existing certificate for ${andList(domains)}`, '');
-    const r = issue(ctx, l.name, domains, webroot, dry);
+    const r = issue(ctx, l.name, domains, standalone ? null : webroot, dry);
     if ('problems' in r) {
-      out.push(...problemLines(r.problems), `Failed to renew certificate ${l.name} with error: Some challenges have failed.`, '');
+      out.push(...problemLines(r.problems, standalone), `Failed to renew certificate ${l.name} with error: Some challenges have failed.`, '');
       failed.push(`${l.fullchain} (failure)`);
     } else done.push(`${l.fullchain} (success)`);
   }
@@ -362,7 +370,7 @@ function renew(ctx: Ctx, args: string[]): CmdResult {
   if (failed.length > 0) out.push(`${done.length > 0 ? 'The following' : 'All'} ${dry ? 'simulated ' : ''}renewals failed${done.length > 0 ? ':' : '. The following certificates could not be renewed:'}`, ...failed.map((x) => `  ${x}`));
   if (done.length === 0 && failed.length === 0) out.push('No renewals were attempted.');
   out.push(RULE);
-  if (failed.length > 0) return { out: [...out, `${failed.length} renew failure(s), 0 parse failure(s)`], exit: 1, fail: true };
+  if (failed.length > 0) return { out: [...out, `${failed.length - parseFailures} renew failure(s), ${parseFailures} parse failure(s)`], exit: 1, fail: true };
   return ok(out);
 }
 
@@ -370,8 +378,9 @@ const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? '
 
 function certonly(ctx: Ctx, args: string[]): CmdResult {
   if (args.includes('--nginx') || args.includes('--apache')) return pluginMissing(args.includes('--nginx') ? 'nginx' : 'apache');
-  if (args.includes('--standalone')) {
-    if (ctx.s.services['nginx']?.state === 'active') return fail([DEBUG_LOG, 'Could not bind TCP port 80 because it is already in use by another process on this system (such as a web server). Please stop the program in question and then try again.']);
+  const standalone = args.includes('--standalone') && !args.includes('--webroot');
+  if (standalone) {
+    if (ctx.s.services['nginx']?.state === 'active') return fail([DEBUG_LOG, PORT_80_TAKEN]);
   } else if (!args.includes('--webroot')) {
     return fail([DEBUG_LOG, 'How would you like to authenticate with the ACME CA?', RULE, '1: Spin up a temporary webserver (standalone)', '2: Place files in webroot directory (webroot)', RULE, 'Missing command line flag or config entry for this setting: say how, with --webroot -w <folder> (or --standalone).']);
   }
@@ -390,7 +399,7 @@ function certonly(ctx: Ctx, args: string[]): CmdResult {
         if (!/^[a-z0-9.*-]+$/.test(d)) return fail([DEBUG_LOG, `Requested domain ${d} is not a FQDN because it contains an invalid character.`]);
         if (!domains.includes(d)) domains.push(d);
         if (w !== null) webroot[d] = w;
-        else if (!args.includes('--standalone')) return fail([DEBUG_LOG, `Missing command line flag or config entry for this setting: Input the webroot for ${d}: (give -w <folder> before -d)`]);
+        else if (!standalone) return fail([DEBUG_LOG, `Missing command line flag or config entry for this setting: Input the webroot for ${d}: (give -w <folder> before -d)`]);
       }
       i++;
     } else if (a === '--cert-name') i++;
@@ -427,9 +436,9 @@ function certonly(ctx: Ctx, args: string[]): CmdResult {
     }
   } else verb = 'Requesting a certificate';
   const name = target?.name ?? named ?? freeName(ctx.s, domains[0]!);
-  const r = issue(ctx, name, domains, webroot, dry);
+  const r = issue(ctx, name, domains, standalone ? null : webroot, dry);
   const head = [DEBUG_LOG, `${dry ? 'Simulating a certificate request' : verb} for ${andList(domains)}`, ''];
-  if ('problems' in r) return { out: [...head, ...problemLines(r.problems), 'Some challenges have failed.'], exit: 1, fail: true };
+  if ('problems' in r) return { out: [...head, ...problemLines(r.problems, standalone), 'Some challenges have failed.'], exit: 1, fail: true };
   if (dry) return ok([...head, 'The dry run was successful.']);
   const timer = ctx.s.services['certbot.timer'];
   return ok([

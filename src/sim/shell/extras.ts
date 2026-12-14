@@ -17,7 +17,7 @@ import { asText, writeText } from './files';
 import { obsHttp, obsListeners, obsServerAt } from './observe';
 import { abs, type Command, type Ctx, fail, fileLines, flags, isResult, ok, timeOf, USAGE } from './util';
 import { CERT_QUEST } from '../../core/flags';
-import { CA_INTERMEDIATE, clientProblem, resolvesHere } from '../tls';
+import { CA_INTERMEDIATE, clientProblem, resolvesHere, servesHttps } from '../tls';
 
 // ------------------------------------------------------------------ tree
 
@@ -182,7 +182,7 @@ export function listeners(ctx: Ctx): { port: number; proto: 'tcp' | 'tcp6'; addr
     const port = own(known, name) ?? 8000 + (pidOf(name, 0, 1000) % 1000);
     list.push({ port, proto: 'tcp', addr: own(known, name) !== undefined ? '0.0.0.0' : '127.0.0.1', prog: name, pid: pidOf(name, 600, 900) });
     // nginx with TLS certificates (the certificate quest, src/sim/tls.ts) serves https as well
-    if (CERT_QUEST && name === 'nginx' && ctx.s.tls) list.push({ port: 443, proto: 'tcp', addr: '0.0.0.0', prog: name, pid: pidOf(name, 600, 900) });
+    if (CERT_QUEST && name === 'nginx' && servesHttps(ctx.s)) list.push({ port: 443, proto: 'tcp', addr: '0.0.0.0', prog: name, pid: pidOf(name, 600, 900) });
   }
   return list;
 }
@@ -246,7 +246,7 @@ const curl: Command = (ctx, args) => {
   const method = String(r.f['X'] ?? r.f['request'] ?? (data !== undefined ? 'POST' : r.f['I'] || r.f['head'] ? 'HEAD' : 'GET')).toUpperCase();
   const silent = r.f['s'] || r.f['silent'];
   // https on a machine with TLS certificates (the certificate quest): curl checks what nginx serves
-  const tlsError = CERT_QUEST && ctx.s.tls && !(r.f['k'] || r.f['insecure']) ? curlTls(ctx, url) : null;
+  const tlsError = CERT_QUEST && ctx.s.tls ? curlTls(ctx, url, r.f['k'] === true || r.f['insecure'] === true) : null;
   if (tlsError) return { out: silent && !r.f['S'] ? [] : tlsError.lines, exit: tlsError.code, fail: true };
   const got = fetchLocal(ctx, url, method, data);
   if (!got.ok) return { out: silent && !r.f['S'] ? [] : [`curl: (${got.code}) ${got.error}`], exit: got.code, fail: true };
@@ -265,14 +265,17 @@ const curl: Command = (ctx, args) => {
 };
 
 /** What curl says when an https URL's certificate does not check out (src/sim/tls.ts), or null. */
-function curlTls(ctx: Ctx, url: string): { code: number; lines: string[] } | null {
+function curlTls(ctx: Ctx, url: string, insecure: boolean): { code: number; lines: string[] } | null {
   const m = /^https:\/\/([^/:\s]+)(?::(\d+))?/.exec(url);
   if (!m || !resolvesHere(ctx.s, m[1]!)) return null;
   const host = m[1]!;
   const p = clientProblem(ctx.s, host, Number(m[2] ?? 443));
-  if (!p || p.kind === 'refused') return null;
-  const more = ['', 'curl failed to verify the legitimacy of the server and therefore could not', 'establish a secure connection to it.'];
+  if (!p) return null;
+  // no TLS server on the port, or none that sends a certificate: -k does not help
+  if (p.kind === 'refused') return { code: 7, lines: [`curl: (7) Failed to connect to ${host} port ${m[2] ?? 443} after 0 ms: Couldn't connect to server`] };
   if (p.kind === 'handshake') return { code: 35, lines: ['curl: (35) OpenSSL/3.0.13: error:0A000410:SSL routines::sslv3 alert handshake failure'] };
+  if (insecure) return null;
+  const more = ['', 'curl failed to verify the legitimacy of the server and therefore could not', 'establish a secure connection to it.'];
   if (p.kind === 'expired') return { code: 60, lines: ['curl: (60) SSL certificate problem: certificate has expired', ...more] };
   if (p.kind === 'not-yet') return { code: 60, lines: ['curl: (60) SSL certificate problem: certificate is not yet valid', ...more] };
   if (p.kind === 'issuer') return { code: 60, lines: ['curl: (60) SSL certificate problem: unable to get local issuer certificate', ...more] };
@@ -280,13 +283,16 @@ function curlTls(ctx: Ctx, url: string): { code: number; lines: string[] } | nul
 }
 
 /** What wget says when an https URL's certificate does not check out, or null. */
-function wgetTls(ctx: Ctx, url: string): string[] | null {
+function wgetTls(ctx: Ctx, url: string, insecure: boolean): string[] | null {
   const m = /^https:\/\/([^/:\s]+)(?::(\d+))?/.exec(url);
   if (!m || !resolvesHere(ctx.s, m[1]!)) return null;
   const host = m[1]!;
   const p = clientProblem(ctx.s, host, Number(m[2] ?? 443));
-  if (!p || p.kind === 'refused' || p.kind === 'handshake') return null;
-  const issuer = CA_INTERMEDIATE.split(', ').reverse().join(',').replace(/ = /g, '=');
+  if (!p) return null;
+  if (p.kind === 'refused') return [`failed: Connection refused.`];
+  if (p.kind === 'handshake') return ['Unable to establish SSL connection.'];
+  if (insecure) return null;
+  const issuer = (p.leaf?.issuer || CA_INTERMEDIATE).split(', ').reverse().join(',').replace(/ = /g, '=');
   const why = p.kind === 'expired' ? '  Issued certificate has expired.' : p.kind === 'not-yet' ? '  Issued certificate not yet valid.' : p.kind === 'issuer' ? '  Unable to locally verify the issuer\'s authority.' : `  The certificate's owner does not match hostname '${host}'`;
   return [`ERROR: cannot verify ${host}'s certificate, issued by '${issuer}':`, why, `To connect to ${host} insecurely, use \`--no-check-certificate'.`];
 }
@@ -299,15 +305,20 @@ const wget: Command = (ctx, args) => {
   const host = /^(?:https?:\/\/)?([^/:]+)/.exec(url)?.[1] ?? url;
   const stampNow = timeOf(ctx.s, '%Y-%m-%d %H:%M:%S');
   const head = [`--${stampNow}--  ${url}`];
-  const tlsError = CERT_QUEST && ctx.s.tls && !r.f['no-check-certificate'] ? wgetTls(ctx, url) : null;
-  if (tlsError) return { out: [...head, `Resolving ${host} (${host})... 10.20.0.15`, `Connecting to ${host} (${host})|10.20.0.15|:443... connected.`, ...tlsError], exit: 5, fail: true };
+  const tlsError = CERT_QUEST && ctx.s.tls ? wgetTls(ctx, url, r.f['no-check-certificate'] === true) : null;
+  if (tlsError) {
+    const connect = `Connecting to ${host} (${host})|10.20.0.15|:443...`;
+    const refused = tlsError[0]!.startsWith('failed:');
+    return { out: [...head, `Resolving ${host} (${host})... 10.20.0.15`, refused ? `${connect} ${tlsError[0]}` : `${connect} connected.`, ...(refused ? [] : tlsError)], exit: refused ? 4 : 5, fail: true };
+  }
   const got = fetchLocal(ctx, url);
   if (!got.ok) {
     if (got.code === 6) return { out: [...head, `Resolving ${host} (${host})... failed: Temporary failure in name resolution.`, `wget: unable to resolve host address '${host}'`], exit: 4, fail: true };
     return { out: [...head, `Connecting to ${host} (${host})|127.0.0.1|... failed: Connection refused.`], exit: 4, fail: true };
   }
   const name = (r.f['O'] as string | undefined) ?? (basename(/^(?:https?:\/\/)?[^/]+(\/[^?#]*)?/.exec(url)?.[1] ?? '/') || 'index.html');
-  const out = [...head, `Connecting to ${host} (${host})|127.0.0.1|:80... connected.`, `HTTP request sent, awaiting response... ${got.res.status} ${got.res.reason}`];
+  const port = /^[a-z]+:\/\/[^/:]+:(\d+)/.exec(url)?.[1] ?? (url.startsWith('https:') ? '443' : '80');
+  const out = [...head, `Connecting to ${host} (${host})|127.0.0.1|:${port}... connected.`, `HTTP request sent, awaiting response... ${got.res.status} ${got.res.reason}`];
   if (got.res.status >= 400) return { out: [...out, `${stampNow} ERROR ${got.res.status}: ${got.res.reason}.`], exit: 8, fail: true };
   const e = name === '-' ? null : writeText(ctx.s, abs(ctx, name), name, asText(got.res.body), false, 'wget');
   if (e) return fail([...out, e.replace(/^wget: /, '')], 3);

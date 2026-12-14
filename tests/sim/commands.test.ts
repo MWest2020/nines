@@ -1271,3 +1271,43 @@ describe('openssl and certbot', () => {
     expect(sh(s, 'systemctl status b.timer')).toContain('○ b.timer - B');
   });
 });
+
+describe('openssl and certbot: the edges a player finds', () => {
+  it('standalone works once nginx no longer holds port 80, and renews the same way', () => {
+    const s = session(TLS);
+    expect(sh(s, 'sudo certbot certonly --standalone -d api.example.test')).toContain('Could not bind TCP port 80');
+    sh(s, 'sudo systemctl stop nginx');
+    expect(sh(s, 'sudo certbot certonly --standalone -d api.example.test')).toContain('Successfully received certificate.');
+    expect((s.state.fs['/etc/letsencrypt/renewal/api.example.test.conf'] as { content: string }).content).toContain('authenticator = standalone');
+    expect(sh(s, 'sudo certbot renew --force-renewal')).toContain('Congratulations, all renewals succeeded');
+    sh(s, 'sudo systemctl start nginx');
+    const r = run(s, 'sudo certbot renew --force-renewal');
+    expect(r.exit).toBe(1);
+    expect(r.out.join('\n')).toContain('Could not bind TCP port 80');
+    expect(r.out.join('\n')).toContain('1 renew failure(s), 0 parse failure(s)');
+  });
+
+  it('https with no TLS server is refused, and -k does not skip a failed handshake', () => {
+    const s = session(TLS);
+    expect(sh(s, 'ss -tlnp')).toContain(':443');
+    run(s, 'edit /etc/nginx/conf.d/site.conf');
+    saveFile(s, '/etc/nginx/conf.d/site.conf', (s.state.fs['/etc/nginx/conf.d/site.conf'] as { content: string }).content.replace('/etc/ssl/shop/fullchain.pem', '/etc/ssl/shop/gone.pem'));
+    sh(s, 'systemctl reload nginx');
+    expect(sh(s, 'curl -k https://shop.example.test')).toContain('curl: (35)');
+    run(s, 'edit /etc/nginx/conf.d/site.conf');
+    saveFile(s, '/etc/nginx/conf.d/site.conf', 'server {\n  listen 80;\n  server_name shop.example.test;\n  root /var/www/shop;\n}\n');
+    sh(s, 'systemctl reload nginx');
+    expect(sh(s, 'ss -tlnp')).not.toContain(':443');
+    expect(sh(s, 'curl -k https://shop.example.test')).toContain('curl: (7) Failed to connect to shop.example.test port 443');
+    expect(sh(s, 'curl -s http://shop.example.test')).toBe('shop');
+  });
+
+  it('a timer unit is named as a timer in the journal and in errors', () => {
+    const s = session({ ...TLS, services: { nginx: { description: 'nginx', state: 'active' }, 'b.timer': { description: 'B', state: 'inactive' } } });
+    sh(s, 'sudo systemctl enable --now b.timer');
+    const st = sh(s, 'systemctl status b.timer');
+    expect(st).toContain('Started b.timer - B.');
+    expect(st).not.toContain('b.timer.service');
+    expect(sh(s, 'systemctl is-enabled c.timer')).toContain('c.timer: No such file');
+  });
+});

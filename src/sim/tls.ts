@@ -84,6 +84,12 @@ function serversOn(s: SimState, port: number): ServerBlock[] {
   return serverBlocksOf(s.nginxLoaded).filter((b) => (b.listen.length === 0 ? port === 80 : b.listen.some((l) => portOf(l) === port)));
 }
 
+/** Does a server speak TLS on this port (`listen 443 ssl`)? */
+const sslOn = (server: ServerBlock, port: number): boolean => server.listen.some((l) => portOf(l) === port && l.includes('ssl'));
+
+/** Does the running nginx serve https on 443 (ss lists it, curl reaches it)? */
+export const servesHttps = (s: SimState): boolean => s.tls !== null && serversOn(s, 443).some((b) => sslOn(b, 443));
+
 /** The server nginx picks for a host name on a port: the one whose server_name has it, else the
  *  default_server, else the first. */
 function serverFor(s: SimState, host: string, port: number): ServerBlock | null {
@@ -112,7 +118,7 @@ export type Handshake = { kind: 'refused' } | { kind: 'no-cert'; path: string } 
 export function handshake(s: SimState, host: string, port: number): Handshake {
   if (!s.tls) return { kind: 'refused' };
   const server = serverFor(s, host, port);
-  if (!server || !server.listen.some((l) => l.includes('ssl'))) return { kind: 'refused' };
+  if (!server || !sslOn(server, port)) return { kind: 'refused' };
   const path = normalize(server.directives['ssl_certificate'] ?? '');
   const text = own(s.tls.served, path);
   const chain = text === undefined ? [] : pemBodies(text);
@@ -171,8 +177,10 @@ export function tlsDaysLeft(s: SimState, host: string): number {
  * the file certbot put under `webroot`. Follows a redirect to https on the same name, as the CA does.
  * null when it would find the file, else what the CA reports.
  */
-export function acmeProblem(s: SimState, name: string, webroot: string): { type: 'dns' | 'connection' | 'unauthorized'; detail: string } | null {
+export function acmeProblem(s: SimState, name: string, webroot: string | null): { type: 'dns' | 'connection' | 'unauthorized'; detail: string } | null {
   if (!s.tls || !s.tls.names.includes(name.toLowerCase())) return { type: 'dns', detail: `DNS problem: NXDOMAIN looking up A for ${name} - check that a DNS record exists for this domain` };
+  // standalone (webroot null): certbot answers on port 80 itself, which works only while nothing else holds it
+  if (webroot === null) return s.services['nginx']?.state === 'active' ? { type: 'connection', detail: 'port 80 is taken by nginx' } : null;
   const token = podSuffix(`${name}#acme`, 43).replace(/[^A-Za-z0-9]/g, 'x');
   const path = `/.well-known/acme-challenge/${token}`;
   // the scheme apart from the rest, so the built bundle holds no http-colon-slashes text (tools/check-dist.mjs)
@@ -183,7 +191,7 @@ export function acmeProblem(s: SimState, name: string, webroot: string): { type:
   let root = rootFor(server, path);
   if (root.redirect) {
     server = serverFor(s, name, 443);
-    if (!server || !server.listen.some((l) => l.includes('ssl'))) return refused;
+    if (!server || !sslOn(server, 443)) return refused;
     root = rootFor(server, path);
   }
   if (root.redirect || root.dir === null || normalize(root.dir) !== normalize(webroot)) {
@@ -195,9 +203,11 @@ export function acmeProblem(s: SimState, name: string, webroot: string): { type:
 /** Where a server finds a path: the longest prefix location's root (or the server's), or a redirect
  *  when a `return` answers first (a server-level return answers before any location). */
 function rootFor(server: ServerBlock, path: string): { dir: string | null; redirect: boolean } {
-  if (server.directives['return'] !== undefined) return { dir: null, redirect: true };
-  const loc = server.locations.filter((l) => path.startsWith(l.path)).sort((a, b) => b.path.length - a.path.length)[0];
-  if (loc?.directives['return'] !== undefined) return { dir: null, redirect: true };
+  // a return answers before any file is looked for: a redirect to https (the CA follows it), or no file
+  const answer = (ret: string): { dir: string | null; redirect: boolean } => ({ dir: null, redirect: /^30[1278]\s/.test(ret) && ret.includes(`${scheme(true)}:`) });
+  if (server.directives['return'] !== undefined) return answer(server.directives['return']);
+  const loc = server.locations.filter((l) => (l.exact ? path === l.path : path.startsWith(l.path))).sort((a, b) => Number(b.exact) - Number(a.exact) || b.path.length - a.path.length)[0];
+  if (loc?.directives['return'] !== undefined) return answer(loc.directives['return']);
   if (loc?.directives['alias'] !== undefined) {
     // alias swaps the location's prefix for a folder: the webroot is that folder without the challenge path
     const a = normalize(loc.directives['alias']);
