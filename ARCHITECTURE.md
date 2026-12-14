@@ -88,6 +88,11 @@ src/
     shell/text.ts   tr and a small sed (s, p, d, q, = with line, $, /regex/ and range addresses)
     shell/extras.ts what packages bring: tree, jq, curl and wget (this machine only), htop, ncdu, rg,
                     netstat, ifconfig, route, neofetch, cowsay, sl; ip and ss on every machine
+    tls.ts          release flag certQuest: TLS on a machine (scenario `tls`): certificates by PEM body,
+                    what the running nginx loaded, a client's verdict (expired, chain, name), the
+                    simulated CA's http-01 check through the loaded nginx config (The expired certificate)
+    shell/tls.ts    release flag certQuest: openssl (s_client, x509, version) and certbot (certificates,
+                    renew, certonly --webroot) over tls.ts and /etc/letsencrypt
     session.ts      run a command list, answer a question (sudo's password, apt's [Y/n]), save a
                     file, evaluate events, hints, objectives
   battle/         battles: someone questions the player (pure)
@@ -135,6 +140,7 @@ src/
                     observatory, off: flagged content left out (Release flags in content);
                     mobileTerminal, on (11 Dec 2026): the terminal on a phone (The Phaser layer, TerminalOverlay)
                     newGameIntro, on (12 Dec 2026): the new-game intro (The new-game intro, below)
+                    certQuest, off: the expired certificate (The expired certificate, below)
     camera.ts       why the scan view's camera failed, its line, and the routes that need no camera
     chiptune.ts     the jukebox's note text parsed into pitches and timings
     arcade.ts       Shell Sprint: a seeded deal of cards, the speed bonus, the best score per game
@@ -233,6 +239,9 @@ tests/            Vitest: rules, sim, terminal input, quests played end to end, 
                     the front door onto Loopback Lane, the neighbours, Harm's house, the street into the
                     village and Femke's first quest, on a desktop and a phone in landscape; a save from
                     before skips it; production has none of it and the village's west end leads nowhere
+  e2e/cert_smoke.py    the expired certificate (flag certQuest): rack JV-A2's web-02 played to a win from a
+                    save past Service down (openssl, certbot renew, the reload, --expand, the timer);
+                    production opens no terminal there and check-dist finds none of it
   e2e/metropolis_smoke.py  the gate into Senior Metropolis, a company's interview won (the job), a SOC
                     incident, the data centre's man-trap and one arcade run (desktop, phone)
 ```
@@ -367,7 +376,7 @@ may change the working copy of the state.
 | `du` | `-s -h -c`, several operands and globs, recursive listing without `-s` |
 | `rm` | `-r -f -v`; see Consequences |
 | `mv` | rename, move into a dir, several sources into a dir |
-| `systemctl` | `status`, `restart`, `start`, `stop`, `reload`, `is-active`; for nginx a start or reload runs the config test first and fails with its error |
+| `systemctl` | `status`, `restart`, `start`, `stop`, `reload`, `is-active`, `is-enabled`, `enable`/`disable [--now]`, `list-timers [--all]`; for nginx a start or reload runs the config test first and fails with its error, and reads the certificate files it serves (`loadNginx`); a unit named `x.timer` is a systemd timer (no process, no port) |
 | `journalctl` | `-u unit`, `-n N`, `-xe` accepted, `--no-pager` |
 | `nginx` | only where nginx is installed: `-t` (OK, or `[emerg]` with file:line), `-T` (the test and every file it read), `-v`, `-V`, `-s reload\|stop\|quit\|reopen`; includes and globs relative to `/etc/nginx`, `types`/`map` blocks as data, a list of known directives |
 | `kubectl` | `get pods\|deploy\|svc\|ep\|cm\|ns\|events\|rs\|nodes\|all [name] [-n ns \| -A] [-o wide\|yaml\|name] [-l app=x] [--show-labels]`, several kinds at once (`get svc,ep`), `describe pod\|deploy\|svc\|cm\|node`, `logs [-f] pod\|deployment/x [--tail N]`, `apply -f file\|dir`, `rollout restart\|status\|history\|undo` (status does not wait), `scale --replicas=N`, `edit` (the built-in editor), `delete pod` (its Deployment makes a new one, which starts like any fresh pod; also `delete cm\|svc`), `top pods\|nodes` (simulated), `version`, `config current-context` |
@@ -395,6 +404,7 @@ may change the working copy of the state.
 | from packages | `tree`, `jq` (`.a.b`, `.[0]`, `.[]`, `keys`, `length`, `type`, pipes; `-r -c -S`), `curl` and `wget` (this machine only: localhost answers from nginx's web root when nginx runs; any other host does not resolve), `htop` and `ncdu` (one frame), `rg`, `netstat`, `ifconfig`, `route`, `neofetch`, `cowsay`, `sl`; `ip addr\|route\|link` and `ss -tlnp` on every machine |
 | the base shell | `whoami`, `id`, `hostname`, `uname [-a]`, `env`/`printenv`, `echo`, `date`, `uptime`, `head`, `wc`, `sort [-r -n -h -u -f]`, `uniq [-c -d -u]`, `find [-name -iname -type -maxdepth -size -user -group]`, `which`, `man`, `history`; `who`, `w`, `last`, `ps [aux \| -ef]`, `kill`, `pkill`/`killall [-u -t]`, `logout` |
 | `ssh`, `base64` | `ssh [-p 22] [-l user] [user@]host` to a scenario node with `users` (see State model, ssh); `base64 [-d] [-w N] [file]` on a file or the pipe |
+| `openssl`, `certbot` | release flag certQuest, only where the scenario has `tls` (`src/sim/shell/tls.ts`): `openssl s_client -connect host:port [-servername] [-showcerts] [-verify_hostname] [-brief]` (the chain nginx serves, the verify result: 0, 10 expired, 9 not yet valid, 20/21 no intermediate, 62 name), `openssl x509 [-in file] [-noout] [-subject] [-issuer] [-dates] [-startdate] [-enddate] [-serial] [-ext subjectAltName] [-checkend N] [-text]` on a file or the pipe, `openssl version`; `certbot certificates`, `renew [--dry-run] [--force-renewal] [--cert-name]`, `certonly --webroot -w <dir> -d <name>... [--expand] [--cert-name] [--dry-run]` (root only; writes archive, live and renewal files; never reloads nginx). curl and wget check an https name's certificate there (curl's 60, wget's "cannot verify"; `-k`, `--no-check-certificate`), and `ss` shows nginx on 443 |
 | `xxd`, `flag` | `xxd [-p|-ps] [-r -p] [file]` (a hex dump, plain hex, plain hex back to text; rot13 is `tr 'A-Za-z' 'N-ZA-Mn-za-m'`); `flag submit NINES{...}` on a CTF square's machine (scenario `ctf.flag`): the right flag sets `flagFound` (`flag_found`), a wrong one is a failed attempt |
 | `clear`, `exit` | UI actions |
 
@@ -970,6 +980,7 @@ distro?: debian                     # debian (apt, dpkg; the default), alpine (a
 # case?: {suspects, culprit, proven_when?} (a whodunit: accuse <name>; DESIGN.md, The tape case)
 # opsbot?: {config, inbox} (the ops bot: opsbot run|log|status; DESIGN.md, The ops bot)
 # browser?: {firefox: {https://numbers.invalid: {key: value}}} (localStorage per browser and origin: storage; DESIGN.md, Where did my save go?)
+# tls?: {names: [site.example.test], certs: {<PEM body>: {not_before: -90d, not_after: -2d, san: [..], subject?, issuer?}}} (release flag certQuest: openssl, certbot, nginx serving it; The expired certificate)
 # files may give mode ("0644"), owner, group and context (an SELinux type)
 packages?: {installed: [vim], missing: [nano]}   # changes to the distro's base (content/packages.yaml)
 sudo?: {password: "hunter2"}        # sudo asks it once a session; without it sudo asks nothing
@@ -2148,6 +2159,47 @@ The answers are data like the language: in the save, on the device, in a transfe
 request is added; `tools/check-dist.mjs` refuses a `dist/` without the flag that carries the board, the
 home's maps, the street, the neighbours or their sheet. CI builds and checks the flag-on copy and plays it in a browser
 (`tests/e2e/intro_smoke.py`).
+
+## The expired certificate (release flag certQuest)
+
+DESIGN.md, The expired certificate, has the quest. `CERT_QUEST` (`src/core/flags.ts`) is a build-time
+constant (`__NINES_CERT_QUEST__`, vite.config.ts), like the status tower's command: off in
+`src/core/flags.json`, on in a preview built with `NINES_RELEASE=certQuest` (the hints preview,
+`tools/preview/deploy.sh hints`) and in the unit tests. With it on, and only then:
+
+- `COMMANDS` has `openssl` and `certbot` (`src/sim/shell/tls.ts`), available where the scenario has a `tls`
+  section, with their usage lines and the help lines of `content/locales/release/certQuest`; the loader's
+  command table follows the same flag (`tools/content/load.ts`, for `quick` lines and `ran()`);
+- `loadNginx` (`src/sim/shell/nginx.ts`, every start, restart and reload of nginx, and the running nginx a
+  machine starts with) runs `tlsLoad`, which reads the files the loaded config's `ssl_certificate` lines
+  name: the certificate nginx serves is the one it read then, never what is on disk now;
+- curl and wget check an https name the machine serves (`resolvesHere`), and `ss` lists nginx on 443;
+- the facts `tls_ok(host)` and `tls_days_left(host)` answer (false and -9999 in a build without it);
+- the loader keeps the quest folder (`release: certQuest`) and the server room's `rack-web-02` terminal
+  (a terminal may now carry `release`, left out with its flag off like a spawn point; the tiles do not change).
+
+**Certificates as data.** The scenario's `tls: {names, certs}` gives the host names that resolve to the
+machine and, per PEM body (the text between BEGIN and END CERTIFICATE), the subject, issuer, validity
+(relative times) and names. `SimState.tls` keeps them as epoch times, with every certificate certbot issues
+here added (a deterministic body per issue), what nginx read per certificate path (`served`), and a counter.
+The CA's intermediate (Example ACME CA, EA1) is built in. A chain is the served file's blocks: a leaf whose
+issuer is EA1 needs EA1 behind it. Nothing is DER, nothing is decoded, no key is checked.
+
+**certbot's files** are the real layout: `/etc/letsencrypt/renewal/<name>.conf` (read as certbot reads it:
+the live paths, `authenticator`, `webroot_path`, `[[webroot_map]]`), `live/<name>/` and `archive/<name>/`
+(numbered versions; no symlinks in the simulator, the live files are copies). A lineage's names are its
+current certificate's. The CA's http-01 check (`acmeProblem`) asks the loaded nginx config for
+`/.well-known/acme-challenge/<token>` on port 80: the server for the name (server_name, else the default
+server), its longest matching prefix location (`root`, `alias`, or a `return`, which it follows to the same
+name on 443 as the CA follows redirects), and compares the folder with the `-w` one: "Connection refused"
+without a server on 80, a 404 for another folder. `serverBlocksOf` in `shell/nginx.ts` parses the server
+blocks for it (exact and prefix locations; regex ones are left out).
+
+With the flag off the bundler drops both modules and every call into them, the loader the quest, the rack's
+terminal and the help lines, and `tools/check-dist.mjs` refuses a `dist/` that names the quest, the rack's
+object, the site, certbot, /etc/letsencrypt or the CA. The scenario's https strings (`https://...example.test`,
+nginx's `https://$host$request_uri`) are text the dist scan allows like `.invalid` mirrors: reserved names
+that never resolve. CI builds the flag-on copy, checks it and plays it (`tests/e2e/cert_smoke.py`).
 
 ## Dependencies
 
