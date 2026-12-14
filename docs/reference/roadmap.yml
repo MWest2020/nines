@@ -250,7 +250,7 @@ phases:
     done_means:
       - {item: "The design: the map (Junior Village, Uplink Road, Medior City, five branch towns and Kraakwijk, Senior Metropolis, Datadelta), leader battles (damage, knock-out, two misses forgiven, phases, typed commands, hints at a token, back to the last town), the intro and quests, save format 14, content per town, milestones M1 to M5 and five questions for Mark with defaults", status: done, evidence: "https://github.com/MWest2020/nines/pull/158"}
       - {item: "M1 behind the release flag worldMap (off): Uplink Road out of Junior Village with two encounters, Hanneke's leader battle (cards and typed commands, damage numbers, a phase, knock-out, back to the village, a title), check-dist clean with the flag off, a browser smoke, reviewed by agy (four major findings fixed: command splitting as a shell does, a practice loss never retreats, more accepted command forms, a hedge instead of an open gap in production)", status: done, evidence: "https://github.com/MWest2020/nines/pull/159"}
-      - {item: "M1 in the hints preview for Mark to play, mailed with screenshots", status: open, evidence: "after M1"}
+      - {item: "M1 in the hints preview for Mark to play, mailed with screenshots", status: done, evidence: "https://nines-hints-preview.pages.dev/ (deployment 8d60d237-90b9-432f-8a88-ca751fea382b from main 2aaffa8; the one before it, 6f4a54cd, kept for a rollback); questions to Mark in https://github.com/MWest2020/nines/issues/160"}
       - {item: "M2: Uplink Road to Medior City, Hanneke as its gate, Medior's leader, the branch choice, save format 14", status: open, evidence: "after Mark's answers"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
