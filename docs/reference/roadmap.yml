@@ -244,6 +244,14 @@ phases:
       - {item: "Built behind the release flag certQuest (off): Bas's quest \"Not private\" on web-02 (rack JV-A2, a terminal only with the flag); simulated openssl (s_client, x509) and certbot (certificates, renew, certonly --webroot --expand) over certificates as data and the loaded nginx config, curl and wget checking https, systemd timers; the quest's content validates, unit tests and a play-through in the simulator, tests/e2e/cert_smoke.py in a capped browser in CI, check-dist refuses it in production; reviewed by agy (three blockers fixed before the merge: certbot --standalone, curl/wget without a TLS server, timer unit names; a second pass checked the fixes)", status: done, evidence: "https://github.com/MWest2020/nines/pull/155"}
       - {item: "In the hints preview for Mark to try (nines-hints-preview, with certQuest), mailed to Mark", status: open, evidence: "after the merge"}
       - {item: "Mark: turn it on in production (reply \"cert live\"; default: it stays off until he does)", status: open, evidence: "https://github.com/MWest2020/nines/issues/156"}
+  - id: worldmap
+    name: "World map: roads and Tech Leaders"
+    summary: "Mark, 14 Dec 2026: a map of towns joined by short roads, a Tech Leader per town with a real turn-based fight (an answer is damage, out of confidence is back to the last town), a branch of tech per town after Medior City; on the sidelines, behind the release flag worldMap (docs/explanation/world-map.md)"
+    done_means:
+      - {item: "The design: the map (Junior Village, Uplink Road, Medior City, five branch towns and Kraakwijk, Senior Metropolis, Datadelta), leader battles (damage, knock-out, two misses forgiven, phases, typed commands, hints at a token, back to the last town), the intro and quests, save format 14, content per town, milestones M1 to M5 and five questions for Mark with defaults", status: done, evidence: "https://github.com/MWest2020/nines/pull/158"}
+      - {item: "M1 behind the release flag worldMap (off): Uplink Road out of Junior Village with two encounters, Hanneke's leader battle (cards and typed commands, damage numbers, a phase, knock-out, back to the village, a title), check-dist clean with the flag off, a browser smoke, reviewed by agy", status: open, evidence: "this pull request"}
+      - {item: "M1 in the hints preview for Mark to play, mailed with screenshots", status: open, evidence: "after M1"}
+      - {item: "M2: Uplink Road to Medior City, Hanneke as its gate, Medior's leader, the branch choice, save format 14", status: open, evidence: "after Mark's answers"}
   - id: later
     name: "Later: share, cafés, minigames, swag"
     summary: "ideas Mark named on 27 and 28 Nov 2026; the swag shop, drip, the Junior café and the taxi are built, the rest is a line each; tech, memes and fun lead"
