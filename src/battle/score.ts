@@ -63,7 +63,8 @@ function shellSplit(text: string): string[][] | null {
   return commands;
 }
 
-const isOption = (w: string): boolean => /^-[A-Za-z0-9-]/.test(w) && w !== '--';
+/** An option: -x or --name; a negative number (-50) is a value or an argument, `--` ends the options. */
+const isOption = (w: string): boolean => /^-[A-Za-z]|^--[A-Za-z]/.test(w);
 
 /** One command's words as a key: the command and its leading words, the options with values sorted, the flags sorted. */
 function commandKey(words: string[]): string[] {
@@ -72,15 +73,21 @@ function commandKey(words: string[]): string[] {
   while (i < words.length && !isOption(words[i]!)) head.push(words[i++]!);
   const withValues: string[] = [];
   const flags: string[] = [];
+  let rest: string[] = [];
   while (i < words.length) {
     let opt = words[i++]!;
+    // `--`: no options after it; what follows stays in order
+    if (opt === '--') {
+      rest = ['--', ...words.slice(i)];
+      break;
+    }
     const values: string[] = [];
-    // --name=value and -n50 / -i:8080 carry their value in the same word
+    // --name=value and -n50 / -i:8080 / -nPi:8080 carry their value in the same word
     const long = /^(--[^=]+)=(.*)$/.exec(opt);
-    const glued = /^(-[A-Za-z])([^A-Za-z].*)$/.exec(opt);
+    const glued = /^(-[A-Za-z]+)([^A-Za-z].*)$/.exec(opt);
     if (long) [opt, values[0]] = [long[1]!, long[2]!];
     else if (glued) [opt, values[0]] = [glued[1]!, glued[2]!];
-    while (i < words.length && !isOption(words[i]!)) values.push(words[i++]!);
+    while (i < words.length && !isOption(words[i]!) && words[i] !== '--') values.push(words[i++]!);
     // a bundle of short options: every letter a flag, the last one taking the values (as getopt does)
     let letters = /^-[A-Za-z]{2,}$/.test(opt) ? [...opt.slice(1)].map((c) => `-${c}`) : [opt];
     if (values.length > 0) {
@@ -89,7 +96,7 @@ function commandKey(words: string[]): string[] {
     }
     flags.push(...letters);
   }
-  return [...head, '\u0000', ...withValues.sort(), '\u0000', ...flags.sort()];
+  return [...head, '\u0000', ...withValues.sort(), '\u0000', ...flags.sort(), ...rest];
 }
 
 /** Do two command lines say the same thing (commandWords)? */

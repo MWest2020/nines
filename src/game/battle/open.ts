@@ -138,7 +138,8 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       wild: api.store.content.wild,
       // the player's own sheet is composed from their outfit, so the portrait wears it too
       myPortrait: headOf(game, PLAYER_KEY),
-      retreat: opts.tester !== true,
+      // a leader beaten before (the quest is done) is practice: a loss never sends anyone back
+      retreat: opts.tester !== true && api.store.questState(entry.id) !== 'done',
       hints: opts.tester
         ? { offer: () => ({ kind: 'free' }), ask: () => true, flavour: () => duckLine(api) }
         : { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },
@@ -152,7 +153,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
     });
     // a test-route fight leaves the real one's hints and card order as they were
     if (!opts.tester) attempts.set(entry.id, attemptsAfter(last));
-    const back = opts.tester ? null : retreatOf(last);
+    const back = opts.tester || api.store.questState(entry.id) === 'done' ? null : retreatOf(last);
     if (back) retreat = { ...back, town: api.store.content.roadmap.towns.find((x) => x.map === back.map)?.title ?? back.map };
   } finally {
     open = false;

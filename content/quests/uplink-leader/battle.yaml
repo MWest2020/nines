@@ -93,6 +93,7 @@ rounds:
       - "ss -tulpn | grep 8080"
       - "ss -tulpn | grep :8080"
       - "ss -tlnp 'sport = :8080'"
+      - "ss -tlnp sport = :8080"
       - "lsof -i :8080"
       - "lsof -nP -i :8080"
       - "lsof -i tcp:8080"

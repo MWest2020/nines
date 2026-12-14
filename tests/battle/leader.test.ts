@@ -70,6 +70,13 @@ describe('a typed command is graded by its words, never run', () => {
     expect(sameCommand("ss -tlnp 'sport = :8080'", 'sudo ss -tlnp "sport = :8080"')).toBe(true);
     expect(sameCommand("ss -tlnp 'sport = :8080'", 'ss -tlnp sport = :8080')).toBe(false);
     expect(commandWords("grep 'a|b' log").includes('\u0000|')).toBe(false);
+    // a bundle with a glued value, a negative number as a value, and -- ending the options (second agy pass)
+    expect(sameCommand('lsof -nPi:8080', 'lsof -nP -i :8080')).toBe(true);
+    expect(sameCommand('journalctl -en50 -u nginx', 'journalctl -u nginx -e -n 50')).toBe(true);
+    expect(sameCommand('head -n -50 f', 'head -n -50 f')).toBe(true);
+    expect(sameCommand('head -n -50 f', 'head -50 -n f')).toBe(false);
+    expect(sameCommand('grep -- -v file', 'grep -v -- file')).toBe(false);
+    expect(sameCommand('cmd -a -- -b -c', 'cmd -a -- -c -b')).toBe(false);
     // no command: a lone sudo, an empty stage, an open quote
     expect(commandWords('sudo')).toEqual([]);
     expect(commandWords('df -h |')).toEqual([]);
