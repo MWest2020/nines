@@ -37,6 +37,8 @@ export interface TalkEvent {
   keyPrefix: string;
   /** quests this NPC gives, in content order */
   quests: QuestEntry[];
+  /** leave for another map (a lost Tech Leader fight sends the player back to town) */
+  travel?: (to: WorldStart) => void;
   /** give control back to the world */
   done: () => void;
 }

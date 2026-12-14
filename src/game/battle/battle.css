@@ -1494,3 +1494,68 @@
     padding-right: max(6px, var(--clear-right));
   }
 }
+
+/* A Tech Leader's fight (docs/explanation/world-map.md; release flag worldMap). A command round: one
+   line typed after a $, in the terminal's colours; the typed answer and a right line in the
+   transcript as code; the leader's phase line in gold; the way back to town on the end screen. */
+.nb-cmdline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0 0 6px;
+  padding: 4px 10px;
+  background: var(--screen);
+  border: 1px solid var(--grey);
+  font: 16px/1.4 var(--mono);
+}
+
+.nb-cmdline:focus-within {
+  border-color: var(--ice);
+}
+
+.nb-dollar {
+  flex: none;
+  color: var(--phosphor);
+  font-weight: 700;
+}
+
+.nb-cmd {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--paper);
+  /* 16px: a phone does not zoom into the field */
+  font: 16px/1.4 var(--mono);
+}
+
+.nb-cmd::placeholder {
+  color: var(--grey);
+}
+
+.nb-typed {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 6px;
+  background: var(--screen);
+  color: var(--phosphor);
+  font: 14px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.nb-shown {
+  margin: 4px 0;
+}
+
+.nb-phase {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.nb-retreat {
+  color: var(--mist);
+}

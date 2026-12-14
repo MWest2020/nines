@@ -594,6 +594,7 @@ export class WorldScene extends Phaser.Scene {
       npc: npc.entry.npc,
       keyPrefix: npc.entry.keyPrefix,
       quests: content.quests.filter((q) => q.quest.giver === npc.entry.npc.id),
+      travel: (to) => this.travel(to),
       done: this.release,
     };
     if (this.game.events.listenerCount(WORLD_EVENTS.talk) > 0) {
