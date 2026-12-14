@@ -35,7 +35,8 @@ export function processes(ctx: Ctx): Proc[] {
     { pid: 412, user: 'root', tty: '?', cmd: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', name: 'sshd', kind: 'system' },
   ];
   for (const [name, svc] of Object.entries(ctx.s.services).sort()) {
-    if (svc.state !== 'active') continue;
+    // a timer is systemd's own bookkeeping, not a process
+    if (svc.state !== 'active' || name.endsWith('.timer')) continue;
     const pid = pidOf(name, 600, 900);
     if (name === 'nginx') {
       list.push({ pid, user: 'root', tty: '?', cmd: 'nginx: master process /usr/sbin/nginx -g daemon on; master_process on;', name: 'nginx', kind: 'service', of: name });

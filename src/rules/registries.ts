@@ -103,6 +103,12 @@ export const SCENARIO_FACTS: Registry = {
     /** the config the running nginx loaded (at start, or its last successful start, restart or
      *  reload) contains the text: a fix on disk that was never loaded does not count */
     nginx_loaded_contains: { args: ['string'], returns: 'boolean' },
+    /** a browser opening the host over https now gets the padlock: nginx runs, serves that name a certificate
+     *  it loaded, valid now, with its intermediate, for that name (src/sim/tls.ts; the certificate quest) */
+    tls_ok: { args: ['string'], returns: 'boolean' },
+    /** whole days until the certificate nginx serves for the host expires (negative once it has; -9999
+     *  when nothing is served) */
+    tls_days_left: { args: ['string'], returns: 'number' },
     /** the loaded config's upstream block (name) sends traffic to this server ("api-3:8080"): a
      *  server directive not marked down or backup; a commented-out line is no directive */
     nginx_upstream_has: { args: ['string', 'string'], returns: 'boolean' },

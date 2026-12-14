@@ -1368,6 +1368,59 @@ started while the flag was off. The menu's "Replay the intro" runs it again with
 does not touch progress or the outfit. The answers stay in the save on the device; nothing is sent, and the
 mentor hint does not read them (the privacy page says so in a build with the flag).
 
+### The expired certificate (behind a release flag)
+
+Mark, 14 Dec 2026: "Do we have a cert quest in junior village? I think would be a very good one." There was
+none for Junior Village: Grachtgarant's insurer job in Medior City swaps a delivered certificate and key
+by hand, and the cert hunter in Café Localhost is about exam certificates. Nothing taught the most common
+TLS incident a junior meets: a site that says "Your connection is not private" because its certificate
+ran out and nothing renewed it. Behind the release flag `certQuest` (off in production, on in the hints
+preview) the village gets one.
+
+**The quest.** "Not private", given by Bas (on call) once his first outage (Service down) is done. Truus's
+ticket: the village website, `juniorvillage.example.test`, shows the warning since yesterday, and Henk says
+`www.` has "always" given a different one. The machine is web-02, in rack JV-A2 of the server room, next
+to web-01 (the rack's terminal exists only with the flag on). Three objectives:
+
+1. the site opens over https without a warning;
+2. the www name opens without a warning too;
+3. the certificate renews by itself again.
+
+**What the player learns, in the order the machine teaches it.**
+
+- Look at what the server sends, not at the files: `curl https://...` fails the way a browser does
+  ("certificate has expired"), `openssl s_client -connect host:443` shows the chain and the verify result,
+  and `openssl x509 -noout -dates -subject -ext subjectAltName` reads a certificate from a file or from the
+  pipe. `date` to compare.
+- Who issues it: certbot. `certbot certificates` lists what it manages, with the expiry; it needs root,
+  as everything that writes in /etc does. `certbot renew --dry-run` tries without saving; `certbot renew`
+  renews what is due (under 30 days left, or expired), through the webroot challenge on port 80 that the
+  nginx config already serves.
+- The surprise: certbot says "Congratulations", the files in /etc/letsencrypt/live are new, and the site
+  still fails. nginx read the certificate when it started and serves that copy until it reloads
+  (`systemctl reload nginx`). The first objective counts only what nginx serves.
+- A certificate covers only the names in it. The old one never had `www.`: curl says "no alternative
+  certificate subject name matches", `openssl x509 -ext subjectAltName` shows why, and `certbot certonly
+  --webroot -w /var/www/village -d <name> -d www.<name>` asks for one with both; certbot wants `--expand`
+  to replace the existing one. Reload again.
+- Why it expired: certbot renews nothing by itself, a systemd timer runs it. `systemctl list-timers --all`
+  shows certbot.timer never ran on web-02; Bas's move checklist (`~/notes/web-02-move.txt`) has the
+  unticked line. `systemctl enable --now certbot.timer`.
+
+A good play is about eight commands (par 8); the reference solution is six. Hints follow the order above,
+one token each, and point the way without the command line that wins (the mentor hint gets the same
+quest text and the reference solution as lines it may never give away). Deleting certbot's files for the
+site (the renewal file, the live key or chain) is the damage: €50 and the machine back as it was.
+
+**The simulation.** Our own CA, Example ACME CA with its intermediate EA1, at an address under `.invalid`.
+A certificate file is text with PEM blocks whose bodies the machine knows (subject, issuer, dates, names);
+nothing is decoded, and the bodies say NotReal. The CA's http-01 check follows the loaded nginx config:
+a name passes when port 80 serves `/.well-known/acme-challenge/` from the `-w` folder, also through a
+redirect to https on the same name; otherwise the CA reports "Connection refused" or a 404, as a real one
+would. nginx pointed at `cert.pem` instead of `fullchain.pem` sends no intermediate, and curl and s_client
+say "unable to get local issuer certificate". Commands outside the quest's path answer as the tools do
+(`certbot --nginx` has no plugin here, `--standalone` finds port 80 taken).
+
 ### Drip: your own character
 
 Mark, 28 Nov 2026: "drip moet ons character customisable maken". The player's sprite is layered and

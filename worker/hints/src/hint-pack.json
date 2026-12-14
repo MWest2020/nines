@@ -923,6 +923,60 @@
         "forbid": []
       }
     },
+    "expired-cert": {
+      "en": {
+        "title": "Not private",
+        "summary": "The village website says \"Your connection is not private\". Find out why on web-02, renew the certificate, make www work too, and make sure it renews by itself.",
+        "motd": "web-02. The village website (juniorvillage.example.test) shows a privacy warning since yesterday. The ticket is in ~/ticket.txt.",
+        "objectives": [
+          "The village website opens over https without a warning",
+          "Its www. address opens over https without a warning too",
+          "The certificate renews by itself again (certbot.timer)"
+        ],
+        "hints": {
+          "hint.look": "Start where the visitors are: ask the site itself, over https, with curl. It says what a browser would complain about. openssl s_client -connect juniorvillage.example.test:443 shows the certificate the server sends.",
+          "hint.who": "A certificate has a notAfter date. Compare it with date. Who gets certificates on this machine? Look in /etc/letsencrypt: certbot does, and certbot certificates lists what it has.",
+          "hint.renew": "certbot renew renews what is due: less than 30 days left, or already expired. With --dry-run it only tries, and saves nothing. It needs root, like everything that writes in /etc.",
+          "hint.reload": "certbot says it renewed, and the files in /etc/letsencrypt/live are new. Yet the server still sends the old certificate. nginx read those files when it started, and keeps serving that copy until it reads them again.",
+          "hint.www": "The main name works now; www still warns. A certificate covers only the names in it: openssl x509 -in /etc/letsencrypt/live/juniorvillage.example.test/cert.pem -noout -ext subjectAltName. certbot certonly with --webroot -w and a -d for every name asks for one that covers them all; certbot calls that expanding a certificate.",
+          "hint.timer": "The padlock is back. But why did it expire? certbot renews nothing by itself: a systemd timer runs it twice a day. systemctl list-timers --all, and Bas's notes from the move in ~/notes."
+        },
+        "forbid": [
+          "cat ~/ticket.txt",
+          "curl -i https://juniorvillage.example.test",
+          "sudo certbot certificates",
+          "sudo certbot certonly --webroot -w /var/www/village -d juniorvillage.example.test -d www.juniorvillage.example.test --expand",
+          "sudo systemctl reload nginx",
+          "sudo systemctl enable --now certbot.timer"
+        ]
+      },
+      "nl": {
+        "title": "Niet privé",
+        "summary": "De dorpswebsite zegt \"Je verbinding is niet privé\". Zoek op web-02 uit waarom, vernieuw het certificaat, laat www ook werken en zorg dat het vanzelf vernieuwt.",
+        "motd": "web-02. De dorpswebsite (juniorvillage.example.test) geeft sinds gisteren een privacywaarschuwing. Het ticket staat in ~/ticket.txt.",
+        "objectives": [
+          "De dorpswebsite opent over https zonder waarschuwing",
+          "Het www.-adres opent ook over https zonder waarschuwing",
+          "Het certificaat vernieuwt weer vanzelf (certbot.timer)"
+        ],
+        "hints": {
+          "hint.look": "Begin waar de bezoekers zijn: vraag het de site zelf, over https, met curl. Die zegt waar een browser over zou klagen. openssl s_client -connect juniorvillage.example.test:443 laat het certificaat zien dat de server stuurt.",
+          "hint.who": "Een certificaat heeft een notAfter-datum. Vergelijk die met date. Wie haalt op deze machine certificaten? Kijk in /etc/letsencrypt: certbot, en certbot certificates toont wat hij heeft.",
+          "hint.renew": "certbot renew vernieuwt wat aan de beurt is: minder dan 30 dagen over, of al verlopen. Met --dry-run probeert hij het alleen, en slaat hij niets op. Het moet als root, zoals alles wat in /etc schrijft.",
+          "hint.reload": "certbot zegt dat hij vernieuwd heeft, en de bestanden in /etc/letsencrypt/live zijn nieuw. Toch stuurt de server nog het oude certificaat. nginx las die bestanden toen hij startte, en blijft die kopie serveren tot hij ze opnieuw leest.",
+          "hint.www": "De hoofdnaam werkt nu; www waarschuwt nog. Een certificaat dekt alleen de namen die erin staan: openssl x509 -in /etc/letsencrypt/live/juniorvillage.example.test/cert.pem -noout -ext subjectAltName. certbot certonly met --webroot -w en een -d voor elke naam vraagt er een aan die ze allemaal dekt; certbot noemt dat een certificaat uitbreiden (expand).",
+          "hint.timer": "Het slotje is terug. Maar waarom verliep hij eigenlijk? certbot vernieuwt niets uit zichzelf: een systemd-timer draait hem twee keer per dag. systemctl list-timers --all, en de notities van Bas over de verhuizing in ~/notes."
+        },
+        "forbid": [
+          "cat ~/ticket.txt",
+          "curl -i https://juniorvillage.example.test",
+          "sudo certbot certificates",
+          "sudo certbot certonly --webroot -w /var/www/village -d juniorvillage.example.test -d www.juniorvillage.example.test --expand",
+          "sudo systemctl reload nginx",
+          "sudo systemctl enable --now certbot.timer"
+        ]
+      }
+    },
     "first-commit": {
       "en": {
         "title": "The first commit",

@@ -1,0 +1,5 @@
+# Global strings of the certificate quest, shipped only while the release flag certQuest is on
+# (src/core/flags.ts; DESIGN.md, The expired certificate): the help lines of its two commands
+# (src/sim/shell/tls.ts).
+help.openssl: "look at certificates: openssl s_client -connect host:443 shows what a server sends, openssl x509 -in file -noout -dates reads a file"
+help.certbot: "get and renew certificates from an ACME CA: certbot certificates lists them, certbot renew renews what is due"

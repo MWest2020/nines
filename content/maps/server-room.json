@@ -633,6 +633,30 @@
      "width": 0,
      "x": 88,
      "y": 56
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "rack-web-02",
+     "point": true,
+     "properties": [
+      {
+       "name": "host",
+       "type": "string",
+       "value": "web-02"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "certQuest"
+      }
+     ],
+     "rotation": 0,
+     "type": "terminal",
+     "visible": true,
+     "width": 0,
+     "x": 56,
+     "y": 56
     }
    ],
    "opacity": 1,
@@ -643,7 +667,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 25,
+ "nextobjectid": 26,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

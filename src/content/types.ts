@@ -285,6 +285,10 @@ export interface ScenarioSpec {
    *  (scheme, host and port) -> key -> value; values are strings, as in a browser. The first
    *  browser is the one `storage` looks in unless --browser names another */
   browser?: BrowserSpec;
+  /** TLS certificates on this machine (DESIGN.md, The expired certificate; release flag certQuest): the
+   *  `openssl` and `certbot` commands work here, nginx serves the certificate its config names, and curl
+   *  checks it (src/sim/tls.ts) */
+  tls?: TlsSpec;
   /** the commands a good play types (DESIGN.md, Par): the win card shows the count against it and
    *  the save keeps the best. Never below a reference solution (tests/quests/par.test.ts
    *  plays it) */
@@ -335,6 +339,16 @@ export interface IncidentSpec {
   logs?: string[];
   /** a scenario condition: a rollout (apply, restart) while it holds brings healthy pods back */
   until?: string;
+}
+
+/** A machine's TLS certificates (src/sim/tls.ts). `names`: the host names that resolve to this machine
+ *  (curl and openssl s_client reach them here). `certs`: the certificates on disk, by the text of their
+ *  PEM body (the line between BEGIN and END CERTIFICATE in a file): who they are for, who issued them and
+ *  when they are valid, times relative to now as in a file's mtime (-90d 03:12). `subject` defaults to
+ *  "CN = " and the first name in `san`, `issuer` to the simulated CA's intermediate. */
+export interface TlsSpec {
+  names: string[];
+  certs: Record<string, { subject?: string; issuer?: string; not_before: string; not_after: string; san: string[] }>;
 }
 
 /** localStorage per browser, then per origin (scheme, host and port), then key -> string value. */

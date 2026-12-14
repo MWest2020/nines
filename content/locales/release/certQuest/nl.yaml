@@ -1,0 +1,5 @@
+# Globale teksten van de certificaatquest, alleen meegeleverd zolang de release-vlag certQuest aan staat
+# (src/core/flags.ts; DESIGN.md, The expired certificate): de helpregels van de twee commando's
+# (src/sim/shell/tls.ts).
+help.openssl: "bekijk certificaten: openssl s_client -connect host:443 laat zien wat een server stuurt, openssl x509 -in bestand -noout -dates leest een bestand"
+help.certbot: "haal en vernieuw certificaten bij een ACME-CA: certbot certificates toont ze, certbot renew vernieuwt wat bijna verloopt"

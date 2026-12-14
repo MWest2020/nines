@@ -12,6 +12,8 @@ import { endpointCount } from './shell/kubectl';
 import { pendingFor } from './shell/tofu';
 import { driftCount } from './tofu/engine';
 import { nginxTest, upstreamServers } from './shell/nginx';
+import { CERT_QUEST } from '../core/flags';
+import { tlsDaysLeft, tlsOk } from './tls';
 import { isUnder, join } from './path';
 import { signature, type SimState } from './state';
 import { diskUsage, sizeOf } from './vfs';
@@ -155,6 +157,9 @@ export function scenarioEnv(src: FactSource): Env {
       storage_value: (b, o, k) => own(own(own(s().browser?.stores, String(b)), String(o)), String(k)) ?? '',
       removed: (p) => src.initial.fs[String(p)] !== undefined && s().fs[String(p)] === undefined,
       nginx_loaded_contains: (text) => s().nginxLoaded.includes(String(text)),
+      // the certificate quest's TLS model (src/sim/tls.ts) is in a build with the release flag certQuest only
+      tls_ok: (host) => (CERT_QUEST ? tlsOk(s(), String(host)) : false),
+      tls_days_left: (host) => (CERT_QUEST ? tlsDaysLeft(s(), String(host)) : -9999),
       nginx_upstream_has: (name, server) => upstreamServers(s().nginxLoaded, String(name)).includes(String(server)),
       file_contains: (p, needle) => {
         const n = s().fs[String(p)];

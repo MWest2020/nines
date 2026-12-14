@@ -1645,6 +1645,43 @@
         }
       }
     },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["names", "certs"],
+      "description": "TLS certificates on this machine (release flag certQuest; src/sim/tls.ts): openssl and certbot work here, nginx serves the certificate its config names. names: the host names that resolve to this machine; certs: the certificates on disk by their PEM body",
+      "properties": {
+        "names": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "type": "string", "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" }
+        },
+        "certs": {
+          "type": "object",
+          "maxProperties": 10,
+          "propertyNames": { "pattern": "^[A-Za-z0-9+/=]{16,120}$" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["not_before", "not_after", "san"],
+            "properties": {
+              "subject": { "type": "string", "maxLength": 200 },
+              "issuer": { "type": "string", "maxLength": 200 },
+              "not_before": { "type": "string", "pattern": "^(now|[+-]([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?|[0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?|[+-][0-9]+d [0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?)$", "description": "valid from, relative to now: -90d 03:12" },
+              "not_after": { "type": "string", "pattern": "^(now|[+-]([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?|[0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?|[+-][0-9]+d [0-2]?[0-9]:[0-5][0-9](:[0-5][0-9])?)$", "description": "valid until, relative to now: -2d 03:12" },
+              "san": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": { "type": "string", "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$" },
+                "description": "the names the certificate is for (its subject alternative names)"
+              }
+            }
+          }
+        }
+      }
+    },
     "browser": {
       "type": "object",
       "minProperties": 1,

@@ -20,7 +20,7 @@ import { isDir, listDir, mountFor, mountUsed, move, remove, sizeOf, subtree } fr
 import { BASIC_COMMANDS, makeWhich } from './basic';
 import { cloud } from './cloud';
 import { kubectl } from './kubectl';
-import { nginx, nginxConfigText, nginxTest } from './nginx';
+import { loadNginx, nginx, NGINX_LOAD_HOOKS, nginxTest } from './nginx';
 import { PROC_COMMANDS } from './procs';
 import { terraform, tofu } from './tofu';
 import { CODEC_COMMANDS } from './codec';
@@ -44,8 +44,10 @@ import { UPTIME_COMMANDS } from './uptime';
 import { GCX_COMMANDS } from './gcx';
 import { AMTOOL_COMMANDS } from './amtool';
 import { TOWER_CLI, TOWER_CLI_COMMANDS, TOWER_CLI_USAGE } from './towercli';
-import { STATUSTOWER_CLI } from '../../core/flags';
-import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
+import { CERT_QUEST, STATUSTOWER_CLI } from '../../core/flags';
+import { TLS_COMMANDS, TLS_USAGE } from './tls';
+import { tlsLoad } from '../tls';
+import { abs, clock, mtimeOf, nowOf, stamp, timeOf, type CmdResult, type Command, type Ctx, type EditorMode, fail, fileLines, flags, isResult, lines, ok, USAGE, type Ui, VITAL_PATHS } from './util';
 import { commandInstalled } from '../pkg';
 import { parseWhen, syslogTime } from '../time';
 import type { PackageCatalog } from '../../content/types';
@@ -410,36 +412,60 @@ function editor(cmd: string): Command {
 
 // ------------------------------------------------------------------ services
 
+/** A unit's file name: a timer keeps its suffix (certbot.timer), anything else is a service. */
+const unitFile = (unit: string): string => (unit.endsWith('.timer') ? unit : `${unit}.service`);
+
 function statusBlock(ctx: Ctx, unit: string): string[] {
   const svc = own(ctx.s.services, unit)!;
+  const timer = unit.endsWith('.timer');
   const active =
-    svc.state === 'active' ? 'active (running)' : svc.state === 'failed' ? 'failed (Result: exit-code)' : 'inactive (dead)';
+    svc.state === 'active' ? (timer ? 'active (waiting)' : 'active (running)') : svc.state === 'failed' ? 'failed (Result: exit-code)' : 'inactive (dead)';
   return [
-    `${svc.state === 'active' ? '●' : '×'} ${unit}.service - ${svc.description}`,
-    `     Loaded: loaded (${ctx.s.pkg.distro === 'rhel' ? '/usr/lib' : '/lib'}/systemd/system/${unit}.service; ${svc.enabled ? 'enabled' : 'disabled'}; preset: ${ctx.s.pkg.distro === 'rhel' ? 'disabled' : 'enabled'})`,
+    `${svc.state === 'active' ? '●' : timer ? '○' : '×'} ${unitFile(unit)} - ${svc.description}`,
+    `     Loaded: loaded (${ctx.s.pkg.distro === 'rhel' ? '/usr/lib' : '/lib'}/systemd/system/${unitFile(unit)}; ${svc.enabled ? 'enabled' : 'disabled'}; preset: ${ctx.s.pkg.distro === 'rhel' ? 'disabled' : 'enabled'})`,
     `     Active: ${active}`,
+    ...(timer ? [`    Trigger: ${svc.state === 'active' ? timeOf(ctx.s, '%a %Y-%m-%d %H:%M:%S %Z', nextRun(ctx.s, unit)) : 'n/a'}`, `   Triggers: ● ${unit.replace(/\.timer$/, '')}.service`] : []),
     '',
     ...svc.logs.slice(-10),
   ];
+}
+
+/** When a running timer fires next: within the next 12 hours, steady per unit. */
+const nextRun = (s: SimState, unit: string): number => nowOf(s) + ((pidOfUnit(unit) * 137) % 720 + 1) * 60_000;
+
+/** systemctl list-timers [--all]: the timers among the machine's units (an inactive one with --all). */
+function listTimers(ctx: Ctx, all: boolean): CmdResult {
+  const timers = Object.entries(ctx.s.services).filter(([n, t]) => n.endsWith('.timer') && (all || t.state === 'active')).sort(([a], [b]) => a.localeCompare(b));
+  const fmt = '%a %Y-%m-%d %H:%M:%S %Z';
+  const rows = timers.map(([n, t]) => {
+    const next = t.state === 'active' ? timeOf(ctx.s, fmt, nextRun(ctx.s, n)) : 'n/a';
+    const left = t.state === 'active' ? `${Math.round((nextRun(ctx.s, n) - nowOf(ctx.s)) / 3_600_000)}h left` : 'n/a';
+    // the last run: the newest line of the service it triggers, if its journal has one
+    const svc = own(ctx.s.services, n.replace(/\.timer$/, ''));
+    const last = svc?.logs.at(-1)?.slice(0, 15) ?? '';
+    return `${next.padEnd(28)} ${left.padEnd(10)} ${(last === '' ? 'n/a' : last).padEnd(28)} ${n.padEnd(22)} ${n.replace(/\.timer$/, '')}.service`;
+  });
+  return ok([`${'NEXT'.padEnd(28)} ${'LEFT'.padEnd(10)} ${'LAST'.padEnd(28)} ${'UNIT'.padEnd(22)} ACTIVATES`, ...rows, '', `${timers.length} timers listed.`, ...(all ? [] : ['Pass --all to see loaded but inactive timers, too.'])]);
 }
 
 /** A steady pid for a unit's main process, for its log lines. */
 const pidOfUnit = (unit: string): number => 600 + ([...unit].reduce((a, c) => a + c.charCodeAt(0), 0) % 300);
 
 const systemctl: Command = (ctx, args) => {
-  const r = flags(ctx, 'systemctl', args, { bool: 'ql', long: { 'no-pager': 'bool', now: 'bool' } });
+  const r = flags(ctx, 'systemctl', args, { bool: 'qla', long: { 'no-pager': 'bool', now: 'bool', all: 'bool' } });
   if (isResult(r)) return r;
   const [sub, unitRaw] = r.rest;
+  if (sub === 'list-timers' && r.rest.length === 1) return listTimers(ctx, r.f['all'] === true || r.f['a'] === true);
   if (!sub || !unitRaw || r.rest.length > 2) return fail([ctx.t('sh.usage', { usage: USAGE['systemctl']! })]);
   const unit = unitRaw.replace(/\.service$/, '');
   const svc = own(ctx.s.services, unit);
   switch (sub) {
     case 'status':
-      if (!svc) return fail([ctx.t('sh.unit_not_found', { unit })], 4);
+      if (!svc) return fail([ctx.t('sh.unit_not_found', { unit: unitFile(unit) })], 4);
       return { out: statusBlock(ctx, unit), exit: svc.state === 'active' ? 0 : 3, fail: false };
     case 'restart':
     case 'start': {
-      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
+      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit: unitFile(unit), verb: sub })], 5);
       const rule = own(ctx.serviceRules, unit);
       const spec = own(ctx.spec.services, unit)?.restart;
       const now = clock(ctx.s);
@@ -450,13 +476,13 @@ const systemctl: Command = (ctx, args) => {
         svc.state = 'failed';
         const pid = 1200 + ctx.s.counters.commands;
         svc.logs.push(
-          `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
+          `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
           ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${pid}]: ${l}`),
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`,
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
-          `${now} ${ctx.s.host} systemd[1]: Failed to start ${unit}.service - ${svc.description}.`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Control process exited, code=exited, status=1/FAILURE`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
+          `${now} ${ctx.s.host} systemd[1]: Failed to start ${unitFile(unit)} - ${svc.description}.`,
         );
-        return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
+        return fail([ctx.t('sh.restart_failed', { unit: unitFile(unit) }), ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
       }
       // the metrics server loads its rule files as it starts: one that does not check keeps it down
       const obs = ctx.spec.observability;
@@ -465,12 +491,12 @@ const systemctl: Command = (ctx, args) => {
         svc.state = 'failed';
         const pid = 1200 + ctx.s.counters.commands;
         svc.logs.push(
-          `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
+          `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
           ...ruleErrors.map((e) => `${now} ${ctx.s.host} ${unit}[${pid}]: ts=${timeOf(ctx.s, '!%Y-%m-%dT%H:%M:%S.000Z')} caller=main.go:1159 level=error msg="Error loading rules, previous rule set restored" err=${JSON.stringify(e.split('\n').join(' '))}`),
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Main process exited, code=exited, status=1/FAILURE`,
-          `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Main process exited, code=exited, status=1/FAILURE`,
+          `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
         );
-        return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
+        return fail([ctx.t('sh.restart_failed', { unit: unitFile(unit) }), ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
       }
       if (rule === undefined || test(rule, ctx.env)) {
         svc.state = 'active';
@@ -479,46 +505,46 @@ const systemctl: Command = (ctx, args) => {
           ctx.s.firewall.running = true;
           ctx.s.firewall.runtime = structuredClone(ctx.s.firewall.permanent);
         }
-        if (unit === 'nginx') ctx.s.nginxLoaded = nginxConfigText(ctx.s);
+        if (unit === 'nginx') loadNginx(ctx.s);
         svc.logs.push(
           ...(spec?.logs_on_success?.map((l) => stamp(ctx.s, l)) ?? [
-            `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
-            `${now} ${ctx.s.host} systemd[1]: Started ${unit}.service - ${svc.description}.`,
+            `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
+            `${now} ${ctx.s.host} systemd[1]: Started ${unitFile(unit)} - ${svc.description}.`,
           ]),
         );
         return ok();
       }
       svc.state = 'failed';
       svc.logs.push(
-        `${now} ${ctx.s.host} systemd[1]: Starting ${unit}.service - ${svc.description}...`,
+        `${now} ${ctx.s.host} systemd[1]: Starting ${unitFile(unit)} - ${svc.description}...`,
         ...(spec?.logs_on_failure?.map((l) => stamp(ctx.s, l)) ?? []),
-        `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`,
-        `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Failed with result 'exit-code'.`,
-        `${now} ${ctx.s.host} systemd[1]: Failed to start ${unit}.service - ${svc.description}.`,
+        `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Control process exited, code=exited, status=1/FAILURE`,
+        `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
+        `${now} ${ctx.s.host} systemd[1]: Failed to start ${unitFile(unit)} - ${svc.description}.`,
       );
-      return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
+      return fail([ctx.t('sh.restart_failed', { unit: unitFile(unit) }), ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
     }
     case 'stop': {
-      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
+      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit: unitFile(unit), verb: sub })], 5);
       const now = clock(ctx.s);
-      if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Deactivated successfully.`);
+      if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unitFile(unit)} - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Deactivated successfully.`);
       svc.state = 'inactive';
       if (unit === 'firewalld' && ctx.s.firewall) ctx.s.firewall.running = false;
       if (ctx.spec.observability && ctx.s.obs && unit === metricsService(ctx.spec.observability)) onMetricsRestart(ctx.s, ctx.spec.observability, false);
       return ok();
     }
     case 'reload': {
-      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
-      if (svc.state !== 'active') return fail([`${unit}.service is not active, cannot reload.`]);
+      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit: unitFile(unit), verb: sub })], 5);
+      if (svc.state !== 'active') return fail([`${unitFile(unit)} is not active, cannot reload.`]);
       const conf = unit === 'nginx' ? nginxTest(ctx.s) : null;
       const now = clock(ctx.s);
       if (conf && !conf.ok) {
         // the running nginx keeps its old config; the reload job fails
-        svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unit}.service - ${svc.description}...`, ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: ${l}`), `${now} ${ctx.s.host} systemd[1]: ${unit}.service: Control process exited, code=exited, status=1/FAILURE`, `${now} ${ctx.s.host} systemd[1]: Reload failed for ${unit}.service - ${svc.description}.`);
-        return fail([`Job for ${unit}.service failed because the control process exited with error code.`, ctx.t('sh.restart_failed_hint', { unit })]);
+        svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unitFile(unit)} - ${svc.description}...`, ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: ${l}`), `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Control process exited, code=exited, status=1/FAILURE`, `${now} ${ctx.s.host} systemd[1]: Reload failed for ${unitFile(unit)} - ${svc.description}.`);
+        return fail([`Job for ${unitFile(unit)} failed because the control process exited with error code.`, ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
       }
-      if (unit === 'nginx') ctx.s.nginxLoaded = nginxConfigText(ctx.s);
-      svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unit}.service - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: Reloaded ${unit}.service - ${svc.description}.`);
+      if (unit === 'nginx') loadNginx(ctx.s);
+      svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unitFile(unit)} - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: Reloaded ${unitFile(unit)} - ${svc.description}.`);
       // the metrics server reloads on SIGHUP: systemd says it reloaded, the server's own log says whether the rules loaded
       const obsSpec = ctx.spec.observability;
       if (obsSpec && ctx.s.obs && unit === metricsService(obsSpec)) {
@@ -537,16 +563,16 @@ const systemctl: Command = (ctx, args) => {
       if (!svc) return { out: ['inactive'], exit: 3, fail: false };
       return { out: [svc.state], exit: svc.state === 'active' ? 0 : 3, fail: false };
     case 'is-enabled':
-      if (!svc) return fail([`Failed to get unit file state for ${unit}.service: No such file or directory`], 1);
+      if (!svc) return fail([`Failed to get unit file state for ${unitFile(unit)}: No such file or directory`], 1);
       return { out: [svc.enabled ? 'enabled' : 'disabled'], exit: svc.enabled ? 0 : 1, fail: false };
     case 'enable':
     case 'disable': {
-      if (!svc) return fail([`Failed to ${sub} unit: Unit file ${unit}.service does not exist.`], 1);
+      if (!svc) return fail([`Failed to ${sub} unit: Unit file ${unitFile(unit)} does not exist.`], 1);
       if (!ctx.root) return fail([`Failed to ${sub} unit: Access denied`], 1);
       const was = svc.enabled;
       svc.enabled = sub === 'enable';
-      const link = `/etc/systemd/system/multi-user.target.wants/${unit}.service`;
-      const out = was === svc.enabled ? [] : sub === 'enable' ? [`Created symlink ${link} → /usr/lib/systemd/system/${unit}.service.`] : [`Removed "${link}".`];
+      const link = `/etc/systemd/system/${unit.endsWith('.timer') ? 'timers' : 'multi-user'}.target.wants/${unitFile(unit)}`;
+      const out = was === svc.enabled ? [] : sub === 'enable' ? [`Created symlink ${link} → /usr/lib/systemd/system/${unitFile(unit)}.`] : [`Removed "${link}".`];
       // --now starts or stops it as well
       if (r.f['now']) {
         const again = systemctl(ctx, [sub === 'enable' ? 'start' : 'stop', unit], null);
@@ -870,6 +896,8 @@ export function installed(s: SimState, name: string): boolean {
   if (name === 'statuspage') return s.uptime?.has.statuspage === true;
   // the status tower's vendor-shaped command (src/sim/shell/towercli.ts) wherever there are monitors
   if (STATUSTOWER_CLI && name === TOWER_CLI) return s.uptime !== null;
+  // the certificate quest's openssl and certbot where the scenario has TLS certificates (src/sim/tls.ts)
+  if (CERT_QUEST && has(TLS_COMMANDS, name)) return s.tls !== null;
   return true;
 }
 
@@ -882,7 +910,7 @@ const help: Command = (ctx, args) => {
     return ok([usage, `  ${ctx.t(`help.${name}`)}`]);
   }
   const there = (c: string) => commandAvailable(ctx.catalog, ctx.s, c);
-  const list = [...HELP_ORDER, ...(STATUSTOWER_CLI ? [TOWER_CLI] : [])].filter(there);
+  const list = [...HELP_ORDER, ...(STATUSTOWER_CLI ? [TOWER_CLI] : []), ...(CERT_QUEST ? Object.keys(TLS_COMMANDS) : [])].filter(there);
   const more = HELP_MORE.filter(there);
   return ok([ctx.t('help.intro'), ...list.map((c) => `  ${c.padEnd(11)} ${ctx.t(`help.${c}`)}`), '', ctx.t('help.more', { list: more.join(' ') }), ctx.t('help.chains')]);
 };
@@ -952,9 +980,17 @@ export const COMMANDS: Record<string, Command> = {
   // only in a build with the release flag statustower (STATUSTOWER_CLI, a build-time constant): every
   // other build leaves the module out, name and all (tools/check-dist.mjs)
   ...(STATUSTOWER_CLI ? TOWER_CLI_COMMANDS : {}),
+  // only in a build with the release flag certQuest (CERT_QUEST, a build-time constant): openssl and certbot
+  // (src/sim/shell/tls.ts); every other build leaves the modules out, names and all (tools/check-dist.mjs)
+  ...(CERT_QUEST ? TLS_COMMANDS : {}),
 };
 useCommands(COMMANDS);
 if (STATUSTOWER_CLI) USAGE[TOWER_CLI] = TOWER_CLI_USAGE;
+if (CERT_QUEST) {
+  Object.assign(USAGE, TLS_USAGE);
+  // a (re)loading nginx reads the certificate files it serves (src/sim/tls.ts)
+  NGINX_LOAD_HOOKS.push(tlsLoad);
+}
 
 /** A command this machine has: nginx, cloud and tofu where the scenario sets them up, and a
  *  command a package provides only where that package is installed (src/sim/pkg.ts). */
@@ -972,4 +1008,4 @@ COMMANDS['type'] = makeType((ctx, name) => commandAvailable(ctx.catalog, ctx.s, 
 
 /** Commands whose first operand is a subcommand worth remembering for ran("git commit"). */
 // nginx records its signal: `nginx -s reload` is ran("nginx reload") (Senior Metropolis's edge quest)
-export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx', 'promtool', 'logcli', 'dashboard', 'gcx', 'amtool', ...(STATUSTOWER_CLI ? [TOWER_CLI] : [])]);
+export const SUBCOMMANDS = new Set(['systemctl', 'kubectl', 'git', 'cloud', 'tofu', 'nginx', 'promtool', 'logcli', 'dashboard', 'gcx', 'amtool', ...(STATUSTOWER_CLI ? [TOWER_CLI] : []), ...(CERT_QUEST ? Object.keys(TLS_COMMANDS) : [])]);

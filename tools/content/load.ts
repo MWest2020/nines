@@ -54,6 +54,7 @@ import { compile, type Node, type Registry } from '../../src/rules/expr';
 import { has, own } from '../../src/rules/own';
 import { COMMANDS as BASE_COMMANDS } from '../../src/sim/shell/commands';
 import { TOWER_CLI_COMMANDS } from '../../src/sim/shell/towercli';
+import { TLS_COMMANDS } from '../../src/sim/shell/tls';
 import { NODES } from '../../src/sim/shell/kubectl';
 import { parseRule, SIZES } from '../../src/sim/cloud';
 import { parse as parsePromQL, parseDuration as parsePromDuration, query as queryPromQL, RETENTION } from '../../src/sim/obs/promql';
@@ -445,7 +446,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   // build with the flag; the game's own table has it only there (STATUSTOWER_CLI, a build-time constant
   // that this Node-side loader does not see)
   // (and the unit tests' table always has it: leave it out explicitly when the flag is off)
-  COMMANDS = release['statustower'] === true ? { ...BASE_COMMANDS, ...TOWER_CLI_COMMANDS } : Object.fromEntries(Object.entries(BASE_COMMANDS).filter(([k]) => !has(TOWER_CLI_COMMANDS, k)));
+  // the same for the certificate quest's openssl and certbot (src/sim/shell/tls.ts, CERT_QUEST)
+  const flagged: [string, Record<string, unknown>][] = [['statustower', TOWER_CLI_COMMANDS], ['certQuest', TLS_COMMANDS]];
+  COMMANDS = Object.fromEntries(Object.entries(BASE_COMMANDS).filter(([k]) => !flagged.some(([, cmds]) => has(cmds, k))));
+  for (const [flag, cmds] of flagged) if (release[flag] === true) COMMANDS = { ...COMMANDS, ...cmds };
   const knownFlags = releaseFlags([]);
   /** folders and files of content this build leaves out (absolute paths) */
   const leftOut = new Set<string>();
@@ -833,16 +837,18 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     // main street onto Loopback Lane, release flag newGameIntro): while the flag is off it is only left out,
     // its tile as it was, so the map is exactly the map without it; while it is on it is open from the
     // start, also in a preview with a password. A spawn point may carry a release too (the arrival from
-    // such a way): it is left out while the flag is off.
+    // such a way): it is left out while the flag is off, and so is a terminal with a release.
     delete map.properties;
     for (const l of map.layers) {
       if (l.type !== 'objectgroup') continue;
       l.objects = l.objects.filter((o) => {
         const flag = (o.properties ?? []).find((x) => x.name === 'release')?.value;
         if (flag === undefined) return true;
-        if (o.type === 'spawn') return flagOn(file, flag);
+        // a spawn point, or a terminal a flagged quest starts at (the expired certificate's rack, release
+        // certQuest): left out while the flag is off, the tile as it was
+        if (o.type === 'spawn' || o.type === 'terminal') return flagOn(file, flag);
         if (o.type !== 'door') {
-          err(file, `object "${o.name}": release is for a door (the way to a flagged map) or a spawn point, not a ${o.type}`);
+          err(file, `object "${o.name}": release is for a door (the way to a flagged map), a spawn point or a terminal, not a ${o.type}`);
           return true;
         }
         const on = flagOn(file, flag);
@@ -938,7 +944,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           : o.type === 'door'
             ? ['to_map', 'to_point', 'facing', 'town', 'release', 'barrier']
             : o.type === 'terminal'
-              ? ['host']
+              ? ['host', 'release']
               : o.type === 'sign'
                 ? ['text', 'title', 'rack', 'hosts']
                 : o.type === 'shop'

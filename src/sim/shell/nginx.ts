@@ -36,7 +36,7 @@ const DIRECTIVES = new Set(
 
 export type NginxTest = { ok: true; files: string[]; lines: string[] } | { ok: false; files: string[]; lines: string[] };
 
-interface Token {
+export interface Token {
   text: string;
   file: string;
   line: number;
@@ -44,7 +44,7 @@ interface Token {
 
 class ConfError extends Error {}
 
-function tokenize(text: string, file: string): Token[] {
+export function tokenize(text: string, file: string): Token[] {
   const out: Token[] = [];
   let line = 1;
   let i = 0;
@@ -105,7 +105,93 @@ export function upstreamServers(text: string, name: string): string[] {
   return out;
 }
 
-/** Test the configuration as `nginx -t` does. */
+/** A `server { }` block of a config: its listen lines (each one's words), its names, the first value of
+ *  each directive at the server's own level, and its prefix locations with theirs. */
+export interface ServerBlock {
+  listen: string[][];
+  names: string[];
+  directives: Record<string, string>;
+  locations: { path: string; exact: boolean; directives: Record<string, string> }[];
+}
+
+/**
+ * The server blocks of a config text (a loaded config: every file joined), wherever they are (inside
+ * http, or a site file of their own). Exact and prefix locations only (`location /x/`, `= /x`, `^~ /x/`);
+ * a regex location and a nested one are left out. [] when the text does not tokenize.
+ */
+export function serverBlocksOf(text: string): ServerBlock[] {
+  let tokens: Token[];
+  try {
+    tokens = tokenize(text, 'nginx.conf');
+  } catch {
+    return [];
+  }
+  const out: ServerBlock[] = [];
+  let i = 0;
+  /** the statements of the block that starts after tokens[i] ("{"), up to its "}"; nested blocks are
+   *  handed to `inner` with their head words */
+  const block = (onStmt: (words: string[]) => void, inner: (head: string[]) => void): void => {
+    let words: string[] = [];
+    while (i < tokens.length) {
+      const t = tokens[i++]!.text;
+      if (t === ';') {
+        if (words.length > 0) onStmt(words);
+        words = [];
+      } else if (t === '{') {
+        inner(words);
+        words = [];
+      } else if (t === '}') return;
+      else words.push(t);
+    }
+  };
+  const skip = (): void => block(() => {}, () => skip());
+  const top = (head: string[]): void => {
+    if (head[0] !== 'server' || head.length !== 1) {
+      block(() => {}, top);
+      return;
+    }
+    const server: ServerBlock = { listen: [], names: [], directives: {}, locations: [] };
+    block(
+      (w) => {
+        if (w[0] === 'listen') server.listen.push(w.slice(1));
+        else if (w[0] === 'server_name') server.names.push(...w.slice(1));
+        else if (w[0] !== undefined && server.directives[w[0]] === undefined) server.directives[w[0]] = w.slice(1).join(' ');
+      },
+      (h) => {
+        const path = h[0] === 'location' ? (h.length === 2 ? h[1] : h.length === 3 && (h[1] === '=' || h[1] === '^~') ? h[2] : undefined) : undefined;
+        if (path === undefined) {
+          skip();
+          return;
+        }
+        const directives: Record<string, string> = {};
+        block((w) => {
+          if (w[0] !== undefined && directives[w[0]] === undefined) directives[w[0]] = w.slice(1).join(' ');
+        }, () => skip());
+        server.locations.push({ path, exact: h[1] === '=', directives });
+      },
+    );
+    out.push(server);
+  };
+  while (i < tokens.length) {
+    const words: string[] = [];
+    while (i < tokens.length && !['{', ';', '}'].includes(tokens[i]!.text)) words.push(tokens[i++]!.text);
+    const t = tokens[i++]?.text;
+    if (t === '{') top(words);
+  }
+  return out;
+}
+
+/** What else a (re)loading nginx reads besides its config: the certificate quest's TLS model registers
+ *  here (src/sim/tls.ts tlsLoad; commands.ts, only in a build with the release flag certQuest). */
+export const NGINX_LOAD_HOOKS: ((s: SimState) => void)[] = [];
+
+/** nginx (re)loads: it runs what its files say now (or keeps what it ran when the test fails), and
+ *  reads what its hooks read (the certificates it serves). */
+export function loadNginx(s: SimState): void {
+  s.nginxLoaded = nginxConfigText(s);
+  for (const h of NGINX_LOAD_HOOKS) h(s);
+}
+
 /** What a (re)loading nginx reads now: its files joined, or what it ran before when the test fails. */
 export function nginxConfigText(s: SimState): string {
   const r = nginxTest(s);
@@ -198,7 +284,7 @@ export const nginx: Command = (ctx, args) => {
     if (signal === 'reload') {
       const r = test();
       if (!r.ok) return fail(r.lines.slice(0, 1));
-      ctx.s.nginxLoaded = nginxConfigText(ctx.s);
+      loadNginx(ctx.s);
       svc.logs.push(`${clock(ctx.s)} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: signal process started`);
     }
     if (signal === 'stop' || signal === 'quit') svc.state = 'inactive';
