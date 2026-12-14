@@ -229,7 +229,7 @@ asks only what their town teaches.
   onto the road is left out too, and `tools/check-dist.mjs` refuses `dist/` when a trace of it is there. The
   hints preview turns it on (`tools/preview/deploy.sh hints`).
 - **Uplink Road** (`content/maps/uplink-road.json`): from the east end of Junior Village's library lane, a
-  road through the woods, two encounters (Tijs, a hiker with a laptop; Yara, a courier whose scanner will not
+  road through the woods, two encounters (Tijs, a hiker with a laptop; Saar, a courier whose scanner will not
   connect), and at the end the relay hut with Hanneke, the Ops Leader. The village changes by two trees: the
   library lane runs on to the map's edge, which with the flag off is just the edge of the village.
 - **Hanneke's battle**: eight rounds, five with cards and three typed commands, Resolve 120, Confidence 100,
