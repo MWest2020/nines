@@ -461,11 +461,11 @@ const systemctl: Command = (ctx, args) => {
   const svc = own(ctx.s.services, unit);
   switch (sub) {
     case 'status':
-      if (!svc) return fail([ctx.t('sh.unit_not_found', { unit })], 4);
+      if (!svc) return fail([ctx.t('sh.unit_not_found', { unit: unitFile(unit) })], 4);
       return { out: statusBlock(ctx, unit), exit: svc.state === 'active' ? 0 : 3, fail: false };
     case 'restart':
     case 'start': {
-      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
+      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit: unitFile(unit), verb: sub })], 5);
       const rule = own(ctx.serviceRules, unit);
       const spec = own(ctx.spec.services, unit)?.restart;
       const now = clock(ctx.s);
@@ -482,7 +482,7 @@ const systemctl: Command = (ctx, args) => {
           `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
           `${now} ${ctx.s.host} systemd[1]: Failed to start ${unitFile(unit)} - ${svc.description}.`,
         );
-        return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
+        return fail([ctx.t('sh.restart_failed', { unit: unitFile(unit) }), ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
       }
       // the metrics server loads its rule files as it starts: one that does not check keeps it down
       const obs = ctx.spec.observability;
@@ -496,7 +496,7 @@ const systemctl: Command = (ctx, args) => {
           `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Main process exited, code=exited, status=1/FAILURE`,
           `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
         );
-        return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
+        return fail([ctx.t('sh.restart_failed', { unit: unitFile(unit) }), ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
       }
       if (rule === undefined || test(rule, ctx.env)) {
         svc.state = 'active';
@@ -522,10 +522,10 @@ const systemctl: Command = (ctx, args) => {
         `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Failed with result 'exit-code'.`,
         `${now} ${ctx.s.host} systemd[1]: Failed to start ${unitFile(unit)} - ${svc.description}.`,
       );
-      return fail([ctx.t('sh.restart_failed', { unit }), ctx.t('sh.restart_failed_hint', { unit })]);
+      return fail([ctx.t('sh.restart_failed', { unit: unitFile(unit) }), ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
     }
     case 'stop': {
-      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
+      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit: unitFile(unit), verb: sub })], 5);
       const now = clock(ctx.s);
       if (svc.state === 'active') svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Stopping ${unitFile(unit)} - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Deactivated successfully.`);
       svc.state = 'inactive';
@@ -534,14 +534,14 @@ const systemctl: Command = (ctx, args) => {
       return ok();
     }
     case 'reload': {
-      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit, verb: sub })], 5);
+      if (!svc) return fail([ctx.t('sh.restart_not_found', { unit: unitFile(unit), verb: sub })], 5);
       if (svc.state !== 'active') return fail([`${unitFile(unit)} is not active, cannot reload.`]);
       const conf = unit === 'nginx' ? nginxTest(ctx.s) : null;
       const now = clock(ctx.s);
       if (conf && !conf.ok) {
         // the running nginx keeps its old config; the reload job fails
         svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unitFile(unit)} - ${svc.description}...`, ...conf.lines.map((l) => `${now} ${ctx.s.host} nginx[${1200 + ctx.s.counters.commands}]: ${l}`), `${now} ${ctx.s.host} systemd[1]: ${unitFile(unit)}: Control process exited, code=exited, status=1/FAILURE`, `${now} ${ctx.s.host} systemd[1]: Reload failed for ${unitFile(unit)} - ${svc.description}.`);
-        return fail([`Job for ${unitFile(unit)} failed because the control process exited with error code.`, ctx.t('sh.restart_failed_hint', { unit })]);
+        return fail([`Job for ${unitFile(unit)} failed because the control process exited with error code.`, ctx.t('sh.restart_failed_hint', { unit: unitFile(unit) })]);
       }
       if (unit === 'nginx') loadNginx(ctx.s);
       svc.logs.push(`${now} ${ctx.s.host} systemd[1]: Reloading ${unitFile(unit)} - ${svc.description}...`, `${now} ${ctx.s.host} systemd[1]: Reloaded ${unitFile(unit)} - ${svc.description}.`);

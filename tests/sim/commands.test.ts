@@ -1309,5 +1309,8 @@ describe('openssl and certbot: the edges a player finds', () => {
     expect(st).toContain('Started b.timer - B.');
     expect(st).not.toContain('b.timer.service');
     expect(sh(s, 'systemctl is-enabled c.timer')).toContain('c.timer: No such file');
+    expect(sh(s, 'systemctl status c.timer')).toBe('Unit c.timer could not be found.');
+    expect(sh(s, 'systemctl start c.timer')).toBe('Failed to start c.timer: Unit c.timer not found.');
+    expect(sh(s, 'systemctl status nope')).toBe('Unit nope.service could not be found.');
   });
 });
