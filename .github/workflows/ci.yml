@@ -134,6 +134,16 @@ jobs:
           NINES_RELEASE=certQuest npx vite build --outDir test-results/preview-cert --logLevel warn
           node tools/check-dist.mjs test-results/preview-cert --release=certQuest
           CERT_BUILD=test-results/preview-cert "$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/cert_smoke.py "$RUNNER_TEMP/cert-shots"
+      # The world map's first road (release flag worldMap, off in production; docs/explanation/world-map.md): the
+      # flag-on copy builds and passes check-dist; Uplink Road walked onto, Tijs's battle with a typed command
+      # won, Hanneke's leader fight lost (back to the village) and won (the knock-out, the title), a typed round
+      # on a phone; production's lane ends at the village's edge and dist/ names none of it
+      # (tests/e2e/worldmap_smoke.py)
+      - name: The world map's first road, the flag-on copy and production
+        run: |
+          NINES_RELEASE=worldMap npx vite build --outDir test-results/preview-worldmap --logLevel warn
+          node tools/check-dist.mjs test-results/preview-worldmap --release=worldMap
+          WORLDMAP_BUILD=test-results/preview-worldmap "$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/worldmap_smoke.py "$RUNNER_TEMP/worldmap-shots"
       # vim, nano and the built-in editor with a phone keyboard that composes words, opening and
       # closing, turned (Mark's S23, 2 Dec 2026: "vim openen brak ook alles"; tests/e2e/editor_smoke.py).
       - name: Check the editors with a phone keyboard
