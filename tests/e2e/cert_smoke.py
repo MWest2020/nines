@@ -69,7 +69,8 @@ def save_json() -> str:
 def context(browser):
     ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="en-US")
     ctx.add_init_script(PAST_INTRO)
-    ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save_json())}); sessionStorage.setItem('seeded', '1'); }}")
+    # in a try, as PAST_INTRO: the script runs in every document, and one without storage throws
+    ctx.add_init_script(f"try {{ if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save_json())}); sessionStorage.setItem('seeded', '1'); }} }} catch (e) {{}}")
     ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith("http://127.0.0.1:") and not r.url.startswith(("data:", "blob:")) else None)
     ctx.on("page", lambda pg: pg.on("pageerror", lambda e: ERRORS.append(str(e))))
     return ctx

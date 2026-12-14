@@ -929,8 +929,8 @@
         "summary": "The village website says \"Your connection is not private\". Find out why on web-02, renew the certificate, make www work too, and make sure it renews by itself.",
         "motd": "web-02. The village website (juniorvillage.example.test) shows a privacy warning since yesterday. The ticket is in ~/ticket.txt.",
         "objectives": [
-          "juniorvillage.example.test opens over https without a warning",
-          "www.juniorvillage.example.test opens over https without a warning too",
+          "The village website opens over https without a warning",
+          "Its www. address opens over https without a warning too",
           "The certificate renews by itself again (certbot.timer)"
         ],
         "hints": {
@@ -955,8 +955,8 @@
         "summary": "De dorpswebsite zegt \"Je verbinding is niet privé\". Zoek op web-02 uit waarom, vernieuw het certificaat, laat www ook werken en zorg dat het vanzelf vernieuwt.",
         "motd": "web-02. De dorpswebsite (juniorvillage.example.test) geeft sinds gisteren een privacywaarschuwing. Het ticket staat in ~/ticket.txt.",
         "objectives": [
-          "juniorvillage.example.test opent over https zonder waarschuwing",
-          "www.juniorvillage.example.test opent ook over https zonder waarschuwing",
+          "De dorpswebsite opent over https zonder waarschuwing",
+          "Het www.-adres opent ook over https zonder waarschuwing",
           "Het certificaat vernieuwt weer vanzelf (certbot.timer)"
         ],
         "hints": {
