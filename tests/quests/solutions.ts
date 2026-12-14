@@ -20,8 +20,17 @@ export const swap = (path: string, ...pairs: [string, string][]): Step =>
 export const append = (path: string, line: string): Step => edit(path, (text) => `${text}${line}`);
 
 /** A short reference solution per quest, as typed: commands and editor saves. The observatory's
- *  quests (release flag observatory) are played on a build with that flag (tests/quests/par.test.ts). */
+ *  quests (release flag observatory) and the expired certificate (release flag certQuest) are played on a
+ *  build with those flags (tests/quests/par.test.ts PAR_FLAGS). */
 export const SOLUTIONS: Record<string, Step[]> = {
+  'expired-cert': [
+    'cat ~/ticket.txt',
+    'curl -I https://juniorvillage.example.test',
+    'sudo certbot certificates',
+    'sudo certbot certonly --webroot -w /var/www/village -d juniorvillage.example.test -d www.juniorvillage.example.test --expand',
+    'sudo systemctl reload nginx',
+    'sudo systemctl enable --now certbot.timer',
+  ],
   'obs-first-light': ['dashboard panel latency', swap('/home/dev/incident.md', ['Culprit:', 'Culprit: payments-db'])],
   'obs-reading-stars': ["promtool query instant localhost:9090 'sum by (instance) (rate(http_requests_total{code=~\"5..\"}[5m]))'", swap('/etc/nginx/conf.d/api.conf', ['  server api-3:8080;\n', '']), 'systemctl reload nginx'],
   'obs-logs-dark': ["logcli query '{app=\"checkout\"} |= \"error\"'", swap('/etc/checkout/checkout.env', ['payments.internl', 'payments.internal']), 'systemctl restart checkout'],

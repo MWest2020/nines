@@ -747,6 +747,9 @@ function serverRoom() {
   m.object('rack-k8s-01', 'terminal', 12, 3, { host: 'jump-01' }); // the Kubernetes jump host
   m.object('rack-bank-01', 'terminal', 9, 3, { host: 'pb-staging-02' }); // Polderbank's staging server, for the pentest
   m.object('rack-bakery-01', 'terminal', 5, 3, { host: 'bakery-01' }); // the bakery's web shop, for the contractor hotfix
+  // the village website's server, for the expired certificate (release flag certQuest: with it off the loader
+  // leaves the object out, and the rack is a rack like its neighbours)
+  m.object('rack-web-02', 'terminal', 3, 3, { host: 'web-02', release: 'certQuest' });
   return m;
 }
 

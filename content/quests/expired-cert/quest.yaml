@@ -1,0 +1,24 @@
+# The expired certificate (Mark's mail of 14 Dec 2026: "Do we have a cert quest in junior village? I think
+# would be a very good one."; DESIGN.md, The expired certificate). Behind the release flag certQuest
+# (src/core/flags.ts): the village website says "Your connection is not private". On web-02 (rack JV-A2 in
+# the server room) the player finds the expired certificate with openssl, renews it with certbot, reloads
+# nginx so it serves the new one, gets www into the certificate as well, and turns the renewal timer back on,
+# which nobody did after the site moved to web-02. Bas gives it once his first outage is behind him.
+schema: 1
+id: expired-cert
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: linux
+paths: [sre, systems, devops]
+roadmap_node: linux-services
+requires: [service-down]
+release: certQuest
+giver: bas
+start: {map: server-room, object: rack-web-02}
+reward: {money: 200, xp: 30}
+dialogue:
+  offer: [offer.1, offer.2, offer.3]
+  active: [active.1]
+  done: [done.1, done.2]

@@ -479,9 +479,9 @@ describe('the validator rejects broken content', () => {
     expect(on.errors).toEqual([]);
     expect(on.bundle!.maps.find((m) => m.id === 'library')!.map.properties).toBeUndefined();
   });
-  it('release flags: an unknown flag is refused, and release is for doors and spawn points only among map objects', () => {
+  it('release flags: an unknown flag is refused, and release is for doors, spawn points and terminals only among map objects', () => {
     expect(errorsAfter('npcs/evi/npc.yaml', (s) => s.replace('id: evi\n', 'id: evi\nrelease: observatorium\n'))).toMatch(/release: "observatorium" is not a release flag of src\/core\/flags\.json/);
-    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "swag-stand",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'))).toMatch(/object "swag-stand": release is for a door \(the way to a flagged map\) or a spawn point, not a shop/);
+    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "swag-stand",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'))).toMatch(/object "swag-stand": release is for a door \(the way to a flagged map\), a spawn point or a terminal, not a shop/);
   });
   it('release flags: barrier none is for a release door, and is none or nothing', () => {
     // Loopback Lane's way out of the village (release newGameIntro, barrier none)

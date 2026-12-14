@@ -36,8 +36,9 @@ export const LANGS: readonly LocaleId[] = ['en', 'nl'];
 
 /** Release flags whose terminal quests are in the pack: the observatory's preview has the mentor hint
  *  (tools/preview/deploy.sh, Mark's go of 10 Dec 2026). Their texts name no brand; a command can name a
- *  data source type (gcx datasources loki query), which only the Worker holds, never the game's build. */
-export const PREVIEW_RELEASE: readonly string[] = ['observatory'];
+ *  data source type (gcx datasources loki query), which only the Worker holds, never the game's build.
+ *  certQuest: the hints preview has the expired certificate (Mark's mail of 14 Dec 2026). */
+export const PREVIEW_RELEASE: readonly string[] = ['observatory', 'certQuest'];
 
 /** A template's times (@{03:12:01|%H:%M}) become an ellipsis: the mentor needs no clock. */
 const plain = (s: string): string => s.replace(/@\{[^}]*\}/g, '…').replace(/\s+/g, ' ').trim();

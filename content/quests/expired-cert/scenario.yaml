@@ -1,0 +1,207 @@
+# web-02: Junior Village's website, juniorvillage.example.test, moved here from web-01 forty days ago.
+# Its certificate (from the simulated Example ACME CA, src/sim/tls.ts, by certbot) ran out two days
+# ago: certbot renews nothing by itself, a systemd timer runs it, and Bas's move checklist
+# (~/notes/web-02-move.txt) left certbot.timer off on the new machine. The certificate never had www in it.
+#
+# A good play: see the problem (curl over https, or openssl s_client), find the dates (openssl x509,
+# certbot certificates), sudo certbot renew (it works: port 80 serves the ACME challenge from
+# /var/www/village), then notice that the browser still sees the old certificate: nginx reads its
+# certificate files when it starts or reloads (sudo systemctl reload nginx). Then www: a certificate covers
+# only the names in it (openssl x509 -ext subjectAltName); certbot certonly --webroot -w /var/www/village with
+# a -d for each name and --expand gets one with both. Last, why it happened: systemctl list-timers --all,
+# and sudo systemctl enable --now certbot.timer.
+#
+# Damage: deleting certbot's files for the site (the renewal file, the live folder's key) costs a re-setup.
+schema: 1
+host: web-02
+user: dev
+home: /home/dev
+par: 8  # commands a good play types (DESIGN.md, Par); tests/quests/par.test.ts
+challenge: {goal: challenge.goal}  # challenge mode (DESIGN.md, Challenge mode)
+motd: motd
+mounts:
+  - {path: /, device: /dev/sda1, size: 20G, base_used: 5G}
+packages: {installed: [curl]}
+dirs: [/tmp, /var/www/village/.well-known/acme-challenge, /var/log/letsencrypt]
+tls:
+  names: [juniorvillage.example.test, www.juniorvillage.example.test]
+  certs:
+    MIIDzTCCA1OgAwIBAgISBJvVillageWebsiteOldCertNotRealAtAll01:
+      not_before: "-92d 03:12"
+      not_after: "-2d 03:12"
+      san: [juniorvillage.example.test]
+files:
+  /home/dev/ticket.txt: |
+    TICKET JV-1142    opened @{-1d 08:40|%d %b %H:%M} by Truus (the village website)
+    Assigned to: on call (Bas), handed to you
+
+    Since yesterday morning the village website says "Your connection is not
+    private". People think we have been hacked. The Repair Café's opening hours
+    and the library's events are on there!
+
+    Also: Henk says https://www.juniorvillage.example.test has "always" given a
+    warning, a different one. Can that be fixed while you're at it?
+  /home/dev/notes/web-02-move.txt: |
+    Move the village website from web-01 to web-02 (Bas, @{-40d 14:00|%d %b})
+
+    [x] copy /var/www/village
+    [x] copy /etc/letsencrypt (certificates and certbot's renewal file)
+    [x] nginx config: /etc/nginx/sites-enabled/village
+    [x] web-01: systemctl disable --now certbot.timer
+        (two machines renewing one certificate = trouble)
+    [x] DNS: juniorvillage.example.test and www point at web-02
+    [ ] web-02: systemctl enable --now certbot.timer   <- after the DNS switch
+    [x] turn off web-01
+  /etc/nginx/nginx.conf: |
+    user www-data;
+    events {}
+    http {
+      include /etc/nginx/sites-enabled/*;
+    }
+  /etc/nginx/sites-enabled/village: |
+    # Junior Village's website (Truus writes the pages, on call keeps it running)
+    server {
+        listen 80;
+        server_name juniorvillage.example.test www.juniorvillage.example.test;
+
+        # the CA checks that we own the names here, over plain http (certbot --webroot)
+        location /.well-known/acme-challenge/ {
+            root /var/www/village;
+        }
+        location / {
+            return 301 https://$host$request_uri;
+        }
+    }
+
+    server {
+        listen 443 ssl;
+        http2 on;
+        server_name juniorvillage.example.test www.juniorvillage.example.test;
+
+        ssl_certificate     /etc/letsencrypt/live/juniorvillage.example.test/fullchain.pem;
+        ssl_certificate_key /etc/letsencrypt/live/juniorvillage.example.test/privkey.pem;
+        ssl_protocols       TLSv1.2 TLSv1.3;
+
+        root /var/www/village;
+        index index.html;
+    }
+  /var/www/village/index.html: |
+    <h1>Junior Village</h1>
+    <p>Repair Café: Saturdays 10:00 to 14:00, in the park. Library meetup: Thursday evening.</p>
+  /etc/letsencrypt/live/juniorvillage.example.test/README: |
+    certbot keeps the newest version of this site's certificate here; older ones are in
+    ../../archive/juniorvillage.example.test. A renewal replaces these files.
+
+      cert.pem       the certificate alone
+      chain.pem      the CA's intermediate certificate
+      fullchain.pem  cert.pem and chain.pem together: what a web server should send
+      privkey.pem    the private key. It stays on this machine.
+  /etc/letsencrypt/live/juniorvillage.example.test/cert.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIDzTCCA1OgAwIBAgISBJvVillageWebsiteOldCertNotRealAtAll01
+    -----END CERTIFICATE-----
+  /etc/letsencrypt/live/juniorvillage.example.test/chain.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIFBTCCAu2gAwIBAgIQExampleAcmeCaEA1IntermediateNotRealAtAll
+    -----END CERTIFICATE-----
+  /etc/letsencrypt/live/juniorvillage.example.test/fullchain.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIDzTCCA1OgAwIBAgISBJvVillageWebsiteOldCertNotRealAtAll01
+    -----END CERTIFICATE-----
+    -----BEGIN CERTIFICATE-----
+    MIIFBTCCAu2gAwIBAgIQExampleAcmeCaEA1IntermediateNotRealAtAll
+    -----END CERTIFICATE-----
+  /etc/letsencrypt/live/juniorvillage.example.test/privkey.pem: {size: 241}
+  /etc/letsencrypt/archive/juniorvillage.example.test/cert1.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIDzTCCA1OgAwIBAgISBJvVillageWebsiteOldCertNotRealAtAll01
+    -----END CERTIFICATE-----
+  /etc/letsencrypt/archive/juniorvillage.example.test/chain1.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIFBTCCAu2gAwIBAgIQExampleAcmeCaEA1IntermediateNotRealAtAll
+    -----END CERTIFICATE-----
+  /etc/letsencrypt/archive/juniorvillage.example.test/fullchain1.pem: |
+    -----BEGIN CERTIFICATE-----
+    MIIDzTCCA1OgAwIBAgISBJvVillageWebsiteOldCertNotRealAtAll01
+    -----END CERTIFICATE-----
+    -----BEGIN CERTIFICATE-----
+    MIIFBTCCAu2gAwIBAgIQExampleAcmeCaEA1IntermediateNotRealAtAll
+    -----END CERTIFICATE-----
+  /etc/letsencrypt/archive/juniorvillage.example.test/privkey1.pem: {size: 241}
+  /etc/letsencrypt/renewal/juniorvillage.example.test.conf: |
+    # renew_before_expiry = 30 days
+    version = 2.9.0
+    archive_dir = /etc/letsencrypt/archive/juniorvillage.example.test
+    cert = /etc/letsencrypt/live/juniorvillage.example.test/cert.pem
+    privkey = /etc/letsencrypt/live/juniorvillage.example.test/privkey.pem
+    chain = /etc/letsencrypt/live/juniorvillage.example.test/chain.pem
+    fullchain = /etc/letsencrypt/live/juniorvillage.example.test/fullchain.pem
+
+    # Options used in the renewal process
+    [renewalparams]
+    account = 7c3e9a1f04b2d8e6a5c1f09b3d7e2a48
+    authenticator = webroot
+    webroot_path = /var/www/village,
+    server = https://acme.ca.invalid/directory
+    key_type = ecdsa
+    [[webroot_map]]
+    juniorvillage.example.test = /var/www/village
+  /var/log/letsencrypt/letsencrypt.log: |
+    @{-41d 15:20:07|%Y-%m-%d %H:%M:%S},412:DEBUG:certbot._internal.main:certbot version: 2.9.0
+    @{-41d 15:20:07|%Y-%m-%d %H:%M:%S},413:DEBUG:certbot._internal.main:Arguments: ['-q']
+    @{-41d 15:20:08|%Y-%m-%d %H:%M:%S},101:INFO:certbot._internal.renewal:Cert not yet due for renewal
+    @{-41d 15:20:08|%Y-%m-%d %H:%M:%S},102:DEBUG:certbot._internal.renewal:no renewal failures
+  /var/log/nginx/error.log: |
+    @{-40d 14:31:02|%Y/%m/%d %H:%M:%S} [notice] 812#812: signal process started
+services:
+  nginx:
+    description: A high performance web server and a reverse proxy server
+    state: active
+    enabled: true
+    logs:
+      - "@{-40d 14:31:02} web-02 systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server."
+  certbot:
+    description: Certbot
+    state: inactive
+    enabled: false
+    logs:
+      - "@{-92d 03:11:58} web-01 systemd[1]: Starting certbot.service - Certbot..."
+      - "@{-92d 03:12:09} web-01 systemd[1]: certbot.service: Deactivated successfully."
+      - "@{-92d 03:12:09} web-01 systemd[1]: Finished certbot.service - Certbot."
+      - "@{-41d 15:20:06} web-01 systemd[1]: Starting certbot.service - Certbot..."
+      - "@{-41d 15:20:08} web-01 systemd[1]: certbot.service: Deactivated successfully."
+      - "@{-41d 15:20:08} web-01 systemd[1]: Finished certbot.service - Certbot."
+  certbot.timer:
+    description: Run certbot twice daily
+    state: inactive
+    enabled: false
+    logs: []
+  logrotate.timer:
+    description: Daily rotation of log files
+    state: active
+    enabled: true
+    logs: []
+quick:
+  - "cat ~/ticket.txt"
+  - curl -I https://juniorvillage.example.test
+  - openssl s_client -connect localhost:443
+  - sudo certbot certificates
+  - systemctl list-timers --all
+objectives:
+  - {id: site, text: obj.site, done_when: 'tls_ok("juniorvillage.example.test")'}
+  - {id: www, text: obj.www, done_when: 'tls_ok("www.juniorvillage.example.test")'}
+  - {id: timer, text: obj.timer, done_when: 'enabled("certbot.timer") && service("certbot.timer") == "active"'}
+hints:
+  - {id: look, when: 'commands >= 3 && !ran("curl") && !ran("openssl") && !ran("certbot")', text: hint.look}
+  - {id: who, when: '(ran("curl") || ran("openssl")) && !ran("certbot") && commands >= 5', text: hint.who}
+  - {id: renew, when: 'ran("certbot") && tls_days_left("juniorvillage.example.test") < 0 && !ran("certbot renew") && !ran("certbot certonly") && commands >= 7', text: hint.renew}
+  # certbot saved a new certificate (the live file just changed), but nginx still serves the one it read at start
+  - {id: reload, when: 'age("/etc/letsencrypt/live/juniorvillage.example.test/cert.pem") < 600 && tls_days_left("juniorvillage.example.test") < 0', text: hint.reload}
+  - {id: names, when: 'tls_ok("juniorvillage.example.test") && !tls_ok("www.juniorvillage.example.test")', text: hint.www}
+  - {id: why, when: 'tls_ok("juniorvillage.example.test") && tls_ok("www.juniorvillage.example.test") && !(enabled("certbot.timer") && service("certbot.timer") == "active")', text: hint.timer}
+events:
+  - id: certs-gone
+    when: 'removed("/etc/letsencrypt/renewal/juniorvillage.example.test.conf") || removed("/etc/letsencrypt/live/juniorvillage.example.test/privkey.pem") || removed("/etc/letsencrypt/live/juniorvillage.example.test/fullchain.pem")'
+    say: event.certs_gone
+    money: -50
+    reset: true
