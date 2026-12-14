@@ -51,6 +51,8 @@ export interface OverlayOptions {
   /** AI tokens: an unlocked hint shows its price and is revealed once paid. Without a gate,
    *  hints show at once. */
   hints?: HintGate;
+  /** false: a lost Tech Leader fight ends like any other (the test route's practice), with no way back to town */
+  retreat?: boolean;
   /** A try ended: record it. Returns lines (translated) to show under the verdict. */
   record: (outcome: 'won' | 'lost') => string[];
   parent?: HTMLElement;
@@ -263,11 +265,17 @@ class BattleOverlay {
         case 'encounter':
           // read by screen readers, and shown where the war room has no caption (landscape phones)
           this.log.append(el('p', 'nb-enc-line', this.encounter()));
-          // what wins: the pass mark, said once at the start of every try
-          this.log.append(el('p', 'nb-narr nb-pass-rule', t('ui.battle.pass_rule', { need: this.s.battle.need })));
+          // what wins: the pass mark, said once at the start of every try; a Tech Leader's knock-out rule
+          this.log.append(
+            el('p', 'nb-narr nb-pass-rule', S.hasPassMark(this.s) ? t('ui.battle.pass_rule', { need: this.s.battle.need }) : t('ui.battle.leader.rule', { name: this.foeName(), meter: this.hpLabel() })),
+          );
           break;
         case 'narration':
           this.log.append(el('p', 'nb-narr', t(e.text)));
+          break;
+        case 'phase':
+          // a Tech Leader changes gear (docs/explanation/world-map.md, Phases)
+          this.log.append(el('p', 'nb-narr nb-phase', t(e.text)));
           break;
         case 'attack': {
           // the opponent's move: an alert line from the incident's screen, or the person's own words
@@ -304,7 +312,11 @@ class BattleOverlay {
           const row = el('div', 'nb-msg nb-you');
           const bubble = el('div', 'nb-bubble');
           bubble.append(el('span', 'nb-who', t('ui.battle.you')));
-          if (e.ordered) {
+          if (e.typed) {
+            // a typed line, as typed: never a locale key
+            const code = el('code', 'nb-typed', `$ ${e.texts[0] ?? ''}`);
+            bubble.append(code);
+          } else if (e.ordered) {
             const ol = el('ol');
             for (const k of e.texts) ol.append(el('li', undefined, t(k)));
             bubble.append(ol);
@@ -332,6 +344,7 @@ class BattleOverlay {
           const deltas = this.deltas(e.confidence, e.pressure);
           if (deltas) head.append(' ', el('span', 'nb-delta', `· ${deltas}`));
           note.append(head);
+          if (e.shown !== undefined) note.append(this.shownLine(e.shown));
           for (const k of e.explanations) note.append(el('p', undefined, t(k)));
           this.log.append(note);
           break;
@@ -355,6 +368,13 @@ class BattleOverlay {
         this.log.scrollTop = Math.max(0, top);
       });
     }
+  }
+
+  /** After a command round's answer that was not perfect: one right line, as a command. */
+  private shownLine(cmd: string): El {
+    const p = el('p', 'nb-shown');
+    p.append(`${this.t('ui.battle.command_answer')} `, el('code', 'nb-typed', `$ ${cmd}`));
+    return p;
   }
 
   private mark(grade: Grade): El {
@@ -471,7 +491,9 @@ class BattleOverlay {
     const max = s.battle.max;
     const name = this.foeName();
     this.setPlate(sc.foePlate, name, this.hpLabel(), s.state.pressure, max.pressure, 'nb-them');
-    this.setPlate(sc.myPlate, t('ui.battle.you'), t('ui.battle.confidence'), s.state.confidence, max.confidence, `nb-${S.confidenceTone(s.state.confidence, max.confidence)}`, S.scoreOf(s));
+    // a Tech Leader's fight has no pass mark: the plate shows Confidence itself
+    const pass = S.hasPassMark(s) ? S.scoreOf(s) : undefined;
+    this.setPlate(sc.myPlate, t('ui.battle.you'), t('ui.battle.confidence'), s.state.confidence, max.confidence, `nb-${S.confidenceTone(s.state.confidence, max.confidence)}`, pass);
     sc.monName.textContent = name;
 
     // the incident's monitor draws the opponent's meter after every answer of this try
@@ -505,7 +527,7 @@ class BattleOverlay {
       if (deltas) cap.append(el('p', 'nb-hit-deltas', deltas));
     } else if (s.phase === 'end') {
       const won = s.state.status === 'won';
-      cap.append(el('p', won ? 'nb-hit-line nb-g-best' : 'nb-hit-line nb-g-weak', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : 'ui.battle.lost')}`));
+      cap.append(el('p', won ? 'nb-hit-line nb-g-best' : 'nb-hit-line nb-g-weak', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : S.hasPassMark(s) ? 'ui.battle.lost' : 'ui.battle.leader.lost')}`));
       // the opponent gives in: its first line (Vonk: "You are right, I am sorry.") under the verdict
       const sorry = S.conceded(s)[0];
       if (sorry) cap.append(el('p', 'nb-concede-line', `${this.opts.speaker}: ${t(sorry)}`));
@@ -614,17 +636,19 @@ class BattleOverlay {
     instr.append(t(ins.key, ins.params));
     this.answer.append(instr);
     const mode = S.interactionOf(v.round);
+    const send = this.button(t('ui.battle.send'), () => this.send(), true);
     if (mode === 'order') this.answer.append(this.orderList(v.round));
+    else if (mode === 'type') this.answer.append(this.commandLine(send));
     else this.answer.append(this.pickList(mode));
 
     const foot = el('div', 'nb-foot');
     const count = el('span', 'nb-count');
     if (mode === 'many') count.textContent = t('ui.battle.picked', { n: s.selection.length, of: v.pick });
-    const send = this.button(t('ui.battle.send'), () => this.send(), true);
     send.dataset.action = 'send';
     send.disabled = !S.canSend(s);
     foot.append(count, send);
     this.answer.append(foot);
+    if (mode === 'type') return;
 
     // keep the keyboard where it was across a redraw
     if (!focusedId) return;
@@ -634,6 +658,39 @@ class BattleOverlay {
     const arrow = focusedArrow ? item.querySelector<HTMLButtonElement>(`[data-arrow="${focusedArrow}"]`) : null;
     if (arrow && !arrow.disabled) arrow.focus();
     else item.focus();
+  }
+
+  /**
+   * A command round's prompt: one line to type after a `$`, Enter or Send to answer. Typing changes
+   * only the selection (S.typeLine) and the Send button, never redraws, so the caret stays put. No
+   * autocorrect, capitals or suggestions: a phone keyboard must not "fix" a command.
+   */
+  private commandLine(send: HTMLButtonElement): El {
+    const { t, s } = this;
+    const row = el('div', 'nb-cmdline');
+    const dollar = el('label', 'nb-dollar', '$');
+    const input = el('input', 'nb-cmd');
+    input.id = 'nb-cmd';
+    dollar.htmlFor = input.id;
+    input.type = 'text';
+    input.value = s.selection[0] ?? '';
+    input.maxLength = 200;
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('enterkeyhint', 'send');
+    input.setAttribute('aria-labelledby', 'nb-instr');
+    input.placeholder = t('ui.battle.command_placeholder');
+    input.tabIndex = 0;
+    const q = this.questionId();
+    if (q) input.setAttribute('aria-describedby', q);
+    input.addEventListener('input', () => {
+      this.s = S.typeLine(this.s, input.value);
+      send.disabled = !S.canSend(this.s);
+    });
+    row.append(dollar, input);
+    return row;
   }
 
   /** A move label: the word in a square tag, its colour only a second cue. */
@@ -819,7 +876,7 @@ class BattleOverlay {
     const won = s.state.status === 'won';
     this.end.replaceChildren();
     const box = el('div', won ? 'nb-won' : 'nb-lost');
-    box.append(el('p', 'nb-verdict', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : 'ui.battle.lost')}`));
+    box.append(el('p', 'nb-verdict', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : S.hasPassMark(s) ? 'ui.battle.lost' : 'ui.battle.leader.lost')}`));
     const line = S.scoreLine(s);
     if (line) box.append(el('p', 'nb-score', t(line.key, line.vars)));
     // the opponent's own words when it gives in (Vonk's apology), then the narration
@@ -833,16 +890,24 @@ class BattleOverlay {
     for (const line of this.lines) box.append(el('p', 'nb-reward', line));
     if (won) box.append(el('p', 'nb-practice', t('ui.battle.practice_note')));
     const actions = el('div', 'nb-actions');
+    // a lost Tech Leader fight: no try on the spot, the way back to the last town (the game moves the
+    // player there once the overlay closes; docs/explanation/world-map.md, Losing)
+    const retreat = this.opts.retreat === false ? null : S.retreatOf(s);
     // a win can be practised again (no second reward); a loss is tried again
-    const again = this.button(t(won ? 'ui.battle.practice' : 'ui.battle.retry'), () => {
-      this.clearFx();
-      this.set(S.retry(this.s));
-      this.focusFirst();
-    }, !won);
-    again.dataset.action = 'retry';
+    const again = retreat
+      ? this.button(t('ui.battle.leader.retreat'), () => this.close(), true)
+      : this.button(t(won ? 'ui.battle.practice' : 'ui.battle.retry'), () => {
+          this.clearFx();
+          this.set(S.retry(this.s));
+          this.focusFirst();
+        }, !won);
+    again.dataset.action = retreat ? 'retreat' : 'retry';
     const close = this.button(t('ui.close'), () => this.close(), won);
     close.dataset.action = 'close';
-    actions.append(again, close);
+    if (retreat) {
+      box.append(el('p', 'nb-retreat', t('ui.battle.leader.keep')));
+      actions.append(again);
+    } else actions.append(again, close);
     box.append(actions);
     this.end.append(box);
 
@@ -857,8 +922,10 @@ class BattleOverlay {
       const yours = el('p', 'nb-yours');
       yours.append(this.mark(row.grade));
       if (row.crit) yours.append(' ', el('span', 'nb-crit-word', `· ${t('ui.battle.crit')}`));
-      yours.append(` · ${t('ui.battle.you')}: ${row.answer.map((k) => t(k)).join(row.ordered ? ' → ' : t('ui.list_sep'))}`);
+      if (row.typed) yours.append(` · ${t('ui.battle.you')}: `, el('code', 'nb-typed', `$ ${row.answer[0] ?? ''}`));
+      else yours.append(` · ${t('ui.battle.you')}: ${row.answer.map((k) => t(k)).join(row.ordered ? ' → ' : t('ui.list_sep'))}`);
       li.append(yours);
+      if (row.shown !== undefined) li.append(this.shownLine(row.shown));
       const why = el('div', 'nb-why');
       for (const k of row.explanations) why.append(el('p', undefined, t(k)));
       li.append(why);
@@ -866,7 +933,7 @@ class BattleOverlay {
     }
     this.end.append(ol);
     this.end.scrollTop = 0;
-    (won ? close : again).focus();
+    (won || !again.isConnected ? close : again).focus();
   }
 
   private focusFirst(): void {
@@ -898,6 +965,15 @@ class BattleOverlay {
       if (e.key === 'Enter' || e.key === ' ' || e.key.startsWith('Arrow')) {
         e.preventDefault();
         this.focusFirst();
+      }
+      return;
+    }
+    // a command round's line: Enter answers (keys typed into it are the input's own)
+    if (target.matches('input.nb-cmd')) {
+      // not while a phone keyboard or an IME is still composing a word: that Enter picks the word
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        this.send();
       }
       return;
     }

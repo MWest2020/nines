@@ -1,0 +1,106 @@
+// The world map's first road (release flag worldMap; docs/explanation/world-map.md): Uplink Road's two
+// encounters and Hanneke, Junior Village's Ops Leader, as the bundle of a build with the flag has them, and
+// nothing of them in a build without it.
+
+import { describe, expect, it } from 'vitest';
+import type { BattleRound, QuestEntry } from '../../src/content/types';
+import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
+import { commandGrade, perfectAnswer, worstAnswer } from '../../src/battle/score';
+import { releaseFlags } from '../../src/core/flags';
+import { stateOf } from '../../src/core/game';
+import { newGame } from '../../src/core/save';
+import { conversation } from '../../src/core/talk';
+import { loadContent } from '../../tools/content/load';
+import { CONTENT_DIR, contentWith, SCHEMA_DIR } from '../helpers';
+
+const bundle = () => contentWith(['worldMap']);
+const quest = (id: string): QuestEntry => bundle().quests.find((q) => q.id === id)!;
+const IDS = ['uplink-tijs', 'uplink-saar', 'uplink-leader'];
+
+/** Play a battle with one answer per round; the status and how many rounds it took. */
+function play(id: string, pick: (r: BattleRound) => string[]) {
+  const b = compileBattle(id, quest(id).battle!);
+  let s = startBattle(b);
+  let n = 0;
+  while (s.status === 'active') {
+    s = answerRound(b, s, pick(b.spec.rounds[s.round]!)).state;
+    n++;
+  }
+  return { status: s.status, rounds: n, confidence: s.confidence, pressure: s.pressure };
+}
+
+describe('Uplink Road in a build with worldMap', () => {
+  it('has the road, its three people and their quests, open from the start', () => {
+    expect(bundle().maps.some((m) => m.id === 'uplink-road')).toBe(true);
+    for (const id of IDS) {
+      expect(quest(id).quest.release).toBe('worldMap');
+      expect(stateOf(newGame('en', 1), bundle(), id)).toBe('available');
+    }
+    expect(conversation(newGame('en', 1), bundle(), 'hanneke')?.offer).toBe('uplink-leader');
+  });
+
+  it('makes Hanneke a Tech Leader: a knock-out in round 6 for a perfect play, lost after four misses', () => {
+    const spec = quest('uplink-leader').battle!;
+    expect(spec.kind).toBe('leader');
+    expect(spec.leader?.retreat).toEqual({ map: 'junior-village', point: 'uplink-road' });
+    expect(spec.rounds.filter((r) => r.type === 'command')).toHaveLength(3);
+    expect(play('uplink-leader', perfectAnswer)).toMatchObject({ status: 'won', rounds: 6, confidence: 100, pressure: 0 });
+    expect(play('uplink-leader', worstAnswer)).toMatchObject({ status: 'lost', rounds: 4, confidence: 0 });
+  });
+
+  it('forgives two misses and not three, wherever they fall', () => {
+    const rounds = quest('uplink-leader').battle!.rounds.length;
+    for (let a = 0; a < rounds; a++) {
+      for (let b = a + 1; b < rounds; b++) {
+        const two = (r: BattleRound) => {
+          const i = quest('uplink-leader').battle!.rounds.indexOf(r);
+          return i === a || i === b ? worstAnswer(r) : perfectAnswer(r);
+        };
+        // two misses in the first six rounds push the knock-out to round 8; later ones never come
+        expect(play('uplink-leader', two).status, `misses in rounds ${a + 1} and ${b + 1}`).toBe('won');
+        for (let c = b + 1; c < Math.min(rounds, 6); c++) {
+          const three = (r: BattleRound) => {
+            const i = quest('uplink-leader').battle!.rounds.indexOf(r);
+            return i === a || i === b || i === c ? worstAnswer(r) : perfectAnswer(r);
+          };
+          expect(play('uplink-leader', three).status, `misses in rounds ${a + 1}, ${b + 1} and ${c + 1}`).toBe('lost');
+        }
+      }
+    }
+  });
+
+  it('accepts the ways people really type the commands, and half of the near misses', () => {
+    const round = (q: string, id: string) => quest(q).battle!.rounds.find((r) => r.id === id)! as Extract<BattleRound, { type: 'command' }>;
+    expect(commandGrade(round('uplink-leader', 'journal'), 'sudo journalctl -u nginx.service -n 50')).toBe('best');
+    expect(commandGrade(round('uplink-leader', 'journal'), 'journalctl -u nginx')).toBe('fair');
+    expect(commandGrade(round('uplink-leader', 'reload'), 'sudo systemctl reload nginx')).toBe('best');
+    expect(commandGrade(round('uplink-leader', 'reload'), 'sudo systemctl restart nginx')).toBe('fair');
+    expect(commandGrade(round('uplink-leader', 'port'), 'sudo ss -pnlt')).toBe('best');
+    expect(commandGrade(round('uplink-leader', 'port'), 'sudo lsof -i :8080')).toBe('best');
+    expect(commandGrade(round('uplink-leader', 'port'), 'ss -tln')).toBe('fair');
+    expect(commandGrade(round('uplink-tijs', 'dfh'), 'df -Th')).toBe('best');
+    expect(commandGrade(round('uplink-saar', 'addr'), 'ip address show')).toBe('best');
+    expect(commandGrade(round('uplink-saar', 'addr'), 'ip route')).toBe('weak');
+  });
+
+  it('plays the two encounters as street battles: three rounds, won right, lost wrong', () => {
+    for (const id of ['uplink-tijs', 'uplink-saar']) {
+      expect(quest(id).battle!.kind).toBe('stakeholder');
+      expect(play(id, perfectAnswer)).toMatchObject({ status: 'won', rounds: 3 });
+      expect(play(id, worstAnswer)).toMatchObject({ status: 'lost' });
+    }
+  });
+
+  it('gives the title Village Operator for the win', () => {
+    expect(bundle().badges?.titles.find((t) => t.quest === 'uplink-leader')).toMatchObject({ id: 'village-operator' });
+  });
+});
+
+describe('a build without worldMap', () => {
+  it('has none of it: no road, no people, no quests, no title, no door out of the lane', () => {
+    const off = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags([]) });
+    expect(off.errors).toEqual([]);
+    const text = JSON.stringify(off.bundle);
+    expect(text).not.toMatch(/uplink|hanneke|tijs|village-operator|Dorpsoperator/i);
+  });
+});

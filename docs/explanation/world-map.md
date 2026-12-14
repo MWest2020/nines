@@ -230,8 +230,8 @@ asks only what their town teaches.
   hints preview turns it on (`tools/preview/deploy.sh hints`).
 - **Uplink Road** (`content/maps/uplink-road.json`): from the east end of Junior Village's library lane, a
   road through the woods, two encounters (Tijs, a hiker with a laptop; Saar, a courier whose scanner will not
-  connect), and at the end the relay hut with Hanneke, the Ops Leader. The village changes by two trees: the
-  library lane runs on to the map's edge, which with the flag off is just the edge of the village.
+  connect), and at the end the relay hut with Hanneke, the Ops Leader. In the village the
+  library lane runs on to the map's edge, where three trees stood; with the flag off it ends in a hedge there.
 - **Hanneke's battle**: eight rounds, five with cards and three typed commands, Resolve 120, Confidence 100,
   one phase line at 50%, knock-out rules, two hints, a title (Village Operator / Dorpsoperator) and a reward.
   Losing sends you back to the east end of the library lane.

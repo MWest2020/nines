@@ -75,9 +75,9 @@ import { createTranslator } from '../../src/core/i18n';
 import { attempt as boundaryAttempt } from '../../src/core/boundary';
 import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
-import { answerRound, compileBattle, hasPractice, MAX_ROUNDS, mainRounds, mayRunLong, startBattle } from '../../src/battle/engine';
+import { answerRound, compileBattle, DEFAULT_METERS, hasPractice, leaderSlack, MAX_ROUNDS, mainRounds, mayRunLong, startBattle } from '../../src/battle/engine';
 import { moveOf } from '../../src/battle/fight';
-import { perfectAnswer, worstAnswer } from '../../src/battle/score';
+import { commandWords, perfectAnswer, sameCommand, worstAnswer } from '../../src/battle/score';
 import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
 import { parseNotes } from '../../src/core/chiptune';
 import { LINES, lineOf, TAXI_ARRIVAL, TAXI_LINE } from '../../src/core/taxi';
@@ -564,6 +564,12 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     tester.places = tester.places.filter((x) => flagOn(f, x.release));
     tester.features = tester.features.filter((x) => flagOn(f, x.release));
     for (const x of [...tester.places, ...tester.features]) delete x.release;
+  }
+  // a title of flagged content (a Tech Leader's, release flag worldMap) is listed only while the flag is on
+  if (badges) {
+    const f = join(contentDir, 'badges.yaml');
+    badges.titles = badges.titles.filter((x) => flagOn(f, x.release));
+    for (const x of badges.titles) delete x.release;
   }
 
   const needGlobal = (file: string, key: string) => {
@@ -1338,6 +1344,19 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const at = `round "${r.id}"`;
       r.prompt.forEach((k) => need(file, k));
       if (r.attack !== undefined) need(file, r.attack);
+      // a typed command (docs/explanation/world-map.md): its reasons, and lines that are answers at all
+      if (r.type === 'command') {
+        need(file, r.why);
+        if (r.fair_why !== undefined) need(file, r.fair_why);
+        if ((r.fair ?? []).length > 0 && r.fair_why === undefined) err(file, `${at}: fair lines need fair_why, to say why they are only half right`);
+        for (const line of [...r.accept, ...(r.fair ?? [])]) if (commandWords(line).length === 0) err(file, `${at}: "${line}" is no command`);
+        for (const f of r.fair ?? []) if (r.accept.some((a) => sameCommand(a, f))) err(file, `${at}: "${f}" is both accepted and fair`);
+        const lines = [...r.accept, ...(r.fair ?? [])];
+        lines.forEach((a, n) => {
+          if (lines.slice(0, n).some((b) => sameCommand(a, b))) err(file, `${at}: "${a}" says the same as a line before it (commandWords); list each way once`);
+        });
+        continue;
+      }
       // A move label tells what a card does, never which card is right: so a round labels every
       // card or none of them (the round's own `move` or the derived one covers the rest).
       const cards: { move?: string }[] = r.type === 'order' ? r.items : r.options;
@@ -1401,6 +1420,25 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       else if (STAGES.indexOf(town.stage) !== STAGES.indexOf(quest.stage) + 1) err(file, `trigger: the gate to ${town.id} (${town.stage}) must be a quest of the stage before it, not ${quest.stage}`);
       if (gates.has(t.town)) err(file, `trigger: ${gates.get(t.town)} already guards the road to ${t.town}`);
       gates.set(t.town, id);
+    }
+    // A Tech Leader's fight (docs/explanation/world-map.md, Fair by construction): kind leader and a
+    // leader block go together; the way back is a spawn point; phases fall; two misses are forgiven;
+    // no single miss costs more than a third of Confidence; the leader is talked to.
+    if ((b.kind === 'leader') !== (b.leader !== undefined)) err(file, 'kind leader and a leader block go together');
+    if (b.leader) {
+      const { retreat, phases = [] } = b.leader;
+      if (!worlds.has(retreat.map)) err(file, `leader.retreat: no map "${retreat.map}"`);
+      else checkObject(file, 'leader.retreat', retreat.map, retreat.point, ['spawn']);
+      phases.forEach((p, n) => {
+        need(file, p.line);
+        if (n > 0 && p.at >= phases[n - 1]!.at) err(file, `leader.phases: list them from the highest share down (${p.at} after ${phases[n - 1]!.at})`);
+      });
+      const pressure = b.meters?.pressure ?? DEFAULT_METERS.pressure;
+      const confidence = b.meters?.confidence ?? DEFAULT_METERS.confidence;
+      const slack = leaderSlack(mainRounds(b), pressure);
+      if (slack < 0) err(file, `a leader forgives two misses: the main rounds' stakes must add up to the leader's ${pressure} plus the two biggest stakes (${-slack} short)`);
+      for (const r of b.rounds) if ((r.cost ?? r.stakes) * 3 > confidence) err(file, `round "${r.id}": a miss costs ${r.cost ?? r.stakes}, more than a third of Confidence ${confidence}`);
+      if (b.trigger.kind !== 'npc') err(file, 'a leader is talked to: trigger npc');
     }
     // Short fights (Mark, 30 Nov 2026, #58): at most MAX_ROUNDS rounds, unless an exam or a boss;
     // the rest can stay as practice rounds (`extra: true`), for the long version after a win.

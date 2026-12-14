@@ -8,11 +8,17 @@
 //   review  the answer, its mark and the explanations are in the transcript; Continue goes on
 //   end     the battle is won or lost; the debrief lists every round; Try again starts over
 //
+// A command round (a line typed at a `$` prompt) holds the typed line as its one-item selection
+// (typeLine); the answer and the debrief carry it as typed text, not a locale key. A Tech Leader's
+// fight (kind leader) has no pass mark: the player's plate shows Confidence, the leader's phase lines
+// join the transcript, and a lost fight ends with the way back to town (retreatOf), not Try again.
+//
 // Text is never stored here, only locale keys: the screen is translated when it is drawn, so
 // the NL/EN toggle reaches a battle that is already open.
 
 import { type BattleRound, type BattleKind, type Grade, questKey } from '../content/types';
-import { answerRound, battleScore, type BattleState, type CompiledBattle, presentRound, retryBattle, type RoundResult, type RoundView, startBattle } from './engine';
+import { answerRound, battleScore, type BattleState, type CompiledBattle, isLeader, presentRound, retryBattle, type RoundResult, type RoundView, startBattle } from './engine';
+import { MAX_COMMAND } from './score';
 
 /** One entry in the chat transcript. Keys are full locale keys. */
 export type Entry =
@@ -27,10 +33,14 @@ export type Entry =
   | { kind: 'attack'; text: string; round: string }
   /** the attacker speaks; `round` is the round the line belongs to */
   | { kind: 'attacker'; text: string; round: string }
-  /** the player's answer: the cards sent, in order (numbered for an order round) */
-  | { kind: 'answer'; round: string; texts: string[]; ordered: boolean }
-  /** under the answer: the mark, the meter changes and the explanations */
-  | { kind: 'note'; round: string; grade: Grade; crit: boolean; confidence: number; pressure: number; explanations: string[] };
+  /** the player's answer: the cards sent, in order (numbered for an order round); `typed`: texts is
+   *  the line the player typed in a command round, as typed, not a locale key */
+  | { kind: 'answer'; round: string; texts: string[]; ordered: boolean; typed?: boolean }
+  /** under the answer: the mark, the meter changes and the explanations; `shown`, after a command
+   *  round's answer that was not perfect: a right line, as text */
+  | { kind: 'note'; round: string; grade: Grade; crit: boolean; confidence: number; pressure: number; explanations: string[]; shown?: string }
+  /** a Tech Leader changes gear: their phase line, said as their meter falls past it */
+  | { kind: 'phase'; text: string; round: string };
 
 export type Phase = 'answer' | 'review' | 'end';
 
@@ -41,6 +51,10 @@ export interface DebriefRow {
   /** the answer the player sent, as card text keys */
   answer: string[];
   ordered: boolean;
+  /** the answer is the line typed in a command round, not card keys */
+  typed?: boolean;
+  /** a right line, after a command round's answer that was not perfect */
+  shown?: string;
   grade: Grade;
   crit: boolean;
   explanations: string[];
@@ -68,6 +82,7 @@ export const KIND_KEY: Readonly<Record<BattleKind, string>> = {
   stakeholder: 'ui.battle.kind.stakeholder',
   exam: 'ui.battle.kind.exam',
   guardian: 'ui.battle.kind.guardian',
+  leader: 'ui.battle.kind.leader',
 };
 export const PRESSURE_KEY: Readonly<Record<BattleKind, string>> = {
   design: 'ui.battle.pressure.design',
@@ -75,6 +90,7 @@ export const PRESSURE_KEY: Readonly<Record<BattleKind, string>> = {
   stakeholder: 'ui.battle.pressure.stakeholder',
   exam: 'ui.battle.pressure.exam',
   guardian: 'ui.battle.pressure.guardian',
+  leader: 'ui.battle.pressure.leader',
 };
 export const GRADE_KEY: Readonly<Record<Grade, string>> = {
   best: 'ui.battle.grade.best',
@@ -84,11 +100,12 @@ export const GRADE_KEY: Readonly<Record<Grade, string>> = {
 /** The mark next to a grade's word: meaning never by colour alone. */
 export const GRADE_MARK: Readonly<Record<Grade, string>> = { best: '✓', fair: '½', weak: '✗' };
 
-/** How the cards of a round are answered. */
-export type Interaction = 'one' | 'many' | 'order';
+/** How the cards of a round are answered; `type`: a command round's line, typed at a prompt. */
+export type Interaction = 'one' | 'many' | 'order' | 'type';
 
 export function interactionOf(round: BattleRound): Interaction {
   if (round.type === 'order') return 'order';
+  if (round.type === 'command') return 'type';
   return round.type === 'clarify' && (round.pick ?? 1) > 1 ? 'many' : 'one';
 }
 
@@ -99,11 +116,13 @@ export function instructionOf(view: RoundView): { key: string; params?: Record<s
   if (r.type === 'clarify') return view.pick > 1 ? { key: 'ui.battle.pick', params: { n: view.pick } } : { key: 'ui.battle.pick_one' };
   if (r.type === 'flaw') return { key: 'ui.battle.pick_flaw' };
   if (r.type === 'estimate') return { key: 'ui.battle.pick_range' };
+  if (r.type === 'command') return { key: 'ui.battle.type_command' };
   return { key: 'ui.battle.pick_one' };
 }
 
 /** The locale key of a card's text. */
 export function cardText(round: BattleRound, id: string): string {
+  if (round.type === 'command') return id;
   const card = round.type === 'order' ? round.items.find((i) => i.id === id) : round.options.find((o) => o.id === id);
   return card ? card.text : id;
 }
@@ -157,7 +176,7 @@ export const attemptsAfter = (s: Screen): number => s.state.attempt + (s.state.s
 export function toggle(s: Screen, id: string): Screen {
   if (s.phase !== 'answer' || !s.view || !s.view.cards.includes(id)) return s;
   const mode = interactionOf(s.view.round);
-  if (mode === 'order') return s;
+  if (mode === 'order' || mode === 'type') return s;
   if (mode === 'one') return s.selection[0] === id ? s : { ...s, selection: [id] };
   if (s.selection.includes(id)) return { ...s, selection: s.selection.filter((x) => x !== id) };
   if (s.selection.length >= s.view.pick) return s;
@@ -180,17 +199,28 @@ export function move(s: Screen, from: number, to: number): Screen {
   return { ...s, selection: next };
 }
 
-export const canSend = (s: Screen): boolean => s.phase === 'answer' && !!s.view && s.selection.length === s.view.pick;
+/** The line typed so far in a command round (nothing else changes); other rounds ignore it. */
+export function typeLine(s: Screen, line: string): Screen {
+  if (s.phase !== 'answer' || !s.view || s.view.round.type !== 'command') return s;
+  return { ...s, selection: [line.slice(0, MAX_COMMAND)] };
+}
+
+export const canSend = (s: Screen): boolean =>
+  s.phase === 'answer' && !!s.view && s.selection.length === s.view.pick && (s.view.round.type !== 'command' || s.selection[0]!.trim() !== '');
 
 /** Send the selection: the answer and its note join the transcript; the phase becomes review. */
 export function send(s: Screen): Screen {
   if (!canSend(s) || !s.view) return s;
   const round = s.view.round;
-  const { state, result } = answerRound(s.battle, s.state, s.selection);
+  const typed = round.type === 'command';
+  const answer: string[] = typed ? [s.selection[0]!.trim()] : [...s.selection];
+  const { state, result } = answerRound(s.battle, s.state, answer);
   const ordered = round.type === 'order';
-  const texts = s.selection.map((id) => questKey(s.quest, cardText(round, id)));
+  const texts = typed ? answer : answer.map((id) => questKey(s.quest, cardText(round, id)));
   const explanations = result.explanations.map((k) => questKey(s.quest, k));
   const question = round.prompt[round.prompt.length - 1]!;
+  const shown = typed && result.quality < 1 ? result.best[0] : undefined;
+  const extra = { ...(typed ? { typed } : {}), ...(shown !== undefined ? { shown } : {}) };
   return {
     ...s,
     state,
@@ -198,10 +228,11 @@ export function send(s: Screen): Screen {
     last: result,
     transcript: [
       ...s.transcript,
-      { kind: 'answer', round: round.id, texts, ordered },
-      { kind: 'note', round: round.id, grade: result.grade, crit: result.crit, confidence: result.confidence, pressure: result.pressure, explanations },
+      { kind: 'answer', round: round.id, texts, ordered, ...(typed ? { typed } : {}) },
+      { kind: 'note', round: round.id, grade: result.grade, crit: result.crit, confidence: result.confidence, pressure: result.pressure, explanations, ...(shown !== undefined ? { shown } : {}) },
+      ...(result.phase !== undefined ? [{ kind: 'phase' as const, text: questKey(s.quest, result.phase), round: round.id }] : []),
     ],
-    debrief: [...s.debrief, { round: round.id, question: questKey(s.quest, question), answer: texts, ordered, grade: result.grade, crit: result.crit, explanations }],
+    debrief: [...s.debrief, { round: round.id, question: questKey(s.quest, question), answer: texts, ordered, ...extra, grade: result.grade, crit: result.crit, explanations }],
   };
 }
 
@@ -284,8 +315,24 @@ export function scoreOf(s: Pick<Screen, 'battle' | 'state'>): { score: number; n
   return { score: battleScore(s.battle, s.state), need: s.battle.need };
 }
 
-/** The end screen's score line: the locale key and its values, or null while the battle runs. */
+/** The end screen's score line: the locale key and its values, or null while the battle runs. A
+ *  Tech Leader's fight has no pass mark: it says how it ended (knocked out, out of confidence, or
+ *  the leader still standing when the questions ran out). */
 export function scoreLine(s: Pick<Screen, 'battle' | 'state'>): { key: string; vars: { score: number; need: number } } | null {
   if (s.state.status === 'active') return null;
+  if (isLeader(s.battle.spec)) {
+    const key = s.state.status === 'won' ? 'ui.battle.leader.won' : s.state.confidence === 0 ? 'ui.battle.leader.out' : 'ui.battle.leader.standing';
+    return { key, vars: scoreOf(s) };
+  }
   return { key: s.state.status === 'won' ? 'ui.battle.score_passed' : 'ui.battle.score_failed', vars: scoreOf(s) };
+}
+
+/** Does this fight have a pass mark to show on the player's plate (every fight but a Tech Leader's)? */
+export const hasPassMark = (s: Pick<Screen, 'battle'>): boolean => !isLeader(s.battle.spec);
+
+/** Where a lost Tech Leader fight sends the player (the last town), or null: any other battle, not lost, or
+ *  practice (the long version, or a try after this sitting's win: the leader was already beaten). */
+export function retreatOf(s: Pick<Screen, 'battle' | 'state'>): { map: string; point: string } | null {
+  if (s.state.status !== 'lost' || !isLeader(s.battle.spec) || s.battle.practice || s.state.wins > 0) return null;
+  return s.battle.spec.leader!.retreat;
 }

@@ -98,6 +98,9 @@
           },
           "quest": {
             "$ref": "common.schema.json#/$defs/id"
+          },
+          "release": {
+            "$ref": "common.schema.json#/$defs/release"
           }
         }
       }

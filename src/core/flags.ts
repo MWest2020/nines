@@ -90,6 +90,18 @@
 // after Mark's go. To drop it: delete the quest folder, the two modules, the release locales and the code that
 // names CERT_QUEST.
 //
+// worldMap (Mark's mail of 14 Dec 2026: "I think I want a [region]-type of map. Junior village being the
+// [starting] town [...] a Tech leader [...] per town [...] a bit of road between them, but real battles [...],
+// answer is damage, not enough knowledge is back to last town"; docs/explanation/world-map.md): off. M1, on the
+// sidelines: Uplink Road out of Junior Village (the library lane's east end) with two encounters, and Hanneke,
+// the village's Ops Leader, in a Tech Leader fight: an answer is damage, a knock-out instead of a pass mark,
+// typed commands among the cards, a phase line, and a lost fight sends the player back to the village. The
+// engine's parts (the command round, kind leader) are generic and ship in every build; the content is flagged
+// (`release: worldMap`: the road's map, its people, the quests, the village's door onto the road, content/
+// locales/release/worldMap), and tools/check-dist.mjs refuses dist/ when a trace of it is there anyway. A
+// preview turns it on: NINES_RELEASE=worldMap (the hints preview, tools/preview/deploy.sh hints). To drop it:
+// delete the flagged content, the flag and its check-dist line.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 

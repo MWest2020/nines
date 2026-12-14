@@ -8,18 +8,25 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 type TiledProp = { name?: unknown; value?: unknown };
-type TiledObject = { name?: unknown; type?: unknown; properties?: TiledProp[] };
+type TiledObject = { name?: unknown; type?: unknown; x?: unknown; y?: unknown; properties?: TiledProp[] };
 type TiledMap = { layers?: { type?: unknown; objects?: TiledObject[] }[] };
 
 const prop = (o: TiledObject, name: string): unknown => (o.properties ?? []).find((p) => p.name === name)?.value;
 
-/** The release flags of the barrier's doors: on the map that has the spawn point preview-gate. */
+/** How near the spawn point preview-gate a barrier door stands, in tiles (the observatory's trail: 2). */
+const NEAR = 4;
+const tile = (v: unknown): number => (typeof v === 'number' ? Math.floor(v / 16) : NaN);
+
+/** The release flags of the barrier's doors: the release doors right by the spawn point preview-gate (other
+ *  flagged doors on that map, the hedge onto Uplink Road, are no barrier a preview starts at). */
 export function barrierFlags(maps: readonly TiledMap[]): string[] {
   for (const m of maps) {
     const objects = (m.layers ?? []).flatMap((l) => (l.type === 'objectgroup' ? (l.objects ?? []) : []));
-    if (!objects.some((o) => o.name === 'preview-gate')) continue;
+    const gate = objects.find((o) => o.name === 'preview-gate');
+    if (!gate) continue;
+    const near = (o: TiledObject) => Math.abs(tile(o.x) - tile(gate.x)) + Math.abs(tile(o.y) - tile(gate.y)) <= NEAR;
     // a release door with barrier: none (Loopback Lane's way) has no barrier for the password to lift
-    return [...new Set(objects.filter((o) => o.type === 'door' && typeof prop(o, 'release') === 'string' && prop(o, 'barrier') !== 'none').map((o) => prop(o, 'release') as string))];
+    return [...new Set(objects.filter((o) => o.type === 'door' && typeof prop(o, 'release') === 'string' && prop(o, 'barrier') !== 'none' && near(o)).map((o) => prop(o, 'release') as string))];
   }
   return [];
 }

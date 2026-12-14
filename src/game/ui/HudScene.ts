@@ -407,7 +407,10 @@ export class HudScene extends Phaser.Scene {
     if (a.kind === 'arcade') return this.ui.openArcade(a.game);
     const quest = store.content.quests.find((q) => q.id === a.quest);
     if (quest?.scenario) return openQuestTerminal(this.ui, quest, undefined, { tester: true, ...(a.challenge ? { challenge: true } : {}) });
-    if (quest?.battle) return openBattle(this.game, this.ui, quest.id, { tester: true });
+    if (quest?.battle) {
+      await openBattle(this.game, this.ui, quest.id, { tester: true });
+      return;
+    }
   }
 
   /** The menu's "Replay the intro": the world stays still while the module loads (playIntro holds it from then on). */

@@ -256,9 +256,12 @@ function lamp(m, x, y) {
 }
 
 // ---- Junior Village: 40 x 37 (the library's lane in the south since 29 Nov 2026). withLane: false builds
-// it without Loopback Lane's flagged objects (tests/world/lane.test.ts: the lane adds no tile to the village)
+// it without Loopback Lane's flagged objects (tests/world/lane.test.ts: the lane adds no tile to the village);
+// withRoad: false without Uplink Road's (release flag worldMap; docs/explanation/world-map.md)
 const JV_H = 37;
-export function juniorVillage({ withLane = true } = {}) {
+/** The library lane's two rows (the lane runs on east to the map's edge, onto Uplink Road). */
+const JV_LANE = 33;
+export function juniorVillage({ withLane = true, withRoad = true } = {}) {
   const H = JV_H;
   const m = mapBuilder(40, H);
   m.fill('ground', 0, 0, 40, H, TT(0));
@@ -279,12 +282,13 @@ export function juniorVillage({ withLane = true } = {}) {
   for (let y = 2; y < H - 1; y++) {
     if (y >= 13 && y <= 16) continue;
     tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
-    tree(m, 39, y, y % 4 === 1 ? 'orange' : 'green');
+    // the library lane runs out of the village at its east end (Uplink Road, release flag worldMap)
+    if (y !== JV_LANE && y !== JV_LANE + 1) tree(m, 39, y, y % 4 === 1 ? 'orange' : 'green');
   }
   for (let y = 3; y < H - 2; y += 2) {
     if (y >= 11 && y <= 17) continue;
     tree(m, 1, y, 'green');
-    tree(m, 38, y, 'green');
+    if (y !== JV_LANE) tree(m, 38, y, 'green');
   }
 
   // the main street, west to east, and the road out to Medior City
@@ -447,7 +451,9 @@ export function juniorVillage({ withLane = true } = {}) {
   m.solid(17, 32, false);
   facadeSign(m, 'library', 16, 31, 2);
   m.put('above', 15, 28, U(333)); // a rooftop unit
-  m.blob('ground', 3, 33, 34, 2, SIDEWALK); // the lane
+  // the lane, east to the map's edge since 14 Dec 2026: with the release flag worldMap it runs on as Uplink
+  // Road (docs/explanation/world-map.md); without it, the edge of the village is where it ends
+  m.blob('ground', 3, JV_LANE, 37, 2, SIDEWALK); // the lane, ending in a hedge at the village's edge (Uplink Road, below)
   for (const x of [11, 23]) lamp(m, x, 33);
   m.put('detail', 9, 33, U(270), true); // a bench on the lane
   m.put('detail', 25, 34, U(301), true); // a planter
@@ -528,6 +534,86 @@ export function juniorVillage({ withLane = true } = {}) {
     for (const y of [13, 14]) m.object(`loopback-lane-${y - 12}`, 'door', 0, y, { to_map: 'loopback-lane', to_point: 'village-road', release: 'newGameIntro', barrier: 'none' });
     m.object('loopback-lane', 'spawn', 1, 14, { facing: 'right', release: 'newGameIntro' }); // back from Loopback Lane
   }
+  // Uplink Road, the world map's first road (release flag worldMap; docs/explanation/world-map.md): the
+  // library lane's east end leads on to it, through a hedge across the lane (the doors' barrier on the props
+  // layer): while the flag is off the loader leaves the doors out and the hedge stands, solid, the woods'
+  // edge as before; while it is on, the hedge is lifted and the lane runs on
+  for (const y of [JV_LANE, JV_LANE + 1]) m.put('props', 39, y, TT(5));
+  if (withRoad) {
+    for (const y of [JV_LANE, JV_LANE + 1]) m.object(`uplink-road-${y - JV_LANE + 1}`, 'door', 39, y, { to_map: 'uplink-road', to_point: 'village-lane', release: 'worldMap' });
+    m.object('uplink-road', 'spawn', 38, JV_LANE, { facing: 'left', release: 'worldMap' }); // back from Uplink Road, and after a lost leader fight
+  }
+  return m;
+}
+
+// ---- Uplink Road (release flag worldMap; docs/explanation/world-map.md): the world map's first road, 40 x 12,
+// east of Junior Village's library lane. A dirt road through the woods with two people on it who stop you
+// for a quick question (Tijs on a bench with his laptop, Saar with her courier bike and a scanner that will
+// not connect), and at the east end the relay hut, where Hanneke, the village's Ops Leader, waits. Past
+// her the road is closed for works: Medior City comes with the next milestone.
+const ROAD_W = 40;
+const ROAD_H = 12;
+const ROAD_Y = 5; // the road's top row; two rows wide
+function uplinkRoad() {
+  const W = ROAD_W;
+  const H = ROAD_H;
+  const m = mapBuilder(W, H);
+  m.release = 'worldMap';
+  m.fill('ground', 0, 0, W, H, TT(0));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const h = (x * 41 + y * 113) % 19;
+    if (h === 0) m.put('ground', x, y, TT(1));
+    else if (h === 7) m.put('ground', x, y, TT(2));
+  }
+  // the woods along both sides; open in the west, where the lane comes in from the village
+  for (let x = 0; x < W; x++) {
+    m.put('detail', x, 0, x % 2 ? TT(3) : TT(4), true);
+    tree(m, x, 1, x % 5 === 3 ? 'orange' : 'green');
+    tree(m, x, H - 1, x % 3 === 1 ? 'orange' : 'green');
+  }
+  for (let y = 2; y < H - 1; y++) {
+    if (y < ROAD_Y || y > ROAD_Y + 1) tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
+    tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
+  }
+  // the road: the lane's pavement for a few steps, then a dirt road with a bend round a pond
+  m.blob('ground', 0, ROAD_Y, 4, 2, SIDEWALK);
+  m.fill('ground', 0, ROAD_Y, 2, 2, SIDEWALK[4]);
+  m.blob('ground', 4, ROAD_Y, 14, 2, PATH);
+  m.blob('ground', 16, ROAD_Y + 1, 2, 3, PATH); // down round the pond
+  m.blob('ground', 16, ROAD_Y + 2, 14, 2, PATH);
+  m.blob('ground', 28, ROAD_Y, 2, 4, PATH); // and up again
+  m.blob('ground', 28, ROAD_Y, 10, 2, PATH);
+  m.fill('ground', 4, ROAD_Y, 1, 2, PATH[4]);
+  m.fill('ground', 16, ROAD_Y + 1, 2, 2, PATH[4]);
+  m.fill('ground', 28, ROAD_Y + 1, 2, 2, PATH[4]);
+  m.blob('ground', 20, 2, 6, 3, WATER, true); // a pond north of the bend
+  tree(m, 8, 3, 'orange');
+  tree(m, 12, 9);
+  tree(m, 33, 9, 'orange');
+  m.put('detail', 14, 3, TT(5), true); // bushes
+  m.put('detail', 26, 9, TT(5), true);
+  m.put('detail', 6, 8, TT(5), true);
+  // the road's signpost, just out of the village
+  signAt(m, 'uplink-signpost', 'detail', 3, ROAD_Y - 1, TT(83), 'sign.uplink.signpost');
+  // Tijs's bench by the road, his laptop on it
+  m.put('detail', 10, ROAD_Y + 2, U(270), true);
+  m.put('props', 10, ROAD_Y + 2, N(5));
+  m.object('npc-1', 'spawn', 11, ROAD_Y + 2, { facing: 'up' }); // Tijs, at his bench
+  // Saar's courier bike, parked on the verge of the bend
+  m.put('detail', 22, ROAD_Y + 4, U(273), true); // her crate of parcels
+  m.object('npc-2', 'spawn', 23, ROAD_Y + 4, { facing: 'up' }); // Saar, by her crate
+  // the relay hut at the east end: a small brick hut with a rooftop unit, a window and a laptop on a crate
+  building(m, 31, 1, 5, 2, ROOF_SLATE, WALLS.brick);
+  m.put('above', 33, 1, U(333)); // the relay on the roof
+  m.put('detail', 34, 4, U(362));
+  signAt(m, 'relay-hut', 'detail', 32, 4, N(10), 'sign.uplink.hut', 1); // a note in the window, read from the road
+  m.object('npc-3', 'spawn', 33, ROAD_Y, { facing: 'down' }); // Hanneke, the Ops Leader, in front of her hut
+  // past her, the road works: barriers across the road and a sign
+  for (const y of [ROAD_Y, ROAD_Y + 1]) m.put('detail', W - 2, y, U(222), true);
+  signAt(m, 'road-works', 'detail', W - 3, ROAD_Y - 1, TT(83), 'sign.uplink.works');
+  // back to the village
+  for (const y of [ROAD_Y, ROAD_Y + 1]) m.object(`village-lane-${y - ROAD_Y + 1}`, 'door', 0, y, { to_map: 'junior-village', to_point: 'uplink-road' });
+  m.object('village-lane', 'spawn', 1, ROAD_Y, { facing: 'right' }); // in from Junior Village
   return m;
 }
 
@@ -2074,6 +2160,7 @@ export const MAPS = {
   'loopback-lane': loopbackLane,
   'lane-harm': laneHarm,
   'lane-rik': laneRik,
+  'uplink-road': uplinkRoad,
 };
 
 export function toTiled(m) {

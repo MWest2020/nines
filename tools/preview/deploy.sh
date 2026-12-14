@@ -30,7 +30,9 @@ case "$name" in
   # (on in production too since his "go live" of 12 Dec 2026, #144)
   # certQuest: the expired certificate in Junior Village (Mark's mail of 14 Dec 2026), for him to play;
   # production keeps it off (src/core/flags.json)
-  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest; start=mentorHints ;;
+  # worldMap: the world map's first road and Junior Village's Tech Leader (Mark's mail of 14 Dec 2026), for him
+  # to play; production keeps it off (src/core/flags.json; docs/explanation/world-map.md)
+  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest,worldMap; start=mentorHints ;;
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 

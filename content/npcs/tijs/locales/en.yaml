@@ -1,0 +1,3 @@
+npc.name: "Tijs"
+idle.1: "Tijs: Walking to Medior City. Well, walking to where the road stops, then sitting on this bench with a broken laptop."
+after.1: "Tijs: df -h, then du. I've written it on my hand. Next to the shopping list."

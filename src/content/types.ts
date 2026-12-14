@@ -531,6 +531,8 @@ export interface TitleSpec {
   description: string;
   where: string;
   quest: string;
+  /** a release flag (src/core/flags.ts): the title is listed only while it is on (removed by the loader) */
+  release?: string;
 }
 
 export interface BadgesSpec {
@@ -754,7 +756,9 @@ export interface LibrarySpec {
 // ---- battles (schemas/battle.schema.json): an encounter in which someone questions the player
 
 /** exam: a badge's exam (content/badges.yaml), asked by an examiner. */
-export type BattleKind = 'design' | 'incident' | 'stakeholder' | 'exam' | 'guardian';
+/** leader: a town's Tech Leader (docs/explanation/world-map.md; release flag worldMap): a knock-out
+ *  fight with a `leader` block, won when the leader's meter reaches 0. */
+export type BattleKind = 'design' | 'incident' | 'stakeholder' | 'exam' | 'guardian' | 'leader';
 /** best = full credit, fair = half, weak = none. */
 export type Grade = 'best' | 'fair' | 'weak';
 
@@ -839,7 +843,30 @@ export interface EstimateRound extends RoundBase {
   options: (BattleOption & { min: number; max?: number })[];
 }
 
-export type BattleRound = TradeoffRound | FlawRound | ClarifyRound | OrderRound | EstimateRound;
+/**
+ * Type one command line at a `$` prompt (docs/explanation/world-map.md, Questions and tasks). Graded
+ * by comparing words, never by running it (src/battle/score.ts commandWords): `accept` lines are
+ * full credit, `fair` lines half; anything else none. The first `accept` line is the answer shown.
+ */
+export interface CommandRound extends RoundBase {
+  type: 'command';
+  accept: string[];
+  fair?: string[];
+  /** why the answer is what it is: shown after every answer */
+  why: string;
+  /** why a fair line is only half right: shown after a fair answer, before `why` */
+  fair_why?: string;
+}
+
+export type BattleRound = TradeoffRound | FlawRound | ClarifyRound | OrderRound | EstimateRound | CommandRound;
+
+/** A Tech Leader's fight (kind leader; docs/explanation/world-map.md, Tech Leader battles). */
+export interface BattleLeader {
+  /** where a lost fight sends the player: a spawn point in the last town */
+  retreat: { map: string; point: string };
+  /** a line the leader says when their meter falls to `at` percent of full or below (1 to 99) */
+  phases?: { at: number; line: string }[];
+}
 
 export type BattleTrigger =
   | { kind: 'npc' }
@@ -867,6 +894,8 @@ export interface BattleSpec {
   /** who or what the player is up against, as the fight shows it; every field has a default */
   opponent?: BattleOpponent;
   rounds: BattleRound[];
+  /** a Tech Leader's fight: knock-out rules, phases and the way back to town (kind leader only) */
+  leader?: BattleLeader;
   hints?: { id: string; round?: string; when: string; text: string }[];
   /** concede: on a win, the opponent's own words before the outro (it gives in: Vonk's apology) */
   outro: { won: string[]; lost: string[]; concede?: string[] };

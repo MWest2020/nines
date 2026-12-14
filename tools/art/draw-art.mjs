@@ -1126,6 +1126,13 @@ DRESSED['lane-kai'] = ['content/npcs/lane-kai/lane-kai.png', look(['tan', 'tanSh
 DRESSED['lane-rik'] = ['content/npcs/lane-rik/lane-rik.png', look(['porcelain', 'porcelainShade'], ['bark', 'shadow'], { hair: 'long', face: 'stubble', top: 'hoodie-logo', bottom: 'trousers', shoes: 'socks', accessory: 'headphones' }, { top: { main: 'plum', shade: 'ink', accent: 'phosphor' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'paper', accent: 'grey' }, accessory: { main: 'ink' } })];
 DRESSED['lane-harm'] = ['content/npcs/lane-harm/lane-harm.png', look(['deep', 'deepShade', 'mist'], ['mist', 'grey'], { hair: 'bald', face: 'moustache', top: 'sweater', bottom: 'trousers', shoes: 'boots', accessory: 'glasses' }, { top: { main: 'sand', shade: 'wood', accent: 'bark' }, bottom: { main: 'slate', shade: 'shadow' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'gold' } })];
 
+// Uplink Road, the world map's first road (release flag worldMap; docs/explanation/world-map.md): Hanneke, the
+// village's Ops Leader, in a sysadmin's cardigan with her lanyard and a mug of tea; Tijs the hiker with a laptop
+// in his rucksack days; Saar the courier in her hi-vis jacket and cap
+DRESSED.hanneke = ['content/npcs/hanneke/hanneke.png', look(['wood', 'bark'], ['grey', 'slate'], { hair: 'bun', top: 'sweater', bottom: 'trousers', shoes: 'boots', accessory: 'lanyard' }, { top: { main: 'night', shade: 'ink', accent: 'gold' }, bottom: { main: 'bark', shade: 'shadow' }, shoes: { main: 'ink', shade: 'ink' }, accessory: { main: 'gold', accent: 'paper' } })];
+DRESSED.tijs = ['content/npcs/tijs/tijs.png', look(['porcelain', 'porcelainShade'], ['sand', 'wood'], { hair: 'curls', face: 'beard', top: 'longsleeve', bottom: 'cargo', shoes: 'boots', accessory: 'laptop' }, { top: { main: 'forest', shade: 'deepGreen' }, bottom: { main: 'sand', shade: 'wood', accent: 'bark' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'grey', accent: 'sky' } })];
+DRESSED.saar = ['content/npcs/saar/saar.png', look(['deep', 'deepShade'], ['ink', 'shadow'], { hair: 'ponytail', top: 'hoodie', bottom: 'trousers', shoes: 'sneakers', accessory: 'cap' }, { top: { main: 'gold', shade: 'orange' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'ink', accent: 'gold' }, accessory: { main: 'orange', shade: 'clay', accent: 'paper' } })];
+
 export function drawDressed() {
   const layers = Object.fromEntries(LAYER_ORDER.map((l) => [l, drawLayer(l)]));
   return Object.values(DRESSED).map(([file, outfit]) => [file, composeOutfit(layers, outfit)]);

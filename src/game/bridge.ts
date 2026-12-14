@@ -38,7 +38,15 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
   game.events.on(WORLD_EVENTS.talk, (e: TalkEvent) => {
     const run = async (): Promise<void> => {
       const c = await api.talk(e.npc.id);
-      if (c?.battle) return openBattle(game, api, c.battle);
+      if (c?.battle) {
+        // a lost Tech Leader fight: say so, then back to the last town (docs/explanation/world-map.md)
+        const back = await openBattle(game, api, c.battle);
+        if (back && e.travel) {
+          await api.showDialogue([{ text: 'ui.battle.leader.back', params: { town: api.t(back.town) } }]);
+          e.travel({ map: back.map, point: back.point });
+        }
+        return;
+      }
       // a keeper: her info screen after her lines (an offer is accepted first, as with anyone)
       if (e.npc.role === 'keeper' && e.npc.info) return api.openInfo(e.npc.id);
       // the career coach: her screen after her lines; a new choice gets her word on the mentor
@@ -89,7 +97,15 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
       if (e.quest) {
         const q = e.quest;
         const state = api.store.questState(q.id);
-        if (q.battle && (state === 'active' || state === 'done')) return openBattle(game, api, q.id);
+        if (q.battle && (state === 'active' || state === 'done')) {
+          // a battle object replays its quest's battle; a lost leader fight goes back to town from here too
+          const back = await openBattle(game, api, q.id);
+          if (back) {
+            await api.showDialogue([{ text: 'ui.battle.leader.back', params: { town: api.t(back.town) } }]);
+            e.travel({ map: back.map, point: back.point });
+          }
+          return;
+        }
         return api.showDialogue([{ speaker: questKey(q.id, q.quest.title), text: questKey(q.id, q.quest.summary) }]);
       }
     };

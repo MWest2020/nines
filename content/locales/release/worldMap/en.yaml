@@ -1,0 +1,8 @@
+# The world map's first road (release flag worldMap; docs/explanation/world-map.md): the road's signs and the
+# Ops Leader's title. In a build only while the flag is on.
+sign.uplink.signpost: "Uplink Road. West: Junior Village. East: Medior City (closed for road works)."
+sign.uplink.hut: "The relay hut. A note on the window: \"Ops Leader. Knock. If I don't answer, check the logs.\""
+sign.uplink.works: "Road works. Medior City this way, once it's dug. Until then: Ctrl+Cab, from the village."
+title.village-operator.title: "Village Operator"
+title.village-operator.description: "Beat Hanneke, Junior Village's Ops Leader, in her Tech Leader fight."
+title.village-operator.where: "Hanneke waits at the relay hut at the end of Uplink Road, east of the library lane."

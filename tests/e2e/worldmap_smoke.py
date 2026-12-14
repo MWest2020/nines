@@ -1,0 +1,308 @@
+"""Browser check of the world map's first road (release flag worldMap; docs/explanation/world-map.md).
+
+Builds the game with the flag on into test-results/preview-worldmap (never dist/) and checks it with
+tools/check-dist.mjs, unless WORLDMAP_BUILD names a build already made (CI's). Then:
+
+  1. from the east end of Junior Village's library lane, one step east walks onto Uplink Road;
+  2. Tijs on his bench: a three-round street battle with one typed command (df -h), won;
+  3. Hanneke, the Ops Leader: wrong answers until Confidence is out; the end screen has no Try again, only
+     Head back, which says so and puts the player back in Junior Village at the lane's east end;
+  4. Hanneke again: every answer right, typed commands among the cards; her Resolve falls (the damage pops),
+     the phase line comes at half, she is knocked out in round 6; the quest pays and the title is in the save;
+  5. a phone in portrait: a typed round fits, and the line is typed and sent from the soft keyboard's Enter;
+  6. production (dist/, the flag off): the same step east stays in the village, and dist/ names none of it.
+
+No request leaves the page's origin. By hand, under the memory cap from AGENTS.md (after npm run build):
+
+  timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 \\
+    uv run -q --with-requirements tests/e2e/requirements.txt python -u tests/e2e/worldmap_smoke.py [screenshot-dir]
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from playwright.sync_api import Page, sync_playwright  # noqa: E402
+
+from smoke import BASE, DIST, ROOT, Grid, PAST_INTRO  # noqa: E402
+from observatory_smoke import serve_preview  # noqa: E402
+
+SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results" / "worldmap-shots"
+OUT = Path(os.environ["WORLDMAP_BUILD"]) if os.environ.get("WORLDMAP_BUILD") else ROOT / "test-results" / "preview-worldmap"
+OUTSIDE: list[str] = []
+ERRORS: list[str] = []
+
+# the best cards (their ids), the right order and a right line per typed round (by a word of its question)
+BEST = {"df", "exec", "link", "dns", "status", "chown", "rotate"}
+ORDER = ["ack", "change", "rollback", "confirm", "writeup"]
+LINES = {"filesystem": "df -h", "IP address": "ip a", "journal": "journalctl -n 50 -u nginx", "dropping": "sudo systemctl reload nginx", "8080": "ss -pltn"}
+
+
+def check(cond: bool, what: str) -> None:
+    if not cond:
+        raise AssertionError(what)
+    print(f"  ok  {what}")
+
+
+def build() -> None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith("NINES_")}
+    subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env={**env, "NINES_RELEASE": "worldMap"}, check=True)
+
+
+def save_json(map_id: str, x: int, y: int, facing: str, quests: dict | None = None) -> str:
+    game = {
+        "locale": "en",
+        "money": 0,
+        "xp": {},
+        "quests": quests or {"disk-full": "done"},
+        "items": [],
+        "flags": {},
+        "tech_debt": 0,
+        "seed": 4242,
+        "ticks": 3,
+        "claimed": [],
+        "player": {"map": map_id, "x": x, "y": y, "facing": facing},
+    }
+    return json.dumps({"format": "nines-save", "version": 2, "game": game})
+
+
+def open_game(browser, origin: str, save: str, phone: bool = False) -> Page:
+    opts = {"viewport": {"width": 393, "height": 851}, "is_mobile": True, "has_touch": True, "device_scale_factor": 2} if phone else {"viewport": {"width": 1280, "height": 800}}
+    ctx = browser.new_context(locale="en-US", **opts)
+    ctx.add_init_script(PAST_INTRO)
+    ctx.add_init_script(f"try {{ if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save)}); sessionStorage.setItem('seeded', '1'); }} }} catch (e) {{}}")
+    ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith("http://127.0.0.1:") and not r.url.startswith(("data:", "blob:")) else None)
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: ERRORS.append(str(e)))
+    page.goto(origin + BASE)
+    page.wait_for_timeout(2500)
+    return page
+
+
+def game(page: Page) -> dict:
+    return json.loads(page.evaluate("localStorage.getItem('nines.save')"))["game"]
+
+
+def step(page: Page, key: str) -> None:
+    page.keyboard.down(key)
+    page.wait_for_timeout(180)
+    page.keyboard.up(key)
+    page.wait_for_timeout(1500)
+
+
+def next_to(grid: Grid, slot: str) -> tuple[int, int, str]:
+    """The tile in front of an NPC's slot (below it, else left, right or above) and the facing towards it."""
+    _, x, y = grid.objects[slot]
+    for (dx, dy), facing in (((0, 1), "up"), ((-1, 0), "right"), ((1, 0), "left"), ((0, -1), "down")):
+        if grid.free((x + dx, y + dy), (x + dx, y + dy)):
+            return x + dx, y + dy, facing
+    raise AssertionError(f"no free tile next to {slot}")
+
+
+def talk_until_battle(page: Page) -> None:
+    for _ in range(25):
+        if page.locator(".nb-battle").count() > 0:
+            return
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(350)
+    raise AssertionError("the battle overlay did not open")
+
+
+def question(page: Page) -> str:
+    return page.locator(".nb-them .nb-bubble").last.inner_text()
+
+
+def answer(page: Page, right: bool) -> str:
+    """Answer the round on screen, right or wrong; returns what kind of round it was."""
+    if page.locator("input.nb-cmd").count() > 0:
+        q = question(page)
+        line = next((v for k, v in LINES.items() if k in q), None) if right else "cat /var/log/syslog"
+        if right:
+            check(line is not None, f"a right line for: {' '.join(q.split())[:60]}")
+        page.locator("input.nb-cmd").fill(line)
+        page.keyboard.press("Enter")
+        page.wait_for_selector("[data-action='continue']")
+        return "command"
+    ids = page.locator(".nb-answer [data-id]").evaluate_all("els => els.map(e => e.dataset.id)")
+    if "ack" in ids:
+        if right:
+            for i, want in enumerate(ORDER):
+                cur = page.locator(".nb-answer [data-id]").evaluate_all("els => els.map(e => e.dataset.id)")
+                j = cur.index(want)
+                if j == i:
+                    continue
+                page.locator(f"li[data-id='{want}']").focus()
+                page.keyboard.press("Space")
+                for _ in range(j - i):
+                    page.keyboard.press("ArrowUp")
+                page.keyboard.press("Space")
+    else:
+        pick = next(i for i in ids if (i in BEST) == right)
+        page.locator(f".nb-answer [data-id='{pick}']").click()
+    page.locator("[data-action='send']").click()
+    page.wait_for_selector("[data-action='continue']")
+    return "order" if "ack" in ids else "cards"
+
+
+def fight(page: Page, right: bool, shots: dict[str, str] | None = None) -> int:
+    rounds = 0
+    while page.locator(".nb-end:not([hidden])").count() == 0:
+        rounds += 1
+        if shots and rounds in shots and shots[rounds].startswith("before"):
+            page.screenshot(path=str(SHOTS / shots[rounds].split(":", 1)[1]))
+        answer(page, right)
+        if shots and rounds in shots and shots[rounds].startswith("after"):
+            page.wait_for_timeout(250)  # the damage pops over the plate
+            page.screenshot(path=str(SHOTS / shots[rounds].split(":", 1)[1]))
+        page.locator("[data-action='continue']").click()
+        page.wait_for_timeout(150)
+    return rounds
+
+
+def onto_the_road(browser, origin: str) -> None:
+    village = Grid("junior-village")
+    _, x, y = village.objects["uplink-road"]
+    page = open_game(browser, origin, save_json("junior-village", x, y, "right"))
+    step(page, "ArrowRight")
+    step(page, "ArrowRight")
+    check(game(page)["player"]["map"] == "uplink-road", "one step east from the library lane is Uplink Road")
+    page.screenshot(path=str(SHOTS / "01-uplink-road.png"))
+    page.context.close()
+
+
+def tijs(browser, origin: str) -> None:
+    road = Grid("uplink-road")
+    x, y, facing = next_to(road, "npc-1")
+    page = open_game(browser, origin, save_json("uplink-road", x, y, facing))
+    talk_until_battle(page)
+    check(page.locator(".nb-title").inner_text().startswith("Meeting · Tijs"), "Tijs's battle opens")
+    rounds = fight(page, True, {2: "before:02-tijs-command.png"})
+    check(rounds == 3, "three rounds")
+    check("You held your ground" in page.locator(".nb-end").inner_text(), "Tijs's battle is won")
+    check(game(page)["quests"].get("uplink-tijs") == "done", "the save has it")
+    page.context.close()
+
+
+def hanneke_lost(browser, origin: str) -> None:
+    road = Grid("uplink-road")
+    x, y, facing = next_to(road, "npc-3")
+    page = open_game(browser, origin, save_json("uplink-road", x, y, facing))
+    talk_until_battle(page)
+    title = page.locator(".nb-title").inner_text()
+    check(title.startswith("Tech Leader · Hanneke"), f"the header says Tech Leader: {title}")
+    check("Two misses are forgiven" in page.locator(".nb-log").inner_text(), "the knock-out rule is said at the start")
+    check(page.locator(".nb-my-meter .nb-passmark").is_hidden(), "no pass mark on the player's plate")
+    check(page.locator(".nb-foe-meter .nb-plate-label").inner_text() == "Resolve", "her meter is Resolve")
+    page.screenshot(path=str(SHOTS / "03-hanneke-opens.png"))
+    rounds = fight(page, False)
+    check(rounds <= 5, f"out of confidence after {rounds} wrong answers")
+    end = page.locator(".nb-end").inner_text()
+    check("Out of confidence." in end, "the end screen says out of confidence")
+    check(page.locator("[data-action='retry']").count() == 0, "no Try again on the spot")
+    check(page.locator("[data-action='retreat']").is_visible(), "Head back")
+    page.screenshot(path=str(SHOTS / "04-hanneke-lost.png"))
+    page.locator("[data-action='retreat']").click()
+    page.wait_for_timeout(800)
+    page.screenshot(path=str(SHOTS / "05-head-back.png"))
+    for _ in range(3):
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(600)
+    page.wait_for_timeout(1500)
+    g = game(page)
+    village = Grid("junior-village")
+    _, vx, vy = village.objects["uplink-road"]
+    check(g["player"]["map"] == "junior-village" and (g["player"]["x"], g["player"]["y"]) == (vx, vy), f"back in Junior Village at the lane's end: {g['player']}")
+    check(g["quests"].get("uplink-leader") == "active" and g["money"] == 0, "nothing lost, nothing paid")
+    page.screenshot(path=str(SHOTS / "06-back-in-the-village.png"))
+    page.context.close()
+
+
+def hanneke_won(browser, origin: str) -> None:
+    road = Grid("uplink-road")
+    x, y, facing = next_to(road, "npc-3")
+    page = open_game(browser, origin, save_json("uplink-road", x, y, facing, {"disk-full": "done", "uplink-leader": "active"}))
+    talk_until_battle(page)
+    rounds = fight(page, True, {2: "before:07-hanneke-command.png", 3: "after:08-hanneke-phase.png", 4: "after:09-hanneke-damage.png"})
+    check(rounds == 6, f"knocked out in round {rounds} (a perfect play: round 6)")
+    log = page.evaluate("() => document.querySelector('.nb-end').innerText")
+    check("out of Resolve" in log, "the end screen says the leader is out of Resolve")
+    page.screenshot(path=str(SHOTS / "10-hanneke-won.png"))
+    g = game(page)
+    check(g["quests"].get("uplink-leader") == "done", "the quest is done")
+    check("village-operator" in g.get("titles", []), f"the title is in the save: {g.get('titles')}")
+    check(g["money"] == 300, f"it paid €300: {g['money']}")
+    page.context.close()
+
+
+def phone(browser, origin: str) -> None:
+    road = Grid("uplink-road")
+    x, y, facing = next_to(road, "npc-1")
+    page = open_game(browser, origin, save_json("uplink-road", x, y, facing), phone=True)
+    talk_until_battle(page)
+    answer(page, True)
+    page.locator("[data-action='continue']").click()
+    page.wait_for_selector("input.nb-cmd")
+    box = page.locator("input.nb-cmd").bounding_box()
+    send = page.locator("[data-action='send']").bounding_box()
+    check(box is not None and box["width"] > 200 and box["height"] >= 40, f"the command line fits a phone: {box}")
+    check(send is not None and send["y"] + send["height"] <= 851, "Send is on screen")
+    page.locator("input.nb-cmd").tap()
+    page.keyboard.type("df -h")
+    page.screenshot(path=str(SHOTS / "11-phone-command.png"))
+    page.keyboard.press("Enter")
+    page.wait_for_selector("[data-action='continue']")
+    check("Spot on" in page.locator(".nb-note").last.inner_text() or "✓" in page.locator(".nb-note").last.inner_text(), "the typed line is right")
+    page.context.close()
+
+
+def production(browser, origin: str) -> None:
+    village = Grid("junior-village")
+    # the arrival spawn is flagged; its tile is the same in every build
+    _, x, y = village.objects["uplink-road"]
+    page = open_game(browser, origin, save_json("junior-village", x, y, "right"))
+    step(page, "ArrowRight")
+    step(page, "ArrowRight")
+    g = game(page)
+    check(g["player"]["map"] == "junior-village", "production: the lane ends at the village's edge")
+    page.screenshot(path=str(SHOTS / "12-production-lane.png"))
+    page.context.close()
+
+
+def main() -> int:
+    if not (DIST / "index.html").exists():
+        print("dist/ is missing: run npm run build first", file=sys.stderr)
+        return 2
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    if not os.environ.get("WORLDMAP_BUILD"):
+        build()
+    subprocess.run(["node", "tools/check-dist.mjs", str(OUT), "--release=worldMap"], cwd=ROOT, check=True)
+    assert json.loads((ROOT / "src" / "core" / "flags.json").read_text())["worldMap"] is False
+    subprocess.run(["node", "tools/check-dist.mjs", str(DIST)], cwd=ROOT, check=True)
+    with sync_playwright() as pw:
+        exe = os.environ.get("CHROME")
+        browser = pw.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--disable-gpu"])
+        httpd, origin = serve_preview(OUT)
+        onto_the_road(browser, origin)
+        tijs(browser, origin)
+        hanneke_lost(browser, origin)
+        hanneke_won(browser, origin)
+        phone(browser, origin)
+        httpd.shutdown()
+        httpd, origin = serve_preview(DIST)
+        production(browser, origin)
+        httpd.shutdown()
+        browser.close()
+    assert not OUTSIDE, OUTSIDE
+    assert not ERRORS, ERRORS
+    print("worldmap smoke: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -6,5 +6,6 @@
   "mentorHints": false,
   "mobileTerminal": true,
   "newGameIntro": true,
-  "certQuest": false
+  "certQuest": false,
+  "worldMap": false
 }

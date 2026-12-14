@@ -1,0 +1,8 @@
+# The world map's first road (release flag worldMap; docs/explanation/world-map.md): the road's signs and the
+# Ops Leader's title. In a build only while the flag is on.
+sign.uplink.signpost: "Uplinkweg. West: Junior Village. Oost: Medior City (afgesloten wegens werkzaamheden)."
+sign.uplink.hut: "Het relaishuisje. Een briefje op het raam: \"Ops-leider. Kloppen. Als ik niet open, lees de logs.\""
+sign.uplink.works: "Werk in uitvoering. Medior City is deze kant op, zodra de weg klaar is. Tot die tijd: Ctrl+Cab, vanuit het dorp."
+title.village-operator.title: "Dorpsoperator"
+title.village-operator.description: "Versla Hanneke, de Ops-leider van Junior Village, in haar gevecht als techleider."
+title.village-operator.where: "Hanneke wacht bij het relaishuisje aan het eind van de Uplinkweg, ten oosten van de bibliotheeklaan."

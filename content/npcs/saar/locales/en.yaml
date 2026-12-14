@@ -1,0 +1,3 @@
+npc.name: "Saar"
+idle.1: "Saar: Forty parcels, one scanner, zero bars. The parcels don't mind. My boss does."
+after.1: "Saar: Scanned, signed, delivered. If the village's Wi-Fi asks, I was never here."

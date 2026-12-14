@@ -2201,6 +2201,46 @@ object, the site, certbot, /etc/letsencrypt or the CA. The scenario's https stri
 nginx's `https://$host$request_uri`) are text the dist scan allows like `.invalid` mirrors: reserved names
 that never resolve. CI builds the flag-on copy, checks it and plays it (`tests/e2e/cert_smoke.py`).
 
+## Tech Leaders and typed commands (release flag worldMap)
+
+docs/explanation/world-map.md has the design (Mark's mail of 14 Dec 2026: towns, roads, a Tech Leader per
+town); DESIGN.md, The world map, what M1 shows. The engine's two new parts are generic and ship in every
+build; the content that uses them (`release: worldMap`) does not.
+
+**The command round** (`type: command` in battle.yaml): the player types one line at a `$` prompt. The answer
+is `[line]` (at most 200 characters). `src/battle/score.ts commandWords` turns a line into words to compare,
+split as a shell splits them (spaces and pipes outside quotes; quotes removed, so `'sport = :8080'` is one
+word), a trailing `;` and a leading `sudo` dropped; per command of a pipeline, the command and the words
+before its first option in order, then each option with the words after it as its values (`--lines=50` is
+`--lines 50`, `-n50` is `-n 50`), in any order, and the options without values as a set of flags (a bundle
+split: `-la` is `-l -a`; a bundle followed by values gives them to its last letter, as getopt does). A lone
+`sudo`, an empty pipeline stage or an open quote is no command. A line equal to one of `accept` is quality 1, to
+one of `fair` 0.5, anything else 0. Nothing is run, parsed as shell or evaluated. The explanations are
+`fair_why` (after a fair line) and `why`; the screen shows the first `accept` line after an answer that was
+not perfect (`Entry.note.shown`). The validator asks for the keys, `fair_why` when there are fair lines, and
+no line that says what another already says; the validator's worst play types nothing.
+
+**Kind leader** (a `leader` block: `retreat: {map, point}`, `phases: [{at, line}]`). `isLeader` in engine.ts:
+the fight is won the moment the leader's meter (its `pressure`) reaches 0, lost when Confidence does or the
+rounds run out with the leader standing; there is no pass mark (`scoreLine` says how it ended,
+`hasPassMark` hides the plate's tick). An answer that takes the meter to or past a phase's share returns
+its `phase` line (`RoundResult.phase`), which the screen puts in the transcript. A leader may run longer than
+six rounds (`mayRunLong`). The validator holds a leader to the design's fairness rule (`leaderSlack`: the
+main rounds' stakes add up to at least the meter plus the two biggest stakes, so two complete misses can be
+made up for), no miss above a third of Confidence, phases from high to low, a talk trigger, and a retreat
+that is a spawn point. A lost leader fight ends with "Head back" instead of Try again (`retreatOf`);
+`openBattle` resolves with the retreat and the bridge says so (`ui.battle.leader.back`) and moves the player
+there (`TalkEvent.travel`, the taxi's fade). The test route's practice fight never retreats.
+
+**Content** (all `release: worldMap`): the map `uplink-road` (tools/maps/build-maps.mjs), the village's two
+doors onto it at the east end of the library lane and the arrival spawn `uplink-road` (objects only; the
+lane's pavement, the trees that made way for it and a hedge across its end are the only tile changes; the
+hedge is the doors' barrier on the props layer, solid with the flag off and lifted with it on), the NPCs `tijs`, `saar` and `hanneke` (sprites from the drip layers,
+tools/art/draw-art.mjs), the quests `uplink-tijs`, `uplink-saar` and `uplink-leader`, the title
+`village-operator` (a `release` on a title in badges.yaml, left out by the loader with its flag off) and
+`content/locales/release/worldMap`. `tools/check-dist.mjs` refuses a `dist/` that names the road, Hanneke or
+the title. CI builds the flag-on copy, checks it and plays it (`tests/e2e/worldmap_smoke.py`).
+
 ## Dependencies
 
 Pinned exactly, each version published at least two weeks before it was added (checked with

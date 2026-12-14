@@ -1368,6 +1368,43 @@ started while the flag was off. The menu's "Replay the intro" runs it again with
 does not touch progress or the outfit. The answers stay in the save on the device; nothing is sent, and the
 mentor hint does not read them (the privacy page says so in a build with the flag).
 
+### The world map: Uplink Road and the Ops Leader (behind a release flag)
+
+Mark, 14 Dec 2026: a map of towns joined by short roads, a Tech Leader per town, "real battles [...] answer is
+damage, not enough knowledge is back to last town", a branch of tech per town after Medior City. The design,
+the milestones and the questions to Mark are in docs/explanation/world-map.md; M1 is built behind the release
+flag `worldMap`, off in production. The "What we never do" list applies in full: a **Tech Leader**, never a
+gym or trainer; Confidence and the leader's **Resolve** on our own plates, never HP; out of confidence, never
+fainting; a **title** in words for a win, never a badge.
+
+- **Uplink Road** runs east from the end of Junior Village's library lane: a dirt road through the woods round
+  a pond, a signpost, two people who stop you for three quick questions (Tijs on a bench, his laptop's disk
+  full; Saar the courier, her scanner without a network), and at the east end the relay hut, Hanneke, and road
+  works where Medior City will be. With the flag off the lane ends in a hedge at the edge of the village.
+- **Hanneke, the Ops Leader**, fights in the war room as any battle does, with three differences. An answer is
+  damage: her Resolve (120) falls by the round's stakes, and the fight ends the moment it is 0 ("Handed
+  over"); two misses are forgiven, a third is one too many. Three of her eight rounds are **typed commands**:
+  a `$` prompt in the terminal's colours instead of cards, graded by its words (any reasonable way of writing
+  it counts, half-right lines count half), with a right line shown after a miss. At half Resolve she opens her
+  runbook: "Fine. Production questions." Hints cost a token, as everywhere.
+- **Losing** ("Out of confidence", or out of questions with her still standing) has no Try again: the end
+  screen says what you keep (everything) and its button is **Head back**; a line says you go back to Junior
+  Village to regroup, and you stand at the east end of the library lane, a short walk from her.
+- **Winning** pays (€300, 40 XP), lights a Career Trail stone and gives the title **Village Operator** on the
+  Badges screen's title row.
+
+The war room for a typed round:
+
+```
+│ ▣ Hanneke  "Show me the last 50 lines nginx wrote to the journal."  │
+├──────────────────────────────────────────────────────────────────────┤
+│ Type the command, then Enter.                                        │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ $ journalctl -u nginx -n 50▌                                     │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+│                                                          [ Send ]    │
+```
+
 ### The expired certificate (behind a release flag)
 
 Mark, 14 Dec 2026: "Do we have a cert quest in junior village? I think would be a very good one." There was

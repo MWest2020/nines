@@ -13,6 +13,13 @@
 // percentage the player's plate shows (battleScore), so what is shown is what is checked.
 // Either way the player may retry at once, as often as they like; nothing is taken away for
 // losing.
+//
+// A Tech Leader's fight (kind leader, a `leader` block; docs/explanation/world-map.md, release flag
+// worldMap) is a knock-out instead: an answer is damage, the fight is won the moment the leader's
+// meter reaches 0, and lost when Confidence does or the rounds run out with the leader standing.
+// There is no pass mark. As the leader's meter falls past a phase's share, the round's result carries
+// the leader's phase line. A lost leader fight sends the player back to the last town (the game layer
+// reads `leader.retreat`); the engine only decides.
 
 import type { BattleRound, BattleSpec, Grade } from '../content/types';
 import { compile, type Compiled, type Env, test } from '../rules/expr';
@@ -31,7 +38,20 @@ export const DEFAULT_METERS = { confidence: 100, pressure: 100 } as const;
 export const MAX_ROUNDS = 6;
 
 /** May this battle run longer than MAX_ROUNDS? Exams (the certificate tests) and boss fights. */
-export const mayRunLong = (spec: BattleSpec): boolean => spec.kind === 'exam' || spec.boss === true;
+export const mayRunLong = (spec: BattleSpec): boolean => spec.kind === 'exam' || spec.kind === 'leader' || spec.boss === true;
+
+/** Is this a Tech Leader's knock-out fight (won at the leader's meter 0, no pass mark)? */
+export const isLeader = (spec: BattleSpec): boolean => spec.kind === 'leader' && spec.leader !== undefined;
+
+/**
+ * The fairness rule of a leader fight (docs/explanation/world-map.md, Fair by construction): the
+ * stakes of the rounds add up to at least the leader's meter plus the two biggest stakes, so two
+ * answers that miss completely can still be made up for. 0 or more when it holds.
+ */
+export function leaderSlack(rounds: readonly BattleRound[], pressure: number): number {
+  const stakes = rounds.map((r) => r.stakes).sort((a, b) => b - a);
+  return stakes.reduce((x, y) => x + y, 0) - pressure - (stakes[0] ?? 0) - (stakes[1] ?? 0);
+}
 
 /** The rounds of the first fight: every round not marked extra. */
 export const mainRounds = (spec: BattleSpec): BattleRound[] => spec.rounds.filter((r) => r.extra !== true);
@@ -104,6 +124,9 @@ export interface RoundResult {
   /** a perfect answer to this round, for the debrief: the player's own when it was perfect */
   best: string[];
   status: BattleStatus;
+  /** a leader fight: the phase line (a locale key of the quest) the leader says now, as their
+   *  meter falls past a phase's share; the last one passed when one answer passes several */
+  phase?: string;
 }
 
 export class BattleError extends Error {
@@ -193,6 +216,7 @@ export function hintsFor(b: CompiledBattle, s: BattleState): string[] {
 
 /** The cards in the order to show them. An order round never starts out solved. */
 export function cardsFor(b: CompiledBattle, s: BattleState, round: BattleRound): string[] {
+  if (round.type === 'command') return []; // a line is typed, no cards
   if (round.type === 'estimate') return round.options.map((o) => o.id); // ranges stay ascending
   const ids = round.type === 'order' ? round.items.map((i) => i.id) : round.options.map((o) => o.id);
   const cards = shuffle(ids, `${b.id}/${s.seed}/${s.attempt}/${round.id}`);
@@ -229,7 +253,12 @@ export function answerRound(b: CompiledBattle, s: BattleState, ids: readonly str
   const confidence = clamp(s.confidence - Math.round(cost * (1 - q)), b.max.confidence);
   const next = s.round + 1;
   const last = next >= b.spec.rounds.length;
-  const status: BattleStatus = confidence === 0 ? 'lost' : last ? (passes(battleScore(b, { confidence }), b.need) ? 'won' : 'lost') : 'active';
+  const ko = isLeader(b.spec);
+  const status: BattleStatus =
+    confidence === 0 ? 'lost' : ko && pressure === 0 ? 'won' : last ? (!ko && passes(battleScore(b, { confidence }), b.need) ? 'won' : 'lost') : 'active';
+  // a leader's phase line: the last phase whose share the meter fell past with this answer
+  const passed = ko && status === 'active' ? (b.spec.leader?.phases ?? []).filter((p) => pressure * 100 <= p.at * b.max.pressure && s.pressure * 100 > p.at * b.max.pressure) : [];
+  const phase = passed.length > 0 ? passed.reduce((a, p) => (p.at < a.at ? p : a)).line : undefined;
 
   const state: BattleState = {
     ...s,
@@ -253,6 +282,7 @@ export function answerRound(b: CompiledBattle, s: BattleState, ids: readonly str
       explanations: explanations(round, ids),
       best: q === 1 ? [...ids] : perfectAnswer(round),
       status,
+      ...(phase !== undefined ? { phase } : {}),
     },
   };
 }

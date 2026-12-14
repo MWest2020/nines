@@ -7,7 +7,7 @@
 
 import type Phaser from 'phaser';
 import { compileBattle } from '../../battle/engine';
-import { attemptsAfter, openScreen } from '../../battle/screen';
+import { attemptsAfter, openScreen, retreatOf } from '../../battle/screen';
 import { townNotBuilt } from '../../battle/triggers';
 import { type QuestEntry, questKey } from '../../content/types';
 import type { Reward } from '../../core/game';
@@ -100,15 +100,26 @@ export function gateLater(api: GameApi, entry: QuestEntry): { town: string } | n
   return { town: spec ? api.t(spec.title) : town };
 }
 
+/** Where a lost Tech Leader fight sends the player (docs/explanation/world-map.md, Losing): a spawn
+ *  point in the last town, and that town's name for the line that says so. */
+export interface Retreat {
+  map: string;
+  point: string;
+  /** the town's title as a locale key, or the map id when no town has that map */
+  town: string;
+}
+
 /**
  * Open the battle of a quest and resolve when it is closed and the giver has had their say.
  * `tester` (the test route, src/core/tester.ts): a practice fight whatever the quest's state;
- * nothing is recorded or paid, hints are free, and the giver says nothing after.
+ * nothing is recorded or paid, hints are free, and the giver says nothing after. Resolves with the
+ * way back to town when a Tech Leader's fight was lost (never on the test route), else null.
  */
-export async function openBattle(game: Phaser.Game, api: GameApi, questId: string, opts: { tester?: boolean } = {}): Promise<void> {
+export async function openBattle(game: Phaser.Game, api: GameApi, questId: string, opts: { tester?: boolean } = {}): Promise<Retreat | null> {
   const entry = api.store.content.quests.find((q) => q.id === questId);
-  if (!entry?.battle || open) return;
+  if (!entry?.battle || open) return null;
   open = true;
+  let retreat: Retreat | null = null;
   const release = api.hold();
   const result: { paid: Reward | null } = { paid: null };
   const later = gateLater(api, entry);
@@ -127,6 +138,8 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       wild: api.store.content.wild,
       // the player's own sheet is composed from their outfit, so the portrait wears it too
       myPortrait: headOf(game, PLAYER_KEY),
+      // a leader beaten before (the quest is done) is practice: a loss never sends anyone back
+      retreat: opts.tester !== true && api.store.questState(entry.id) !== 'done',
       hints: opts.tester
         ? { offer: () => ({ kind: 'free' }), ask: () => true, flavour: () => duckLine(api) }
         : { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },
@@ -140,6 +153,8 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
     });
     // a test-route fight leaves the real one's hints and card order as they were
     if (!opts.tester) attempts.set(entry.id, attemptsAfter(last));
+    const back = opts.tester || api.store.questState(entry.id) === 'done' ? null : retreatOf(last);
+    if (back) retreat = { ...back, town: api.store.content.roadmap.towns.find((x) => x.map === back.map)?.title ?? back.map };
   } finally {
     open = false;
     // a battle's end (won, lost or left): the save is written now (src/game/autosave.ts)
@@ -148,6 +163,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
   }
   // the end screen already said that a gate's town opens later
   if (result.paid) await api.showQuestDone(result.paid);
+  return retreat;
 }
 
 /**

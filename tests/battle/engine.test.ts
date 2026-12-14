@@ -166,6 +166,7 @@ describe('the meters', () => {
       let answers = 0;
       while (s.status === 'active') {
         const r = SPEC.rounds[s.round]!;
+        if (r.type === 'command') throw new Error('no command rounds in this spec');
         const ids = r.type === 'order' ? r.items.map((i) => i.id) : r.options.map((o) => o.id);
         const pick = r.type === 'order' ? shuffle(ids, `p${play}/${answers}`) : shuffle(ids, `p${play}/${answers}`).slice(0, r.type === 'clarify' ? (r.pick ?? 1) : 1);
         s = answerRound(B, s, next() < 0.3 ? perfectAnswer(r) : pick).state;

@@ -43,11 +43,12 @@ describe('Loopback Lane, flag off', () => {
     const before = toTiled(juniorVillage({ withLane: false })) as TiledMap;
     const tiles = (m: TiledMap) => m.layers.filter((l): l is TiledTileLayer => l.type === 'tilelayer').map((l) => [l.name, l.data] as const);
     const objects = (m: TiledMap) => m.layers.filter((l): l is TiledObjectLayer => l.type === 'objectgroup').flatMap((l) => l.objects.map((o) => [o.name, o.type, o.x, o.y, o.properties ?? []]));
-    // the loader changes only what it always changed: the observatory's trail, shut while its own flag is off
+    // the loader changes only what it always changed: the observatory's trail and, since 14 Dec 2026, the hedge
+    // at the library lane's end onto Uplink Road (release flag worldMap), shut while their own flags are off
     const shut = objects(before)
-      .filter((o) => (o[4] as { name: string; value: string }[]).some((p) => p.name === 'release' && p.value === 'observatory'))
+      .filter((o) => (o[4] as { name: string; value: string }[]).some((p) => p.name === 'release' && (p.value === 'observatory' || p.value === 'worldMap') && o[1] === 'door'))
       .map((o) => Math.floor((o[3] as number) / 16) * before.width + Math.floor((o[2] as number) / 16));
-    expect(shut.length).toBe(2);
+    expect(shut.length).toBe(4);
     const [now, was] = [tiles(loaded), tiles(before)];
     expect(now.map((l) => l[0])).toEqual(was.map((l) => l[0]));
     now.forEach(([name, data], k) => {
