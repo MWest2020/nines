@@ -70,7 +70,7 @@ const isOption = (w: string): boolean => /^-[A-Za-z]|^--[A-Za-z]/.test(w);
 function commandKey(words: string[]): string[] {
   const head: string[] = [];
   let i = 0;
-  while (i < words.length && !isOption(words[i]!)) head.push(words[i++]!);
+  while (i < words.length && !isOption(words[i]!) && words[i] !== '--') head.push(words[i++]!);
   const withValues: string[] = [];
   const flags: string[] = [];
   let rest: string[] = [];

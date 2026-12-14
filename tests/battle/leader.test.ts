@@ -77,6 +77,9 @@ describe('a typed command is graded by its words, never run', () => {
     expect(sameCommand('head -n -50 f', 'head -50 -n f')).toBe(false);
     expect(sameCommand('grep -- -v file', 'grep -v -- file')).toBe(false);
     expect(sameCommand('cmd -a -- -b -c', 'cmd -a -- -c -b')).toBe(false);
+    expect(sameCommand('grep -- -v -c', 'grep -- -c -v')).toBe(false);
+    expect(sameCommand('grep -- -ab', 'grep -- -ba')).toBe(false);
+    expect(sameCommand('grep -- -v file', 'grep -- -v file')).toBe(true);
     // no command: a lone sudo, an empty stage, an open quote
     expect(commandWords('sudo')).toEqual([]);
     expect(commandWords('df -h |')).toEqual([]);
