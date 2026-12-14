@@ -231,7 +231,7 @@ def hanneke_won(browser, origin: str) -> None:
     rounds = fight(page, True, {2: "before:07-hanneke-command.png", 3: "after:08-hanneke-phase.png", 4: "after:09-hanneke-damage.png"})
     check(rounds == 6, f"knocked out in round {rounds} (a perfect play: round 6)")
     log = page.evaluate("() => document.querySelector('.nb-end').innerText")
-    check("Knocked out" in log, "the end screen says knocked out")
+    check("out of Resolve" in log, "the end screen says the leader is out of Resolve")
     page.screenshot(path=str(SHOTS / "10-hanneke-won.png"))
     g = game(page)
     check(g["quests"].get("uplink-leader") == "done", "the quest is done")

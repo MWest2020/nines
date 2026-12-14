@@ -54,6 +54,28 @@ describe('a typed command is graded by its words, never run', () => {
     expect(sameCommand('', '')).toBe(false);
     expect(commandWords('   ')).toEqual([]);
   });
+  it('keeps each option with its values, as a shell reads them (agy review of #159)', () => {
+    // values stay with their option, in any order of options
+    expect(sameCommand('journalctl -u nginx -n 50', 'journalctl -n 50 -u nginx')).toBe(true);
+    expect(sameCommand('journalctl -u nginx -n 50', 'journalctl -n 50 -u nginx --no-pager')).toBe(false);
+    expect(sameCommand('journalctl -u nginx -n 50 --no-pager', 'journalctl -n 50 -u nginx --no-pager')).toBe(true);
+    expect(sameCommand('journalctl -u nginx -n 50', 'journalctl -n nginx -u 50')).toBe(false);
+    expect(sameCommand('journalctl --lines=50 -u nginx', 'journalctl -u nginx --lines 50')).toBe(true);
+    expect(sameCommand('journalctl -n50 -u nginx', 'journalctl -u nginx -n 50')).toBe(true);
+    expect(sameCommand('lsof -i:8080', 'lsof -i :8080')).toBe(true);
+    // a bundle gives its value to the last letter, as getopt does
+    expect(sameCommand('journalctl -eu nginx -n 50', 'journalctl -n 50 -e -u nginx')).toBe(true);
+    expect(sameCommand('journalctl -eu nginx', 'journalctl -ue nginx')).toBe(false);
+    // quotes hold a phrase together, and a pipe inside them is no pipe
+    expect(sameCommand("ss -tlnp 'sport = :8080'", 'sudo ss -tlnp "sport = :8080"')).toBe(true);
+    expect(sameCommand("ss -tlnp 'sport = :8080'", 'ss -tlnp sport = :8080')).toBe(false);
+    expect(commandWords("grep 'a|b' log").includes('\u0000|')).toBe(false);
+    // no command: a lone sudo, an empty stage, an open quote
+    expect(commandWords('sudo')).toEqual([]);
+    expect(commandWords('df -h |')).toEqual([]);
+    expect(commandWords("grep 'oops")).toEqual([]);
+    expect(sameCommand('sudo', 'sudo')).toBe(false);
+  });
   it('compares a pipeline command by command', () => {
     expect(sameCommand('ss -tlnp | grep 8080', 'ss -pltn|grep 8080')).toBe(true);
     expect(sameCommand('ss -tlnp | grep 8080', 'grep 8080 | ss -tlnp')).toBe(false);
@@ -191,6 +213,13 @@ describe('the screen of a leader fight and a command round', () => {
       s = S.next(s);
     }
     expect(s.transcript.filter((e) => e.kind === 'phase').map((e) => (e as { text: string }).text)).toEqual(['quest.uplink-leader.phase.1']);
+  });
+  it('never sends a practice try back to town: after a win in this sitting, or the long version', () => {
+    const s = S.openScreen(b);
+    const lost = { ...s, state: { ...s.state, status: 'lost' as const } };
+    expect(S.retreatOf(lost)).not.toBeNull();
+    expect(S.retreatOf({ ...lost, state: { ...lost.state, wins: 1 } })).toBeNull();
+    expect(S.retreatOf({ ...lost, battle: { ...lost.battle, practice: true } })).toBeNull();
   });
   it('leaves every other battle as it was: a pass mark, no way back', () => {
     const other = compileBattle('x', { ...LEADER, kind: 'stakeholder', leader: undefined as never });

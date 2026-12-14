@@ -51,6 +51,8 @@ export interface OverlayOptions {
   /** AI tokens: an unlocked hint shows its price and is revealed once paid. Without a gate,
    *  hints show at once. */
   hints?: HintGate;
+  /** false: a lost Tech Leader fight ends like any other (the test route's practice), with no way back to town */
+  retreat?: boolean;
   /** A try ended: record it. Returns lines (translated) to show under the verdict. */
   record: (outcome: 'won' | 'lost') => string[];
   parent?: HTMLElement;
@@ -890,7 +892,7 @@ class BattleOverlay {
     const actions = el('div', 'nb-actions');
     // a lost Tech Leader fight: no try on the spot, the way back to the last town (the game moves the
     // player there once the overlay closes; docs/explanation/world-map.md, Losing)
-    const retreat = S.retreatOf(s);
+    const retreat = this.opts.retreat === false ? null : S.retreatOf(s);
     // a win can be practised again (no second reward); a loss is tried again
     const again = retreat
       ? this.button(t('ui.battle.leader.retreat'), () => this.close(), true)
@@ -968,7 +970,8 @@ class BattleOverlay {
     }
     // a command round's line: Enter answers (keys typed into it are the input's own)
     if (target.matches('input.nb-cmd')) {
-      if (e.key === 'Enter') {
+      // not while a phone keyboard or an IME is still composing a word: that Enter picks the word
+      if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         this.send();
       }

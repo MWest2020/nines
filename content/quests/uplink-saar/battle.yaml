@@ -22,7 +22,24 @@ rounds:
     prompt: [addr.prompt.1]
     stakes: 33
     cost: 25
-    accept: ["ip addr", "ip a", "ip address", "ip addr show", "ip address show", "ip -4 addr", "ip -4 a", "ip -br addr", "ip -br a", "hostname -I"]
+    accept:
+      - "ip addr"
+      - "ip a"
+      - "ip address"
+      - "ip addr show"
+      - "ip a show"
+      - "ip address show"
+      - "ip addr list"
+      - "ip -4 addr"
+      - "ip -4 a"
+      - "ip -4 addr show"
+      - "ip -br addr"
+      - "ip -br a"
+      - "ip -brief addr"
+      - "ip -brief a"
+      - "ip -c a"
+      - "ip -c addr"
+      - "hostname -I"
     fair: ["ifconfig", "ifconfig -a"]
     why: addr.why
     fair_why: addr.fair_why

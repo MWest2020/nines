@@ -2208,10 +2208,13 @@ town); DESIGN.md, The world map, what M1 shows. The engine's two new parts are g
 build; the content that uses them (`release: worldMap`) does not.
 
 **The command round** (`type: command` in battle.yaml): the player types one line at a `$` prompt. The answer
-is `[line]` (at most 200 characters). `src/battle/score.ts commandWords` turns a line into words to compare:
-trimmed, runs of spaces as one, a trailing `;` and a leading `sudo` dropped, quotes around a word dropped,
-a pipeline command by command; per command, the command and its arguments in order, its options (words that
-start with `-`, short ones split: `-la` is `-l -a`) sorted. A line equal to one of `accept` is quality 1, to
+is `[line]` (at most 200 characters). `src/battle/score.ts commandWords` turns a line into words to compare,
+split as a shell splits them (spaces and pipes outside quotes; quotes removed, so `'sport = :8080'` is one
+word), a trailing `;` and a leading `sudo` dropped; per command of a pipeline, the command and the words
+before its first option in order, then each option with the words after it as its values (`--lines=50` is
+`--lines 50`, `-n50` is `-n 50`), in any order, and the options without values as a set of flags (a bundle
+split: `-la` is `-l -a`; a bundle followed by values gives them to its last letter, as getopt does). A lone
+`sudo`, an empty pipeline stage or an open quote is no command. A line equal to one of `accept` is quality 1, to
 one of `fair` 0.5, anything else 0. Nothing is run, parsed as shell or evaluated. The explanations are
 `fair_why` (after a fair line) and `why`; the screen shows the first `accept` line after an answer that was
 not perfect (`Entry.note.shown`). The validator asks for the keys, `fair_why` when there are fair lines, and
@@ -2231,8 +2234,8 @@ there (`TalkEvent.travel`, the taxi's fade). The test route's practice fight nev
 
 **Content** (all `release: worldMap`): the map `uplink-road` (tools/maps/build-maps.mjs), the village's two
 doors onto it at the east end of the library lane and the arrival spawn `uplink-road` (objects only; the
-lane's pavement and the two trees that made way for it are the only tile changes, and with the flag off the
-lane ends at the village's edge), the NPCs `tijs`, `saar` and `hanneke` (sprites from the drip layers,
+lane's pavement, the trees that made way for it and a hedge across its end are the only tile changes; the
+hedge is the doors' barrier on the props layer, solid with the flag off and lifted with it on), the NPCs `tijs`, `saar` and `hanneke` (sprites from the drip layers,
 tools/art/draw-art.mjs), the quests `uplink-tijs`, `uplink-saar` and `uplink-leader`, the title
 `village-operator` (a `release` on a title in badges.yaml, left out by the loader with its flag off) and
 `content/locales/release/worldMap`. `tools/check-dist.mjs` refuses a `dist/` that names the road, Hanneke or

@@ -3,7 +3,7 @@ summary: "Hanneke keeps Junior Village running from the relay hut at the end of 
 offer.1: "Hanneke: You walked all the way out here. Good. Everyone who wants to go down this road passes me first."
 offer.2: "Hanneke: I keep the village running. Eight questions about how. Your right answers wear me down; your wrong ones wear you down."
 offer.3: "Hanneke: Two mistakes I forgive. The third sends you back to the village. Ready?"
-active.1: "Hanneke: Back already? Good. The questions come in a new order; the answers don't change."
+active.1: "Hanneke: Back already? Good. Same eight questions, the answers shuffled. The right ones are still right."
 done.1: "Hanneke: Handed over. You're the Village Operator now. I'll tell the others."
 done.2: "Hanneke: The road east is still being dug. When it opens, you'll be the first through."
 attacker: "Hanneke · Ops Leader, Junior Village"

@@ -1380,7 +1380,7 @@ fainting; a **title** in words for a win, never a badge.
 - **Uplink Road** runs east from the end of Junior Village's library lane: a dirt road through the woods round
   a pond, a signpost, two people who stop you for three quick questions (Tijs on a bench, his laptop's disk
   full; Saar the courier, her scanner without a network), and at the east end the relay hut, Hanneke, and road
-  works where Medior City will be. With the flag off the lane simply ends at the edge of the village.
+  works where Medior City will be. With the flag off the lane ends in a hedge at the edge of the village.
 - **Hanneke, the Ops Leader**, fights in the war room as any battle does, with three differences. An answer is
   damage: her Resolve (120) falls by the round's stakes, and the fight ends the moment it is 0 ("Handed
   over"); two misses are forgiven, a third is one too many. Three of her eight rounds are **typed commands**:

@@ -330,8 +330,9 @@ export function scoreLine(s: Pick<Screen, 'battle' | 'state'>): { key: string; v
 /** Does this fight have a pass mark to show on the player's plate (every fight but a Tech Leader's)? */
 export const hasPassMark = (s: Pick<Screen, 'battle'>): boolean => !isLeader(s.battle.spec);
 
-/** Where a lost Tech Leader fight sends the player (the last town), or null: any other battle, or not lost. */
+/** Where a lost Tech Leader fight sends the player (the last town), or null: any other battle, not lost, or
+ *  practice (the long version, or a try after this sitting's win: the leader was already beaten). */
 export function retreatOf(s: Pick<Screen, 'battle' | 'state'>): { map: string; point: string } | null {
-  if (s.state.status !== 'lost' || !isLeader(s.battle.spec)) return null;
+  if (s.state.status !== 'lost' || !isLeader(s.battle.spec) || s.battle.practice || s.state.wins > 0) return null;
   return s.battle.spec.leader!.retreat;
 }

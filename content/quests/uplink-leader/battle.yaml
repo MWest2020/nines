@@ -33,18 +33,17 @@ rounds:
     cost: 30
     accept:
       - "journalctl -u nginx -n 50"
-      - "journalctl -n 50 -u nginx"
       - "journalctl -u nginx.service -n 50"
-      - "journalctl -n 50 -u nginx.service"
       - "journalctl -u nginx --lines 50"
-      - "journalctl -u nginx --lines=50"
-      - "journalctl -u nginx -n50"
       - "journalctl --unit nginx -n 50"
-      - "journalctl --unit=nginx -n 50"
+      - "journalctl --unit=nginx.service -n 50"
       - "journalctl -u nginx -n 50 --no-pager"
       - "journalctl -eu nginx -n 50"
+      - "journalctl -xeu nginx -n 50"
       - "journalctl -u nginx | tail -n 50"
-    fair: ["journalctl -u nginx", "tail -n 50 /var/log/nginx/error.log"]
+      - "journalctl -u nginx | tail -50"
+      - "journalctl -u nginx --no-pager | tail -n 50"
+    fair: ["journalctl -u nginx", "journalctl -u nginx.service", "journalctl -eu nginx", "journalctl -xeu nginx", "tail -n 50 /var/log/nginx/error.log"]
     why: journal.why
     fair_why: journal.fair_why
   - id: deploy
@@ -84,8 +83,27 @@ rounds:
     prompt: [port.prompt.1]
     stakes: 20
     cost: 30
-    accept: ["ss -tlnp", "ss -tulpn", "ss -tlnp | grep 8080", "ss -tulpn | grep 8080", "ss -tlnp sport = :8080", "lsof -i :8080", "lsof -i tcp:8080", "netstat -tlnp", "netstat -tulpn", "netstat -tlnp | grep 8080", "fuser 8080/tcp", "fuser -v 8080/tcp"]
-    fair: ["ss -tln", "ss -tuln", "netstat -tln"]
+    accept:
+      - "ss -tlnp"
+      - "ss -tulpn"
+      - "ss -lnp"
+      - "ss -tlp"
+      - "ss -tlnp | grep 8080"
+      - "ss -tlnp | grep :8080"
+      - "ss -tulpn | grep 8080"
+      - "ss -tulpn | grep :8080"
+      - "ss -tlnp 'sport = :8080'"
+      - "lsof -i :8080"
+      - "lsof -nP -i :8080"
+      - "lsof -i tcp:8080"
+      - "lsof -i TCP:8080"
+      - "netstat -tlnp"
+      - "netstat -tulpn"
+      - "netstat -tlnp | grep 8080"
+      - "netstat -tulpn | grep 8080"
+      - "fuser 8080/tcp"
+      - "fuser -v 8080/tcp"
+    fair: ["ss -tln", "ss -tuln", "ss -ln", "netstat -tln", "netstat -tuln"]
     why: port.why
     fair_why: port.fair_why
   - id: nightly

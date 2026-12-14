@@ -453,7 +453,7 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
   m.put('above', 15, 28, U(333)); // a rooftop unit
   // the lane, east to the map's edge since 14 Dec 2026: with the release flag worldMap it runs on as Uplink
   // Road (docs/explanation/world-map.md); without it, the edge of the village is where it ends
-  m.blob('ground', 3, JV_LANE, 37, 2, SIDEWALK); // the lane
+  m.blob('ground', 3, JV_LANE, 37, 2, SIDEWALK); // the lane, ending in a hedge at the village's edge (Uplink Road, below)
   for (const x of [11, 23]) lamp(m, x, 33);
   m.put('detail', 9, 33, U(270), true); // a bench on the lane
   m.put('detail', 25, 34, U(301), true); // a planter
@@ -535,10 +535,12 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
     m.object('loopback-lane', 'spawn', 1, 14, { facing: 'right', release: 'newGameIntro' }); // back from Loopback Lane
   }
   // Uplink Road, the world map's first road (release flag worldMap; docs/explanation/world-map.md): the
-  // library lane's east end leads on to it. Objects only, every one flagged, as for Loopback Lane: while the
-  // flag is off the loader leaves them out and the lane simply ends at the edge of the village.
+  // library lane's east end leads on to it, through a hedge across the lane (the doors' barrier on the props
+  // layer): while the flag is off the loader leaves the doors out and the hedge stands, solid, the woods'
+  // edge as before; while it is on, the hedge is lifted and the lane runs on
+  for (const y of [JV_LANE, JV_LANE + 1]) m.put('props', 39, y, TT(5));
   if (withRoad) {
-    for (const y of [JV_LANE, JV_LANE + 1]) m.object(`uplink-road-${y - JV_LANE + 1}`, 'door', 39, y, { to_map: 'uplink-road', to_point: 'village-lane', release: 'worldMap', barrier: 'none' });
+    for (const y of [JV_LANE, JV_LANE + 1]) m.object(`uplink-road-${y - JV_LANE + 1}`, 'door', 39, y, { to_map: 'uplink-road', to_point: 'village-lane', release: 'worldMap' });
     m.object('uplink-road', 'spawn', 38, JV_LANE, { facing: 'left', release: 'worldMap' }); // back from Uplink Road, and after a lost leader fight
   }
   return m;

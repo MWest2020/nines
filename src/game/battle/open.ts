@@ -138,6 +138,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       wild: api.store.content.wild,
       // the player's own sheet is composed from their outfit, so the portrait wears it too
       myPortrait: headOf(game, PLAYER_KEY),
+      retreat: opts.tester !== true,
       hints: opts.tester
         ? { offer: () => ({ kind: 'free' }), ask: () => true, flavour: () => duckLine(api) }
         : { offer: (key) => api.hintOffer(entry.id, key), ask: (key) => api.askHint(entry.id, key), flavour: () => duckLine(api) },

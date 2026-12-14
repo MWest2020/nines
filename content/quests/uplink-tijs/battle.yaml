@@ -22,7 +22,7 @@ rounds:
     prompt: [dfh.prompt.1]
     stakes: 33
     cost: 25
-    accept: ["df -h", "df -H", "df -h /", "df -hT", "df -h --total"]
+    accept: ["df -h", "df -H", "df --human-readable", "df --si", "df -h /", "df -hT", "df -h --total"]
     fair: ["df"]
     why: dfh.why
     fair_why: dfh.fair_why

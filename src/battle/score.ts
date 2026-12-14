@@ -17,34 +17,79 @@ export const GRADE_SCORE: Readonly<Record<Grade, number>> = { best: 1, fair: 0.5
 export const MAX_COMMAND = 200;
 
 /**
- * A typed command as words to compare (docs/explanation/world-map.md, Questions and tasks): trimmed,
- * runs of spaces as one, a trailing `;` and a leading `sudo` dropped, quotes around a word dropped.
- * The command and its other words (arguments, a flag's value) keep their order; the options (words
- * that start with `-`) may come in any order, and short options may come together or apart
- * (`ls -la` = `ls -al` = `ls -l -a`). Nothing is ever run or evaluated.
+ * A typed command as words to compare (docs/explanation/world-map.md, Questions and tasks). Nothing is ever
+ * run or evaluated. The line is split like a shell splits it: at spaces and at `|` outside quotes, with the
+ * quotes taken away ('sport = :8080' is one word). A trailing `;` and a leading `sudo` are dropped. Per command
+ * of a pipeline: the command and the words before its first option, in order; then each option with the words
+ * that follow it (its values, in order: `-u nginx`, `--lines=50` = `--lines 50`, `-n50` = `-n 50`, `-i:8080` =
+ * `-i :8080`), in any order; options without a value (`-h`, `--no-pager`, a bundle like `-tlnp`) as a set of
+ * flags, a bundle split into letters. A bundle followed by a value gives the value to its last letter, as
+ * getopt does (`-eu nginx` is `-e` and `-u nginx`). An empty command (a lone `sudo`, `df |`) makes the line no
+ * command at all: [].
  */
 export function commandWords(line: string): string[] {
-  const text = line.trim().replace(/;+$/, '').trim();
-  if (text === '') return [];
-  // a pipeline: each command on its own, in order
-  return text.split('|').flatMap((part, i) => [...(i > 0 ? ['\u0000|'] : []), ...segmentWords(part)]);
+  const commands = shellSplit(line.trim().replace(/;+$/, ''));
+  if (commands === null || commands.length === 0) return [];
+  const out: string[] = [];
+  for (const [i, words] of commands.entries()) {
+    const w = words[0] === 'sudo' ? words.slice(1) : words;
+    if (w.length === 0) return [];
+    if (i > 0) out.push('\u0000|');
+    out.push(...commandKey(w));
+  }
+  return out;
 }
 
-/** One command of a line (commandWords): the command and its arguments in order, then its options sorted. */
-function segmentWords(part: string): string[] {
-  let words = part.trim().split(/\s+/).filter((w) => w !== '');
-  if (words[0] === 'sudo') words = words.slice(1);
-  words = words.map((w) => (w.length >= 2 && /^(["']).*\1$/.test(w) ? w.slice(1, -1) : w));
-  if (words.length === 0) return [''];
-  const [cmd, ...rest] = words;
-  const args: string[] = [];
-  const opts: string[] = [];
-  for (const w of rest) {
-    if (/^-[A-Za-z]{2,}$/.test(w)) for (const c of w.slice(1)) opts.push(`-${c}`);
-    else if (/^--?[A-Za-z]/.test(w)) opts.push(w);
-    else args.push(w);
+/** A line as commands of words, split at unquoted spaces and pipes, quotes removed; null on an open quote. */
+function shellSplit(text: string): string[][] | null {
+  const commands: string[][] = [[]];
+  let word: string | null = null;
+  let quote: string | null = null;
+  for (const c of text) {
+    if (quote !== null) {
+      if (c === quote) quote = null;
+      else word += c;
+    } else if (c === '"' || c === "'") {
+      quote = c;
+      word ??= '';
+    } else if (/\s/.test(c) || c === '|') {
+      if (word !== null) commands.at(-1)!.push(word);
+      word = null;
+      if (c === '|') commands.push([]);
+    } else word = (word ?? '') + c;
   }
-  return [cmd!, ...args, '\u0000', ...opts.sort()];
+  if (quote !== null) return null;
+  if (word !== null) commands.at(-1)!.push(word);
+  return commands;
+}
+
+const isOption = (w: string): boolean => /^-[A-Za-z0-9-]/.test(w) && w !== '--';
+
+/** One command's words as a key: the command and its leading words, the options with values sorted, the flags sorted. */
+function commandKey(words: string[]): string[] {
+  const head: string[] = [];
+  let i = 0;
+  while (i < words.length && !isOption(words[i]!)) head.push(words[i++]!);
+  const withValues: string[] = [];
+  const flags: string[] = [];
+  while (i < words.length) {
+    let opt = words[i++]!;
+    const values: string[] = [];
+    // --name=value and -n50 / -i:8080 carry their value in the same word
+    const long = /^(--[^=]+)=(.*)$/.exec(opt);
+    const glued = /^(-[A-Za-z])([^A-Za-z].*)$/.exec(opt);
+    if (long) [opt, values[0]] = [long[1]!, long[2]!];
+    else if (glued) [opt, values[0]] = [glued[1]!, glued[2]!];
+    while (i < words.length && !isOption(words[i]!)) values.push(words[i++]!);
+    // a bundle of short options: every letter a flag, the last one taking the values (as getopt does)
+    let letters = /^-[A-Za-z]{2,}$/.test(opt) ? [...opt.slice(1)].map((c) => `-${c}`) : [opt];
+    if (values.length > 0) {
+      withValues.push([letters.at(-1)!, ...values].join('\u0001'));
+      letters = letters.slice(0, -1);
+    }
+    flags.push(...letters);
+  }
+  return [...head, '\u0000', ...withValues.sort(), '\u0000', ...flags.sort()];
 }
 
 /** Do two command lines say the same thing (commandWords)? */
