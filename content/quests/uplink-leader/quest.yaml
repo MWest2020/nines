@@ -1,0 +1,22 @@
+# Hanneke, Junior Village's Ops Leader (docs/explanation/world-map.md; release flag worldMap): the first Tech
+# Leader fight, at the relay hut at the end of Uplink Road. A knock-out: an answer is damage, two misses are
+# forgiven, a lost fight sends the player back to the village. Winning gives the title Village Operator
+# (content/badges.yaml). In M1 she is open from the start; from M2 after three village quests.
+schema: 1
+id: uplink-leader
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: linux
+paths: [sre, systems, devops, platform, swe, ethical]
+roadmap_node: linux-services
+requires: []
+release: worldMap
+giver: hanneke
+start: {map: uplink-road, object: npc-3}
+reward: {money: 300, xp: 40}
+dialogue:
+  offer: [offer.1, offer.2, offer.3]
+  active: [active.1]
+  done: [done.1, done.2]

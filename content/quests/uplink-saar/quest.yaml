@@ -1,0 +1,21 @@
+# Saar on Uplink Road (docs/explanation/world-map.md; release flag worldMap): the road's second encounter, a
+# three-round street battle about a scanner that will not connect, from the link up to DNS, with one typed
+# command. Optional; it pays a little.
+schema: 1
+id: uplink-saar
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: linux
+paths: [systems, sre, platform]
+roadmap_node: linux-services
+requires: []
+release: worldMap
+giver: saar
+start: {map: uplink-road, object: npc-2}
+reward: {money: 60, xp: 10}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

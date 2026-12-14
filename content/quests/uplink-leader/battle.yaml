@@ -1,0 +1,120 @@
+# The Ops Leader: the village's basics (a service that will not start, the journal, a deploy gone wrong, a
+# reload), then production (permissions, a port, a disk that fills every night, a leaked password). Five
+# rounds of cards, three typed commands. Resolve 120, eight rounds of stakes 20 and cost 30: a perfect play
+# wins in round 6, two misses still win, a third loses (docs/explanation/world-map.md, Fair by construction).
+schema: 1
+kind: leader
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+meters: {confidence: 100, pressure: 120}
+opponent: {encounter: opponent.encounter}
+leader:
+  retreat: {map: junior-village, point: uplink-road}
+  phases:
+    - {at: 50, line: phase.1}
+rounds:
+  - id: start
+    type: tradeoff
+    move: diagnose
+    prompt: [start.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: status, grade: best, text: start.status.text, why: start.status.why}
+      - {id: config, grade: fair, text: start.config.text, why: start.config.why}
+      - {id: reboot, grade: weak, text: start.reboot.text, why: start.reboot.why}
+      - {id: reinstall, grade: weak, text: start.reinstall.text, why: start.reinstall.why}
+  - id: journal
+    type: command
+    attack: journal.attack
+    prompt: [journal.prompt.1]
+    stakes: 20
+    cost: 30
+    accept:
+      - "journalctl -u nginx -n 50"
+      - "journalctl -n 50 -u nginx"
+      - "journalctl -u nginx.service -n 50"
+      - "journalctl -n 50 -u nginx.service"
+      - "journalctl -u nginx --lines 50"
+      - "journalctl -u nginx --lines=50"
+      - "journalctl -u nginx -n50"
+      - "journalctl --unit nginx -n 50"
+      - "journalctl --unit=nginx -n 50"
+      - "journalctl -u nginx -n 50 --no-pager"
+      - "journalctl -eu nginx -n 50"
+      - "journalctl -u nginx | tail -n 50"
+    fair: ["journalctl -u nginx", "tail -n 50 /var/log/nginx/error.log"]
+    why: journal.why
+    fair_why: journal.fair_why
+  - id: deploy
+    type: order
+    prompt: [deploy.prompt.1]
+    stakes: 20
+    cost: 30
+    items:
+      - {id: ack, text: deploy.ack.text, why: deploy.ack.why}
+      - {id: change, text: deploy.change.text, why: deploy.change.why}
+      - {id: rollback, text: deploy.rollback.text, why: deploy.rollback.why}
+      - {id: confirm, text: deploy.confirm.text, why: deploy.confirm.why}
+      - {id: writeup, text: deploy.writeup.text, why: deploy.writeup.why}
+  - id: reload
+    type: command
+    prompt: [reload.prompt.1]
+    stakes: 20
+    cost: 30
+    accept: ["systemctl reload nginx", "systemctl reload nginx.service", "nginx -s reload", "service nginx reload", "systemctl reload-or-restart nginx"]
+    fair: ["systemctl restart nginx", "systemctl restart nginx.service", "service nginx restart"]
+    why: reload.why
+    fair_why: reload.fair_why
+  - id: perms
+    type: tradeoff
+    move: mitigate
+    attack: perms.attack
+    prompt: [perms.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: chown, grade: best, text: perms.chown.text, why: perms.chown.why}
+      - {id: open, grade: weak, text: perms.open.text, why: perms.open.why}
+      - {id: root, grade: weak, text: perms.root.text, why: perms.root.why}
+      - {id: group, grade: fair, text: perms.group.text, why: perms.group.why}
+  - id: port
+    type: command
+    prompt: [port.prompt.1]
+    stakes: 20
+    cost: 30
+    accept: ["ss -tlnp", "ss -tulpn", "ss -tlnp | grep 8080", "ss -tulpn | grep 8080", "ss -tlnp sport = :8080", "lsof -i :8080", "lsof -i tcp:8080", "netstat -tlnp", "netstat -tulpn", "netstat -tlnp | grep 8080", "fuser 8080/tcp", "fuser -v 8080/tcp"]
+    fair: ["ss -tln", "ss -tuln", "netstat -tln"]
+    why: port.why
+    fair_why: port.fair_why
+  - id: nightly
+    type: tradeoff
+    move: mitigate
+    prompt: [nightly.prompt.1, nightly.prompt.2]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: rotate, grade: best, text: nightly.rotate.text, why: nightly.rotate.why}
+      - {id: hand, grade: weak, text: nightly.hand.text, why: nightly.hand.why}
+      - {id: disk, grade: fair, text: nightly.disk.text, why: nightly.disk.why}
+      - {id: off, grade: weak, text: nightly.off.text, why: nightly.off.why}
+  - id: secret
+    type: tradeoff
+    move: mitigate
+    prompt: [secret.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: rotate, grade: best, text: secret.rotate.text, why: secret.rotate.why}
+      - {id: history, grade: fair, text: secret.history.text, why: secret.history.why}
+      - {id: delete, grade: weak, text: secret.delete.text, why: secret.delete.why}
+      - {id: private, grade: weak, text: secret.private.text, why: secret.private.why}
+hints:
+  - {id: journal, round: journal, when: 'attempts >= 1 || misses >= 1', text: hint.journal}
+  - {id: reload, round: reload, when: 'attempts >= 1 || misses >= 1', text: hint.reload}
+  - {id: port, round: port, when: 'attempts >= 1 || misses >= 1', text: hint.port}
+  - {id: calm, when: 'confidence <= 40', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

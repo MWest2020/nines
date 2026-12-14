@@ -79,3 +79,11 @@ titles:
     description: title.prompt-warden.description
     where: title.prompt-warden.where
     quest: prompt-floor-6
+  # Junior Village's Tech Leader (docs/explanation/world-map.md; release flag worldMap): Hanneke, the Ops
+  # Leader at the end of Uplink Road. A title in words, never a badge (AGENTS.md rule 1)
+  - id: village-operator
+    title: title.village-operator.title
+    description: title.village-operator.description
+    where: title.village-operator.where
+    quest: uplink-leader
+    release: worldMap

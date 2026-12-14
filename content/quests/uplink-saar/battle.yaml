@@ -1,0 +1,44 @@
+# A courier's scanner: start at the bottom (a link and an address), ip addr, then names that do not resolve.
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1]
+trigger: {kind: npc}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: first
+    type: tradeoff
+    move: diagnose
+    prompt: [first.prompt.1]
+    stakes: 34
+    cost: 25
+    options:
+      - {id: link, grade: best, text: first.link.text, why: first.link.why}
+      - {id: app, grade: weak, text: first.app.text, why: first.app.why}
+      - {id: restart, grade: fair, text: first.restart.text, why: first.restart.why}
+      - {id: server, grade: weak, text: first.server.text, why: first.server.why}
+  - id: addr
+    type: command
+    prompt: [addr.prompt.1]
+    stakes: 33
+    cost: 25
+    accept: ["ip addr", "ip a", "ip address", "ip addr show", "ip address show", "ip -4 addr", "ip -4 a", "ip -br addr", "ip -br a", "hostname -I"]
+    fair: ["ifconfig", "ifconfig -a"]
+    why: addr.why
+    fair_why: addr.fair_why
+  - id: names
+    type: tradeoff
+    move: diagnose
+    prompt: [names.prompt.1, names.prompt.2]
+    stakes: 33
+    cost: 25
+    options:
+      - {id: dns, grade: best, text: names.dns.text, why: names.dns.why}
+      - {id: wifi, grade: weak, text: names.wifi.text, why: names.wifi.why}
+      - {id: fixed, grade: weak, text: names.fixed.text, why: names.fixed.why}
+      - {id: hosts, grade: fair, text: names.hosts.text, why: names.hosts.why}
+hints:
+  - {id: addr, round: addr, when: 'attempts >= 1 || misses >= 1', text: hint.addr}
+outro:
+  won: [won.1]
+  lost: [lost.1]

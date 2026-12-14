@@ -1,0 +1,44 @@
+# A hiker with a full laptop disk: measure before you delete, df -h, and a script that is not executable.
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1]
+trigger: {kind: npc}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
+rounds:
+  - id: full
+    type: tradeoff
+    move: diagnose
+    prompt: [full.prompt.1]
+    stakes: 34
+    cost: 25
+    options:
+      - {id: df, grade: best, text: full.df.text, why: full.df.why}
+      - {id: tmp, grade: fair, text: full.tmp.text, why: full.tmp.why}
+      - {id: reboot, grade: weak, text: full.reboot.text, why: full.reboot.why}
+      - {id: bigger, grade: weak, text: full.bigger.text, why: full.bigger.why}
+  - id: dfh
+    type: command
+    prompt: [dfh.prompt.1]
+    stakes: 33
+    cost: 25
+    accept: ["df -h", "df -H", "df -h /", "df -hT", "df -h --total"]
+    fair: ["df"]
+    why: dfh.why
+    fair_why: dfh.fair_why
+  - id: script
+    type: tradeoff
+    move: diagnose
+    prompt: [script.prompt.1]
+    stakes: 33
+    cost: 25
+    options:
+      - {id: exec, grade: best, text: script.exec.text, why: script.exec.why}
+      - {id: sudo, grade: weak, text: script.sudo.text, why: script.sudo.why}
+      - {id: bash, grade: fair, text: script.bash.text, why: script.bash.why}
+      - {id: open, grade: weak, text: script.open.text, why: script.open.why}
+hints:
+  - {id: dfh, round: dfh, when: 'attempts >= 1 || misses >= 1', text: hint.dfh}
+outro:
+  won: [won.1]
+  lost: [lost.1]

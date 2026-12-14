@@ -39,6 +39,9 @@ const RELEASE_ONLY = {
   // website's name, and the two commands (src/sim/shell/tls.ts: certbot and its files; the simulated CA);
   // openssl alone is no mark, the arcade and nginx -V name it in every build
   certQuest: { names: /expired-cert|rack-web-02|juniorvillage|certbot|letsencrypt|Example ACME CA/i, files: 'src/sim/shell/tls.ts', links: [] },
+  // the world map's first road (docs/explanation/world-map.md): Uplink Road, its people and the village's
+  // Ops Leader; the engine's command round and kind leader are generic and ship in every build
+  worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|Dorpsoperator|Village Operator|uplink-(leader|tijs|saar)\b/i, files: 'content/maps/uplink-road.json', links: [] },
 };
 // The mentor hint's one request (AGENTS.md rule 3's scoped exception): with the flag on, exactly one
 // fetch call in all of dist/, in the chunk that carries the endpoint, which appears there once; the CSP
