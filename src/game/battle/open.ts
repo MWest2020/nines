@@ -8,7 +8,9 @@
 import type Phaser from 'phaser';
 import { compileBattle } from '../../battle/engine';
 import { turnRulesOf } from '../../battle/turns';
-import { WORLD_MAP } from '../../core/flags';
+import { BATTLE_STAGE, WORLD_MAP } from '../../core/flags';
+import { outfitSpec } from '../../core/drip';
+import { playerName } from '../../core/intro';
 import { attemptsAfter, openScreen, retreatOf } from '../../battle/screen';
 import { townNotBuilt } from '../../battle/triggers';
 import { type QuestEntry, questKey } from '../../content/types';
@@ -19,6 +21,9 @@ import type { GameApi } from '../api';
 import { saveNow } from '../autosave';
 import { allNpcs, PLAYER_KEY, standFrame } from '../world/sprites';
 import { runBattle } from './BattleOverlay';
+
+/** The battle scene's module (DESIGN.md, The battle scene): only in a build with the world map (a build-time constant). */
+const loadStage = BATTLE_STAGE ? () => import('./stage/StageBattle') : null;
 
 let open = false;
 /** Tries per battle while the game runs (not saved, like battle sessions): hints grow with them. */
@@ -147,7 +152,12 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
     // the turn layer (release flag worldMap): a Tech Leader's fight and an interview are turn-based, with the
     // player's backpack; on the test route the backpack is what the save carries and is not spent
     const turns = WORLD_MAP ? turnRulesOf(entry.id, entry.battle) : null;
-    const last = await runBattle({
+    // the battle scene (DESIGN.md, The battle scene): every turn-based fight plays on it; a build without the world
+    // map has none of it (BATTLE_STAGE is a build-time constant, the module comes with import())
+    const stage = loadStage && turns ? await loadStage() : null;
+    const scene = { npc: npc?.spec.id, you: playerName(api.store.game), xp: api.store.game.xp, outfit: outfitSpec(api.store.game.outfit, api.store.content.wardrobe) };
+    const run: typeof runBattle = stage ? (o) => stage.runStageBattle({ ...o, ...scene }) : runBattle;
+    const last = await run({
       t: api.t,
       screen: openScreen(battle, { seed: api.store.game.seed, hintBoost: api.hintBoost(), attempt: attempts.get(entry.id) ?? 0, turns, bag: api.store.game.bag }),
       useItem: (item) => {

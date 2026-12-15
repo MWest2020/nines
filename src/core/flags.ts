@@ -99,8 +99,11 @@
 // engine's parts (the command round, kind leader) are generic and ship in every build; the content is flagged
 // (`release: worldMap`: the road's map, its people, the quests, the village's door onto the road, content/
 // locales/release/worldMap), and tools/check-dist.mjs refuses dist/ when a trace of it is there anyway. A
-// preview turns it on: NINES_RELEASE=worldMap (the hints preview, tools/preview/deploy.sh hints). To drop it:
-// delete the flagged content, the flag and its check-dist line.
+// preview turns it on: NINES_RELEASE=worldMap (the hints preview, tools/preview/deploy.sh hints). Since 15 Dec 2026
+// (Mark: "I want like in the picture") the flag's fights play on the battle scene (src/game/battle/stage/, DESIGN.md,
+// The battle scene): a build-time constant, BATTLE_STAGE (vite.config.ts defines __NINES_WORLD_MAP__), so a build
+// without the flag carries none of its code, styles or figures. To drop it: delete the flagged content,
+// src/game/battle/stage/, src/battle/stage.ts, assets/sprites/battle, the flag and its check-dist line.
 //
 // codeActivation (Mark's "1. ok." of 15 Dec 2026 on the design for issue #50, ~/…/designs-2026-12/1-nines-50-webcodes-
 // server.md; AGENTS.md rule 3's scoped exception): off. On the website, a web unlock code is counted once per
@@ -168,6 +171,12 @@ export const NEW_GAME_INTRO: boolean = typeof __NINES_NEW_GAME_INTRO__ === 'bool
 declare const __NINES_CERT_QUEST__: boolean | undefined;
 export const CERT_QUEST: boolean = typeof __NINES_CERT_QUEST__ === 'boolean' ? __NINES_CERT_QUEST__ : false;
 
+/** Is the battle scene (src/game/battle/stage/; DESIGN.md, The battle scene) in this build? A build-time
+ *  constant (vite.config.ts defines __NINES_WORLD_MAP__): true with the release flag worldMap, false in every
+ *  other build, which then carries none of its code, styles, figures or jingles (tools/check-dist.mjs). */
+declare const __NINES_WORLD_MAP__: boolean | undefined;
+export const BATTLE_STAGE: boolean = typeof __NINES_WORLD_MAP__ === 'boolean' ? __NINES_WORLD_MAP__ : false;
+
 /** Does this build count a web code once per browser at our issuer (release flag codeActivation)? A
  *  build-time constant (vite.config.ts defines __NINES_CODE_ACTIVATION__), so a build without it carries no
  *  request. */
@@ -211,6 +220,11 @@ export function certQuestOn(release: readonly string[]): boolean {
 }
 
 /** Whether a build with these release flags turned on has the new-game intro (for vite.config.ts). */
+/** Whether a build with these release flags turned on has the world map, and so the battle scene (for vite.config.ts). */
+export function worldMapOn(release: readonly string[]): boolean {
+  return flags.worldMap === true || release.includes('worldMap');
+}
+
 export function newGameIntroOn(release: readonly string[]): boolean {
   return flags.newGameIntro === true || release.includes('newGameIntro');
 }

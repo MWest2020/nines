@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn, webShopLink, webShopOn } from './src/core/flags';
+import { certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
 import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
@@ -59,6 +59,9 @@ const statustowerCli = process.env['VITEST'] ? true : statustowerOn(release);
 // The new-game intro (release flag newGameIntro, src/core/flags.ts): a build-time constant, so a build without
 // it carries none of its code (src/game/intro/ is loaded with import() behind it; tools/check-dist.mjs checks)
 const newGameIntro = newGameIntroOn(release);
+// The battle scene (release flag worldMap; DESIGN.md, The battle scene): a build-time constant, so a build
+// without the world map carries none of the scene (src/game/battle/stage/ is loaded with import() behind it)
+const worldMap = worldMapOn(release);
 // The certificate quest (release flag certQuest, src/core/flags.ts): a build-time constant, so a build without it
 // carries none of its openssl and certbot (tools/check-dist.mjs refuses their names there); the unit tests
 // always have them, as they have every command
@@ -161,6 +164,7 @@ export default defineConfig({
     __NINES_MENTOR_HINTS__: JSON.stringify(mentorHints),
     __NINES_STATUSTOWER__: JSON.stringify(statustowerCli),
     __NINES_NEW_GAME_INTRO__: JSON.stringify(newGameIntro),
+    __NINES_WORLD_MAP__: JSON.stringify(worldMap),
     __NINES_CERT_QUEST__: JSON.stringify(certQuest),
     __NINES_CODE_ACTIVATION__: JSON.stringify(codeActivation),
     __NINES_WEB_SHOP__: JSON.stringify(webShop),

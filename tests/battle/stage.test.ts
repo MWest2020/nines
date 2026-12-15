@@ -1,0 +1,168 @@
+// The battle scene's message box (src/battle/stage.ts; DESIGN.md, The battle scene): a turn-based fight's
+// transcript retold as lines that move the bars in order and end where the state is; the levels; the player's
+// back dressed in the outfit; and the art script's back sheet in the shapes and keys the game expects.
+
+import { describe, expect, it } from 'vitest';
+import type { BattleRound, BattleSpec } from '../../src/content/types';
+import { compileBattle } from '../../src/battle/engine';
+import { perfectAnswer, worstAnswer } from '../../src/battle/score';
+import * as S from '../../src/battle/screen';
+import * as G from '../../src/battle/stage';
+import * as T from '../../src/battle/turns';
+import { DEFAULT_OUTFIT, KEYS, outfitSpec, SHAPES } from '../../src/core/drip';
+import { PALETTE } from '../../src/core/palette';
+import * as art from '../../tools/art/battle.mjs';
+import { contentWith } from '../helpers';
+
+const opt = (id: string, grade: 'best' | 'fair' | 'weak') => ({ id, grade, text: `${id}.t`, why: `${id}.w` });
+const trade = (id: string): BattleRound => ({ id, type: 'tradeoff', prompt: [`${id}.p`], stakes: 20, cost: 30, options: [opt('a', 'best'), opt('b', 'fair'), opt('c', 'weak')] });
+
+const LEADER: BattleSpec = {
+  schema: 1,
+  kind: 'leader',
+  attacker: 'attacker',
+  intro: ['intro'],
+  trigger: { kind: 'npc' },
+  meters: { confidence: 160, pressure: 120 },
+  leader: { retreat: { map: 'junior-village', point: 'uplink-road' }, phases: [{ at: 50, line: 'phase.1' }] },
+  turns: {
+    speed: 7,
+    moves: [
+      { id: 'hit', name: 'm.hit', line: 'm.hit.l', power: 8 },
+      { id: 'curve', name: 'm.curve', line: 'm.curve.l', power: 0, status: 'rattled' },
+    ],
+  },
+  rounds: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'].map(trade),
+  outro: { won: ['won'], lost: ['lost'] },
+};
+
+/** A translate that shows the key and its values, so a test can see what was asked for. */
+const t = (key: string, vars?: Record<string, string | number>): string => (vars ? `${key}(${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(',')})` : key);
+const NAMES: G.StageNames = { t, quest: 'q', foe: 'Hanneke', you: 'Nines', meter: 'Resolve', encounter: 'ENCOUNTER', rule: 'RULE' };
+
+const open = () => S.openScreen(compileBattle('q', LEADER), { turns: T.turnRulesOf('q', LEADER), bag: { coffee: 1 } });
+const answerWith = (s: S.Screen, pick: 'best' | 'worst'): S.Screen => {
+  const round = s.view!.round;
+  let x = S.choose(s, 'answer');
+  for (const id of pick === 'best' ? perfectAnswer(round) : worstAnswer(round)) x = S.toggle(x, id);
+  return S.send(x);
+};
+
+/** Play a fight to its end, collecting the lines as the scene would, from the meters it starts with. */
+function lines(pick: 'best' | 'worst'): { msgs: G.StageMsg[]; last: S.Screen } {
+  let s = open();
+  const max = s.battle.max;
+  let shown: G.Shown = { foe: max.pressure, me: max.confidence };
+  const msgs: G.StageMsg[] = [];
+  const take = (entries: readonly S.Entry[]) => {
+    const m = G.stageMessages(entries, shown, NAMES);
+    for (const x of m) shown = { foe: x.foe ?? shown.foe, me: x.me ?? shown.me };
+    msgs.push(...m);
+  };
+  take(s.transcript);
+  for (let i = 0; i < 40 && s.phase !== 'end'; i++) {
+    const before = s.transcript.length;
+    s = s.phase === 'act' ? answerWith(s, pick) : S.next(s);
+    take(s.transcript.slice(before));
+  }
+  return { msgs, last: s };
+}
+
+describe('the message box', () => {
+  it('opens with the announcement, the opening line and the rule; the question is not a line', () => {
+    const s = open();
+    const msgs = G.stageMessages(s.transcript, { foe: 120, me: 160 }, NAMES);
+    expect(msgs.slice(0, 3).map((m) => m.text)).toEqual(['quest.q.intro', 'ENCOUNTER', 'RULE']);
+    expect(msgs.some((m) => m.text.includes('r1.p'))).toBe(false);
+    expect(G.questionOf(s.transcript, 'r1', t)).toBe('quest.q.r1.p');
+  });
+
+  it('says that a quicker opponent moves first, then its move by name, what it costs and the status', () => {
+    const msgs = G.stageMessages(open().transcript, { foe: 120, me: 160 }, NAMES);
+    const i = msgs.findIndex((m) => m.text.startsWith('ui.battle.stage.quicker'));
+    expect(i).toBeGreaterThan(0);
+    expect(msgs[i + 1]).toMatchObject({ move: 'Hanneke: quest.q.m.hit', text: 'quest.q.m.hit.l' });
+    expect(msgs[i + 2]).toMatchObject({ fx: 'me-hit', me: 152 });
+  });
+
+  it('a right answer is a hit on the opponent: the grade, the damage, the bar, then the explanation', () => {
+    const s = answerWith(open(), 'best');
+    const added = s.transcript.slice(open().transcript.length);
+    const msgs = G.stageMessages(added, { foe: 120, me: 152 }, NAMES);
+    const hit = msgs.find((m) => m.fx === 'foe-hit' || m.fx === 'foe-crit')!;
+    expect(hit.text).toContain('ui.battle.grade.best');
+    expect(hit.text).toContain('ui.battle.stage.foe_down(name=Hanneke,meter=Resolve,n=20)');
+    expect(hit.foe).toBe(100);
+    expect(msgs.some((m) => m.text === 'quest.q.a.w')).toBe(true);
+  });
+
+  it('never uses the words a reviewer refuses (fainted, HP, effective, used ...!)', () => {
+    for (const pick of ['best', 'worst'] as const) {
+      for (const m of lines(pick).msgs) expect(`${m.move ?? ''} ${m.text}`).not.toMatch(/faint|\bHP\b|effective|\bused\b/i);
+    }
+  });
+
+  it('moves the bars to where the state ends, a win and a loss alike', () => {
+    for (const pick of ['best', 'worst'] as const) {
+      const { msgs, last } = lines(pick);
+      const foe = msgs.filter((m) => m.foe !== undefined).at(-1)?.foe ?? last.battle.max.pressure;
+      const me = msgs.filter((m) => m.me !== undefined).at(-1)?.me ?? last.battle.max.confidence;
+      expect({ foe, me }).toEqual({ foe: last.state.pressure, me: last.state.confidence });
+      expect(last.state.status).toBe(pick === 'best' ? 'won' : 'lost');
+    }
+  });
+
+  it('ends a fight with the opponent giving in, or the player out of confidence or questions', () => {
+    const n = { ...NAMES, stamp: 'Handed over', lost: 'LOST' };
+    expect(G.endMessage(true, false, n)).toEqual({ text: 'ui.battle.stage.won(name=Hanneke,stamp=Handed over)', fx: 'foe-out' });
+    expect(G.endMessage(false, true, n)).toEqual({ text: 'ui.battle.stage.out(you=Nines)', fx: 'me-out' });
+    expect(G.endMessage(false, false, n)).toEqual({ text: 'LOST', fx: 'me-out' });
+  });
+});
+
+describe('levels on the boxes', () => {
+  it('the player: one per 100 XP in all branches, from 1, at most 99; the opponent: its meter in tens', () => {
+    expect(G.playerLevel({})).toBe(1);
+    expect(G.playerLevel({ linux: 140, git: 70 })).toBe(3);
+    expect(G.playerLevel({ linux: 1e9 })).toBe(99);
+    expect(G.playerLevel({ linux: -50 })).toBe(1);
+    expect(G.foeLevel(120)).toBe(12);
+    expect(G.foeLevel(100)).toBe(10);
+    expect(G.foeLevel(0)).toBe(1);
+  });
+});
+
+describe("the player's back", () => {
+  it('is drawn in the layers, shapes and key colours the game dresses (core/drip.ts)', () => {
+    expect([...art.BACK_LAYERS]).toEqual([...G.BACK_LAYERS]);
+    for (const layer of G.BACK_LAYERS) expect(art.BACK_SHAPES[layer]).toEqual([...SHAPES[layer]]);
+    expect([art.BACK_W, art.BACK_H]).toEqual([G.BACK_W, G.BACK_H]);
+  });
+
+  it('wears the outfit: key colours swapped for the skin, hair and top, nothing left in a key colour', () => {
+    const sheet = art.drawBack();
+    const content = contentWith([]);
+    const spec = outfitSpec({ ...DEFAULT_OUTFIT, hair: 'long', hairColour: 'ginger' }, content.wardrobe);
+    const px = G.composeBack(sheet, spec);
+    const colours = new Set<string>();
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3]) colours.add(`#${[px[i]!, px[i + 1]!, px[i + 2]!].map((v) => v.toString(16).padStart(2, '0')).join('')}`);
+    for (const k of Object.values(KEYS)) expect(colours.has(k)).toBe(false);
+    expect(colours.has(PALETTE[spec.hair[0]])).toBe(true);
+    // the neck is in the skin's shade under any hair
+    expect(colours.has(PALETTE[spec.skin[1]])).toBe(true);
+  });
+
+  it('has a front figure for each of the four opponents, 40 x 48, in palette colours only', () => {
+    const fronts = art.battleArt().filter(([f]) => !f.endsWith('back.png'));
+    expect(fronts.map(([f]) => f.split('/').pop())).toEqual(['hanneke.png', 'marloes.png', 'ingrid.png', 'noor.png']);
+    const palette = new Set(Object.values(PALETTE));
+    for (const [, img] of fronts) {
+      expect([img.width, img.height]).toEqual([40, 48]);
+      for (let i = 0; i < img.data.length; i += 4) {
+        if (img.data[i + 3] === 0) continue;
+        const hex = `#${[img.data[i]!, img.data[i + 1]!, img.data[i + 2]!].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+        expect(palette.has(hex as never)).toBe(true);
+      }
+    }
+  });
+});

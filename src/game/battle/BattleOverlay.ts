@@ -86,39 +86,39 @@ const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]';
 export function runBattle(opts: OverlayOptions): Promise<S.Screen> {
   return new Promise((resolve, reject) => {
     try {
-      new BattleOverlay(opts, resolve);
+      new BattleOverlay(opts, resolve).start();
     } catch (err) {
       reject(err);
     }
   });
 }
 
-class BattleOverlay {
-  private s: S.Screen;
-  private readonly t: Translate;
-  private readonly root: El;
-  private readonly title: El;
-  private readonly round: El;
-  private readonly board: El;
-  private readonly log: El;
-  private readonly answer: El;
-  private readonly end: El;
-  private readonly side: El;
-  private readonly body: El;
-  private readonly scene: Scene;
+export class BattleOverlay {
+  protected s: S.Screen;
+  protected readonly t: Translate;
+  protected readonly root: El;
+  protected readonly title: El;
+  protected readonly round: El;
+  protected readonly board: El;
+  protected readonly log: El;
+  protected readonly answer: El;
+  protected readonly end: El;
+  protected readonly side: El;
+  protected readonly body: El;
+  protected readonly scene: Scene;
   /** phones: the hints fold into a count in the header that opens them over the transcript */
-  private readonly hintToggle: HTMLButtonElement;
-  private readonly sr: El;
-  private shown = 0;
-  private grabbed: string | null = null;
-  private readonly lines: string[] = [];
-  private readonly before: Element | null;
+  protected readonly hintToggle: HTMLButtonElement;
+  protected readonly sr: El;
+  protected shown = 0;
+  protected grabbed: string | null = null;
+  protected readonly lines: string[] = [];
+  protected readonly before: Element | null;
   /** unregisters the Android back button's handler (src/game/back.ts) */
-  private readonly unback: () => void;
+  protected unback: () => void = () => undefined;
 
   constructor(
-    private readonly opts: OverlayOptions,
-    private readonly resolve: (last: S.Screen) => void,
+    protected readonly opts: OverlayOptions,
+    protected readonly resolve: (last: S.Screen) => void,
   ) {
     this.s = opts.screen;
     this.t = opts.t;
@@ -172,7 +172,10 @@ class BattleOverlay {
     win.append(head, body);
     this.root.append(win, this.sr);
     (opts.parent ?? document.body).append(this.root);
+  }
 
+  /** Draw the first screen and take the keyboard and the back button (after a subclass has built its own parts). */
+  start(): void {
     try {
       this.render();
     } catch (err) {
@@ -181,13 +184,19 @@ class BattleOverlay {
     }
     window.addEventListener('keydown', this.onKey, true);
     // The Android back button: the same as Escape (drop a grabbed card, else leave).
-    this.unback = pushBack(() => (this.grabbed ? this.drop() : this.close()));
+    this.unback = pushBack(() => this.onBack());
     this.focusFirst();
+  }
+
+  /** The Android back button: drop a grabbed card, else leave. */
+  protected onBack(): void {
+    if (this.grabbed) this.drop();
+    else this.close();
   }
 
   // ---- lifecycle
 
-  private close(): void {
+  protected close(): void {
     this.unback();
     window.removeEventListener('keydown', this.onKey, true);
     this.root.remove();
@@ -195,7 +204,7 @@ class BattleOverlay {
     this.resolve(this.s);
   }
 
-  private set(next: S.Screen): void {
+  protected set(next: S.Screen): void {
     const ended = !S.finished(this.s) && S.finished(next);
     const answered = this.s.phase === 'answer' && next.phase === 'review' && next.last !== null;
     // the turn layer: the opponent moved in this step (a new event object), so its hit shows too
@@ -207,7 +216,7 @@ class BattleOverlay {
     if (foe) this.foeEffects(foe, answered);
   }
 
-  private say(text: string): void {
+  protected say(text: string): void {
     this.sr.textContent = '';
     // a new node each time, so a screen reader announces a repeat as well
     this.sr.append(el('span', undefined, text));
@@ -215,7 +224,7 @@ class BattleOverlay {
 
   // ---- rendering
 
-  private render(): void {
+  protected render(): void {
     const { t, s } = this;
     const kind = s.battle.spec.kind;
     this.root.dataset.phase = s.phase;
@@ -237,7 +246,7 @@ class BattleOverlay {
     else this.renderAnswer();
   }
 
-  private renderBoard(): void {
+  protected renderBoard(): void {
     const { t } = this;
     const design = this.s.battle.spec.kind === 'design';
     const { notes, proposal } = S.whiteboard(this.s);
@@ -263,7 +272,7 @@ class BattleOverlay {
     }
   }
 
-  private renderLog(): void {
+  protected renderLog(): void {
     const { t } = this;
     const entries = this.s.transcript;
     if (entries.length < this.shown) {
@@ -436,17 +445,17 @@ class BattleOverlay {
   }
 
   /** After a command round's answer that was not perfect: one right line, as a command. */
-  private shownLine(cmd: string): El {
+  protected shownLine(cmd: string): El {
     const p = el('p', 'nb-shown');
     p.append(`${this.t('ui.battle.command_answer')} `, el('code', 'nb-typed', `$ ${cmd}`));
     return p;
   }
 
-  private mark(grade: Grade): El {
+  protected mark(grade: Grade): El {
     return el('span', `nb-mark nb-g-${grade}`, `${S.GRADE_MARK[grade]} ${this.t(S.GRADE_KEY[grade])}`);
   }
 
-  private deltas(confidence: number, pressure: number): string {
+  protected deltas(confidence: number, pressure: number): string {
     const { t } = this;
     const parts: string[] = [];
     if (pressure !== 0) parts.push(t('ui.battle.delta', { label: this.hpLabel(), value: pressure }));
@@ -455,18 +464,18 @@ class BattleOverlay {
   }
 
   /** The opponent's meter label: the battle's own ("Scope", "Error rate") or the kind's. */
-  private hpLabel(): string {
+  protected hpLabel(): string {
     return this.t(F.opponentOf(this.s.quest, this.s.battle.spec).meter);
   }
 
   /** The opponent's name on its plate: the battle's own, else the giver's name. */
-  private foeName(): string {
+  protected foeName(): string {
     const key = F.opponentOf(this.s.quest, this.s.battle.spec).name;
     return key ? this.t(key) : this.opts.speaker;
   }
 
   /** A plate in the war room: a name, a meter label and number, and a square segmented gauge. */
-  private plate(cls: string): Plate {
+  protected plate(cls: string): Plate {
     const root = el('div', `nb-meter ${cls}`);
     root.setAttribute('role', 'meter');
     root.setAttribute('aria-valuemin', '0');
@@ -487,7 +496,7 @@ class BattleOverlay {
   }
 
   /** A plate's meter. `pass`: the player's, written as the score in percent with the pass mark. */
-  private setPlate(p: Plate, who: string, label: string, value: number, max: number, tone: string, pass?: { score: number; need: number }): void {
+  protected setPlate(p: Plate, who: string, label: string, value: number, max: number, tone: string, pass?: { score: number; need: number }): void {
     p.root.setAttribute('aria-label', `${who}: ${label}`);
     p.root.setAttribute('aria-valuemax', String(max));
     p.root.setAttribute('aria-valuenow', String(value));
@@ -507,7 +516,7 @@ class BattleOverlay {
 
   // ---- the war room
 
-  private buildScene(): Scene {
+  protected buildScene(): Scene {
     const kind = this.s.battle.spec.kind;
     const look = F.lookOf(kind);
     const root = el('section', `nb-scene nb-look-${look} nb-kind-${kind}`);
@@ -553,7 +562,7 @@ class BattleOverlay {
     return { root, stage, foe, sulk, caption, graph, monName, stamp, foePlate, myPlate, statuses };
   }
 
-  private renderScene(): void {
+  protected renderScene(): void {
     const { t, s } = this;
     const sc = this.scene;
     const kind = s.battle.spec.kind;
@@ -641,12 +650,12 @@ class BattleOverlay {
   }
 
   /** The line that opens the fight: the battle's own, or the kind's with the opponent's name. */
-  private encounter(): string {
+  protected encounter(): string {
     return this.t(F.opponentOf(this.s.quest, this.s.battle.spec, this.opts.wild).encounter, { name: this.foeName() });
   }
 
   /** Short effects after an answer (never with reduced motion: CSS turns them off, the numbers stay). */
-  private hitEffects(r: S.Screen['last'] & object): void {
+  protected hitEffects(r: S.Screen['last'] & object): void {
     const sc = this.scene;
     const hit = F.hitOf(r);
     const replay = (node: HTMLElement, cls: string) => {
@@ -662,7 +671,7 @@ class BattleOverlay {
   }
 
   /** The opponent's move hit the player (the turn layer): their plate shakes and shows what it cost. */
-  private foeEffects(e: T.FoeEvent, after: boolean): void {
+  protected foeEffects(e: T.FoeEvent, after: boolean): void {
     const sc = this.scene;
     if (!after) this.clearFx();
     if (e.confidence === 0) return;
@@ -673,20 +682,20 @@ class BattleOverlay {
   }
 
   /** Drop the last answer's effects: a quick next answer or a retry starts clean. */
-  private clearFx(): void {
+  protected clearFx(): void {
     const root = this.scene.root;
     for (const c of ['nb-fx-hit', 'nb-fx-crit', 'nb-fx-miss']) root.classList.remove(c);
     for (const p of root.querySelectorAll('.nb-pop')) p.remove();
   }
 
-  private pop(plate: HTMLElement, value: number, cls: string): void {
+  protected pop(plate: HTMLElement, value: number, cls: string): void {
     const p = el('span', cls, `−${Math.abs(value)}`);
     p.setAttribute('aria-hidden', 'true');
     plate.append(p);
     setTimeout(() => p.remove(), 1400);
   }
 
-  private renderSide(): void {
+  protected renderSide(): void {
     const { t, s } = this;
     const hints = s.phase === 'answer' && s.view ? s.view.hints : [];
     this.hintToggle.hidden = hints.length === 0;
@@ -709,14 +718,14 @@ class BattleOverlay {
     }
   }
 
-  private button(label: string, onClick: () => void, primary = false): HTMLButtonElement {
+  protected button(label: string, onClick: () => void, primary = false): HTMLButtonElement {
     const b = el('button', primary ? 'nb-btn nb-primary' : 'nb-btn', label);
     b.type = 'button';
     b.addEventListener('click', onClick);
     return b;
   }
 
-  private renderAnswer(): void {
+  protected renderAnswer(): void {
     const { t, s } = this;
     const focusedId = (document.activeElement as HTMLElement | null)?.dataset?.id ?? null;
     const focusedArrow = (document.activeElement as HTMLElement | null)?.dataset?.arrow ?? null;
@@ -790,7 +799,7 @@ class BattleOverlay {
   }
 
   /** The turn layer's actions, in a row: Answer, the backpack, Walk away (our own words; DESIGN.md, The fight). */
-  private actions(): El {
+  protected actions(): El {
     const { t, s } = this;
     const box = el('div', 'nb-actions-row');
     box.setAttribute('role', 'group');
@@ -815,7 +824,7 @@ class BattleOverlay {
   }
 
   /** The backpack: coffee (carried) and the haiku hint (an AI token), each with what it does and costs. */
-  private backpack(): El {
+  protected backpack(): El {
     const { t, s } = this;
     const wrap = el('div', 'nb-act nb-pack');
     wrap.append(el('p', 'nb-instr', t('ui.battle.turn.backpack_title')));
@@ -878,7 +887,7 @@ class BattleOverlay {
    * only the selection (S.typeLine) and the Send button, never redraws, so the caret stays put. No
    * autocorrect, capitals or suggestions: a phone keyboard must not "fix" a command.
    */
-  private commandLine(send: HTMLButtonElement): El {
+  protected commandLine(send: HTMLButtonElement): El {
     const { t, s } = this;
     const row = el('div', 'nb-cmdline');
     const dollar = el('label', 'nb-dollar', '$');
@@ -907,7 +916,7 @@ class BattleOverlay {
   }
 
   /** A move label: the word in a square tag, its colour only a second cue. */
-  private chip(move: NonNullable<ReturnType<typeof F.moveOf>>): El {
+  protected chip(move: NonNullable<ReturnType<typeof F.moveOf>>): El {
     const c = el('span', `nb-move nb-move-${move}`, this.t(F.moveKey(move)));
     // read as "Diagnose: check what changed", not run together
     c.append(el('span', 'nb-sr', ':'));
@@ -915,13 +924,13 @@ class BattleOverlay {
   }
 
   /** The move every card of this round shares, if they all share one. */
-  private sharedMove(round: BattleRound, cards: readonly string[]): ReturnType<typeof F.moveOf> {
+  protected sharedMove(round: BattleRound, cards: readonly string[]): ReturnType<typeof F.moveOf> {
     const kind = this.s.battle.spec.kind;
     const moves = new Set(cards.map((id) => F.moveOf(kind, round, id)));
     return moves.size === 1 ? [...moves][0]! : null;
   }
 
-  private focusStep(id: string): void {
+  protected focusStep(id: string): void {
     const li = this.answer.querySelector<HTMLElement>(`li[data-id="${CSS.escape(id)}"]`);
     if (!li) return;
     this.rove(li);
@@ -929,12 +938,12 @@ class BattleOverlay {
   }
 
   /** One tab stop per list: the item that has (or last had) the keyboard. */
-  private rove(item: HTMLElement): void {
+  protected rove(item: HTMLElement): void {
     const siblings = item.parentElement ? [...item.parentElement.children] : [];
     for (const x of siblings) if (x instanceof HTMLElement && x.dataset.id) x.tabIndex = x === item ? 0 : -1;
   }
 
-  private pickList(mode: 'one' | 'many'): El {
+  protected pickList(mode: 'one' | 'many'): El {
     const { t, s } = this;
     const v = s.view!;
     const list = el('div', 'nb-cards');
@@ -981,7 +990,7 @@ class BattleOverlay {
     return list;
   }
 
-  private orderList(round: BattleRound): El {
+  protected orderList(round: BattleRound): El {
     const { t, s } = this;
     const n = s.selection.length;
     const help = el('p', 'nb-sr', t('ui.battle.order_help'));
@@ -1029,7 +1038,7 @@ class BattleOverlay {
     return wrap;
   }
 
-  private moveBy(id: string, delta: number, keyboard: boolean): void {
+  protected moveBy(id: string, delta: number, keyboard: boolean): void {
     const from = this.s.selection.indexOf(id);
     if (from < 0) return;
     this.set(S.move(this.s, from, from + delta));
@@ -1039,7 +1048,7 @@ class BattleOverlay {
   }
 
   /** Drag a step by its handle (mouse, pen or finger). The list holds the pointer capture. */
-  private dragStart(e: PointerEvent, ol: HTMLOListElement, id: string): void {
+  protected dragStart(e: PointerEvent, ol: HTMLOListElement, id: string): void {
     e.preventDefault();
     ol.setPointerCapture(e.pointerId);
     const dragged = ol.querySelector<HTMLElement>(`li[data-id="${CSS.escape(id)}"]`);
@@ -1073,7 +1082,7 @@ class BattleOverlay {
   }
 
   /** The id of the question on screen (the attacker's latest message), for aria-describedby. */
-  private questionId(): string | null {
+  protected questionId(): string | null {
     const bubbles = this.log.querySelectorAll<HTMLElement>('.nb-them .nb-bubble');
     const last = bubbles[bubbles.length - 1];
     if (!last) return null;
@@ -1081,14 +1090,14 @@ class BattleOverlay {
     return last.id;
   }
 
-  private send(): void {
+  protected send(): void {
     if (!S.canSend(this.s)) return;
     this.grabbed = null;
     this.set(S.send(this.s));
     this.answer.querySelector<HTMLElement>('[data-action="continue"]')?.focus();
   }
 
-  private renderEnd(): void {
+  protected renderEnd(): void {
     const { t, s } = this;
     const won = s.state.status === 'won';
     this.end.replaceChildren();
@@ -1153,7 +1162,7 @@ class BattleOverlay {
     (won || !again.isConnected ? close : again).focus();
   }
 
-  private focusFirst(): void {
+  protected focusFirst(): void {
     const target =
       this.answer.querySelector<HTMLElement>('[tabindex="0"]') ??
       this.answer.querySelector<HTMLElement>('button:not([disabled])') ??
@@ -1163,7 +1172,7 @@ class BattleOverlay {
 
   // ---- keyboard
 
-  private onKey = (e: KeyboardEvent): void => {
+  protected onKey = (e: KeyboardEvent): void => {
     // Everything typed while the overlay is open is ours: Phaser (on window, bubbling) never
     // sees it, so the world and the HUD do not act on a key meant for a card or a button.
     e.stopPropagation();
@@ -1198,7 +1207,7 @@ class BattleOverlay {
     else if (target.matches('.nb-card')) this.cardKey(e, target);
   };
 
-  private trapTab(e: KeyboardEvent): void {
+  protected trapTab(e: KeyboardEvent): void {
     const items = [...this.root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.offsetParent !== null);
     if (items.length === 0) return;
     const active = document.activeElement;
@@ -1213,7 +1222,7 @@ class BattleOverlay {
     items[nextIndex]!.focus();
   }
 
-  private cardKey(e: KeyboardEvent, card: HTMLElement): void {
+  protected cardKey(e: KeyboardEvent, card: HTMLElement): void {
     const cards = [...this.answer.querySelectorAll<HTMLElement>('.nb-card')];
     const i = cards.indexOf(card);
     const go = (j: number) => {
@@ -1242,7 +1251,7 @@ class BattleOverlay {
     }
   }
 
-  private stepKey(e: KeyboardEvent, li: HTMLElement): void {
+  protected stepKey(e: KeyboardEvent, li: HTMLElement): void {
     const id = li.dataset.id!;
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
@@ -1272,7 +1281,7 @@ class BattleOverlay {
     to.focus();
   }
 
-  private drop(): void {
+  protected drop(): void {
     const id = this.grabbed;
     this.grabbed = null;
     this.render();

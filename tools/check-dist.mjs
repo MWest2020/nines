@@ -46,7 +46,9 @@ const RELEASE_ONLY = {
   // engine's command round, kind leader and the turn layer are generic and ship in every build
   // M2: Medior City's Delivery Leader and her badge, the road worker at the village's east road, the branch towns
   // Petra suggests, the cafés' coffee counters
-  worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter/i, files: 'content/maps/uplink-road.json', links: [] },
+  // The battle scene (DESIGN.md, The battle scene): its module and styles (their nbs- class names and the
+  // StageBattle chunk), its figures (assets/sprites/battle) and the jingles' setting
+  worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter|\bStageBattle|\bnbs-|nines\.battle\.sound/i, files: ['content/maps/uplink-road.json', 'assets/sprites/battle'], links: [] },
   // counting a web code once per browser (issue #50): the issuer's host, the device's storage keys
   codeActivation: { names: /api\.westerweel\.work|westerweel\.work\/nines|nines\.device|nines\.activation|activation_note|code_limit|web_buy_counted/i, files: 'src/game/unlock-activate.ts', links: [] },
   // the website's buy button (issue #82): Stripe's Payment Link host and the button's class; the link itself
@@ -117,8 +119,11 @@ if (!existsSync(DIST)) {
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
   if (isOn(flag)) continue;
-  const dir = join(ROOT, r.files);
-  const files = existsSync(dir) ? (statSync(dir).isDirectory() ? walk(dir) : [dir]).map((f) => readFileSync(f)) : [];
+  // one path or several, each a file or a directory
+  const files = [r.files].flat().flatMap((p) => {
+    const dir = join(ROOT, p);
+    return existsSync(dir) ? (statSync(dir).isDirectory() ? walk(dir) : [dir]).map((f) => readFileSync(f)) : [];
+  });
   const banned = new Set(files.map(sha));
   // the same files inlined as base64 (a data: URL) would slip past the hash
   const inlined = files.map((b) => b.toString('base64').slice(0, 64));
@@ -126,13 +131,13 @@ for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
     const name = relative(DIST, file);
     const bytes = readFileSync(file);
     if (r.names.test(name)) problems.push(`${name}: the file name has a name only the release flag ${flag} may ship (it is off)`);
-    if (banned.has(sha(bytes))) problems.push(`${name}: a file of ${r.files} ships, but the release flag ${flag} is off`);
+    if (banned.has(sha(bytes))) problems.push(`${name}: a file of ${[r.files].flat().join(', ')} ships, but the release flag ${flag} is off`);
     // every text file, also one without an extension (_headers, _redirects); images are compared by hash
     if (/\.(png|webp|jpe?g|gif|ico|woff2?|ttf|otf|ogg|mp3|wav)$/i.test(name)) continue;
     const text = bytes.toString('latin1');
     const said = r.names.exec(text);
     if (said) problems.push(`${name}: says ${said[0]}, which only the release flag ${flag} may ship (it is off)`);
-    if (inlined.some((b) => text.includes(b))) problems.push(`${name}: inlines a file of ${r.files}, but the release flag ${flag} is off`);
+    if (inlined.some((b) => text.includes(b))) problems.push(`${name}: inlines a file of ${[r.files].flat().join(', ')}, but the release flag ${flag} is off`);
   }
 }
 // the preview's password screen: present with --preview-gate, absent without it
