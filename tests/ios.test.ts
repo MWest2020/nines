@@ -204,6 +204,7 @@ describe("the website's way of paying never reaches an app (#50, #82)", () => {
     const overlay = src('game', 'ui', 'PaygateOverlay.ts');
     const branch = overlay.slice(overlay.indexOf("if (billing.kind === 'code') {"), overlay.indexOf('} else {', overlay.indexOf("if (billing.kind === 'code') {")));
     expect(branch).toContain('webShopButton(t, price)');
+    expect(branch).toContain('if (WEB_SHOP) {');
     expect(branch).toContain('CODE_ACTIVATION');
     expect(overlay.split('webShopButton(').length - 1).toBe(1);
     // and the button itself refuses an app, and is a no-op without the flag
@@ -223,7 +224,8 @@ describe("the website's way of paying never reaches an app (#50, #82)", () => {
 
   it("the shop's and the count's texts never name an app store's way of buying as the website's, and exist in both languages", () => {
     for (const l of ['en', 'nl']) {
-      const lines = read('content', 'locales', `${l}.yaml`).split('\n');
+      // in the release flags' own locales: a build without the flag ships none of them
+      const lines = ['codeActivation', 'webShop'].flatMap((f) => read('content', 'locales', 'release', f, `${l}.yaml`).split('\n'));
       for (const k of ['ui.paygate.web_shop_buy', 'ui.paygate.web_shop_note', 'ui.paygate.web_buy_shop', 'ui.paygate.activation_note', 'ui.paygate.code_limit', 'ui.paygate.web_buy_counted']) {
         const line = lines.find((x) => x.startsWith(`${k}:`));
         expect(line, `${l}: ${k}`).toBeDefined();

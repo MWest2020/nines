@@ -48,10 +48,10 @@ const RELEASE_ONLY = {
   // Petra suggests, the cafés' coffee counters
   worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter/i, files: 'content/maps/uplink-road.json', links: [] },
   // counting a web code once per browser (issue #50): the issuer's host, the device's storage keys
-  codeActivation: { names: /api\.westerweel\.work|westerweel\.work\/nines|nines\.device|nines\.activation/i, files: 'src/game/unlock-activate.ts', links: [] },
+  codeActivation: { names: /api\.westerweel\.work|westerweel\.work\/nines|nines\.device|nines\.activation|activation_note|code_limit|web_buy_counted/i, files: 'src/game/unlock-activate.ts', links: [] },
   // the website's buy button (issue #82): Stripe's Payment Link host and the button's class; the link itself
   // (tools/webshop/links.json) is the one outbound link it may ship, opened by the player's tap
-  webShop: { names: /buy\.stripe\.com|pg-shop/i, files: 'tools/webshop/links.json', links: Object.values(JSON.parse(readFileSync(join(ROOT, 'tools', 'webshop', 'links.json'), 'utf8'))).filter((l) => l !== '') },
+  webShop: { names: /buy\.stripe\.com|pg-shop|web_shop_|web_buy_shop|\bStripe\b/, files: 'tools/webshop/links.json', links: Object.values(JSON.parse(readFileSync(join(ROOT, 'tools', 'webshop', 'links.json'), 'utf8'))).filter((l) => l !== '') },
 };
 // The network features' requests (AGENTS.md rule 3's scoped exceptions): per flag that is on, exactly one
 // fetch call in all of dist/, in the chunk that carries its endpoint, which appears there once; the CSP in
@@ -149,7 +149,8 @@ for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
 }
 // the marks are never in the game's name, page title, metadata or manifest, flag on or off (Grafana
 // Labs' trademark policy; the observatory plan, section 5, rule 4)
-const ALL_NAMES = new RegExp(Object.values(RELEASE_ONLY).map((r) => r.names.source).join('|'), 'i');
+// (codeActivation and webShop name no brand: the CSP in the head names the issuer's endpoint by design)
+const ALL_NAMES = new RegExp(Object.entries(RELEASE_ONLY).filter(([f]) => !['codeActivation', 'webShop'].includes(f)).map(([, r]) => r.names.source).join('|'), 'i');
 for (const file of walk(DIST)) {
   const name = relative(DIST, file);
   const text = readFileSync(file, 'utf8');

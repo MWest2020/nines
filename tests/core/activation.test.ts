@@ -95,3 +95,21 @@ describe("the issuer's codes", () => {
     expect(r).toEqual({ ok: true, code, id: '0102030405060708090a', day: 20437 });
   });
 });
+
+describe('the privacy page', () => {
+  it('has the count and the shop sections only in a build with their flags, in English and Dutch', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { releaseSections } = await import('../../tools/vite-plugin-site');
+    const { ROOT } = await import('../helpers');
+    const html = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8');
+    const base = { mentorHints: false, newGameIntro: false, codeActivation: false, webShop: false };
+    const off = releaseSections(html, base);
+    expect(off).not.toMatch(/api\.westerweel\.work|Stripe/);
+    const on = releaseSections(html, { ...base, codeActivation: true, webShop: true });
+    expect(on).toContain('A supporter code is checked once (website only)');
+    expect(on).toContain('Een supportercode wordt één keer gecontroleerd (alleen op de website)');
+    expect(on).toContain('Buying the unlock on the website');
+    expect(on).toContain('De unlock kopen op de website');
+  });
+});

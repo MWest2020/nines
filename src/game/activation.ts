@@ -56,8 +56,8 @@ async function check(store: GameStore, api: Pick<GameApi, 'toast'>, entered: boo
   if (device === null) return;
   running = true;
   try {
-    const { activate } = await import('./unlock-activate');
-    const answer = await activate(code, device);
+    // the chunk may not load (offline before the service worker has it, a redeploy): that is no answer too
+    const answer = await import('./unlock-activate').then((m) => m.activate(code, device)).catch(() => 'none' as const);
     const next = afterAnswer(prev, answer);
     const now = parseStates(local.getItem(STATES_KEY));
     if (next === 'drop') {

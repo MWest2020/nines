@@ -163,7 +163,23 @@ describe('strings live in locale files', () => {
     for (const c of HELP_ORDER) keys.add(`help.${c}`);
     // help.nano: nano is out of the help list (tests/content/no-nano.test.ts) but `help nano` still answers
     for (const k of ['help.intro', 'help.nano', 'sh.unterminated_quote', 'sh.empty_pipe', 'sh.outage']) keys.add(k);
-    const missing = [...keys].filter((k) => !(k in locales.en) || !(k in locales.nl));
+    // a key of a release flag's own locale (content/locales/release/<flag>, codeActivation and webShop) counts
+    // as there when every file that uses it names that flag's build-time constant
+    const releaseKeys: Record<string, string> = { codeActivation: 'CODE_ACTIVATION', webShop: 'WEB_SHOP' };
+    const flagged = new Set<string>();
+    for (const [flag, constant] of Object.entries(releaseKeys)) {
+      const read = (l: string) => readFileSync(join(ROOT, 'content', 'locales', 'release', flag, `${l}.yaml`), 'utf8');
+      const ks = (l: string) => new Set([...read(l).matchAll(/^([a-z0-9_.]+):/gm)].map((m) => m[1]!));
+      const en = ks('en');
+      const nl = ks('nl');
+      for (const k of en) {
+        if (!nl.has(k)) continue;
+        const users = srcFiles.filter((f) => readFileSync(f, 'utf8').includes(`'${k}'`));
+        const ok = users.every((f) => readFileSync(f, 'utf8').includes(constant) || /src[/\\]core[/\\]activation\.ts$/.test(f));
+        if (ok) flagged.add(k);
+      }
+    }
+    const missing = [...keys].filter((k) => !flagged.has(k) && (!(k in locales.en) || !(k in locales.nl)));
     expect(missing).toEqual([]);
     expect(keys.size).toBeGreaterThan(50);
   });

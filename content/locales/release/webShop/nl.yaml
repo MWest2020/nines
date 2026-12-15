@@ -1,0 +1,5 @@
+# Globale teksten van de koopknop op de website, alleen meegeleverd zolang de release-vlag webShop aan staat
+# (src/core/flags.ts; issue #82). Alleen de website: de apps tonen ze nooit.
+ui.paygate.web_shop_buy: "Steun Nines, {price}"
+ui.paygate.web_shop_note: "Je betaalt via Stripe in een nieuw tabblad. Je code staat er meteen na het betalen, en komt per mail met een link die dit spel ontgrendelt."
+ui.paygate.web_buy_shop: "Heb je de Android-app? Daar koop je via Google Play, en Voortgang overzetten in het menu neemt je unlock mee."
