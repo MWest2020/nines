@@ -1559,3 +1559,133 @@
 .nb-retreat {
   color: var(--mist);
 }
+
+/* The turn layer (Mark, 15 Dec 2026, #160; release flag worldMap; src/battle/turns.ts). The actions in one
+   row of three square buttons with our own words (never a two-by-two box), the backpack as a plain list with
+   what each item does and costs, the opponent's move with its name in gold, each turn's start as a thin
+   rule, the haiku as three quiet lines, a struck card crossed out, the statuses in words under the plate. */
+.nb-act {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nb-actions-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nb-actions-row .nb-btn {
+  width: 100%;
+}
+
+.nb-pack-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nb-pack-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--slate);
+  background: var(--shadow);
+}
+
+.nb-pack-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.nb-pack-price {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.nb-pack-none {
+  color: var(--grey);
+  font-size: 13px;
+}
+
+.nb-turn {
+  margin: 12px 0 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--slate);
+  color: var(--grey);
+  font: 600 12px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.nb-move-name {
+  color: var(--gold);
+}
+
+.nb-move-fx {
+  display: block;
+  margin-top: 2px;
+  color: var(--orange);
+  font: 13px/1.4 var(--mono);
+}
+
+.nb-item-line {
+  color: var(--leaf);
+}
+
+.nb-drain {
+  color: var(--orange);
+}
+
+.nb-haiku {
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-left: 3px solid var(--lilac);
+  background: var(--shadow);
+}
+
+.nb-haiku p {
+  margin: 0;
+}
+
+.nb-haiku-title {
+  color: var(--lilac);
+  font: 600 12px/1.6 var(--mono);
+  text-transform: uppercase;
+}
+
+.nb-haiku-line {
+  font-style: italic;
+}
+
+.nb-haiku-did {
+  margin-top: 4px !important;
+  color: var(--mist);
+}
+
+.nb-card.nb-struck {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nb-card.nb-struck .nb-card-text {
+  text-decoration: line-through;
+}
+
+.nb-clue {
+  margin: 0 0 6px;
+  color: var(--mist);
+}
+
+.nb-statuses {
+  margin: 4px 0 0;
+  color: var(--orange);
+  font: 12px/1.3 var(--mono);
+}
