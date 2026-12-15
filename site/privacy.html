@@ -47,6 +47,20 @@
           <li>Turning mentor hints off in the menu deletes the random id from your device. Without them, and on any error, you get the game's own hint. The Android app does not have mentor hints. Use them if you are 16 or older, or with a parent's OK.</li>
         </ul>
 <!-- /release:mentorHints -->
+<!-- release:codeActivation -->
+        <h3>A supporter code is checked once (website only)</h3>
+        <p>When you enter a supporter code on the website, or open the link from its mail, the game unlocks at once, on your device. Then it checks the code once with our server, so that one code is not shared with half the internet.</p>
+        <ul>
+          <li><strong>What is sent:</strong> the code and a random device number made for this on your device (and kept next to your save, never in it). Nothing else: no name, no account.</li>
+          <li><strong>Where it goes:</strong> to our own server at api.westerweel.work (the same one that makes the codes).</li>
+          <li><strong>What we keep:</strong> the code's id, a keyed hash of the device number (it cannot be turned back into the number), and the first and last date it was seen. No IP address, no browser details, no e-mail. Up to 5 devices per code; a code seen on 50 is switched off.</li>
+          <li>Offline, or if the server cannot be reached, the unlock stays. Only the server's answer that the code is on too many devices, or switched off, takes it away again. Ask us to forget your devices and we delete those rows. The Android and iOS apps never send a code.</li>
+        </ul>
+<!-- /release:codeActivation -->
+<!-- release:webShop -->
+        <h3>Buying the unlock on the website</h3>
+        <p>The website's "Support Nines" button opens Stripe's payment page in a new tab; Stripe handles the payment under its own privacy policy. Stripe sends our server the e-mail address you give there, only to mail you the code; we do not keep it. We keep the payment's reference and the code's id, never the code. In the Android and iOS apps you buy through Google Play or the App Store.</p>
+<!-- /release:webShop -->
 
         <h3>What stays on your device</h3>
         <ul>
@@ -104,6 +118,20 @@
           <li>Mentor-hints uitzetten in het menu wist de willekeurige id van je toestel. Zonder, en bij elke fout, krijg je de eigen hint van het spel. De Android-app heeft geen mentor-hints. Gebruik ze als je 16 jaar of ouder bent, of met OK van een ouder.</li>
         </ul>
 <!-- /release:mentorHints -->
+<!-- release:codeActivation -->
+        <h3>Een supportercode wordt één keer gecontroleerd (alleen op de website)</h3>
+        <p>Als je op de website een supportercode invult, of de link uit de mail ervan opent, ontgrendelt het spel meteen, op je toestel. Daarna controleert het de code één keer bij onze server, zodat één code niet met half internet wordt gedeeld.</p>
+        <ul>
+          <li><strong>Wat wordt verstuurd:</strong> de code en een willekeurig apparaatnummer dat hiervoor op je toestel is gemaakt (en naast je save bewaard, nooit erin). Verder niets: geen naam, geen account.</li>
+          <li><strong>Waar het heen gaat:</strong> naar onze eigen server op api.westerweel.work (dezelfde die de codes maakt).</li>
+          <li><strong>Wat we bewaren:</strong> het id van de code, een gesleutelde hash van het apparaatnummer (die is niet terug te rekenen) en de eerste en laatste datum. Geen IP-adres, geen browsergegevens, geen e-mail. Tot 5 apparaten per code; een code die op 50 apparaten opduikt, gaat uit.</li>
+          <li>Offline, of als de server niet bereikbaar is, blijft de unlock. Alleen het antwoord van de server dat de code op te veel apparaten staat, of uitgezet is, haalt hem weer weg. Vraag ons je apparaten te vergeten, dan wissen we die regels. De Android- en iOS-app versturen nooit een code.</li>
+        </ul>
+<!-- /release:codeActivation -->
+<!-- release:webShop -->
+        <h3>De unlock kopen op de website</h3>
+        <p>De knop "Steun Nines" op de website opent de betaalpagina van Stripe in een nieuw tabblad; Stripe regelt de betaling onder zijn eigen privacybeleid. Stripe stuurt onze server het e-mailadres dat je daar opgeeft, alleen om je de code te mailen; we bewaren het niet. We bewaren de referentie van de betaling en het id van de code, nooit de code zelf. In de Android- en iOS-app koop je via Google Play of de App Store.</p>
+<!-- /release:webShop -->
 
         <h3>Wat op je toestel blijft</h3>
         <ul>

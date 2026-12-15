@@ -227,6 +227,12 @@ jobs:
       # (tests/e2e/paygate_smoke.py).
       - name: The supporter gate, forced on in a test build
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/paygate_smoke.py "$RUNNER_TEMP/paygate-shots"'
+      # Counting a web code once per browser and the website's buy button (release flags codeActivation and
+      # webShop, #50 and #82; off in production): a test copy with both on, the issuer stubbed by the browser.
+      # The shop link, the notice, ok / limit / no answer, a code from a save, and the iOS and Android apps
+      # with no link, no web price, no code field and no request (tests/e2e/webshop_smoke.py).
+      - name: Count a web code and buy on the website, flags on in a test build; nothing of it in the apps
+        run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/webshop_smoke.py "$RUNNER_TEMP/webshop-shots"'
       # worldofnines.com (web/, docs/how-to/site.md): the website around the game, the game under
       # /play/. Fails on a broken internal link or anything loaded from another origin.
       - name: Build the website

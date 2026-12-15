@@ -1585,15 +1585,35 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   so can a hand-made `.nines` file or a `localStorage` edit); in the app Google Play's answer can take
   it back. `earlyPlayer` has the same limits (above). This keeps honest players honest; it does not
   stop someone who edits their save, and it is not meant to.
-- **The seam for the issuer** (a later pull request in internetnl-cli, next to Bazibo's issuer; no
-  Stripe product exists yet): a Stripe Payment Link at the web price; its webhook makes a code with
-  the private key (FORMAT.md beside it) and mails `https://worldofnines.com/play/#unlock=<code>`. If
-  it also counts devices per code the way Bazibo does (one POST after the offline check), that is
-  the game's first request outside its origin: it needs Mark's approval (AGENTS.md, rule 3), the
-  CSP's `connect-src`, the guards, the privacy page and Data safety changed in that pull request.
-  Until it is live the website sells nothing: the gate screen's web text says so and points to
-  the Android app and Transfer progress (Mark switched the gate on without it, 2 Dec 2026; the web
-  shop is a question for him, issue labelled `waiting-on-mark`).
+- **The issuer** (internetnl-cli, next to Bazibo's issuer, MWest2020/internetnl-cli#29; Mark's "1. ok. 2.
+  ok." of 15 Dec 2026 on the designs for #50 and #82): `NINES1.` codes signed with the Nines key, its own
+  tables, limits and routes on the same pod behind api.westerweel.work. Two release flags use it, both off
+  in production:
+  - **`codeActivation`** (#50): after the offline check has already unlocked, the website counts the code
+    once per browser: one POST of `{code, device}` to `https://api.westerweel.work/nines/activate`
+    (`src/game/unlock-activate.ts`, loaded with `import()` only in a build with the flag; the CSP's
+    `connect-src` names exactly that URL in such a build, `vite.config.ts`). `device` is 128 random bits
+    in `localStorage` (`nines.device`), made only when a code is counted, next to the save and never in
+    it, so Transfer progress never carries it. Per code id the device remembers `activated`, `pending`
+    (no answer that counts: offline, a time-out, 5xx, the server off) or `retried` (`nines.activation`;
+    `src/core/activation.ts`). At most 5 browsers per code, revoked by the issuer at 50. Only an explicit
+    `limit` (409) or `revoked` (410) takes the code out of the save; everything else keeps the unlock and
+    tries once more at a later start with a connection, then never again. A code that arrives with
+    Transfer progress has no state on the new device, so it is counted there once. The issuer keeps a
+    keyed hash of the device number, the code id and dates: no IP, no code, no e-mail. Never in an app:
+    `checkActivation` returns at once in one (`inApp()`), the Android app has no internet permission, and
+    the iOS app never takes a code. Rollback: the flag off (codes work offline only again; the unlock is
+    in the save, nothing is lost).
+  - **`webShop`** (#82): the website's gate screen gets "Support Nines, €1", a plain link (new tab) to the
+    Stripe Payment Link from `tools/webshop/links.json` (`test` in a preview, `live` in production, which
+    refuses to build with the flag on and no live link). After paying, Stripe redirects to the issuer's
+    claim page (`https://api.westerweel.work/nines/claim`), which shows the code, an "Open Nines" button to
+    `worldofnines.com/play/#unlock=<code>` and a QR, and the webhook mails the same code. The gate's web
+    text then names the Android app's own way to buy. Only the website's branch of the gate screen asks
+    for the button (`src/game/ui/webshop.ts`, the one module that names the link); the apps buy through
+    their store and never show the link, the web price or the code field (`tests/ios.test.ts`,
+    `tests/e2e/webshop_smoke.py` in app mode). With both flags off the gate's web text still says the
+    website sells nothing and the code is checked on the device only, as before.
 - **The notice** (`announce`): one dialogue at the next start, once per device
   (`nines.notice.paygate` in `localStorage`, next to the save, never in it), telling an early player
   they stay free (in the app without the web price: Google Play shows its own); and a line under the site's header on every page (`web/build.mjs`). It shows only

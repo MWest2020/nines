@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { certQuestOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn } from './src/core/flags';
+import { certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn, webShopLink, webShopOn } from './src/core/flags';
 import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
@@ -64,13 +64,26 @@ const newGameIntro = newGameIntroOn(release);
 // always have them, as they have every command
 const certQuest = process.env['VITEST'] ? true : certQuestOn(release);
 export const MENTOR_ENDPOINT = 'https://api.worldofnines.com/v1/hint';
-const mentorCsp = (): Plugin => ({
-  name: 'nines-mentor-csp',
+// Counting a web code once per browser (release flag codeActivation, src/core/flags.ts; AGENTS.md rule 3's
+// scoped exception for issue #50): a build-time constant, so a build without it carries no request; with it,
+// and only then, the CSP lets the game reach the issuer's one endpoint, and the privacy page has its section.
+const codeActivation = codeActivationOn(release);
+export const ACTIVATION_ENDPOINT = 'https://api.westerweel.work/nines/activate';
+// The website's buy button (release flag webShop, issue #82): the Stripe Payment Link from
+// tools/webshop/links.json (the test-mode link in a preview, the live link in production), and nothing in a
+// build without the flag.
+const webShop = webShopOn(release);
+const shopLink = webShopLink(release, JSON.parse(readFileSync(resolve(import.meta.dirname, 'tools', 'webshop', 'links.json'), 'utf8')) as { live: string; test: string });
+// connect-src: 'self', then the endpoints of the network features this build has, in this order
+// (tools/check-dist.mjs expects exactly that list)
+const connectTo = [...(mentorHints ? [MENTOR_ENDPOINT] : []), ...(codeActivation ? [ACTIVATION_ENDPOINT] : [])];
+const networkCsp = (): Plugin => ({
+  name: 'nines-network-csp',
   transformIndexHtml(html) {
-    if (!mentorHints) return html;
+    if (connectTo.length === 0) return html;
     const csp = "connect-src 'self'";
     if (html.split(csp).length !== 2) throw new Error(`index.html: expected one ${csp} in the CSP`);
-    return html.replace(csp, `${csp} ${MENTOR_ENDPOINT}`);
+    return html.replace(csp, `${csp} ${connectTo.join(' ')}`);
   },
 });
 // NINES_PREVIEW=<flag>: a new game starts at the spawn point preview-<flag> (src/core/flags.ts PREVIEW)
@@ -149,8 +162,11 @@ export default defineConfig({
     __NINES_STATUSTOWER__: JSON.stringify(statustowerCli),
     __NINES_NEW_GAME_INTRO__: JSON.stringify(newGameIntro),
     __NINES_CERT_QUEST__: JSON.stringify(certQuest),
+    __NINES_CODE_ACTIVATION__: JSON.stringify(codeActivation),
+    __NINES_WEB_SHOP__: JSON.stringify(webShop),
+    __NINES_WEBSHOP_LINK__: JSON.stringify(shopLink),
   },
-  plugins: [testBuildGuard(), testRouteDefine(), mentorCsp(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro }), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), networkCsp(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro, codeActivation, webShop }), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

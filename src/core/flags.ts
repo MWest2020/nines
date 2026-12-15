@@ -102,6 +102,31 @@
 // preview turns it on: NINES_RELEASE=worldMap (the hints preview, tools/preview/deploy.sh hints). To drop it:
 // delete the flagged content, the flag and its check-dist line.
 //
+// codeActivation (Mark's "1. ok." of 15 Dec 2026 on the design for issue #50, ~/…/designs-2026-12/1-nines-50-webcodes-
+// server.md; AGENTS.md rule 3's scoped exception): off. On the website, a web unlock code is counted once per
+// browser by our issuer (internetnl-cli, POST to api.westerweel.work/nines/activate): the code and a random
+// device number (`nines.device`, made only when a code is entered), at most 5 browsers per code, revoked at 50.
+// Offline first: the code unlocks at once, offline, as before; only the server's explicit "limit" or "revoked"
+// takes it out again; a network error, a time-out or a server that is off keeps it (one more try at a later start,
+// then never again; src/core/activation.ts). Never in the app: the Android app has no internet permission and the
+// iOS app never takes a code. A build-time constant (CODE_ACTIVATION, vite.config.ts defines
+// __NINES_CODE_ACTIVATION__): with the flag off the bundler leaves out the request (src/game/unlock-activate.ts,
+// loaded with import()), the CSP exception, the notice on the gate screen and the privacy section, and
+// tools/check-dist.mjs refuses dist/ when any of it is there anyway. A preview turns it on:
+// NINES_RELEASE=codeActivation (the hints preview). To roll back: leave it off (codes work offline only, as
+// before; nothing is lost: the unlock is in the save). To drop it: delete the flag, src/core/activation.ts,
+// src/game/activation.ts, src/game/unlock-activate.ts and the code that names CODE_ACTIVATION.
+//
+// webShop (Mark's "2. ok." of 15 Dec 2026 on the design for issue #82, …/2-nines-82-webaankoop.md): off. The
+// website's gate screen gets a button that buys the supporter unlock through a Stripe Payment Link (€1, the web
+// price of paywall.json); after paying, the issuer shows the code and mails it with the worldofnines.com/play/
+// #unlock= link. Website only, never in an app: the Android and iOS apps buy through their store and never show
+// the link, the web price or the code field (Google Play's payments policy, App Review Guideline 3.1.1; the
+// gate's billing is chosen at runtime, src/game/paygate.ts billingFor, and tests/ios.test.ts and
+// tests/e2e/webshop_smoke.py keep it so). The link comes from tools/webshop/links.json at build time
+// (WEBSHOP_LINK): the Stripe test-mode link in a preview, the live one in a production build, which refuses to
+// build with the flag on and no live link. With the flag off a build carries neither (tools/check-dist.mjs).
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -142,6 +167,43 @@ export const NEW_GAME_INTRO: boolean = typeof __NINES_NEW_GAME_INTRO__ === 'bool
  *  and in the unit tests, false in every other build, which then carries none of their code or names. */
 declare const __NINES_CERT_QUEST__: boolean | undefined;
 export const CERT_QUEST: boolean = typeof __NINES_CERT_QUEST__ === 'boolean' ? __NINES_CERT_QUEST__ : false;
+
+/** Does this build count a web code once per browser at our issuer (release flag codeActivation)? A
+ *  build-time constant (vite.config.ts defines __NINES_CODE_ACTIVATION__), so a build without it carries no
+ *  request. */
+declare const __NINES_CODE_ACTIVATION__: boolean | undefined;
+export const CODE_ACTIVATION: boolean = typeof __NINES_CODE_ACTIVATION__ === 'boolean' ? __NINES_CODE_ACTIVATION__ : false;
+
+/** Does the website's gate screen sell the unlock (release flag webShop), and through which Stripe Payment
+ *  Link? Build-time constants (vite.config.ts defines __NINES_WEB_SHOP__ and __NINES_WEBSHOP_LINK__): '' and
+ *  false in a build without the flag, which then carries no link. */
+declare const __NINES_WEB_SHOP__: boolean | undefined;
+declare const __NINES_WEBSHOP_LINK__: string | undefined;
+export const WEB_SHOP: boolean = typeof __NINES_WEB_SHOP__ === 'boolean' ? __NINES_WEB_SHOP__ : false;
+export const WEBSHOP_LINK: string = WEB_SHOP && typeof __NINES_WEBSHOP_LINK__ === 'string' ? __NINES_WEBSHOP_LINK__ : '';
+
+/** Whether a build with these release flags turned on counts web codes (for vite.config.ts). */
+export function codeActivationOn(release: readonly string[]): boolean {
+  return flags.codeActivation === true || release.includes('codeActivation');
+}
+
+/** Whether a build with these release flags turned on sells the unlock on the website (for vite.config.ts). */
+export function webShopOn(release: readonly string[]): boolean {
+  return flags.webShop === true || release.includes('webShop');
+}
+
+/**
+ * The Stripe Payment Link a build with the web shop opens (tools/webshop/links.json): the test-mode link when
+ * the flag comes from NINES_RELEASE (a preview), the live link when flags.json turns it on (production). A
+ * link must be a Stripe Payment Link on Stripe's buy host; throws when the flag is on and there is
+ * none, so a build never ships a shop button that goes nowhere.
+ */
+export function webShopLink(release: readonly string[], links: { live: string; test: string }): string {
+  if (!webShopOn(release)) return '';
+  const link = release.includes('webShop') ? links.test : links.live;
+  if (!/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9_]+$/.test(link)) throw new Error(`webShop: no Stripe Payment Link in tools/webshop/links.json for this build (${release.includes('webShop') ? 'test' : 'live'}): ${JSON.stringify(link)}`);
+  return link;
+}
 
 /** Whether a build with these release flags turned on has the certificate quest (for vite.config.ts). */
 export function certQuestOn(release: readonly string[]): boolean {

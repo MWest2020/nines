@@ -13,6 +13,9 @@ import { join, relative, resolve } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
 const args = process.argv.slice(2);
+// --unlock-key=<public key>: a preview that checks web codes against a test key (NINES_UNLOCK_TEST_KEY, the
+// issuer's test-mode key; docs/how-to/preview.md) instead of UNLOCK_PUBLIC_KEY
+const unlockKey = args.find((a) => a.startsWith('--unlock-key='))?.slice('--unlock-key='.length) ?? '';
 const DIST = resolve(ROOT, args.find((a) => !a.startsWith('--')) ?? 'dist');
 const turnedOn = (args.find((a) => a.startsWith('--release='))?.slice('--release='.length) ?? '').split(',').filter((x) => x !== '');
 
@@ -44,12 +47,23 @@ const RELEASE_ONLY = {
   // M2: Medior City's Delivery Leader and her badge, the road worker at the village's east road, the branch towns
   // Petra suggests, the cafés' coffee counters
   worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter/i, files: 'content/maps/uplink-road.json', links: [] },
+  // counting a web code once per browser (issue #50): the issuer's host, the device's storage keys
+  codeActivation: { names: /api\.westerweel\.work|westerweel\.work\/nines|nines\.device|nines\.activation/i, files: 'src/game/unlock-activate.ts', links: [] },
+  // the website's buy button (issue #82): Stripe's Payment Link host and the button's class; the link itself
+  // (tools/webshop/links.json) is the one outbound link it may ship, opened by the player's tap
+  webShop: { names: /buy\.stripe\.com|pg-shop/i, files: 'tools/webshop/links.json', links: Object.values(JSON.parse(readFileSync(join(ROOT, 'tools', 'webshop', 'links.json'), 'utf8'))).filter((l) => l !== '') },
 };
-// The mentor hint's one request (AGENTS.md rule 3's scoped exception): with the flag on, exactly one
-// fetch call in all of dist/, in the chunk that carries the endpoint, which appears there once; the CSP
-// in index.html allows exactly that URL. With the flag off the URL is refused like any other.
-const MENTOR = { endpoint: 'https://api.worldofnines.com/v1/hint', csp: "connect-src 'self' https://api.worldofnines.com/v1/hint;" };
+// The network features' requests (AGENTS.md rule 3's scoped exceptions): per flag that is on, exactly one
+// fetch call in all of dist/, in the chunk that carries its endpoint, which appears there once; the CSP in
+// index.html allows exactly those URLs, in this order (vite.config.ts). With a flag off its URL is refused
+// like any other.
+const NETWORK = [
+  { flag: 'mentorHints', endpoint: 'https://api.worldofnines.com/v1/hint' },
+  { flag: 'codeActivation', endpoint: 'https://api.westerweel.work/nines/activate' },
+];
 const isOn = (flag) => FLAGS[flag] === true || turnedOn.includes(flag);
+const NETWORK_ON = NETWORK.filter((n) => isOn(n.flag));
+const CSP_CONNECT = `connect-src 'self'${NETWORK_ON.map((n) => ` ${n.endpoint}`).join('')};`;
 
 // the password screen of a preview put online (src/game/previewgate.ts): only in a build made with
 // NINES_PREVIEW_PASSWORD, which the bundler gives the screen's own chunk; every other build has none of it
@@ -143,7 +157,7 @@ for (const file of walk(DIST)) {
   for (const part of parts) if (ALL_NAMES.test(part)) problems.push(`${name}: ${ALL_NAMES.exec(part)[0]} in the game's name, title, metadata or manifest`);
 }
 let allowedHits = 0;
-let mentorFetches = 0;
+const fetches = Object.fromEntries(NETWORK_ON.map((n) => [n.flag, 0]));
 const files = walk(DIST).filter((f) => /\.(js|html|css|json)$/.test(f));
 if (files.length === 0) problems.push('dist/ is empty: run npm run build first');
 for (const file of files) {
@@ -166,16 +180,17 @@ for (const file of files) {
     for (const re of BANNED) if (re.test(text)) problems.push(`${name}: ${re}`);
     continue;
   }
-  if (isOn('mentorHints')) {
-    const calls = (text.match(/\bfetch\s*\(/g) ?? []).length;
-    const urls = text.split(MENTOR.endpoint).length - 1;
-    if (name === 'index.html') {
-      if (!text.includes(MENTOR.csp)) problems.push(`${name}: the CSP does not allow exactly the mentor hint's endpoint`);
-      text = text.split(MENTOR.endpoint).join('');
-    } else if (calls > 0 || urls > 0) {
-      if (calls !== 1 || urls !== 1) problems.push(`${name}: expected the mentor hint's one fetch and its one endpoint together, found ${calls} fetch and ${urls} endpoint`);
-      mentorFetches += calls;
-      text = text.replace(/\bfetch\s*\(/, '').split(MENTOR.endpoint).join('');
+  if (NETWORK_ON.length > 0 && name === 'index.html') {
+    if (!text.includes(CSP_CONNECT)) problems.push(`${name}: the CSP does not allow exactly ${CSP_CONNECT}`);
+    for (const n of NETWORK_ON) text = text.split(n.endpoint).join('');
+  } else {
+    for (const n of NETWORK_ON) {
+      const urls = text.split(n.endpoint).length - 1;
+      if (urls === 0) continue;
+      const calls = (text.match(/\bfetch\s*\(/g) ?? []).length;
+      if (calls !== 1 || urls !== 1) problems.push(`${name}: expected ${n.flag}'s one fetch and its one endpoint together, found ${calls} fetch and ${urls} endpoint`);
+      fetches[n.flag] += calls;
+      text = text.replace(/\bfetch\s*\(/, '').split(n.endpoint).join('');
     }
   }
   for (const m of text.matchAll(/https?:\/\/[A-Za-z0-9.\-_~:/?#@!$&'()*+,;=%]*/g)) {
@@ -185,8 +200,8 @@ for (const file of files) {
   for (const re of BANNED) if (re.test(text)) problems.push(`${name}: ${re}`);
 }
 
-// the mentor hint: exactly one request in the whole build, with the flag on
-if (files.length > 0 && isOn('mentorHints') && mentorFetches !== 1) problems.push(`mentorHints: expected exactly one fetch to ${MENTOR.endpoint}, found ${mentorFetches}`);
+// each network feature: exactly one request in the whole build, with its flag on
+for (const n of NETWORK_ON) if (files.length > 0 && fetches[n.flag] !== 1) problems.push(`${n.flag}: expected exactly one fetch to ${n.endpoint}, found ${fetches[n.flag]}`);
 // exactly one copy of the allowed xterm handler: a second one (a new addon, say) is reviewed
 if (files.length > 0 && allowedHits !== 1) problems.push(`expected xterm's OSC 8 handler exactly once, found ${allowedHits}`);
 // the documents the menu opens must ship
@@ -198,7 +213,12 @@ if (files.length > 0 && !files.some((f) => relative(DIST, f) === SW.file)) probl
 // public key; a test build with its own key (NINES_UNLOCK_TEST_KEY) does not ship it and fails here
 const KEY = /export const UNLOCK_PUBLIC_KEY = '([A-Za-z0-9_-]{43})'/.exec(readFileSync(join(import.meta.dirname, '..', 'src', 'core', 'unlock.ts'), 'utf8'))?.[1];
 if (!KEY) problems.push('src/core/unlock.ts: UNLOCK_PUBLIC_KEY not found');
-else if (files.length > 0 && !files.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(KEY))) problems.push("dist/ does not check unlock codes against UNLOCK_PUBLIC_KEY: is this a test build (NINES_UNLOCK_TEST_KEY)?");
+else if (unlockKey !== '') {
+  // a preview with the issuer's test key: it checks codes against that key, and never against the real one
+  if (!/^[A-Za-z0-9_-]{43}$/.test(unlockKey) || unlockKey === KEY) problems.push('--unlock-key: a raw Ed25519 public key in base64url, not UNLOCK_PUBLIC_KEY');
+  else if (!DIST.startsWith(join(ROOT, 'test-results'))) problems.push('--unlock-key: only for a build under test-results/, never dist/');
+  else if (files.length > 0 && !files.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(unlockKey))) problems.push('--unlock-key: the build does not check codes against that key');
+} else if (files.length > 0 && !files.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(KEY))) problems.push("dist/ does not check unlock codes against UNLOCK_PUBLIC_KEY: is this a test build (NINES_UNLOCK_TEST_KEY)?");
 
 if (problems.length > 0) {
   console.error(`dist/ check failed:\n  ${problems.join('\n  ')}`);

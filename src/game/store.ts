@@ -355,6 +355,12 @@ export class GameStore {
     return r;
   }
 
+  /** The issuer said this code is on too many devices, or revoked (release flag codeActivation,
+   *  game/activation.ts): it leaves the save, only if the save still holds exactly this code. */
+  dropCode(code: string): void {
+    if (this.state.unlock === code) this.setUnlock({ ...this.state, unlock: null });
+  }
+
   /** At start: a forged, garbled or revoked code in the save is taken out (core/unlock.ts). */
   async checkUnlock(options: unlock.VerifyOptions): Promise<void> {
     const before = this.state.unlock;

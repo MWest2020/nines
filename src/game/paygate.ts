@@ -8,6 +8,7 @@ import { browserEnv, nativeBilling } from './billing-native';
 import { ANNOUNCE_DATE, IOS_PURCHASE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
 import { type NativePlatform, nativePlatform } from './native';
 import { ACTIVE_PUBLIC_KEY, APPSTORE_UNLOCK, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
+import { checkActivation } from './activation';
 import type { GameApi } from './api';
 import type { GameStore } from './store';
 
@@ -93,9 +94,14 @@ export async function startPaygate(store: GameStore, api: GameApi): Promise<void
       if (code === null || !PAYWALL_ENABLED) return;
       const r = await store.redeemCode(code, verifyOptions());
       api.toast(codeMessage(r));
+      // counted once on this device (release flag codeActivation); the unlock is already in
+      if (r.ok) await checkActivation(store, api, true);
     };
     (globalThis as unknown as { addEventListener?: (type: string, fn: () => void) => void }).addEventListener?.('hashchange', () => void take().catch(() => undefined));
     await take();
+    // a code already in the save (one entered offline, or one that came with Transfer progress): counted
+    // once, or tried once more (release flag codeActivation; nothing in a build without it)
+    if (PAYWALL_ENABLED) void checkActivation(store, api, false).catch(() => undefined);
   }
   if (!PAYWALL_ENABLED && PAYWALL_ANNOUNCED) showNotice(store, api, app);
 }

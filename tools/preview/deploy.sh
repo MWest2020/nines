@@ -32,7 +32,11 @@ case "$name" in
   # production keeps it off (src/core/flags.json)
   # worldMap: the world map's first road and Junior Village's Tech Leader (Mark's mail of 14 Dec 2026), for him
   # to play; production keeps it off (src/core/flags.json; docs/explanation/world-map.md)
-  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest,worldMap; start=mentorHints ;;
+  # codeActivation and webShop: counting a web code once per browser and buying the unlock on the website (Mark's
+  # "1. ok. 2. ok." of 15 Dec 2026, #50 and #82), with Stripe's test mode: the shop opens the test-mode Payment
+  # Link, and codes are checked against the issuer's test key (PREVIEW_UNLOCK_TEST_KEY_HINTS), never the real one;
+  # production keeps both off (src/core/flags.json)
+  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest,worldMap,codeActivation,webShop; start=mentorHints ;;
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 
@@ -50,6 +54,18 @@ set +a
 var="PREVIEW_PASSWORD_$(echo "$name" | tr '[:lower:]' '[:upper:]')"
 password="${!var:-}"
 [ -n "$password" ] || { echo "$var is not set in ~/.config/nines/preview.env" >&2; exit 1; }
+# a preview with the web shop checks codes against the issuer's test-mode key (a public key, in preview.env as
+# PREVIEW_UNLOCK_TEST_KEY_<NAME>): a test payment must never make a code that opens worldofnines.com
+keyvar="PREVIEW_UNLOCK_TEST_KEY_$(echo "$name" | tr '[:lower:]' '[:upper:]')"
+testkey=""
+paygate=()
+keycheck=()
+if [[ ",$release," == *,webShop,* ]]; then
+  testkey="${!keyvar:-}"
+  [[ "$testkey" =~ ^[A-Za-z0-9_-]{43}$ ]] || { echo "$keyvar (the issuer's Nines test public key) is not set in ~/.config/nines/preview.env" >&2; exit 1; }
+  paygate=(NINES_PAYGATE=on NINES_UNLOCK_TEST_KEY="$testkey")
+  keycheck=(--unlock-key="$testkey")
+fi
 
 out="test-results/preview-online-$name"
 [ "$branch" = main ] || out="$out-$branch"
@@ -58,7 +74,7 @@ rm -rf "$out"
 # may reach a build that goes online
 clean=()
 while IFS='=' read -r k _; do clean+=(-u "$k"); done < <(env | grep '^NINES_')
-env "${clean[@]}" NINES_RELEASE="$release" NINES_PREVIEW="$start" NINES_PREVIEW_PASSWORD="$password" npx vite build --outDir "$out" --logLevel warn
+env "${clean[@]}" NINES_RELEASE="$release" NINES_PREVIEW="$start" NINES_PREVIEW_PASSWORD="$password" "${paygate[@]}" npx vite build --outDir "$out" --logLevel warn
 grep -q '"testRoute"' "$out/version.json" && { echo "the build has the test route" >&2; exit 1; }
 
 # not for search engines: a header on every response, and a robots.txt that refuses every crawler
@@ -72,7 +88,7 @@ cat > "$out/_headers" <<'HEADERS'
 HEADERS
 printf 'User-agent: *\nDisallow: /\n' > "$out/robots.txt"
 
-node tools/check-dist.mjs "$out" --release="$release" --preview-gate
+node tools/check-dist.mjs "$out" --release="$release" --preview-gate "${keycheck[@]}"
 
 # Wrangler 4 needs Node 22.12 or newer; on an older Node (the agents' host has 20) the last Wrangler 3
 wrangler_version=4.162.0

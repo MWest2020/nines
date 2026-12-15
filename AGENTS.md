@@ -3,7 +3,7 @@
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
 from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exceptions to rule 1 on
 30 Nov 2026, scoped exceptions to rules 2 and 3 on 8 Dec 2026, a scoped exception to rule 3 on 10 Dec
-2026, a third scoped exception to rule 1 on 15 Dec 2026); a reviewer blocks a pull request
+2026, a third scoped exception to rule 1 and one to rule 3 on 15 Dec 2026); a reviewer blocks a pull request
 that breaks one.
 
 ## Hard constraints
@@ -90,6 +90,18 @@ that breaks one.
    without the flag carries none of it. Web only: the Android app keeps its missing INTERNET permission.
    Until Anthropic agrees to be named, no Claude or Anthropic name, logo or badge in the game, the site,
    release notes or social posts; the notice and the privacy page name Anthropic as the API provider.
+   **Scoped exception (Mark, 15 Dec 2026, issues #50 and #82):** "1. ok. 2. ok." on the two designs
+   (counting web codes per device on our issuer; buying the unlock on the website with a € 1 Stripe Payment
+   Link). Behind the release flag `codeActivation`, and only on the website, a web unlock code the player
+   entered or opened may be counted once per browser: one POST to https://api.westerweel.work/nines/activate
+   with the code and a random device number (`nines.device`, made only then). That is the only request:
+   `fetch` once, in `src/game/unlock-activate.ts`, loaded with `import()` behind the flag; the CSP allows
+   exactly that URL, and only in a build with the flag; `tests/guards.test.ts` and `tools/check-dist.mjs`
+   allow exactly it. Entering a code is the player's opt-in, and the gate screen says what is sent before
+   the Unlock button. Offline first: only the server's explicit "limit" or "revoked" takes the unlock out.
+   Behind the release flag `webShop`, and only on the website, the gate screen may carry one outbound link:
+   our Stripe Payment Link (`tools/webshop/links.json`), a plain link the player taps. Never in an app: the
+   Android and iOS apps never send a code, never show the link, the web price or the code field.
    Every network feature is opt-in (off until the player turns it on), documented in
    ARCHITECTURE.md and PLAY_STORE.md (Data safety) before it ships, and approved by Mark when it
    adds a server or a public endpoint. Until such a feature lands the game makes no requests

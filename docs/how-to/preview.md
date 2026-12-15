@@ -9,7 +9,7 @@ mail is his go for this one public surface: a preview build on its own Cloudflar
 | ------- | ------- | ------- | ------------- |
 | observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory`, `mentorHints` (since 10 Dec 2026) |
 | statustower | `nines-statustower-preview` | https://nines-statustower-preview.pages.dev/ | `observatory`, `statustower` (the tower is reached through Observatory Hill), `mentorHints` (since 10 Dec 2026) |
-| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints`, `mobileTerminal` (since 11 Dec 2026: the terminal on a phone, for Mark to try; ARCHITECTURE.md, The terminal on a phone), `newGameIntro` (since 12 Dec 2026: the new-game intro, for Mark to try, and on in production too since his go of the same day, #144; a new game wakes up at home, and its front door opens onto Junior Village's main street, a short walk from the barrier; DESIGN.md, The new-game intro), `certQuest` (since 14 Dec 2026: the expired certificate in Junior Village's server room, rack JV-A2, for Mark to try; off in production; DESIGN.md, The expired certificate), `worldMap` (since 14 Dec 2026: Uplink Road and Hanneke's Tech Leader fight, east of the library lane, for Mark to play; off in production; docs/explanation/world-map.md; the hedge at the lane's end is a flagged door, so it asks for the password too) (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
+| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints`, `mobileTerminal` (since 11 Dec 2026: the terminal on a phone, for Mark to try; ARCHITECTURE.md, The terminal on a phone), `newGameIntro` (since 12 Dec 2026: the new-game intro, for Mark to try, and on in production too since his go of the same day, #144; a new game wakes up at home, and its front door opens onto Junior Village's main street, a short walk from the barrier; DESIGN.md, The new-game intro), `certQuest` (since 14 Dec 2026: the expired certificate in Junior Village's server room, rack JV-A2, for Mark to try; off in production; DESIGN.md, The expired certificate), `worldMap` (since 14 Dec 2026: Uplink Road and Hanneke's Tech Leader fight, east of the library lane, for Mark to play; off in production; docs/explanation/world-map.md; the hedge at the lane's end is a flagged door, so it asks for the password too), `codeActivation` and `webShop` (since 15 Dec 2026, Mark's "1. ok. 2. ok." on #50 and #82: the gate screen's "Support Nines, €1" opens Stripe's **test-mode** Payment Link, and a code is counted once per browser at our issuer; off in production. This build checks codes against the issuer's **test** key, `PREVIEW_UNLOCK_TEST_KEY_HINTS` in `~/.config/nines/preview.env`, so no code from a test payment ever opens worldofnines.com, and a real code does not open the preview; see "Trying the web shop" below) (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
 
 The two are separate on purpose: the link Mark sends to Grafana Labs has no trace of the status tower
 (its build has `statustower` off, so check-dist refuses the name), and the one for Better Stack's demo
@@ -37,6 +37,23 @@ The two are separate on purpose: the link Mark sends to Grafana Labs has no trac
 **A speed bump, not security.** The word is in the page's code, and the repository is public. It
 keeps the preview from being played by someone who stumbles on the link; it does not keep anything
 secret.
+
+## Trying the web shop (hints preview)
+
+1. Open https://nines-hints-preview.pages.dev/ in a fresh browser profile, start a new game and play past the
+   intro to Junior Village (or bring a save whose rate-limiter interview is won).
+2. Walk into the Medior gate (east end of the village's main street) or ask the taxi for Medior City: the gate
+   screen shows "Support Nines, €1".
+3. Tap it: Stripe's test checkout opens in a new tab. Pay with the test card `4242 4242 4242 4242`, any future
+   date, any CVC, any name and postcode, and an e-mail address you can read.
+4. Stripe sends you to the issuer's claim page with the code; the same code comes by mail. "Open Nines" there
+   opens the preview with `#unlock=<code>` (the issuer's `NETNL_NINES_LINK_BASE`), or paste the code into the
+   gate screen's field.
+5. The unlock is in at once, offline; the game then counts the code once at the issuer (a sixth browser with the
+   same code is told "already in use on 5 devices").
+
+Steps 4 and 5 need the issuer's Nines settings in the cluster (internetnl-cli#29; the homelab pull request with
+the steps). Until then the claim page is not there, and the count gets no answer, so the unlock simply stays.
 
 ## What production gets: nothing of this
 

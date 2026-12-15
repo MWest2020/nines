@@ -3,7 +3,7 @@
 // TestFlight, and the purchase: the App Store's own, with its own marker, and nothing of the website's
 // way of paying in the app.
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { applyStoreAnswer, APPSTORE_UNLOCK, checkStoredCode, PLAY_UNLOCK, repairUnlock } from '../src/core/unlock';
@@ -189,3 +189,47 @@ describe('the purchase in the iOS app', () => {
     }
   });
 });
+
+describe("the website's way of paying never reaches an app (#50, #82)", () => {
+  const src = (...p: string[]) => read('src', ...p);
+
+  it('only the website gets the code billing; the Android and iOS apps never, whatever the flags', () => {
+    expect(billingFor(false, true).kind).toBe('code');
+    for (const iosOn of [false, true]) expect(billingFor(true, true, 'ios', iosOn).kind).not.toBe('code');
+    expect(billingFor(true, true, 'android').kind).not.toBe('code');
+    expect(billingFor(true, true, null).kind).not.toBe('code');
+  });
+
+  it("the gate screen asks for the buy button and the code-count notice only in the website's branch", () => {
+    const overlay = src('game', 'ui', 'PaygateOverlay.ts');
+    const branch = overlay.slice(overlay.indexOf("if (billing.kind === 'code') {"), overlay.indexOf('} else {', overlay.indexOf("if (billing.kind === 'code') {")));
+    expect(branch).toContain('webShopButton(t, price)');
+    expect(branch).toContain('CODE_ACTIVATION');
+    expect(overlay.split('webShopButton(').length - 1).toBe(1);
+    // and the button itself refuses an app, and is a no-op without the flag
+    const shop = src('game', 'ui', 'webshop.ts');
+    expect(shop).toMatch(/if \(WEBSHOP_LINK === '' \|\| inApp\(\)\) return null;/);
+    expect(shop).toMatch(/= WEB_SHOP \? button : \(\) => null;/);
+  });
+
+  it('the Payment Link is named in one module only, and comes from the build, never from src/', () => {
+    const users = ['game/ui/webshop.ts', 'core/flags.ts'];
+    const files = (dir: string): string[] =>
+      readdirSync(join(ROOT, 'src', dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+    const named = files('').filter((f) => /WEBSHOP_LINK/.test(read('src', f))).map((f) => f.split('\\').join('/'));
+    expect(named.sort()).toEqual(users.sort());
+    expect(files('').filter((f) => /buy\.stripe\.com/.test(read('src', f)))).toEqual([]);
+  });
+
+  it("the shop's and the count's texts never name an app store's way of buying as the website's, and exist in both languages", () => {
+    for (const l of ['en', 'nl']) {
+      const lines = read('content', 'locales', `${l}.yaml`).split('\n');
+      for (const k of ['ui.paygate.web_shop_buy', 'ui.paygate.web_shop_note', 'ui.paygate.web_buy_shop', 'ui.paygate.activation_note', 'ui.paygate.code_limit', 'ui.paygate.web_buy_counted']) {
+        const line = lines.find((x) => x.startsWith(`${k}:`));
+        expect(line, `${l}: ${k}`).toBeDefined();
+        expect(line).not.toMatch(/App Store|iPhone|iPad/);
+      }
+    }
+  });
+});
+
