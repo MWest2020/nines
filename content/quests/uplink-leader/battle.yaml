@@ -2,13 +2,23 @@
 # reload), then production (permissions, a port, a disk that fills every night, a leaked password). Five
 # rounds of cards, three typed commands. Resolve 120, eight rounds of stakes 20 and cost 30: a perfect play
 # wins in round 6, two misses still win, a third loses (docs/explanation/world-map.md, Fair by construction).
+# Since M2 (Mark, 15 Dec 2026, #160) the fight is turn-based: Hanneke moves once a turn (her pager, a curveball,
+# an on-call week, and in her second phase a postmortem), so Confidence is 160; the content validator plays it
+# turn by turn with her moves and holds it to the same rules. She guards the road to Medior City (a gate).
 schema: 1
 kind: leader
 attacker: attacker
 intro: [intro.1, intro.2]
-trigger: {kind: npc}
-meters: {confidence: 100, pressure: 120}
+trigger: {kind: gate, town: medior}
+meters: {confidence: 160, pressure: 120}
 opponent: {encounter: opponent.encounter}
+turns:
+  speed: 5
+  moves:
+    - {id: pager, name: move.pager, line: move.pager.line, power: 8}
+    - {id: curveball, name: move.curveball, line: move.curveball.line, power: 0, status: rattled}
+    - {id: oncall, name: move.oncall, line: move.oncall.line, power: 4, status: fatigue}
+    - {id: postmortem, name: move.postmortem, line: move.postmortem.line, power: 8, phase: 2}
 leader:
   retreat: {map: junior-village, point: uplink-road}
   phases:

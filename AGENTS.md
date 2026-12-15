@@ -3,7 +3,7 @@
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
 from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exceptions to rule 1 on
 30 Nov 2026, scoped exceptions to rules 2 and 3 on 8 Dec 2026, a scoped exception to rule 3 on 10 Dec
-2026); a reviewer blocks a pull request
+2026, a third scoped exception to rule 1 on 15 Dec 2026); a reviewer blocks a pull request
 that breaks one.
 
 ## Hard constraints
@@ -29,11 +29,27 @@ that breaks one.
    badges. the certificates should mirror CKA, CKAD RHCSA RHCE for ansible". The seven awards earned
    at a study desk's exam (Shell Scout and the others, `content/badges.yaml`) are called **badges**,
    and the word "badge" may name them, their screen and their toasts. That is all that comes back:
-   a badge is earned by passing an exam at a desk, never handed out by a town's leader or for
-   beating a town's boss (a boss gives a title, in words), and there is no badge case, no gym and
-   no trainer (DESIGN.md, Badges, certificates and the library). The word certificate is kept for
+   a badge is earned by passing an exam at a desk, or (the third exception, below) by beating a Tech
+   Leader, never for beating a town's boss (a boss gives a title, in words), and there is no badge case,
+   no gym and no trainer (DESIGN.md, Badges, certificates and the library). The word certificate is kept for
    hands-on terminal exams modelled on real exams' public objectives: our own names, a "modelled on"
    line, no logo and nothing that implies endorsement (DESIGN.md, Badges, certificates and the library).
+   **Scoped exception (Mark, 15 Dec 2026, issue #160, the world map; release flag `worldMap`):** "Yeah a
+   tech leader should give the badge", and "I want the interviews, the terminal, and the tech leader
+   battles to be quite like a [classic monster-RPG] battle [...] So, no [creatures] (yet). Just Nines and
+   the techlead." Two things come back, as concepts in our own words and layout. (a) A town's **Tech
+   Leader** gives a badge of its own when beaten (`content/badges.yaml` `leaders`: Village Operator,
+   Release Captain), with its own seal on the Badges screen, in the town's row; still no badge case, no
+   gym, no trainer, and the franchise's "gym/town leader" wording stays refused by the validator. (b) A Tech
+   Leader's fight and an interview are **turn-based** (`src/battle/turns.ts`): each turn the player picks
+   one of three actions in a row of square buttons, **Answer**, **Backpack** and **Walk away** (never the
+   franchise's menu words or its two-by-two box), and the opponent uses one of its own moves (a production
+   incident, a curveball, an on-call week), which may cost Confidence (power times a modifier) and put a
+   status on the player (rattled, on-call fatigue); the quicker side acts first. Items are our own: coffee
+   from a café's counter, and a haiku hint paid with an AI token. Nothing else returns: no creatures, no
+   catching, no party, no HP boxes, no effectiveness or fainting lines, no battle music or cries
+   (DESIGN.md, The fight is turn-based). We wrote our own small loop; no engine, name, sprite, sound, UI
+   or text of any game or project is used, and none is named in the game (rule 7).
 2. **Every asset is recorded.** A row in ASSETS.md (path, source, author, licence) in the same
    commit that adds the file. `npm test` fails on an unlisted binary outside `content/`. A
    quest sprite records its source and licence in its `npc.yaml` (licence `CC0-1.0`).

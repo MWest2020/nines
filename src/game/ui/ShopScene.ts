@@ -59,15 +59,17 @@ export class ShopScene extends Screen {
     this.page = Math.max(0, Math.min(this.page, items.length - 1));
     let y = P.y + 18;
     for (const item of items.slice(this.page, this.page + 1)) {
-      const owned = !item.consumable && game.items.includes(item.id);
+      const owned = !item.consumable && !item.bag && game.items.includes(item.id);
       const piece = item.drip ? pieceOf(store.content.wardrobe, item.id) : undefined;
       out.push(...(piece ? this.tryOn(P.x + 6, y, { ...game.outfit, [piece.slot]: piece.id }) : [art(this, P.x + 6, y, item.id)]));
       const tx = P.x + 44;
       const price = t('ui.shop.price', { price: item.price });
       out.push(pixelText(this, P.x + P.w - 6 - measure(price), y, price, C.gold));
       out.push(pixelText(this, tx, y, ellipsize(t(item.title), P.x + P.w - 12 - measure(price) - tx), C.paper));
-      const lines = wrap(t(item.description, { tokens: item.effects.tokens ?? 0 }), P.x + P.w - 8 - tx).slice(0, piece ? 3 : 4);
+      const lines = wrap(t(item.description, { tokens: item.effects.tokens ?? 0 }), P.x + P.w - 8 - tx).slice(0, piece || item.bag ? 3 : 4);
       out.push(pixelText(this, tx, y + 11, lines.join('\n'), C.mist));
+      // a backpack item (coffee): how many the player carries
+      if (item.bag) out.push(pixelText(this, tx, y + 11 + lines.length * 10, ellipsize(t('ui.shop.carried', { n: game.bag[item.id] ?? 0 }), P.x + P.w - 8 - tx), C.lilac));
       if (piece) out.push(pixelText(this, tx, y + 11 + lines.length * 10, ellipsize(t('ui.shop.cosmetic'), P.x + P.w - 8 - tx), C.lilac));
       const check = store.canBuy(item.id);
       const rowY = y + CARD_H - 14;
@@ -90,6 +92,8 @@ export class ShopScene extends Screen {
           const why =
             check.reason === 'money'
               ? t('ui.shop.too_expensive')
+              : check.reason === 'full'
+                ? t('ui.shop.bag_full', { n: game.bag[item.id] ?? 0 })
               : check.reason === 'locked'
                 ? t('ui.shop.needs', { item: item.requires.map((r) => t(store.content.shop.items.find((i) => i.id === r)?.title ?? r)).join(t('ui.list_sep')) })
                 : '';
@@ -148,6 +152,14 @@ function art(scene: Phaser.Scene, x: number, y: number, id: string | null): Phas
     g.fillStyle(hex(C.ink), 1).fillRect(x + 9, y + 12, 6, 5); // the chip
     g.fillStyle(hex(C.mist), 1).fillRect(x + 20, y + 11, 6, 4).fillRect(x + 20, y + 16, 6, 4); // USB ports
     g.fillStyle(hex(C.grass), 1).fillRect(x + 5, y + 19, 1, 1); // the power LED
+    return g;
+  }
+  if (id === 'coffee') {
+    // a paper cup with a lid and a sleeve, steam over it
+    g.fillStyle(hex(C.paper), 1).fillRect(x + 10, y + 9, 10, 13);
+    g.fillStyle(hex(C.ink), 1).fillRect(x + 9, y + 7, 12, 3); // the lid
+    g.fillStyle(hex('#a86838'), 1).fillRect(x + 10, y + 13, 10, 5); // the sleeve
+    g.fillStyle(hex(C.mist), 1).fillRect(x + 12, y + 3, 1, 3).fillRect(x + 16, y + 2, 1, 4);
     return g;
   }
   if (id === 'ai-credits') {

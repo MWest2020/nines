@@ -36,7 +36,7 @@ import { grantCert } from './certs';
 import { hire } from './jobs';
 import { gateOpen, questState } from './progress';
 import { gateAllows, PAYWALL_ENABLED } from './paywall';
-import type { GameState } from './save';
+import { BAG_MAX, type GameState } from './save';
 import { addTokens, paidHints, rewardPercent, scaled } from './tokens';
 
 /** The parts of the content bundle the rules read. Certificates are optional: a quest that is no
@@ -62,12 +62,13 @@ function effect(game: GameState, rules: Rules, name: 'income_per_quest' | 'hint_
 export const hintBoost = (game: GameState, rules: Rules): number => effect(game, rules, 'hint_boost');
 export const incomePerQuest = (game: GameState, rules: Rules): number => effect(game, rules, 'income_per_quest');
 
-export type BuyRefusal = 'unknown' | 'owned' | 'locked' | 'money';
+export type BuyRefusal = 'unknown' | 'owned' | 'locked' | 'money' | 'full';
 
 export function canBuy(game: GameState, rules: Rules, itemId: string): { ok: true } | { ok: false; reason: BuyRefusal } {
   const item = rules.shop.items.find((i) => i.id === itemId);
   if (!item) return { ok: false, reason: 'unknown' };
-  if (!item.consumable && game.items.includes(item.id)) return { ok: false, reason: 'owned' };
+  if (item.bag && (own(game.bag, item.id) ?? 0) >= BAG_MAX) return { ok: false, reason: 'full' };
+  if (!item.consumable && !item.bag && game.items.includes(item.id)) return { ok: false, reason: 'owned' };
   if (!item.requires.every((r) => game.items.includes(r))) return { ok: false, reason: 'locked' };
   if (game.money < item.price) return { ok: false, reason: 'money' };
   return { ok: true };
@@ -82,6 +83,8 @@ export function buy(game: GameState, rules: Rules, itemId: string): BuyResult {
   const paid = { ...game, money: game.money - item.price };
   // a consumable (AI credits) is used up at once: its tokens are added, nothing is owned
   if (item.consumable) return { ok: true, price: item.price, game: addTokens(paid, item.effects.tokens ?? 0) };
+  // a backpack item (coffee, the turn layer's): one more carried for a fight
+  if (item.bag) return { ok: true, price: item.price, game: { ...paid, bag: { ...game.bag, [item.id]: (own(game.bag, item.id) ?? 0) + 1 } } };
   return { ok: true, price: item.price, game: { ...paid, items: [...game.items, item.id] } };
 }
 
@@ -384,6 +387,30 @@ export const setLocale = (game: GameState, locale: LocaleId): GameState => (game
 
 export const setPlayer = (game: GameState, player: GameState['player']): GameState => ({ ...game, player: { ...player } });
 
+/** Use one carried item in a fight (the turn layer's backpack): one fewer, gone at 0. The same game when none is carried. */
+export function useBagItem(game: GameState, item: string): GameState {
+  const n = own(game.bag, item) ?? 0;
+  if (n <= 0) return game;
+  const { [item]: _gone, ...rest } = game.bag;
+  return { ...game, bag: n > 1 ? { ...game.bag, [item]: n - 1 } : rest };
+}
+
+/** The town whose own map this is (content/roadmap.yaml towns, `map`), or null for any other map. */
+export const townOfMap = (rules: Pick<Rules, 'roadmap'>, map: string): string | null => rules.roadmap.towns.find((t) => t.map === map)?.id ?? null;
+
+/**
+ * Entered a map (docs/explanation/world-map.md, Save format): a town's own map becomes the last town, where a
+ * lost Tech Leader fight sends the player, and a town whose road is open now is visited from then on (a road
+ * walked stays open). Every other map changes nothing. The same game when nothing changes.
+ */
+export function arrive(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, map: string): GameState {
+  const town = townOfMap(rules, map);
+  if (!town) return game;
+  const visit = !game.visited.includes(town) && roadOpen(game, rules, town);
+  if (game.lastTown === town && !visit) return game;
+  return { ...game, lastTown: town, ...(visit ? { visited: [...game.visited, town] } : {}) };
+}
+
 /** Count a pager tick (the world calls this on a map change). */
 export const tick = (game: GameState): GameState => ({ ...game, ticks: game.ticks + 1 });
 
@@ -453,6 +480,9 @@ export const roadTowns = <T extends { from?: string }>(towns: readonly T[]): T[]
  */
 export function roadOpen(game: GameState, rules: Pick<Rules, 'quests' | 'roadmap'>, town: string): boolean {
   const spec = rules.roadmap.towns.find((t) => t.id === town);
+  // a career town's road walked stays open (format 14, `visited`): a gate that changed hands (Ingrid's
+  // interview, then Hanneke's fight; docs/explanation/world-map.md) never shuts a town the player has reached
+  if (spec && spec.from === undefined && game.visited.includes(town)) return true;
   if (!spec) return false;
   if (spec.from !== undefined) {
     const base = rules.roadmap.towns.find((t) => t.id === spec.from);

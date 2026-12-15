@@ -8,9 +8,9 @@ cloud, devops, etc etc and determines where you should go after the second town:
 this is a large ask, so work on it on the sidelines. preview when you have stuff.. that way, it becomes a
 real game".
 
-This document is the design. The first slice (M1, section 8) is built behind the release flag
-`worldMap`, off in production. Everything else here is a proposal; section 9 lists the questions only
-Mark can answer, each with the default we build with if he does not.
+This document is the design. M1 and M2 (section 8) are built behind the release flag `worldMap`, off in
+production. Mark answered the five questions of section 9 on 15 Dec 2026 (issue #160), and asked for the
+fights to be turn-based (section 3, The fight is turn-based); the rest is still a proposal.
 
 **What we borrow and what we don't.** The structure is a genre convention: a starting town, short roads
 with something on them, one leader per town who tests you, the next road opening when you win, a turn-based
@@ -19,13 +19,17 @@ text, menus and the look of any existing game are not. In particular, from AGENT
 "What we never do", all of which still apply:
 
 - the leader is a **Tech Leader** (EN) / **Techleider** (NL), never a "gym" or "trainer";
+- the fight is turn-based (Mark, 15 Dec 2026): three actions in a row of our own words (Answer, Backpack, Walk
+  away), the leader's own moves, statuses and speed; never the franchise's menu words, its two-by-two box,
+  creatures, effectiveness or fainting lines;
 - the meters are our own plates (Confidence, and the leader's own word), never "HP", never bars over two
   sprites facing each other;
-- losing is "Out of confidence" and a walk back to town in our words, never fainting or blacking out;
-- a leader gives a **title** in words and opens the next road; a badge is still earned only at a study
-  desk's exam (rule 1's second exception says so in as many words; question 1 asks Mark whether to change it);
-- the battle screen is the war room we already have (DESIGN.md, The fight), with one new kind of move:
-  typing a command.
+- losing is "Out of confidence" and a cup of coffee in the last town's café ("it happens to the best of us"),
+  never fainting or blacking out;
+- a leader gives a **badge** of its own and opens the next road (Mark's answer 1; AGENTS.md rule 1's third
+  exception), with its own seal in the town's row of the Badges screen; no badge case, no gym;
+- the battle screen is the war room we already have (DESIGN.md, The fight), with one new kind of move,
+  typing a command, and the turn layer on top of it.
 
 ## 1. What exists, and what changes
 
@@ -43,9 +47,10 @@ The world map keeps every town, quest and NPC, and changes three things:
 2. **Tech Leaders.** Each town has one leader, the person who keeps that town's systems running, with a
    fight that is harder and longer than a street battle and plays by its own rules (section 3). Beating
    the leader opens the road out of town. The gate interviews stay, as a town's ordinary battles.
-3. **Branch towns.** After Medior City the road forks. The career path you choose there decides which
-   branch town is "yours" (its road opens first), and each branch town is about one branch of tech with
-   its own leader. Senior Metropolis is where the branches meet again.
+3. **Branch towns.** After Medior City the road forks, and each branch town is about one branch of tech with
+   its own leader. The career path you choose there **suggests** a branch town (Mark: "Branch town should
+   just be suggestions."); every branch road is open once Medior's leader is beaten. Senior Metropolis is
+   where the branches meet again.
 
 ## 2. The map
 
@@ -79,27 +84,59 @@ The world map keeps every town, quest and NPC, and changes three things:
   half-built road and a sign ("Medior City: road works until M2").
 - **Medior City** keeps everything it has. Its leader is the **Delivery Leader** (Git in a team, CI/CD,
   containers, a first Kubernetes question): the generalist's last test before the branches. Petra's path
-  choice (unchanged) decides which branch road opens first.
+  choice (unchanged) suggests a branch town; it locks none (Mark's answer 3).
 - **Branch towns**, one per career path, our own names in the Dutch-flavoured style of Kraakwijk and
   Grachtgarant: **Wolkenrand** (Cloud; platform), **Deployhaven** (DevOps and SRE: pipelines, releases,
   SLOs, on-call; devops and sre), **Knooppunt** (Networking: DNS, routing, firewalls, load balancers;
   systems), **Pixelplein** (Frontend: the browser, caching, accessibility, performance; swe) and
-  **Kraakwijk** (Security; ethical), which already exists and gets a leader. Every branch town is open to
-  everyone once its road is: your path's road opens with the Medior leader, the others with your own
-  branch town's leader. Nothing locks a player out for good (DESIGN.md, Career paths).
-- **Senior Metropolis** opens with any branch leader's title (question 5). Noor's interview stays in
-  Medior City as an ordinary battle.
+  **Kraakwijk** (Security; ethical), which already exists and gets a leader. Every branch road opens with
+  the Medior leader's badge; your path only suggests where to go first. Nothing locks a player out (DESIGN.md,
+  Career paths).
+- **Senior Metropolis** opens with one branch leader's badge (Mark's answer 5: "one, I think"). Noor's
+  interview then moves into Senior Metropolis as an ordinary battle (answer 2); until a branch town exists
+  (M3) she keeps guarding its road.
 - **Datadelta** (Data: SQL, pipelines, backups, privacy) is the one branch without a career path today; it
   comes last, open to everyone from Senior Metropolis.
 
 The taxi (DESIGN.md, Taxi) stays, but only to towns the player has walked to once (`visited`, section 5):
 the first time you go somewhere, you walk the road.
 
-## 3. Tech Leader battles
+## 3. Tech Leader battles and interviews
 
 A leader battle is a battle quest (`battle.yaml`, ARCHITECTURE.md, Battles) with a `leader` block. It
 uses the war room, the plates, the moves, critical hits, hints and explanations exactly as every battle
 does. What is different:
+
+**The fight is turn-based (Mark, 15 Dec 2026, #160).** "I want the interviews, the terminal, and the tech
+leader battles to be quite like a [classic monster-RPG] battle", with an action each turn, items, the leader's
+own moves, damage as power times a modifier, status effects and speed order; "So, no [creatures] (yet). Just
+Nines and the techlead." We write our own small loop in our stack (`src/battle/turns.ts`, pure, unit-tested,
+on top of the engine that still grades every answer); concepts only, never a name, sprite, sound, UI or text of
+any game or engine. While `worldMap` is on, every Tech Leader's fight and every interview (kind design) plays so:
+
+- **A turn.** The question is on the table. The player picks one action from a row of three: **Answer** (the
+  cards, or the `$` prompt: a right answer is damage), **Backpack** (an item) or **Walk away** (the fight ends,
+  nothing recorded, nothing lost). The leader uses one move a turn. The quicker side goes first: the player's
+  speed is 6, the leader's is in content (`turns.speed`, Hanneke 5, Marloes 6; ties go to the player), and
+  statuses change it. A quicker leader moves before the player chooses; a slower one after the answer.
+- **The leader's moves** (`turns.moves` in battle.yaml, used in turn, the ones marked `phase: 2` only after the
+  first phase line): each has a name and a line in our words, a `power` (Confidence lost: power times the
+  modifier, 1, or 1.5 in the leader's second phase) and maybe a status. Hanneke: Pager (8), Curveball (rattled),
+  On-call week (4, on-call fatigue), and from her second phase Postmortem (8). Marloes: Deadline, Curveball,
+  Hotfix Friday, Change freeze. An interviewer's moves (the defaults: Listens, Curveball, Takes notes) cost no
+  Confidence, so an interview is still passed at 80% and a perfect play keeps 100%.
+- **Statuses**, in words under the player's plate: **rattled** (after a curveball: the next miss costs half
+  again, gone after that answer), **on-call fatigue** (4 Confidence at the end of each turn and 2 less speed,
+  for 3 turns), **focused** (after a coffee: 2 more speed for 2 turns).
+- **Items.** **Coffee**, carried in the backpack (save format 14 `bag`, at most five), bought for €15 at a café's
+  counter (Café Localhost, the Byte Bakery, Kernel Koffie): +30 Confidence, ends on-call fatigue, makes you
+  focused; it uses your action, so the leader still moves. The **haiku hint**: three short lines that strike a
+  wrong card, set an order's first step or name a command's tool; it costs one AI token through the hint path
+  every hint uses (core/tokens.ts, the key `haiku:<round>`, lowering the reward like any hint) and no action.
+- **Fair by construction, turn by turn.** The validator plays every turn-based fight with its opponent's moves
+  and no items: a perfect play wins, the worst loses, and a leader forgives two complete misses wherever they
+  fall (a miss after the strongest modifiers costs at most a third of Confidence). Hanneke and Marloes have
+  Confidence 160 for it; a third miss still loses.
 
 **Answer is damage.** The leader has a meter of their own (Hanneke's is **Resolve**; a leader may name
 theirs) that starts at, say, 120. A good answer deals the round's stakes as damage (the number pops over
@@ -154,18 +191,21 @@ predictable on a phone.)
 (after a miss, or on a second try), each a card with the price first, -1 token and -20% of the reward.
 The mentor hint (release flag `mentorHints`) stays terminal-only.
 
-**Losing: back to the last town.** "Out of confidence. You head back to Junior Village to regroup." The
-end screen says what you keep (everything: money, quests, items, badges, tokens) and what you lose (this
-fight: the leader is back at full Resolve). Its only button is **Back to the village**; there is no "Try
-again" on the spot. The world fades and you stand in the last town you walked into (`lastTown`, section 5;
-in M1 the battle's own `retreat` point, the east end of the library lane), with a walk back up the road. No
-money is taken (question 4). The next try has a new card order, and hints come one try sooner (the
-`attempts` fact), so a player who is stuck gets help.
+**Losing: to the café.** Mark's answer 4: "be transferred to the local cafe and have someone say it happens to
+the best or something". The end screen says what you keep (everything: money, quests, items, badges, tokens)
+and what you lose (this fight: the leader is back at full Resolve). Its only button is **Head back**; there is
+no "Try again" on the spot. A line says you end up in the last town's café with a cup in your hands, the world
+fades, and you stand in the café of the last town you walked into (`lastTown`, section 5; `cafe` per town in
+content/roadmap.yaml: Café Localhost in Junior Village, the Byte Bakery in Medior City, Kernel Koffie in
+Senior Metropolis), where its host (Dewi, Lotte, Floor) says it happens to the best of us. No money is taken.
+A town without a café sends you to the leader's own `retreat` point. The next try has a new card order, and
+hints come one try sooner (the `attempts` fact), so a player who is stuck gets help.
 
-**Winning.** The quest's reward (money, XP, a Career Trail stone), the leader's **title** (the Badges
-screen's title row, `content/badges.yaml titles`, as Cora's Localhost Legend), and the road out of town
-opens (from M2: the road's barrier is a door with `leader: <quest>`, like a gate's `town`). Fighting a
-beaten leader again is the long version (extra rounds, no reward), as for every battle.
+**Winning.** The quest's reward (money, XP, a Career Trail stone), the leader's **badge** (Mark's answer 1;
+`content/badges.yaml leaders`, a seal of its own in the town's row of the Badges screen: Hanneke's Village
+Operator, Marloes's Release Captain), and the road out of town opens: the leader's fight is the town's gate
+(`trigger: {kind: gate, town}`), so the road's barrier lifts as any gate's does. Fighting a beaten leader again
+is the long version (extra rounds, no reward), as for every battle.
 
 **Encounters on the road.** Short street battles (three rounds, the normal 80% rule), started by talking
 to someone on the road: a hiker with a laptop, a courier whose scanner will not connect. They are optional
@@ -180,12 +220,15 @@ which is the closest thing to a surprise we want.
 - **At home**, nothing changes: mom (or the wife or husband) still sends you to Femke.
 - **Junior Village's quests are the leader's syllabus.** Femke's Disk full and Bas's service-down teach the
   disk and services rounds; the library's Shell Scout study the permissions round; the night pager the
-  incident round. From M2 Hanneke's challenge opens after three village quests (`available_when`), and her
-  rounds name their branch, so the validator can check the village teaches it. In M1 she is open from the
-  start, so the preview can be played in five minutes.
+  incident round. Since M2 Hanneke's challenge opens after three village quests (`requires`: Disk full, the
+  service that is down and the broken pipeline, the three Ingrid asked for). Her rounds do not name a branch
+  yet (a gap for M3).
 - **Terminal quests stay the heart of the game.** A leader asks for a command; a quest makes you use it on
   a broken machine. The leader is the check that you learned it, not the lesson.
-- **The gate interviews** (Ingrid, Noor) become ordinary battles in the towns they guard now (question 2).
+- **The gate interviews** become ordinary battles (Mark's answer 2): Ingrid's on Medior City's plaza since M2
+  (a release overlay, `content/quests/rate-limiter-interview/release/worldMap.yaml`, changes her trigger, start
+  and spot while the flag is on), Noor's in Senior Metropolis once a branch leader's badge opens it (M3 to M5).
+  Where Ingrid stood at the village's east road, Dirk the road worker sends you to Hanneke.
 - **The supporter gate** does not move: Junior Village and Uplink Road are free; Medior City and everything
   after it opens with the unlock, early players free as promised.
 
@@ -194,15 +237,17 @@ which is the closest thing to a surprise we want.
 M1 needs no new format: a leader battle is a quest (its state is saved), its title goes into the existing
 `titles`, and the retreat point is in the battle's content.
 
-M2 brings **format 14**, with a migration that loses nothing:
+M2 brings **format 14** (built), with a migration that loses nothing:
 
 | Field | Type | Meaning | Migration from 13 |
 | ----- | ---- | ------- | ----------------- |
 | `lastTown` | town id | the last town walked into on foot or by taxi; a lost leader battle sends you there | the town of the save's current map; `junior` if the map is no town (home, a road, an interior of the village) |
-| `visited` | town ids | towns reached at least once; the taxi goes only there | every town whose road is open today (so nobody loses a taxi ride they had) |
+| `visited` | town ids | career towns reached at least once; a road walked stays open whoever guards it now (core/game.ts `roadOpen`) | Junior Village, the save's town, and each town whose gate interview the save has won (Ingrid's: Medior City; Noor's: Senior Metropolis), so a player past Ingrid keeps Medior City when Hanneke takes over the gate |
+| `bag` | item id -> count | what the player carries for a fight (coffee, at most five) | empty |
 
 Leaders beaten stay `quests[<leader>] = "done"`, roads open from that (no new list), and the encounters on
-a road are quests too. A road map has no town; `lastTown` changes only on a town's own maps.
+a road are quests too. A road map has no town; `lastTown` changes only on a town's own maps. The taxi does not
+yet keep to visited towns (a gap for M3: the night bus is Kraakwijk's only way in).
 
 ## 6. Content per town
 
@@ -244,7 +289,7 @@ asks only what their town teaches.
 | | What | Done when |
 | - | ---- | --------- |
 | **M1** | One road out of Junior Village with two encounters; Hanneke's leader battle (cards and typed commands, damage, phases, knock-out, retreat, title); the `worldMap` flag | in the hints preview, Mark has played it |
-| **M2** | Uplink Road reaches Medior City (the village's east road becomes the road's start); Hanneke opens it, after three village quests; Ingrid's interview moves into Medior City; Medior's Delivery Leader; Petra's choice opens the first branch road; save format 14 (`lastTown`, `visited`); the taxi only to visited towns | the road from home to Medior City is walkable, both leaders are fair by the validator, an old save loses nothing |
+| **M2** | Uplink Road reaches Medior City; Hanneke is its gate, after three village quests; Ingrid's interview moves into Medior City; Medior's Delivery Leader (Marloes, the Release Captain badge); Petra's choice suggests a branch town; the turn layer (actions, moves, statuses, speed, coffee, the haiku hint) for leaders and interviews; leaders give badges; a lost leader fight ends in the café; save format 14 (`lastTown`, `visited`, `bag`) | built behind `worldMap` (PR of 15 Dec 2026): the road from home to Medior City is walkable, both leaders are fair turn by turn by the validator, an old save loses nothing (tests/core/worldmap.test.ts). Not in it: the main street's road still leads straight to Medior City (behind the same gate), and from the city back west is the main street, not Uplink Road; the taxi to visited towns only |
 | **M3** | The first branch town and its road, with its leader: Mark picks which (default: Wolkenrand, Cloud, because the Cloud branch has the most content to move); Kraakwijk gets its leader | a player of that path can walk there, win and come back |
 | **M4** | The other branch towns, one pull request series each, in Mark's order | each as M3 |
 | **M5** | Senior Metropolis opens with a branch leader's title; a town-map screen in the menu (our own art: the sketch above, towns lit once visited); Datadelta | the world is one map you can walk end to end |
@@ -252,7 +297,14 @@ asks only what their town teaches.
 Each milestone ships behind `worldMap` to the hints preview first; production gets it when Mark says so,
 in one switch, the way the intro went live.
 
-## 9. Questions for Mark
+## 9. Questions for Mark (answered 15 Dec 2026, #160)
+
+Mark's answers, by mail: 1. "Yeah a tech leader should give the badge" (built: leader badges). 2. "yes"
+(built for Ingrid; Noor with the branch towns). 3. "Branch town should just be suggestions." (built: Petra
+suggests, nothing locks). 4. "yes. And be transferred to the local cafe and have someone say it happens to the
+best or something" (built: the café, no money). 5. "one, I think" (Senior Metropolis opens with one branch
+leader's badge, from M3 on). The questions as they were asked:
+
 
 1. **The leader's prize.** AGENTS.md rule 1 says a badge is never handed out by a town's leader. Should a
    Tech Leader give a badge of its own after all (a third exception to rule 1), or a title in words?

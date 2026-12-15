@@ -166,6 +166,11 @@ export function mentorHintsOn(release: readonly string[]): boolean {
 /** Do the flagged battles open with their "A wild ... appeared!" line in this build? */
 export const WILD_ENCOUNTERS: boolean = flags.wildEncounters === true || RELEASE_OVERRIDES.includes('wildEncounters');
 
+/** Is the world map in this build (release flag worldMap; docs/explanation/world-map.md)? Its content is
+ *  flagged in the loader; the game code asks this for what has no content of its own: the turn layer of
+ *  interviews and Tech Leader fights (src/battle/turns.ts), and the café after a lost leader fight. */
+export const WORLD_MAP: boolean = flags.worldMap === true || RELEASE_OVERRIDES.includes('worldMap');
+
 /** Does a quest's terminal follow the phone rules (src/game/terminal/phone.ts) in this build? */
 export const MOBILE_TERMINAL: boolean = flags.mobileTerminal === true || RELEASE_OVERRIDES.includes('mobileTerminal');
 

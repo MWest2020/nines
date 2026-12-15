@@ -19,6 +19,14 @@
 // short flash; a miss shakes the player's plate and pops the Confidence lost. With
 // prefers-reduced-motion nothing moves or flashes: the numbers still show, in place.
 //
+// The turn layer (Mark, 15 Dec 2026, #160; release flag worldMap; src/battle/turns.ts): a Tech Leader's fight
+// and an interview are turn-based. Each turn the question is on the table and the player picks an action
+// in a row of three of our own words, Answer, Backpack and Walk away (never a franchise's menu words or its
+// two-by-two box); the opponent's move shows in the caption and the transcript with its name, what it cost
+// and the status it brought (rattled, on-call fatigue), the statuses sit under the player's plate, and a
+// line at each turn's start says who is quicker. The backpack holds coffee (carried, bought at a café) and
+// the haiku hint (an AI token, through the same hint gate as every hint).
+//
 // Keys. Tab and Shift+Tab move through the controls (they stay inside the overlay); arrows move
 // between cards; Enter or Space picks a card or presses a button; in an order round Space picks
 // a step up, the arrows move it and Space puts it down (each step also has ↑/↓ buttons, and
@@ -30,8 +38,10 @@ import { type BattleRound, type Grade, questKey } from '../../content/types';
 import type { Translate } from '../../core/i18n';
 import * as F from '../../battle/fight';
 import * as S from '../../battle/screen';
+import * as T from '../../battle/turns';
+import { haikuKey } from '../../battle/haiku';
 import { pushBack } from '../back';
-import { type HintGate, hintCards } from '../ui/hintcard';
+import { type HintGate, hintCards, offerText } from '../ui/hintcard';
 
 export interface OverlayOptions {
   t: Translate;
@@ -55,6 +65,8 @@ export interface OverlayOptions {
   retreat?: boolean;
   /** A try ended: record it. Returns lines (translated) to show under the verdict. */
   record: (outcome: 'won' | 'lost') => string[];
+  /** the turn layer: an item from the backpack was used (coffee), to take it out of the save */
+  useItem?: (item: string) => void;
   parent?: HTMLElement;
 }
 
@@ -186,10 +198,13 @@ class BattleOverlay {
   private set(next: S.Screen): void {
     const ended = !S.finished(this.s) && S.finished(next);
     const answered = this.s.phase === 'answer' && next.phase === 'review' && next.last !== null;
+    // the turn layer: the opponent moved in this step (a new event object), so its hit shows too
+    const foe = next.turns?.foe && next.turns.foe !== this.s.turns?.foe ? next.turns.foe : null;
     this.s = next;
     if (ended) this.lines.splice(0, this.lines.length, ...this.opts.record(next.state.status === 'won' ? 'won' : 'lost'));
     this.render();
     if (answered) this.hitEffects(next.last!);
+    if (foe) this.foeEffects(foe, answered);
   }
 
   private say(text: string): void {
@@ -206,7 +221,9 @@ class BattleOverlay {
     this.root.dataset.phase = s.phase;
     this.title.textContent = `${t(S.KIND_KEY[kind])} · ${this.opts.attacker}`;
     const v = s.view;
-    this.round.textContent = v ? t('ui.battle.round', { n: v.number, of: v.of }) : '';
+    // in review the turn just played is still the one shown (endTurn already counted on to the next)
+    const turnNo = s.turns ? s.turns.ts.turn - (s.phase === 'review' && s.state.status === 'active' ? 1 : 0) : 0;
+    this.round.textContent = v && s.phase !== 'end' ? (s.turns ? t('ui.battle.turn.header', { turn: turnNo, n: v.number, of: v.of }) : t('ui.battle.round', { n: v.number, of: v.of })) : '';
     this.renderBoard();
     this.renderLog();
     this.renderScene();
@@ -334,6 +351,54 @@ class BattleOverlay {
             row.append(face);
           }
           this.log.append(row);
+          break;
+        }
+        case 'turn': {
+          // a new turn, and who is quicker in it (the turn layer)
+          const who = e.foeFirst ? t('ui.battle.turn.foe_first', { name: this.foeName() }) : t('ui.battle.turn.you_first');
+          this.log.append(el('p', 'nb-turn', `${t('ui.battle.turn.n', { n: e.n })} · ${who}`));
+          break;
+        }
+        case 'foe': {
+          // the opponent's move: its name, what it does, what it cost and the status it brought
+          const row = el('div', 'nb-msg nb-them nb-foe-move');
+          const face = el('div', 'nb-face');
+          face.setAttribute('aria-hidden', 'true');
+          const pic = F.lookOf(this.s.battle.spec.kind) === 'person' ? this.opts.portrait() : null;
+          if (pic) face.append(pic);
+          const bubble = el('div', 'nb-bubble');
+          bubble.append(el('span', 'nb-who', this.opts.speaker), el('strong', 'nb-move-name', t(e.name)), ' ', el('span', undefined, t(e.line)));
+          const fx: string[] = [];
+          if (e.confidence !== 0) fx.push(t('ui.battle.delta', { label: t('ui.battle.confidence'), value: e.confidence }));
+          if (e.mod > 1) fx.push(t('ui.battle.turn.boost', { mod: e.mod }));
+          if (e.status) fx.push(t('ui.battle.turn.status_on', { status: t(T.statusKey(e.status)) }));
+          if (fx.length > 0) bubble.append(el('span', 'nb-move-fx', fx.join(' · ')));
+          row.append(face, bubble);
+          this.log.append(row);
+          break;
+        }
+        case 'item': {
+          const line = [t('ui.battle.item.coffee_used')];
+          if (e.confidence !== 0) line.push(t('ui.battle.delta_up', { label: t('ui.battle.confidence'), value: e.confidence }));
+          if (e.cured) line.push(t('ui.battle.turn.status_off', { status: t(T.statusKey('fatigue')) }));
+          this.log.append(el('p', 'nb-narr nb-item-line', line.join(' · ')));
+          break;
+        }
+        case 'drain':
+          this.log.append(el('p', 'nb-narr nb-drain', `${t(T.statusKey('fatigue'))}: ${t('ui.battle.delta', { label: t('ui.battle.confidence'), value: e.confidence })}`));
+          break;
+        case 'haiku': {
+          // three short lines, then what they did: a card struck out, the first step set, or the tool named
+          const box = el('div', 'nb-haiku');
+          box.append(el('p', 'nb-haiku-title', t('ui.battle.item.haiku')));
+          for (const k of e.lines) box.append(el('p', 'nb-haiku-line', t(k)));
+          const what = e.haiku.kind === 'strike' ? 'ui.battle.haiku.struck' : e.haiku.kind === 'first' ? 'ui.battle.haiku.set_first' : 'ui.battle.haiku.the_tool';
+          const done = el('p', 'nb-haiku-did');
+          done.append(`${t(what)} `);
+          if (e.haiku.kind === 'tool') done.append(el('code', 'nb-typed', e.text ?? ''));
+          else done.append(el(e.haiku.kind === 'strike' ? 's' : 'span', undefined, t(e.text ?? '')));
+          box.append(done);
+          this.log.append(box);
           break;
         }
         case 'note': {
@@ -479,9 +544,13 @@ class BattleOverlay {
     const plates = el('div', 'nb-plates');
     const foePlate = this.plate('nb-foe-meter');
     const myPlate = this.plate('nb-my-meter');
+    // the turn layer: the player's statuses, in words, under their plate
+    const statuses = el('p', 'nb-statuses');
+    statuses.hidden = true;
+    myPlate.root.append(statuses);
     plates.append(foePlate.root, myPlate.root);
     root.append(stage, caption, plates);
-    return { root, stage, foe, sulk, caption, graph, monName, stamp, foePlate, myPlate };
+    return { root, stage, foe, sulk, caption, graph, monName, stamp, foePlate, myPlate, statuses };
   }
 
   private renderScene(): void {
@@ -509,11 +578,33 @@ class BattleOverlay {
       );
     }
 
+    // the turn layer: statuses in words, with the turns each has left
+    const st = s.turns && s.phase !== 'end' ? s.turns.ts.statuses : [];
+    sc.statuses.hidden = st.length === 0;
+    sc.statuses.textContent = st.map((x) => (T.STATUSES[x.id].untilAnswer ? t(T.statusKey(x.id)) : `${t(T.statusKey(x.id))} (${x.turns})`)).join(' · ');
+
     // the caption: the opening line on a fresh try, the opponent's move each turn, the hit after an answer
     const cap = sc.caption;
     cap.replaceChildren();
     cap.className = 'nb-caption';
-    if (s.phase === 'answer' && s.view) {
+    const foeMove = s.turns?.foe ?? null;
+    if (s.turns && (s.phase === 'act' || (s.phase === 'answer' && foeMove && s.turns.ts.foeFirst)) && s.view) {
+      // a turn-based fight's turn: the opening line on a fresh try, a quicker opponent's move, then the question
+      if (s.state.log.length === 0 && s.turns.ts.turn === 1) cap.append(el('p', 'nb-encounter', this.encounter()));
+      if (foeMove && s.turns.ts.foeFirst) {
+        if (foeMove.confidence !== 0 || foeMove.status) cap.classList.add('nb-cap-miss');
+        cap.append(el('p', 'nb-move-line', `${t(foeMove.move.name)}: ${t(foeMove.move.line)}`));
+        if (foeMove.confidence !== 0) cap.append(el('p', 'nb-hit-deltas', t('ui.battle.delta', { label: t('ui.battle.confidence'), value: foeMove.confidence })));
+      } else cap.append(el('p', 'nb-move-line', t(F.attackOf(s.quest, s.view.round))));
+    } else if (s.turns && s.phase === 'review' && !s.last) {
+      // after a coffee, or a quicker opponent's move that ended the fight
+      const item = [...s.transcript].reverse().find((e) => e.kind === 'item');
+      if (item && item.kind === 'item' && !S.finished(s)) cap.append(el('p', 'nb-hit-line nb-g-best', t('ui.battle.item.coffee_used')));
+      if (foeMove) {
+        cap.append(el('p', 'nb-move-line', `${t(foeMove.move.name)}: ${t(foeMove.move.line)}`));
+        if (foeMove.confidence !== 0) cap.append(el('p', 'nb-hit-deltas', t('ui.battle.delta', { label: t('ui.battle.confidence'), value: foeMove.confidence })));
+      }
+    } else if (s.phase === 'answer' && s.view) {
       if (s.state.log.length === 0) cap.append(el('p', 'nb-encounter', this.encounter()));
       cap.append(el('p', 'nb-move-line', t(F.attackOf(s.quest, s.view.round))));
     } else if (s.phase === 'review' && s.last) {
@@ -525,6 +616,11 @@ class BattleOverlay {
       cap.append(head);
       const deltas = this.deltas(s.last.confidence, s.last.pressure);
       if (deltas) cap.append(el('p', 'nb-hit-deltas', deltas));
+      // a slower opponent moved after the answer: its move under the hit
+      if (foeMove && s.turns?.foeAfter) {
+        cap.append(el('p', 'nb-move-line', `${t(foeMove.move.name)}: ${t(foeMove.move.line)}`));
+        if (foeMove.confidence !== 0) cap.append(el('p', 'nb-hit-deltas', t('ui.battle.delta', { label: t('ui.battle.confidence'), value: foeMove.confidence })));
+      }
     } else if (s.phase === 'end') {
       const won = s.state.status === 'won';
       cap.append(el('p', won ? 'nb-hit-line nb-g-best' : 'nb-hit-line nb-g-weak', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : S.hasPassMark(s) ? 'ui.battle.lost' : 'ui.battle.leader.lost')}`));
@@ -563,6 +659,17 @@ class BattleOverlay {
     if (hit === 'miss' || hit === 'partial') replay(sc.root, 'nb-fx-miss');
     if (r.pressure !== 0) this.pop(sc.foePlate.root, r.pressure, hit === 'crit' ? 'nb-pop nb-pop-crit' : 'nb-pop');
     if (r.confidence !== 0) this.pop(sc.myPlate.root, r.confidence, 'nb-pop nb-pop-hurt');
+  }
+
+  /** The opponent's move hit the player (the turn layer): their plate shakes and shows what it cost. */
+  private foeEffects(e: T.FoeEvent, after: boolean): void {
+    const sc = this.scene;
+    if (!after) this.clearFx();
+    if (e.confidence === 0) return;
+    sc.root.classList.remove('nb-fx-miss');
+    void sc.root.offsetWidth;
+    sc.root.classList.add('nb-fx-miss');
+    this.pop(sc.myPlate.root, e.confidence, 'nb-pop nb-pop-hurt nb-pop-foe');
   }
 
   /** Drop the last answer's effects: a quick next answer or a retry starts clean. */
@@ -625,6 +732,10 @@ class BattleOverlay {
       this.answer.append(foot);
       return;
     }
+    if (s.phase === 'act') {
+      this.answer.append(s.turns?.menu === 'items' ? this.backpack() : this.actions());
+      return;
+    }
     const v = s.view;
     if (!v) return;
     const ins = S.instructionOf(v);
@@ -638,7 +749,16 @@ class BattleOverlay {
     const mode = S.interactionOf(v.round);
     const send = this.button(t('ui.battle.send'), () => this.send(), true);
     if (mode === 'order') this.answer.append(this.orderList(v.round));
-    else if (mode === 'type') this.answer.append(this.commandLine(send));
+    else if (mode === 'type') {
+      // a haiku named the tool: say so over the prompt (the line is still the player's to type)
+      const h = s.turns?.haiku;
+      if (h?.kind === 'tool') {
+        const clue = el('p', 'nb-clue');
+        clue.append(`${t('ui.battle.haiku.the_tool')} `, el('code', 'nb-typed', h.word));
+        this.answer.append(clue);
+      }
+      this.answer.append(this.commandLine(send));
+    }
     else this.answer.append(this.pickList(mode));
 
     const foot = el('div', 'nb-foot');
@@ -646,6 +766,15 @@ class BattleOverlay {
     if (mode === 'many') count.textContent = t('ui.battle.picked', { n: s.selection.length, of: v.pick });
     send.dataset.action = 'send';
     send.disabled = !S.canSend(s);
+    // a turn-based fight: back to the actions (a coffee first, say); nothing is answered yet
+    if (s.turns) {
+      const backBtn = this.button(t('ui.battle.turn.back'), () => {
+        this.set(S.back(this.s));
+        this.focusFirst();
+      });
+      backBtn.dataset.action = 'back';
+      foot.append(backBtn);
+    }
     foot.append(count, send);
     this.answer.append(foot);
     if (mode === 'type') return;
@@ -658,6 +787,90 @@ class BattleOverlay {
     const arrow = focusedArrow ? item.querySelector<HTMLButtonElement>(`[data-arrow="${focusedArrow}"]`) : null;
     if (arrow && !arrow.disabled) arrow.focus();
     else item.focus();
+  }
+
+  /** The turn layer's actions, in a row: Answer, the backpack, Walk away (our own words; DESIGN.md, The fight). */
+  private actions(): El {
+    const { t, s } = this;
+    const box = el('div', 'nb-actions-row');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', t('ui.battle.turn.pick'));
+    const answer = this.button(t('ui.battle.turn.answer'), () => {
+      this.set(S.choose(this.s, 'answer'));
+      this.focusFirst();
+    }, true);
+    answer.dataset.action = 'answer';
+    const items = S.carried(s, T.COFFEE);
+    const pack = this.button(t('ui.battle.turn.backpack', { n: items }), () => {
+      this.set(S.choose(this.s, 'items'));
+      this.focusFirst();
+    });
+    pack.dataset.action = 'backpack';
+    const away = this.button(t('ui.battle.turn.walk_away'), () => this.close());
+    away.dataset.action = 'walk-away';
+    box.append(answer, pack, away);
+    const wrap = el('div', 'nb-act');
+    wrap.append(el('p', 'nb-instr', t('ui.battle.turn.pick')), box);
+    return wrap;
+  }
+
+  /** The backpack: coffee (carried) and the haiku hint (an AI token), each with what it does and costs. */
+  private backpack(): El {
+    const { t, s } = this;
+    const wrap = el('div', 'nb-act nb-pack');
+    wrap.append(el('p', 'nb-instr', t('ui.battle.turn.backpack_title')));
+    const list = el('ul', 'nb-pack-list');
+    // coffee: heals and ends on-call fatigue; it takes the action
+    const n = S.carried(s, T.COFFEE);
+    const coffee = el('li', 'nb-pack-item');
+    const cText = el('div', 'nb-pack-text');
+    cText.append(el('strong', undefined, t('ui.battle.item.coffee', { n })), el('span', undefined, t('ui.battle.item.coffee_does', { heal: T.COFFEE_HEAL })));
+    if (n === 0) cText.append(el('span', 'nb-pack-none', t('ui.battle.item.coffee_none')));
+    const drink = this.button(t('ui.battle.item.use'), () => {
+      const next = S.useCoffee(this.s);
+      if (next === this.s) return;
+      this.opts.useItem?.(T.COFFEE);
+      this.set(next);
+      this.focusFirst();
+    });
+    drink.dataset.action = 'coffee';
+    // two buttons say Use: each is described by its item, so a screen reader hears which
+    cText.id = 'nb-pack-coffee';
+    drink.setAttribute('aria-describedby', cText.id);
+    drink.setAttribute('aria-label', `${t('ui.battle.item.use')}: ${t('ui.battle.item.coffee', { n })}`);
+    drink.disabled = n === 0;
+    coffee.append(cText, drink);
+    // the haiku hint: an AI token through the same gate as every hint; no action spent
+    const haiku = el('li', 'nb-pack-item');
+    const hText = el('div', 'nb-pack-text');
+    hText.append(el('strong', undefined, t('ui.battle.item.haiku')), el('span', undefined, t('ui.battle.item.haiku_does')));
+    const key = s.view ? haikuKey(s.view.round.id) : '';
+    const offer = this.opts.hints && key ? this.opts.hints.offer(key) : ({ kind: 'free' } as const);
+    const price = offerText(t, offer);
+    if (price) hText.append(el('span', 'nb-pack-price', price));
+    const can = S.canHaiku(s) && offer.kind !== 'broke';
+    if (!S.canHaiku(s)) hText.append(el('span', 'nb-pack-none', t(s.turns?.haiku ? 'ui.battle.item.haiku_used' : 'ui.battle.item.haiku_none')));
+    const ask = this.button(t('ui.battle.item.use'), () => {
+      if (this.opts.hints && key && !this.opts.hints.ask(key)) return this.say(t('ui.hint.broke'));
+      this.set(S.useHaiku(this.s));
+      this.focusFirst();
+    });
+    ask.dataset.action = 'haiku';
+    hText.id = 'nb-pack-haiku';
+    ask.setAttribute('aria-describedby', hText.id);
+    ask.setAttribute('aria-label', `${t('ui.battle.item.use')}: ${t('ui.battle.item.haiku')}`);
+    ask.disabled = !can;
+    haiku.append(hText, ask);
+    list.append(coffee, haiku);
+    const backBtn = this.button(t('ui.battle.turn.back'), () => {
+      this.set(S.back(this.s));
+      this.focusFirst();
+    });
+    backBtn.dataset.action = 'back';
+    const foot = el('div', 'nb-foot');
+    foot.append(backBtn);
+    wrap.append(list, foot);
+    return wrap;
   }
 
   /**
@@ -733,9 +946,12 @@ class BattleOverlay {
     const shared = this.sharedMove(v.round, v.cards);
     v.cards.forEach((id, i) => {
       const picked = s.selection.includes(id);
-      const card = el('button', 'nb-card');
+      // struck out by a haiku hint (the turn layer): still readable, never pickable
+      const out = S.struck(s, id);
+      const card = el('button', out ? 'nb-card nb-struck' : 'nb-card');
       card.type = 'button';
       card.dataset.id = id;
+      if (out) card.setAttribute('aria-disabled', 'true');
       card.setAttribute('role', mode === 'one' ? 'radio' : 'checkbox');
       card.setAttribute('aria-checked', String(picked));
       if (full && !picked) card.setAttribute('aria-disabled', 'true');
@@ -750,6 +966,7 @@ class BattleOverlay {
       const move = shared ? null : F.moveOf(s.battle.spec.kind, v.round, id);
       if (move) text.append(this.chip(move), ' ');
       text.append(t(questKey(s.quest, S.cardText(v.round, id))));
+      if (out) text.append(el('span', 'nb-sr', ` (${t('ui.battle.haiku.struck_sr')})`));
       card.append(text);
       card.setAttribute('aria-posinset', String(i + 1));
       card.setAttribute('aria-setsize', String(v.cards.length));
@@ -1087,4 +1304,6 @@ interface Scene {
   stamp: El;
   foePlate: Plate;
   myPlate: Plate;
+  /** the turn layer: the player's statuses */
+  statuses: El;
 }

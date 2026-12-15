@@ -1,4 +1,4 @@
 npc.name: "Hanneke"
 idle.1: "Hanneke: The relay hut. Every packet the village sends goes past me. So do the people who want to leave."
 after.1: "Hanneke: Village Operator. Don't let it go to your head; let it go to your runbooks."
-after.2: "Hanneke: The road east is still being dug. When it opens, Medior City will want to see the same things I did, only harder."
+after.2: "Hanneke: The road east is open. Medior City will want to see the same things I did, only harder: Marloes ships everything there."

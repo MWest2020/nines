@@ -1,0 +1,4 @@
+npc.name: "Dirk"
+idle.1: "Dirk: Slagboom is dicht, sorry. Mediorstad laat binnen wie de sleutels krijgt van Hanneke, de Ops-leider."
+idle.2: "Dirk: Ze zit in het relaishuisje. Neem de bibliotheeklaan naar het oosten, de Uplinkweg op. En doe eerst een paar klussen in het dorp; daar vraagt ze naar."
+after.1: "Dirk: Bericht van Hanneke binnen. Slagboom is open: deze weg en de Uplinkweg lopen allebei naar Mediorstad."
