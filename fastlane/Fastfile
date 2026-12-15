@@ -1,0 +1,36 @@
+# The iOS upload to TestFlight (docs/how-to/ios.md). .github/workflows/ios.yml builds and signs the
+# IPA; this lane only uploads it. It never submits anything to App Review and never distributes to
+# external testers: a store submission waits for Mark's word (AGENTS.md).
+
+default_platform(:ios)
+
+# The App Store Connect API key from the environment (the secrets ASC_KEY_ID, ASC_ISSUER_ID,
+# ASC_KEY_P8 of the GitHub environment `ios`); never printed.
+def asc_key
+  %w[ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8].each do |v|
+    UI.user_error!("No App Store Connect key: #{v} is not set (docs/how-to/ios.md).") if ENV[v].to_s.empty?
+  end
+  app_store_connect_api_key(key_id: ENV["ASC_KEY_ID"], issuer_id: ENV["ASC_ISSUER_ID"],
+                            key_content: ENV["ASC_KEY_P8"], is_key_content_base64: false)
+end
+
+platform :ios do
+  desc "Upload a built IPA to TestFlight. Option: ipa. Skips cleanly while the App Store Connect app does not exist"
+  lane :upload do |options|
+    ipa = options[:ipa].to_s
+    UI.user_error!("ipa: no IPA at '#{ipa}'") unless File.file?(ipa)
+    key = asc_key # also signs Spaceship in with the API key
+    bundle_id = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+    app = Spaceship::ConnectAPI::App.find(bundle_id)
+    summary = ENV["GITHUB_STEP_SUMMARY"]
+    unless app
+      UI.important("No app with bundle ID #{bundle_id} in App Store Connect: upload skipped (docs/how-to/ios.md).")
+      File.write(summary, "TestFlight upload skipped: no app record for #{bundle_id} (docs/how-to/ios.md).\n", mode: "a") if summary
+      next
+    end
+    upload_to_testflight(api_key: key, ipa: ipa, app_identifier: bundle_id, skip_submission: true,
+                         skip_waiting_for_build_processing: true, distribute_external: false)
+    File.write(summary, "Uploaded to TestFlight for #{app.name} (#{bundle_id}); Apple processes it for 5-30 minutes.\n", mode: "a") if summary
+    UI.success("Uploaded to TestFlight for #{app.name} (#{bundle_id})")
+  end
+end

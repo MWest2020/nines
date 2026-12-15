@@ -53,10 +53,11 @@ export function cameraTrouble(e: unknown): CameraTrouble {
  * settings (after a second "no" Android stops asking), so the app's line says where; the browser's
  * line points at the site's camera setting.
  */
-export function troubleKey(trouble: CameraTrouble, app: boolean): string {
+export function troubleKey(trouble: CameraTrouble, app: boolean, ios = false): string {
   switch (trouble) {
     case 'denied':
-      return app ? 'ui.transfer.cam_denied_app' : 'ui.transfer.cam_denied';
+      // the iOS app: a "no" is undone in the iPhone's Settings, never in Android's (#98)
+      return app && ios ? 'ui.transfer.cam_denied_ios' : app ? 'ui.transfer.cam_denied_app' : 'ui.transfer.cam_denied';
     case 'missing':
       return 'ui.transfer.cam_missing';
     case 'busy':

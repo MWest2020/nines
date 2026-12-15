@@ -62,7 +62,7 @@ export interface GameState {
    *  Medior gate. True for every save from before format 5 and for every new game while
    *  PAYWALL_ENABLED is false; true only when stored as `true`. */
   earlyPlayer: boolean;
-  /** the supporter unlock (core/unlock.ts): null, 'play' (bought through Google Play) or a web
+  /** the supporter unlock (core/unlock.ts): null, 'play' (Google Play), 'appstore' (the App Store) or a web
    *  unlock code. Passes the gate like `earlyPlayer`, but is never turned into it. Repaired to null
    *  when broken; a code's signature is checked at start. */
   unlock: string | null;
@@ -384,7 +384,7 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       contractor: game['contractor'] === true,
       // only a stored `true` counts: a missing or broken value is no free pass
       earlyPlayer: game['earlyPlayer'] === true,
-      // 'play' or a code of the right shape; anything else is no unlock (core/unlock.ts)
+      // 'play', 'appstore' or a code of the right shape; anything else is no unlock (core/unlock.ts)
       unlock: repairUnlock(game['unlock']),
       // shape only: which pieces the player owns is checked by the store (core/drip.ts fitOutfit)
       outfit: repairOutfit(game['outfit']),

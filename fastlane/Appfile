@@ -1,0 +1,3 @@
+# The App Store Connect API key never lives in the repo: it comes from the environment `ios`
+# (docs/how-to/ios.md).
+app_identifier("work.westerweel.nines")

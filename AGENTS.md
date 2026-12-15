@@ -160,6 +160,10 @@ browsers.
   `systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 ./gradlew --no-daemon ...`,
   then `./gradlew --stop`. Check `pgrep -f 'GradleDaemon|gradlew'` first and wait if one runs.
 - The app id is `work.westerweel.nines` (Mark, 26 Nov 2026), configurable with `NINES_APP_ID`.
+- The iOS app (#98) is built only by `.github/workflows/ios.yml` and goes to TestFlight only; a
+  submission to App Review, and copying signing secrets into a repository, wait for Mark's word. In the
+  iOS app buying goes through the App Store only: no web price, code field or link to another way to
+  pay ([docs/how-to/ios.md](docs/how-to/ios.md)).
 - GitHub Pages deploys main to https://mwest2020.github.io/nines/ (Mark's "mag openbaar", 26 Nov
   2026). Two previews on their own Cloudflare Pages projects (`*.pages.dev`, noindex, a password on the
   barrier) are the only others: the observatory's (Mark, 9 Dec 2026: "Ja, maar dit enkel beschikbaar voor

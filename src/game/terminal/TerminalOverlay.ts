@@ -31,6 +31,7 @@ import { pushBack } from '../back';
 import { onSaveNow } from '../autosave';
 import { type HintGate, hintCards } from '../ui/hintcard';
 import { followVisualViewport } from '../touch/viewport';
+import { plainField } from './ime';
 import { PASS_MARK } from '../../core/pass';
 import { MOBILE_TERMINAL } from '../../core/flags';
 import { atBottom, autoFontSize, coast, insertKeys, isPhone, linesFor, parseFontSetting, pinchFont, quickTap, releaseSpeed, ROTATE_ASKED, ROTATE_KEY, rotateAsked, stepFont, type Tap, wantsRotate } from './phone';
@@ -419,10 +420,14 @@ export class TerminalOverlay {
       this.submit();
     });
     this.input.addEventListener('keydown', (e) => this.onKey(e));
-    // typing between two taps on a quick command: no double tap
-    this.input.addEventListener('input', () => {
+    // typing between two taps on a quick command: no double tap; an iPhone's curly quotes and dashes
+    // are made plain again (ime.ts, plainField)
+    this.input.addEventListener('input', (e) => {
       this.lastTap = null;
+      if (!(e as InputEvent).isComposing) plainField(this.input);
     });
+    // a composed word's last input may still count as composing: the end of the composition too
+    this.input.addEventListener('compositionend', () => plainField(this.input));
     this.dialog = el('div', 'nt-dialog');
     this.dialog.setAttribute('role', 'alertdialog');
     this.dialog.setAttribute('aria-live', 'assertive');
@@ -500,6 +505,15 @@ export class TerminalOverlay {
     box.append(ehead, ebody, status);
     this.editor = { box, title, gutter: gut, area, status, path: '' };
     area.addEventListener('keydown', (e) => this.onEditorKey(e));
+    // first, so the drawing and the kept text see it: an iPhone's curly quotes and dashes made plain
+    area.addEventListener('input', (e) => {
+      if (!(e as InputEvent).isComposing) plainField(area);
+    });
+    area.addEventListener('compositionend', () => {
+      if (!plainField(area)) return;
+      this.renderEditor();
+      this.persistSoon();
+    });
     for (const ev of ['input', 'click', 'keyup', 'select'] as const) area.addEventListener(ev, () => this.renderEditor());
     // the unsaved text is kept too, a moment after typing stops
     area.addEventListener('input', () => this.persistSoon());

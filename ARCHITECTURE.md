@@ -2081,6 +2081,18 @@ to a listener added meanwhile; UI listeners are wrapped in `freshKeys` (`ui/widg
   required feature, target 36, no backup) and
   uploads both as workflow artifacts. No secrets.
 
+## iOS (Capacitor)
+
+The same `dist/` in a Capacitor iOS shell (`ios/`, committed; issue #98). Built, signed and uploaded
+to TestFlight by `.github/workflows/ios.yml` on a macOS runner; never to App Review from there.
+`capacitor.config.ts` keeps the Android app to the plugins it had (`android.includePlugins`): the
+iOS-only `@capacitor/keyboard` shrinks the WebView above the soft keyboard. `src/game/native.ts`
+tells the two apps apart; the App Store purchase uses the same plugin and product id as Google Play,
+writes `'appstore'` into the save and stays behind `iosPurchase` in `src/core/paywall.json` until the
+product exists in App Store Connect. Smart punctuation typed by an iPhone is made plain in every
+field commands are typed into (`src/game/terminal/ime.ts`). Everything else, with the steps:
+[docs/how-to/ios.md](docs/how-to/ios.md).
+
 ## The website (worldofnines.com)
 
 Players first (Mark, 30 Nov 2026, #58): the main call is "Join the world of Nines" (NL "Stap in de
@@ -2323,10 +2335,12 @@ Pinned exactly, each version published at least two weeks before it was added (c
 | @types/node | 22.20.5 | dev | types for tools and tests |
 | @xterm/xterm | 6.0.0 | runtime | the terminal's output renderer (MIT); no addons; published 22 Dec 2025, the current release |
 | @capacitor/android | 8.6.0 | Android app only (in `dependencies` so its MIT notice ships in THIRD-PARTY-LICENSES.txt) | the native WebView shell that serves `dist/` inside the app; published 28 Oct 2026, the version Bazibo runs on the same toolchain |
-| @capacitor/cli, @capacitor/core | 8.6.0 | dev | `npx cap sync android`; core is what the CLI requires, the web code never imports it (Capacitor injects its bridge) |
+| @capacitor/ios | 8.6.0 | iOS app only (in `dependencies` like the Android shell) | the native WKWebView shell for the iOS app (#98, docs/how-to/ios.md); the same version as Android and Bazibo's iOS app; published 28 Oct 2026 |
+| @capacitor/keyboard | 8.0.6 | iOS app only (`android.includePlugins` in capacitor.config.ts keeps it out of the Android app) | shrinks the WebView above the iPhone's soft keyboard (`resize: 'native'`, what Chrome's resizes-content does on Android) and hides the form bar above it, so the terminal's input line and key strip sit right above the keys (MIT, Ionic; published 2 Oct 2026; the game calls it only through the bridge, `src/game/native.ts`, never bundled) |
+| @capacitor/cli, @capacitor/core | 8.6.0 | dev | `npx cap sync android` and `npx cap sync ios`; core is what the CLI requires, the web code never imports it (Capacitor injects its bridge) |
 | qrcode-generator | 2.0.4 | runtime | draws the QR codes of Transfer progress (MIT, Kazuhiko Arase; no dependencies); its npm package has no licence file, so the text is in `tools/licenses/` for the notices; published 7 Aug 2025; Bazibo uses the same library |
 | jsqr | 1.4.0 | runtime, loaded only when the player scans or reads a picture | reads QR codes from camera frames and pictures where the browser has no BarcodeDetector (Apache-2.0, Cosmo Wolfe; no dependencies); the current release (2021); Bazibo uses it |
-| cordova-plugin-purchase | 13.20.0 | Android app only (its JavaScript is put in by the native shell; in `dependencies` so `cap sync` installs it and its MIT notice ships) | Google Play Billing for the supporter unlock, no receipt server (MIT, Jean-Christophe Hoelt; Billing Library 9.0.0); published 27 Oct 2026; Bazibo ships it on the same toolchain; its npm package has no licence file, so the text is in `tools/licenses/` |
+| cordova-plugin-purchase | 13.20.0 | the Android and iOS apps only (its JavaScript is put in by the native shell; in `dependencies` so `cap sync` installs it and its MIT notice ships) | Google Play Billing and, in the iOS app, StoreKit (#98) for the supporter unlock, no receipt server (MIT, Jean-Christophe Hoelt; Billing Library 9.0.0); published 27 Oct 2026; Bazibo ships it on the same toolchain; its npm package has no licence file, so the text is in `tools/licenses/` |
 | fflate | 0.8.3 | runtime, loaded only without CompressionStream | the deflate fallback for Transfer progress (MIT; no dependencies); published 16 May 2026 |
 | playwright (Python) | 1.65.1 | e2e only (CI and by hand), never shipped or in package.json | the browser smoke tests in `tests/e2e/`, hash-pinned in `tests/e2e/requirements.txt` |
 | Pillow (Python) | 11.0.0 | by hand only (`uv run --with`), never shipped, not in package.json | encodes the website's screenshots as WebP in `tools/site/shots.py` |

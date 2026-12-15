@@ -110,10 +110,13 @@ Kenney packs: record the pack name, its URL and the version you downloaded, and 
 | `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | Android launcher icon, 192 x 192: the player on night blue |
 | `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | round launcher icon, 192 x 192 |
 | `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | adaptive icon foreground, 432 x 432, the player inside the safe zone; the ground is a colour resource |
+| `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` | own work, drawn by `tools/art/ios-icon.mjs` (`iconImage` of `tools/art/draw-art.mjs`) | Nines team | CC0 1.0 | the iOS app icon, 1024 x 1024 without alpha: the player on night blue, the launcher icon's figure (docs/how-to/ios.md) |
 
 The Android launcher icons replace Capacitor's template icons and splash images, which are not
 ours and are not shipped: the launch screen is the game's background colour
-(`android/app/src/main/res/drawable/splash.xml`), with the launcher icon on Android 12+.
+(`android/app/src/main/res/drawable/splash.xml`), with the launcher icon on Android 12+. The iOS app
+does the same: its icon above, and a launch screen that is only the background colour
+(`ios/App/App/Base.lproj/LaunchScreen.storyboard`); Capacitor's template splash images were deleted.
 
 Only the one sheet the maps use is kept from each pack, not the whole download. Medior City and The Stack (27 Nov 2026) use the same sheets: no new files. So do Kraakwijk, the Lighthouse and the Kabelgoot hackerspace (2 Dec 2026): the night bus is the RPG Urban Pack's green van (tiles 453, 454), and the quarter's people are tinted placeholders. The Pixel UI
 Pack and Kenney Fonts are not used: the dialogue box is drawn in code in our own shape.

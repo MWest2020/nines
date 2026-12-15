@@ -28,6 +28,7 @@ uv run --with-requirements tests/e2e/requirements.txt python tests/e2e/smoke.py
 - [AGENTS.md](AGENTS.md): rules for the agents that build this
 - [ASSETS.md](ASSETS.md): every asset with its source and licence
 - [PLAY_STORE.md](PLAY_STORE.md): store listing and Data safety
+- [docs/how-to/ios.md](docs/how-to/ios.md): the iOS app, TestFlight and the App Store purchase
 - [docs/reference/roadmap.yml](docs/reference/roadmap.yml): phases and what "done" means
 - [docs/content-backlog.md](docs/content-backlog.md): battle topics still to write
 

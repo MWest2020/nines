@@ -15,6 +15,7 @@ import { getGameApi } from './game/api';
 import { installBackButton } from './game/back';
 import { installSaveTriggers, saveNow } from './game/autosave';
 import { startPaygate } from './game/paygate';
+import { setUpIosShell } from './game/native';
 import type { HudScene } from './game/ui/HudScene';
 import { installGameApi, UI_SCENES } from './game/ui/install';
 import { WorldScene } from './game/WorldScene';
@@ -103,6 +104,8 @@ new Phaser.Game({
       installTouchControls(game, getGameApi(game), { toggleMenu: () => (game.scene.getScene('hud') as HudScene | null)?.toggleMenu() });
       // the Android app's back button (src/game/back.ts)
       installBackButton(game, getGameApi(game));
+      // the iOS app: no form bar above the soft keyboard (src/game/native.ts)
+      setUpIosShell();
       // the supporter gate (src/game/paygate.ts): with the gate off, only a code in the save is checked
       void startPaygate(store, getGameApi(game)).catch(() => undefined);
       // the new-game intro (release flag newGameIntro): only a build with the flag has this branch and the

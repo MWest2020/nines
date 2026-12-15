@@ -18,6 +18,11 @@ const SKIP_PATHS = [
   ['android', 'app', 'build'],
   ['android', '.gradle'],
   ['android', 'capacitor-cordova-android-plugins'],
+  // the same for the iOS project (docs/how-to/ios.md)
+  ['ios', 'App', 'App', 'public'],
+  ['ios', 'capacitor-cordova-ios-plugins'],
+  ['ios', 'App', 'build'],
+  ['ios', 'DerivedData'],
 ].map((p) => join(ROOT, ...p));
 
 const walk = (dir: string): string[] =>

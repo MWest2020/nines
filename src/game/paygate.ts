@@ -4,13 +4,14 @@
 // the gate off has none of it: only a code already in a save is checked.
 
 import { type Billing, codeBilling, codeMessage, noBilling } from '../core/billing';
-import { nativeBilling } from './billing-native';
-import { ANNOUNCE_DATE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
-import { ACTIVE_PUBLIC_KEY, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
+import { browserEnv, nativeBilling } from './billing-native';
+import { ANNOUNCE_DATE, IOS_PURCHASE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
+import { type NativePlatform, nativePlatform } from './native';
+import { ACTIVE_PUBLIC_KEY, APPSTORE_UNLOCK, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
 import type { GameApi } from './api';
 import type { GameStore } from './store';
 
-/** The Android app (Capacitor). */
+/** The app, Android or iOS (Capacitor; game/native.ts says which). */
 export const inApp = (): boolean => 'Capacitor' in globalThis;
 
 /** Codes are checked against this build's key with the browser's WebCrypto. */
@@ -18,18 +19,24 @@ export function verifyOptions(): VerifyOptions {
   return { publicKey: ACTIVE_PUBLIC_KEY, subtle: globalThis.crypto?.subtle as Subtle | undefined };
 }
 
-let native: Billing | null = null;
+/** One adapter per app run (the plugin sets up once), kept per store. */
+const native: Partial<Record<NativePlatform, Billing>> = {};
+/** The iOS app while IOS_PURCHASE is off: no store, the App Store's texts. */
+const IOS_NO_STORE: Billing = { ...noBilling, store: APPSTORE_UNLOCK };
 
 /**
  * How this build sells the unlock. The website: a code (core/unlock.ts; a web shop for codes comes
- * later). The app: Google Play Billing (game/billing-native.ts), one adapter for the whole app, so
- * the plugin is set up once. With the gate off: nothing anywhere.
+ * later). The Android app: Google Play Billing; the iOS app: the App Store, only while IOS_PURCHASE is
+ * on (game/billing-native.ts), one adapter for the whole app, so the plugin is set up once. With the
+ * gate off: nothing anywhere. The iOS app never gets the code (App Review Guideline 3.1.1).
  */
-export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED): Billing {
+export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED, shell: NativePlatform | null = nativePlatform(), iosOn: boolean = IOS_PURCHASE): Billing {
   if (!enabled) return noBilling;
   if (!app) return codeBilling(SUPPORTER_PRICE);
-  native ??= nativeBilling();
-  return native;
+  // no store yet, but the gate's texts are the App Store's, never Google Play's
+  if (shell === 'ios' && !iosOn) return IOS_NO_STORE;
+  const target: NativePlatform = shell === 'ios' ? 'ios' : 'android';
+  return (native[target] ??= nativeBilling(browserEnv, target));
 }
 
 /** The key of the one-time notice, next to the save (never in it: it is about this device). */
@@ -71,11 +78,11 @@ export async function startPaygate(store: GameStore, api: GameApi): Promise<void
     const billing = billingFor(app);
     if (billing.kind === 'store') {
       // a purchase that goes through later (a slow payment) opens the gate when Play says so
-      billing.onOwned?.(() => store.storeAnswer(true));
+      billing.onOwned?.(() => store.storeAnswer(true, billing.store));
       const r = await billing.start();
       // only "owned" counts at start: a store that has not loaded every purchase yet must never
       // take a paid unlock out of the save (a refund is taken back by Restore purchase)
-      if (r.ok && r.owned) store.storeAnswer(true);
+      if (r.ok && r.owned) store.storeAnswer(true, billing.store);
     }
   }
   // the mail's link, at start and when pasted into an open tab; removed from the address even while

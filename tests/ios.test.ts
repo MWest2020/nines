@@ -1,0 +1,191 @@
+// The iOS app (#98, docs/how-to/ios.md): the Xcode project's promises (signing, privacy, icon), the
+// Capacitor config that keeps the Android app as it was, the workflow that only ever reaches
+// TestFlight, and the purchase: the App Store's own, with its own marker, and nothing of the website's
+// way of paying in the app.
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { applyStoreAnswer, APPSTORE_UNLOCK, checkStoredCode, PLAY_UNLOCK, repairUnlock } from '../src/core/unlock';
+import { storeText } from '../src/core/billing';
+import { troubleKey } from '../src/core/camera';
+import { IOS_PURCHASE } from '../src/core/paywall';
+import { billingFor } from '../src/game/paygate';
+import { inIosApp, nativePlatform, setUpIosShell } from '../src/game/native';
+import config from '../capacitor.config';
+import { iosIcon, IOS_ICON } from '../tools/art/ios-icon.mjs';
+import { ROOT } from './helpers';
+
+const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8');
+const locale = (l: string) => new Set(read('content', 'locales', `${l}.yaml`).split('\n').map((x) => x.split(':', 1)[0]));
+
+describe('the Xcode project', () => {
+  const pbx = read('ios', 'App', 'App.xcodeproj', 'project.pbxproj');
+  const plist = read('ios', 'App', 'App', 'Info.plist');
+
+  it('signs Release by hand with the distribution certificate and the "Nines App Store" profile', () => {
+    expect(pbx.match(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g)).toEqual(['PRODUCT_BUNDLE_IDENTIFIER = work.westerweel.nines;', 'PRODUCT_BUNDLE_IDENTIFIER = work.westerweel.nines;']);
+    expect(pbx).toContain('PROVISIONING_PROFILE_SPECIFIER = "Nines App Store";');
+    expect(pbx).toContain('CODE_SIGN_IDENTITY = "Apple Distribution";');
+    expect(pbx).toContain('DEVELOPMENT_TEAM = 3FWK4VPKK8;');
+    expect(pbx).not.toMatch(/bazibo/i);
+  });
+
+  it('ships the privacy manifest: no tracking, nothing collected', () => {
+    expect(pbx).toMatch(/PrivacyInfo\.xcprivacy in Resources \*\/,/);
+    const manifest = read('ios', 'App', 'App', 'PrivacyInfo.xcprivacy');
+    expect(manifest).toMatch(/<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+    expect(manifest).toMatch(/<key>NSPrivacyTrackingDomains<\/key>\s*<array\/>/);
+    expect(manifest).toMatch(/<key>NSPrivacyCollectedDataTypes<\/key>\s*<array\/>/);
+  });
+
+  it('declares no encryption of its own, the camera only for Transfer progress, no tracking', () => {
+    expect(plist).toMatch(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+    expect(plist).toMatch(/<key>NSCameraUsageDescription<\/key>\s*<string>Only to scan the QR codes of Transfer progress/);
+    expect(plist).not.toMatch(/NSUserTrackingUsageDescription|SKAdNetwork|NSMicrophoneUsageDescription|NSLocation/);
+    expect(plist).toMatch(/<key>CFBundleDisplayName<\/key>\s*<string>Nines<\/string>/);
+    expect(plist).toContain('<string>arm64</string>');
+  });
+
+  it('turns on an iPhone (upright and sideways) and every way on an iPad', () => {
+    const list = (key: string) => [...(new RegExp(`<key>${key}</key>\\s*<array>([\\s\\S]*?)</array>`).exec(plist)?.[1] ?? '').matchAll(/<string>(\w+)<\/string>/g)].map((m) => m[1]);
+    expect(list('UISupportedInterfaceOrientations')).toEqual(['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight']);
+    expect(list('UISupportedInterfaceOrientations~ipad')).toHaveLength(4);
+  });
+
+  it('has our own icon, 1024 x 1024 without an alpha channel (App Store Connect refuses one), and no template splash', () => {
+    const png = readFileSync(join(ROOT, IOS_ICON));
+    expect(png.readUInt32BE(16)).toBe(1024);
+    expect(png.readUInt32BE(20)).toBe(1024);
+    expect(png[25]).toBe(2); // colour type 2: RGB
+    expect(png.equals(iosIcon())).toBe(true);
+    const launch = read('ios', 'App', 'App', 'Base.lproj', 'LaunchScreen.storyboard');
+    expect(launch).not.toContain('image=');
+    expect(launch).toContain('red="0.062745098039215685" green="0.094117647058823528" blue="0.12549019607843137"');
+  });
+});
+
+describe('the Capacitor config', () => {
+  it('keeps the Android app to the plugins it had; the keyboard plugin is for iOS', () => {
+    expect(config.android.includePlugins).toEqual(['cordova-plugin-purchase']);
+    expect(config.plugins.Keyboard).toMatchObject({ resize: 'native' });
+    expect(config.ios).toMatchObject({ contentInset: 'never', zoomEnabled: false, webContentsDebuggingEnabled: false });
+  });
+});
+
+describe('the ios workflow', () => {
+  const wf = read('.github', 'workflows', 'ios.yml');
+  const lane = read('fastlane', 'Fastfile');
+
+  it('runs by hand or on an ios/v* tag only, from the environment ios, and checks the commit is on main', () => {
+    expect(wf).toMatch(/on:\n {2}workflow_dispatch:/);
+    expect(wf).toMatch(/ {2}push:\n {4}tags: \['ios\/v\*'\]/);
+    expect(wf).not.toMatch(/pull_request|branches:/);
+    expect(wf).toContain('environment: ios');
+    expect(wf).toContain('git merge-base --is-ancestor HEAD origin/main');
+  });
+
+  it('pins every action to a commit', () => {
+    for (const m of wf.matchAll(/uses: (\S+)/g)) expect(m[1]).toMatch(/@[0-9a-f]{40}$/);
+  });
+
+  it('uploads to TestFlight only: never App Review, never external testers', () => {
+    expect(lane).toContain('skip_submission: true');
+    expect(lane).toContain('distribute_external: false');
+    expect(`${wf}\n${lane}`).not.toMatch(/submit_for_review:\s*true|deliver\(|upload_to_app_store|distribute_external:\s*true/);
+  });
+});
+
+describe('the shell', () => {
+  it('knows the iOS app, the Android app and the website apart', () => {
+    expect(nativePlatform({})).toBeNull();
+    expect(nativePlatform({ Capacitor: {} })).toBe('android');
+    expect(nativePlatform({ Capacitor: { getPlatform: () => 'android' } })).toBe('android');
+    expect(nativePlatform({ Capacitor: { getPlatform: () => 'ios' } })).toBe('ios');
+    expect(inIosApp({ Capacitor: { getPlatform: () => 'ios' } })).toBe(true);
+  });
+
+  it('hides the form bar above the keyboard in the iOS app only, and survives a shell without the plugin', () => {
+    const calls: unknown[] = [];
+    const Keyboard = { setAccessoryBarVisible: (o: unknown) => void calls.push(o) };
+    setUpIosShell({ Capacitor: { getPlatform: () => 'android', Plugins: { Keyboard } } });
+    setUpIosShell({});
+    expect(calls).toEqual([]);
+    setUpIosShell({ Capacitor: { getPlatform: () => 'ios', Plugins: { Keyboard } } });
+    expect(calls).toEqual([{ isVisible: false }]);
+    expect(() => setUpIosShell({ Capacitor: { getPlatform: () => 'ios' } })).not.toThrow();
+    expect(() =>
+      setUpIosShell({
+        Capacitor: {
+          getPlatform: () => 'ios',
+          Plugins: {
+            Keyboard: {
+              setAccessoryBarVisible: () => {
+                throw new Error('old shell');
+              },
+            },
+          },
+        },
+      }),
+    ).not.toThrow();
+  });
+
+  it("says where a camera \"no\" is undone: the iPhone's Settings in the iOS app", () => {
+    expect(troubleKey('denied', true, true)).toBe('ui.transfer.cam_denied_ios');
+    expect(troubleKey('denied', true)).toBe('ui.transfer.cam_denied_app');
+    expect(troubleKey('denied', false, true)).toBe('ui.transfer.cam_denied');
+    for (const l of ['en', 'nl']) expect(locale(l).has('ui.transfer.cam_denied_ios')).toBe(true);
+  });
+});
+
+describe('the purchase in the iOS app', () => {
+  it('is off until the App Store product exists: then the iOS app has no store and never the web code', () => {
+    expect(IOS_PURCHASE).toBe(false);
+    expect(billingFor(true, true, 'ios', false).kind).toBe('none');
+    expect(billingFor(true, true, 'ios', false).kind).not.toBe('code');
+    // one adapter per store: an Android adapter made first is never handed to the iOS app
+    expect(billingFor(true, true, 'android').store).toBe('play');
+    expect(billingFor(true, true, 'ios', true).store).toBe('appstore');
+    expect(billingFor(true, true, 'ios', true)).toBe(billingFor(true, true, 'ios', true));
+    // its gate still names the App Store, never Google Play
+    expect(billingFor(true, true, 'ios', false).store).toBe('appstore');
+    expect(storeText('ui.paygate.price_unknown', billingFor(true, true, 'ios', false).store)).toBe('ui.paygate.price_unknown_ios');
+  });
+
+  it('the save knows the App Store marker; each store takes back only its own', () => {
+    expect(repairUnlock('appstore')).toBe(APPSTORE_UNLOCK);
+    expect(repairUnlock('play')).toBe(PLAY_UNLOCK);
+    expect(repairUnlock('AppStore')).toBeNull();
+    expect(applyStoreAnswer({ unlock: null }, true, APPSTORE_UNLOCK)).toEqual({ unlock: 'appstore' });
+    expect(applyStoreAnswer({ unlock: 'appstore' }, false, APPSTORE_UNLOCK)).toEqual({ unlock: null });
+    // a save brought over from the other app keeps that store's unlock
+    expect(applyStoreAnswer({ unlock: 'play' }, false, APPSTORE_UNLOCK)).toEqual({ unlock: 'play' });
+    expect(applyStoreAnswer({ unlock: 'appstore' }, false, PLAY_UNLOCK)).toEqual({ unlock: 'appstore' });
+    expect(applyStoreAnswer({ unlock: 'appstore' }, false)).toEqual({ unlock: 'appstore' });
+    // owned keeps whatever unlock is there already
+    expect(applyStoreAnswer({ unlock: 'play' }, true, APPSTORE_UNLOCK)).toEqual({ unlock: 'play' });
+  });
+
+  it('a store marker is never checked as a code at start', async () => {
+    expect(await checkStoredCode({ unlock: 'appstore' }, { publicKey: 'x', subtle: undefined })).toEqual({ unlock: 'appstore' });
+  });
+
+  it('names the App Store, never Google Play, in the iOS app; every text exists in both languages', () => {
+    const keys = ['ui.paygate.price_unknown', 'ui.paygate.price_unknown_intro', 'ui.paygate.restore_none', 'ui.paygate.buy_pending', 'ui.paygate.buy_error'];
+    for (const k of keys) {
+      expect(storeText(k, 'play')).toBe(k);
+      expect(storeText(k, undefined)).toBe(k);
+      expect(storeText(k, 'appstore')).toBe(`${k}_ios`);
+    }
+    expect(storeText('ui.paygate.bought', 'appstore')).toBe('ui.paygate.bought');
+    for (const l of ['en', 'nl']) {
+      const lines = read('content', 'locales', `${l}.yaml`).split('\n');
+      for (const k of keys) {
+        const line = lines.find((x) => x.startsWith(`${k}_ios:`));
+        expect(line, `${l}: ${k}_ios`).toBeDefined();
+        expect(line).toContain('App Store');
+        expect(line).not.toMatch(/Google|Android|worldofnines|€|code/i);
+      }
+    }
+  });
+});

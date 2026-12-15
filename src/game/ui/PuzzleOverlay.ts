@@ -11,6 +11,7 @@ import { currentPuzzle, FIRST_RUN_BONUS, fileText, newTypedRun, otherWays, short
 import type { GameStore } from '../store';
 import { pushBack } from '../back';
 import { followVisualViewport } from '../touch/viewport';
+import { plainField } from '../terminal/ime';
 import './puzzle.css';
 
 /** runs dealt since the page loaded: with the save's seed it deals a new hand each time, also after
@@ -65,6 +66,11 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
     input.setAttribute('aria-label', t('ui.puzzle.placeholder'));
     input.placeholder = t('ui.puzzle.placeholder');
     input.maxLength = 400;
+    // an iPhone's curly quotes and dashes are made plain again (terminal/ime.ts)
+    input.addEventListener('input', (e) => {
+      if (!(e as InputEvent).isComposing) plainField(input);
+    });
+    input.addEventListener('compositionend', () => plainField(input));
     const runButton = el('button', 'np-run', t('ui.puzzle.run'));
     runButton.type = 'submit';
     form.append(prompt, input, runButton);

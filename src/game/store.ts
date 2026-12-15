@@ -363,9 +363,10 @@ export class GameStore {
     if (checked.unlock !== before && this.state.unlock === before) this.setUnlock({ ...this.state, unlock: checked.unlock });
   }
 
-  /** Google Play's definitive answer about the supporter product (core/unlock.ts applyStoreAnswer). */
-  storeAnswer(owned: boolean): void {
-    this.setUnlock(unlock.applyStoreAnswer(this.state, owned));
+  /** A store's definitive answer about the supporter product: Google Play's ('play', the default) or
+   *  the App Store's ('appstore') (core/unlock.ts applyStoreAnswer). */
+  storeAnswer(owned: boolean, store: unlock.StoreUnlock = unlock.PLAY_UNLOCK): void {
+    this.setUnlock(unlock.applyStoreAnswer(this.state, owned, store));
   }
 
   // ---- world

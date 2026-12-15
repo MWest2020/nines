@@ -32,6 +32,7 @@ import {
 } from '../../core/transfer';
 import { cameraTrouble, canAskCamera, type CameraTrouble, NO_CAMERA_ROUTES, type NoCameraRoute, troubleKey } from '../../core/camera';
 import { pushBack } from '../back';
+import { inIosApp } from '../native';
 import type { GameStore } from '../store';
 import { drawQr, makeReader, type QrReader } from './qr';
 import './transfer.css';
@@ -81,8 +82,8 @@ async function pictureBitmap(file: File): Promise<ImageBitmap | null> {
 }
 const FILE_MIME = 'application/x-nines';
 
-/** The Android app (Capacitor): files are saved through MainActivity, and a camera "no" is undone
- *  in Android's settings. */
+/** The app (Capacitor): on Android files are saved through MainActivity and a camera "no" is undone
+ *  in Android's settings; on iOS in the iPhone's Settings (game/native.ts). */
 const inApp = (): boolean => 'Capacitor' in window;
 
 type View = 'home' | 'qr' | 'scan' | 'paste' | 'code' | 'confirm' | 'done';
@@ -519,7 +520,7 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
     /** The camera cannot be used: say why, and offer the routes that need none. */
     function cameraFailed(gen: number, trouble: CameraTrouble): void {
       if (gen !== camGen) return;
-      say(scanStatus, t(troubleKey(trouble, app)), true);
+      say(scanStatus, t(troubleKey(trouble, app, inIosApp())), true);
       scanView.dataset.trouble = trouble;
       video.hidden = true;
       retry.hidden = trouble === 'unsupported';
