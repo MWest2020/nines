@@ -253,8 +253,12 @@ class StageBattle extends BattleOverlay {
 
   /** The first screen, then the opening: everything said so far, as lines. */
   override start(): void {
+    // the opening's first line is up before the first render, so nothing else shows or takes the keyboard first
+    this.queueLines(this.s, this.s.transcript, false, true);
+    const first = this.take();
     super.start();
-    this.enqueue(this.s, this.s.transcript, false, true);
+    if (first) this.present(first);
+    else this.announceQuestion();
   }
 
   /** The Android back button: the log closes first, then the base's (drop a card, else leave). */
@@ -278,15 +282,22 @@ class StageBattle extends BattleOverlay {
       this.planned = { ...this.meters };
       this.arena.classList.remove('nbs-won', 'nbs-lost');
       this.stamp.hidden = true;
+      this.announced = '';
     }
     const added = fresh ? next.transcript : next.transcript.slice(prev.transcript.length);
     const ended = !S.finished(prev) && S.finished(next);
     // the lines first, so the base draws the step with its first line up (never the end or a panel ahead of them)
     this.queueLines(next, added, ended, fresh);
     const first = !this.cur ? this.take() : null;
+    // a step with nothing to tell (the menu, Back, the cards): the meters are where the state has them
+    if (!first && !this.cur) {
+      this.meters = { foe: next.state.pressure, me: next.state.confidence };
+      this.planned = { ...this.meters };
+    }
     super.set(next);
     if (first) this.present(first);
-    else if (!this.cur && this.queue.length === 0 && this.s.phase === 'review') this.pump();
+    else if (!this.cur && this.s.phase === 'review') this.pump();
+    else if (!this.cur) this.announceQuestion();
   }
 
   private names(s: S.Screen = this.s): G.StageNames {
@@ -303,11 +314,6 @@ class StageBattle extends BattleOverlay {
   }
 
   /** Lines for entries the Screen added (and the fight's last line when it just ended), then play them. */
-  private enqueue(s: S.Screen, entries: readonly S.Entry[], ended: boolean, opening = false): void {
-    this.queueLines(s, entries, ended, opening);
-    this.pump();
-  }
-
   /** Queue the lines for entries of screen `s` (and the fight's last line when it just ended). */
   private queueLines(s: S.Screen, entries: readonly S.Entry[], ended: boolean, opening: boolean): void {
     const n = this.names(s);
@@ -499,7 +505,8 @@ class StageBattle extends BattleOverlay {
     this.logOpen = !this.logOpen;
     this.logBtn.setAttribute('aria-expanded', String(this.logOpen));
     this.logBtn.textContent = this.t(this.logOpen ? 'ui.battle.stage.log_close' : 'ui.battle.stage.log');
-    this.render();
+    // only what shows changes: a half-typed command or the debrief's scroll stay as they are
+    this.layout();
     if (this.logOpen) {
       this.log.focus();
       this.log.scrollTop = this.log.scrollHeight;
@@ -665,8 +672,12 @@ class StageBattle extends BattleOverlay {
 
   protected override render(): void {
     super.render();
+    // whether the base shows the whiteboard (an interview's requirements, a proposal to judge)
+    this.boardWanted = !this.board.hidden;
     this.layout();
   }
+
+  private boardWanted = false;
 
   /** What shows where: lines in the message box, the menu beside it, or the panel; the log on demand. */
   private layout(): void {
@@ -680,7 +691,7 @@ class StageBattle extends BattleOverlay {
     this.cmd.hidden = !menu || this.logOpen;
     this.mainEl.hidden = !(panel || this.logOpen);
     this.log.hidden = !this.logOpen;
-    this.board.hidden = this.board.hidden || this.logOpen || s.phase !== 'answer';
+    this.board.hidden = !this.boardWanted || this.logOpen || s.phase !== 'answer';
     this.answer.hidden = this.logOpen || s.phase === 'end' || !panel;
     this.end.hidden = this.logOpen || s.phase !== 'end' || playing;
     this.nextBtn.hidden = !playing;
