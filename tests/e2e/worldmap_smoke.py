@@ -144,6 +144,7 @@ def lines(page: Page) -> int:
         page.locator("[data-action='next']").click()
         page.wait_for_timeout(40)
         n += 1
+    check(n < 200, "the message box runs out of lines")
     return n
 
 
@@ -235,6 +236,7 @@ def tijs(browser, origin: str) -> None:
     page = open_game(browser, origin, save_json("uplink-road", x, y, facing))
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Meeting · Tijs"), "Tijs's battle opens")
+    check(page.locator(".nbs-arena").count() == 0 and page.locator(".nb-scene").count() == 1, "a street battle keeps the war room")
     rounds = fight(page, True, {2: "before:02-tijs-command.png"})
     check(rounds == 3, "three rounds")
     check("You held your ground" in page.locator(".nb-end").inner_text(), "Tijs's battle is won")
@@ -258,6 +260,11 @@ def hanneke_lost(browser, origin: str) -> None:
     page.screenshot(path=str(SHOTS / "03a-hanneke-scene.png"))
     first = page.locator(".nbs-live").inner_text()
     check(first != "", f"the line is in the live region for screen readers: {first[:60]}")
+    # Enter shows the rest of a typing line, then the next line; the live region follows
+    for _ in range(3):
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(80)
+    check(page.locator(".nbs-live").inner_text() != first, "Enter goes on to the next line, and the live region says it")
     lines(page)
     check("Two misses are forgiven" in (page.locator(".nb-log").text_content() or ""), "the knock-out rule is said at the start")
     check(page.locator(".nb-actions-row [data-action]").evaluate_all("els => els.map(e => e.dataset.action)") == ["answer", "backpack", "walk-away"], "a turn: Answer, Backpack, Walk away")
@@ -357,6 +364,7 @@ def medior(browser, origin: str) -> None:
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Whiteboard interview · Ingrid"), "Ingrid's interview opens on the plaza")
     check(page.locator("[data-action='answer']").count() == 1, "an interview is turn-based too")
+    check(page.locator(".nbs-arena .nbs-front").count() == 1 and "Doubt" in page.locator(".nbs-box-foe").inner_text(), "an interview plays on the battle scene, Ingrid's own figure")
     page.screenshot(path=str(SHOTS / "13-ingrid-plaza.png"))
     page.keyboard.press("Escape")
     page.wait_for_timeout(600)
@@ -405,9 +413,20 @@ def phone_scene(browser, origin: str) -> None:
     talk_until_battle(page)
     page.wait_for_timeout(100)
     check(page.locator(".nbs-msg.nbs-typing").count() == 0 and page.locator(".nbs-msg-text").inner_text() != "", "reduced motion: the line is whole at once")
+    def on_screen(sel: str, name: str, size: dict) -> None:
+        b = page.locator(sel).bounding_box()
+        check(b is not None and b["x"] >= 0 and b["y"] >= 0 and b["x"] + b["width"] <= size["width"] + 1 and b["y"] + b["height"] <= size["height"] + 1, f"{name}: {sel} on screen: {b}")
+
     for name, size in (("portrait", {"width": 393, "height": 851}), ("landscape", {"width": 851, "height": 393})):
         page.set_viewport_size(size)
         page.wait_for_timeout(400)
+        if page.locator("[data-action='next']:visible").count() == 0:
+            # a line on screen in this size too: a coffee-less backpack and back is no line; answer wrong once
+            page.locator("[data-action='answer']").click()
+            page.wait_for_timeout(150)
+            answer(page, False)
+        for sel in (".nbs-msg", "[data-action='next']", ".nbs-box-foe", ".nbs-box-me", ".nbs-back"):
+            on_screen(sel, name, size)
         lines(page)
         menu = page.locator(".nbs-menu").bounding_box()
         check(menu is not None and menu["y"] + menu["height"] <= size["height"] and menu["x"] + menu["width"] <= size["width"], f"{name}: the menu is on screen: {menu}")

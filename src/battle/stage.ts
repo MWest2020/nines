@@ -33,6 +33,8 @@ export interface StageMsg {
 export interface StageNames {
   t: Translate;
   quest: string;
+  /** the player's full Confidence: a heal never shows more */
+  max: number;
   /** the opponent's name, the player's name and the opponent's meter word, translated */
   foe: string;
   you: string;
@@ -61,7 +63,7 @@ export function stageMessages(entries: readonly Entry[], from: Shown, n: StageNa
   let foe = from.foe;
   let me = from.me;
   const meDelta = (d: number): StageMsg => {
-    me = Math.max(0, me + d);
+    me = Math.max(0, Math.min(n.max, me + d));
     return d < 0
       ? { text: t('ui.battle.stage.me_down', { you: n.you, meter: t('ui.battle.confidence'), n: minus(d) }), fx: 'me-hit', me }
       : { text: t('ui.battle.stage.me_up', { you: n.you, meter: t('ui.battle.confidence'), n: d }), fx: 'heal', me };

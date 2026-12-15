@@ -3,7 +3,7 @@
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
 from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exceptions to rule 1 on
 30 Nov 2026, scoped exceptions to rules 2 and 3 on 8 Dec 2026, a scoped exception to rule 3 on 10 Dec
-2026, a third scoped exception to rule 1 and one to rule 3 on 15 Dec 2026); a reviewer blocks a pull request
+2026, a third and a fourth scoped exception to rule 1 and one to rule 3 on 15 Dec 2026); a reviewer blocks a pull request
 that breaks one.
 
 ## Hard constraints
@@ -34,18 +34,6 @@ that breaks one.
    no gym and no trainer (DESIGN.md, Badges, certificates and the library). The word certificate is kept for
    hands-on terminal exams modelled on real exams' public objectives: our own names, a "modelled on"
    line, no logo and nothing that implies endorsement (DESIGN.md, Badges, certificates and the library).
-   **Scoped exception (Mark, 15 Dec 2026, on the turn-based fights of #160, with a screenshot of a classic
-   handheld battle screen):** "Yeah, this is still like the interview mechanism. [...] I want like in the
-   picture. But instead of [the hero] Nines and instead of [the opponent] the tech lead. I have seen people do
-   it." While the release flag `worldMap` is on, a Tech Leader's fight and an interview play on a battle scene
-   in that genre's layout: the opponent from the front on a platform at the upper right with a box (name, a
-   level, its meter), the player from behind on a platform at the lower left with theirs, a message box along
-   the bottom that types each line, a menu beside it, slide-ins, hits, bars that drain, the opponent giving in,
-   a short jingle (DESIGN.md, The battle scene). That layout is all that comes back: every figure, frame,
-   sound, word and name is our own (tools/art/battle.mjs, our palette, our square boxes, our three-item menu
-   Answer · Backpack · Walk away, our meters Confidence and Resolve, Doubt and the rest), never the franchise's
-   sprites, fonts, box shapes, sounds, menu words, "HP", "fainted", "used ...!", "It's super effective" or any
-   of its text. Every other battle keeps the war room, and with the flag off the scene is not in the build.
    **Scoped exception (Mark, 15 Dec 2026, issue #160, the world map; release flag `worldMap`):** "Yeah a
    tech leader should give the badge", and "I want the interviews, the terminal, and the tech leader
    battles to be quite like a [classic monster-RPG] battle [...] So, no [creatures] (yet). Just Nines and
@@ -62,6 +50,20 @@ that breaks one.
    catching, no party, no HP boxes, no effectiveness or fainting lines, no battle music or cries
    (DESIGN.md, The fight is turn-based). We wrote our own small loop; no engine, name, sprite, sound, UI
    or text of any game or project is used, and none is named in the game (rule 7).
+   **Scoped exception (Mark, 15 Dec 2026, on the turn-based fights of #160, with a screenshot of a classic
+   handheld battle screen):** "Yeah, this is still like the interview mechanism. [...] I want like in the
+   picture. But instead of [the hero] Nines and instead of [the opponent] the tech lead. I have seen people do
+   it." While the release flag `worldMap` is on, a Tech Leader's fight and an interview play on a battle scene
+   in that genre's layout: the opponent from the front on a platform at the upper right with a box (name, a
+   level, its meter), the player from behind on a platform at the lower left with theirs, a message box along
+   the bottom that types each line, a menu beside it, slide-ins, hits, bars that drain, the opponent giving in,
+   a short jingle (DESIGN.md, The battle scene). That layout is all that comes back: every figure, frame,
+   sound, word and name is our own (tools/art/battle.mjs, our palette, our square boxes, our three-item menu
+   Answer · Backpack · Walk away, our meters Confidence and Resolve, Doubt and the rest), never the franchise's
+   sprites, fonts, box shapes, sounds, menu words, "HP", "fainted", "used ...!", "It's super effective" or any
+   of its text. Every other battle keeps the war room, and with the flag off the scene is not in the build. On the
+   scene the turn layer's row of (b) becomes that menu beside the message box, a level shows in each box and
+   three short jingles of our own play: those three points of (b) and of DESIGN.md's Never list give way here.
 2. **Every asset is recorded.** A row in ASSETS.md (path, source, author, licence) in the same
    commit that adds the file. `npm test` fails on an unlisted binary outside `content/`. A
    quest sprite records its source and licence in its `npc.yaml` (licence `CC0-1.0`).

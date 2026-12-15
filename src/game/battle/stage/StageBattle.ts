@@ -249,8 +249,18 @@ class StageBattle extends BattleOverlay {
       base(e);
     };
 
-    // the opening: everything said so far, as lines
-    this.enqueue(this.s.transcript, false, true);
+  }
+
+  /** The first screen, then the opening: everything said so far, as lines. */
+  override start(): void {
+    super.start();
+    this.enqueue(this.s, this.s.transcript, false, true);
+  }
+
+  /** The Android back button: the log closes first, then the base's (drop a card, else leave). */
+  protected override onBack(): void {
+    if (this.logOpen) this.toggleLog();
+    else super.onBack();
   }
 
   // ---- the Screen's steps, retold as lines
@@ -271,15 +281,19 @@ class StageBattle extends BattleOverlay {
     }
     const added = fresh ? next.transcript : next.transcript.slice(prev.transcript.length);
     const ended = !S.finished(prev) && S.finished(next);
+    // the lines first, so the base draws the step with its first line up (never the end or a panel ahead of them)
+    this.queueLines(next, added, ended, fresh);
+    const first = !this.cur ? this.take() : null;
     super.set(next);
-    this.enqueue(added, ended, fresh);
+    if (first) this.present(first);
+    else if (!this.cur && this.queue.length === 0 && this.s.phase === 'review') this.pump();
   }
 
-  private names(): G.StageNames {
-    const s = this.s;
+  private names(s: S.Screen = this.s): G.StageNames {
     return {
       t: this.t,
       quest: s.quest,
+      max: s.battle.max.confidence,
       foe: this.foeName(),
       you: this.o.you,
       meter: this.hpLabel(),
@@ -289,13 +303,18 @@ class StageBattle extends BattleOverlay {
   }
 
   /** Lines for entries the Screen added (and the fight's last line when it just ended), then play them. */
-  private enqueue(entries: readonly S.Entry[], ended: boolean, opening = false): void {
-    const n = this.names();
+  private enqueue(s: S.Screen, entries: readonly S.Entry[], ended: boolean, opening = false): void {
+    this.queueLines(s, entries, ended, opening);
+    this.pump();
+  }
+
+  /** Queue the lines for entries of screen `s` (and the fight's last line when it just ended). */
+  private queueLines(s: S.Screen, entries: readonly S.Entry[], ended: boolean, opening: boolean): void {
+    const n = this.names(s);
     const msgs = G.stageMessages(entries, this.planned, n);
     // the fight opens (or opens again): the figures slide in with the first line
     if (opening && msgs[0]) msgs[0] = { ...msgs[0], fx: 'enter' };
     if (ended) {
-      const s = this.s;
       const won = s.state.status === 'won';
       const lost = S.hasPassMark(s) ? (S.scoreLine(s) ? this.t(S.scoreLine(s)!.key, S.scoreLine(s)!.vars) : this.t('ui.battle.lost')) : this.t('ui.battle.leader.standing');
       msgs.push(G.endMessage(won, s.state.confidence === 0, { ...n, stamp: this.t(F.stampKey(s.battle.spec.kind)), lost }));
@@ -305,13 +324,30 @@ class StageBattle extends BattleOverlay {
       if (m.me !== undefined) this.planned.me = m.me;
     }
     this.queue.push(...msgs);
-    this.pump();
+  }
+
+  /** The next line becomes the current one, its meters shown. */
+  private take(): G.StageMsg | null {
+    const m = this.queue.shift() ?? null;
+    if (!m) return null;
+    this.cur = m;
+    if (m.foe !== undefined) this.meters.foe = m.foe;
+    if (m.me !== undefined) this.meters.me = m.me;
+    return m;
+  }
+
+  /** The current line on screen: its effect, its typing, the live region, the keyboard on Next. */
+  private present(m: G.StageMsg): void {
+    this.fx(m.fx);
+    this.type(m);
+    this.live.replaceChildren(el('span', undefined, [m.move, m.text, m.code].filter(Boolean).join(' ')));
+    this.nextBtn.focus();
   }
 
   /** Show the next line, or, with none left, go on: the next step of the fight, or the menu, cards or end. */
   private pump(): void {
     if (this.cur) return;
-    const m = this.queue.shift();
+    const m = this.take();
     if (!m) {
       // the lines are told: the meters are where the state has them
       this.meters = { foe: this.s.state.pressure, me: this.s.state.confidence };
@@ -322,16 +358,23 @@ class StageBattle extends BattleOverlay {
       }
       this.render();
       this.focusFirst();
+      this.announceQuestion();
       return;
     }
-    this.cur = m;
-    if (m.foe !== undefined) this.meters.foe = m.foe;
-    if (m.me !== undefined) this.meters.me = m.me;
-    this.fx(m.fx);
     this.render();
-    this.type(m);
-    this.live.replaceChildren(el('span', undefined, [m.move, m.text, m.code].filter(Boolean).join(' ')));
-    this.nextBtn.focus();
+    this.present(m);
+  }
+
+  /** With the menu up, the question goes to the live region once per turn (the message box is for the eyes). */
+  private announced = '';
+  private announceQuestion(): void {
+    const s = this.s;
+    if (!(s.phase === 'act' && s.turns?.menu !== 'items' && s.view)) return;
+    const key = `${s.view.round.id}/${s.turns?.ts.turn ?? 0}/${s.state.attempt}`;
+    if (key === this.announced) return;
+    this.announced = key;
+    const q = G.questionOf(s.transcript, s.view.round.id, this.t);
+    this.live.replaceChildren(el('span', undefined, [this.o.speaker, q, this.t('ui.battle.turn.pick')].filter(Boolean).join(' ')));
   }
 
   /** A tap, Enter or Space: show the rest of the line, or the next line. */
@@ -456,7 +499,7 @@ class StageBattle extends BattleOverlay {
     this.logOpen = !this.logOpen;
     this.logBtn.setAttribute('aria-expanded', String(this.logOpen));
     this.logBtn.textContent = this.t(this.logOpen ? 'ui.battle.stage.log_close' : 'ui.battle.stage.log');
-    this.layout();
+    this.render();
     if (this.logOpen) {
       this.log.focus();
       this.log.scrollTop = this.log.scrollHeight;
@@ -524,7 +567,7 @@ class StageBattle extends BattleOverlay {
     b.label.textContent = o.label;
     b.value.textContent = o.text;
     b.fill.className = `nbs-fill ${o.tone}`;
-    b.fill.style.width = `${o.max > 0 ? Math.round((o.value / o.max) * 100) : 0}%`;
+    b.fill.style.width = `${o.max > 0 ? Math.max(0, Math.min(100, Math.round((o.value / o.max) * 100))) : 0}%`;
     b.mark.hidden = o.pass === undefined;
     if (o.pass !== undefined) {
       b.mark.style.left = `${o.pass}%`;
@@ -587,6 +630,8 @@ class StageBattle extends BattleOverlay {
       const q = G.questionOf(s.transcript, s.view.round.id, this.t);
       if (q) {
         const box = el('div', 'nbs-question');
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', this.t('ui.battle.stage.question'));
         box.append(el('span', 'nbs-question-who', this.o.speaker), el('p', undefined, q));
         this.answer.prepend(box);
       }
@@ -639,6 +684,8 @@ class StageBattle extends BattleOverlay {
     this.answer.hidden = this.logOpen || s.phase === 'end' || !panel;
     this.end.hidden = this.logOpen || s.phase !== 'end' || playing;
     this.nextBtn.hidden = !playing;
+    // a line is read from the live region; the question beside the menu is read where it stands
+    this.msgText.setAttribute('aria-hidden', String(!menu));
     if (menu) {
       // the question waits in the message box while the menu is open
       this.stopTyping();
@@ -674,7 +721,8 @@ class StageBattle extends BattleOverlay {
       return true;
     }
     const target = e.target instanceof HTMLElement ? e.target : null;
-    if (this.cur && !this.logOpen && (e.key === 'Enter' || e.key === ' ') && !(target && target.matches('input, button:not(.nbs-next)'))) {
+    const own = target?.matches('a, input, select, textarea, summary, [role="button"], button:not(.nbs-next)') || target?.closest('.nb-side');
+    if (this.cur && !this.logOpen && (e.key === 'Enter' || e.key === ' ') && !own) {
       e.preventDefault();
       this.advance();
       return true;

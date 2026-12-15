@@ -2,7 +2,10 @@
 // transcript retold as lines that move the bars in order and end where the state is; the levels; the player's
 // back dressed in the outfit; and the art script's back sheet in the shapes and keys the game expects.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import type { BattleRound, BattleSpec } from '../../src/content/types';
 import { compileBattle } from '../../src/battle/engine';
 import { perfectAnswer, worstAnswer } from '../../src/battle/score';
@@ -38,7 +41,7 @@ const LEADER: BattleSpec = {
 
 /** A translate that shows the key and its values, so a test can see what was asked for. */
 const t = (key: string, vars?: Record<string, string | number>): string => (vars ? `${key}(${Object.entries(vars).map(([k, v]) => `${k}=${v}`).join(',')})` : key);
-const NAMES: G.StageNames = { t, quest: 'q', foe: 'Hanneke', you: 'Nines', meter: 'Resolve', encounter: 'ENCOUNTER', rule: 'RULE' };
+const NAMES: G.StageNames = { t, quest: 'q', max: 160, foe: 'Hanneke', you: 'Nines', meter: 'Resolve', encounter: 'ENCOUNTER', rule: 'RULE' };
 
 const open = () => S.openScreen(compileBattle('q', LEADER), { turns: T.turnRulesOf('q', LEADER), bag: { coffee: 1 } });
 const answerWith = (s: S.Screen, pick: 'best' | 'worst'): S.Screen => {
@@ -117,6 +120,34 @@ describe('the message box', () => {
     expect(G.endMessage(true, false, n)).toEqual({ text: 'ui.battle.stage.won(name=Hanneke,stamp=Handed over)', fx: 'foe-out' });
     expect(G.endMessage(false, true, n)).toEqual({ text: 'ui.battle.stage.out(you=Nines)', fx: 'me-out' });
     expect(G.endMessage(false, false, n)).toEqual({ text: 'LOST', fx: 'me-out' });
+  });
+});
+
+describe('the message box, more', () => {
+  it('says a status move by name and the status it puts on the player', () => {
+    const msgs = lines('worst').msgs;
+    const curve = msgs.findIndex((m) => m.move === 'Hanneke: quest.q.m.curve');
+    expect(curve).toBeGreaterThan(0);
+    expect(msgs.slice(curve, curve + 3).some((m) => m.text.startsWith('ui.battle.stage.status_on(you=Nines,status=ui.battle.status.rattled)'))).toBe(true);
+  });
+
+  it("rims the scene for a leader's phase line", () => {
+    expect(lines('best').msgs.some((m) => m.fx === 'phase' && m.text === 'quest.q.phase.1')).toBe(true);
+  });
+
+  it('a coffee fills the bar, never past full', () => {
+    const msgs = G.stageMessages([{ kind: 'item', item: T.COFFEE, confidence: 30, cured: true }], { foe: 120, me: 150 }, NAMES);
+    expect(msgs.map((m) => m.fx)).toEqual([undefined, 'heal', undefined]);
+    expect(msgs[1]!.me).toBe(160);
+  });
+
+  it("the scene's lines, in English and Dutch, never use the words a reviewer refuses", () => {
+    for (const lang of ['en', 'nl']) {
+      const file = parse(readFileSync(join(import.meta.dirname, '..', '..', 'content', 'locales', 'release', 'worldMap', `${lang}.yaml`), 'utf8')) as Record<string, string>;
+      const scene = Object.entries(file).filter(([k]) => k.startsWith('ui.battle.stage.'));
+      expect(scene.length).toBeGreaterThan(20);
+      for (const [k, v] of scene) expect(`${k}: ${v}`).not.toMatch(/faint|flauw|\bHP\b|effective|effectief|\bused\b|gebruikt/i);
+    }
   });
 });
 
