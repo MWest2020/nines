@@ -7,5 +7,7 @@
   "mobileTerminal": true,
   "newGameIntro": true,
   "certQuest": false,
-  "worldMap": false
+  "worldMap": false,
+  "codeActivation": false,
+  "webShop": false
 }

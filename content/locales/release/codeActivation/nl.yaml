@@ -1,0 +1,5 @@
+# Globale teksten van het één keer per browser tellen van een webcode, alleen meegeleverd zolang de release-vlag
+# codeActivation aan staat (src/core/flags.ts; issue #50).
+ui.paygate.web_buy_counted: "Plak hier een supportercode, of open de link uit de mail ervan. De website verkoopt de unlock nog niet; de Android-app wel (Google Play), en Voortgang overzetten in het menu haalt je spel uit de app hierheen, unlock en al."
+ui.paygate.activation_note: "Nines controleert de code één keer bij onze server: de code en een willekeurig apparaatnummer. Geen account, geen IP-adres bewaard. De unlock werkt meteen, ook offline."
+ui.paygate.code_limit: "Deze code is al op 5 apparaten in gebruik, dus hij is van dit apparaat gehaald. Mail ons, dan zetten we het recht."

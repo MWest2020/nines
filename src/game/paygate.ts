@@ -5,9 +5,11 @@
 
 import { type Billing, codeBilling, codeMessage, noBilling } from '../core/billing';
 import { browserEnv, nativeBilling } from './billing-native';
+import { CODE_ACTIVATION } from '../core/flags';
 import { ANNOUNCE_DATE, IOS_PURCHASE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
 import { type NativePlatform, nativePlatform } from './native';
 import { ACTIVE_PUBLIC_KEY, APPSTORE_UNLOCK, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
+import { checkActivation } from './activation';
 import type { GameApi } from './api';
 import type { GameStore } from './store';
 
@@ -88,14 +90,22 @@ export async function startPaygate(store: GameStore, api: GameApi): Promise<void
   // the mail's link, at start and when pasted into an open tab; removed from the address even while
   // the gate is off (then nothing is redeemed: there is nothing to unlock)
   if (!app) {
-    const take = async (): Promise<void> => {
+    /** true when a code came in through the link (and was counted, or tried) */
+    const take = async (): Promise<boolean> => {
       const code = takeUnlockFragment(globalThis as unknown as AddressBar, app);
-      if (code === null || !PAYWALL_ENABLED) return;
+      if (code === null || !PAYWALL_ENABLED) return false;
       const r = await store.redeemCode(code, verifyOptions());
       api.toast(codeMessage(r));
+      // counted once on this device (release flag codeActivation); the unlock is already in
+      if (CODE_ACTIVATION && r.ok) await checkActivation(store, api, true).catch(() => undefined);
+      return r.ok;
     };
     (globalThis as unknown as { addEventListener?: (type: string, fn: () => void) => void }).addEventListener?.('hashchange', () => void take().catch(() => undefined));
-    await take();
+    const fromLink = await take();
+    // a code already in the save (one entered offline, or one that came with Transfer progress): counted
+    // once, or tried once more (release flag codeActivation; nothing in a build without it). Not right
+    // after the link's own ask: its "pending" waits for a later start
+    if (CODE_ACTIVATION && PAYWALL_ENABLED && !fromLink) void checkActivation(store, api, false).catch(() => undefined);
   }
   if (!PAYWALL_ENABLED && PAYWALL_ANNOUNCED) showNotice(store, api, app);
 }

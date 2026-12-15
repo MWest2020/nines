@@ -107,6 +107,14 @@
   border-color: #f8d070;
 }
 
+/* the website's buy button (release flag webShop) is a link drawn as a button */
+a.pg-btn {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
 .pg-code {
   flex: 1 1 16em;
   min-width: 0;

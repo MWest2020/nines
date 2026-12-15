@@ -41,10 +41,15 @@ const SW_CALL = 'return await fetch(request);';
 const MENTOR_FILE = join(ROOT, 'src', 'game', 'hints', 'mentor.ts');
 const MENTOR_ENDPOINT = "const ENDPOINT = 'https://api.worldofnines.com/v1/hint';";
 const MENTOR_CALL = 'const res = await fetch(ENDPOINT, {';
+/** Counting a web code once per browser (AGENTS.md rule 3's scoped exception for issue #50), checked on its own below. */
+const ACTIVATE_FILE = join(ROOT, 'src', 'game', 'unlock-activate.ts');
+const ACTIVATE_ENDPOINT = "const ENDPOINT = 'https://api.westerweel.work/nines/activate';";
+const ACTIVATE_CALL = 'const res = await fetch(ENDPOINT, {';
 const source = (f: string): string => {
   const text = readFileSync(f, 'utf8');
   if (f === SW_FILE) return text.split(SW_CALL).join('');
   if (f === MENTOR_FILE) return text.split(MENTOR_ENDPOINT).join('').split(MENTOR_CALL).join('');
+  if (f === ACTIVATE_FILE) return text.split(ACTIVATE_ENDPOINT).join('').split(ACTIVATE_CALL).join('');
   return text;
 };
 
@@ -68,6 +73,23 @@ describe('no network at runtime', () => {
     expect(wire).not.toMatch(/^import .*hints\/mentor'/m);
     expect(wire).toMatch(/const mentorHint = MENTOR_HINTS \?/);
     expect(wire).toMatch(/mentorHint && !inApp\(\) \?/);
+  });
+  it('counting a web code makes one request, to its one endpoint, from one file, loaded only behind the flag and never in the app', () => {
+    const text = readFileSync(ACTIVATE_FILE, 'utf8');
+    expect(text.split(ACTIVATE_ENDPOINT).length - 1).toBe(1);
+    expect(text.split(ACTIVATE_CALL).length - 1).toBe(1);
+    expect(text.match(/\bfetch\s*\(/g)).toHaveLength(1);
+    expect(text.match(/https?:\/\//g)).toHaveLength(1);
+    // only src/game/activation.ts loads it, with import(), and that module's export is a no-op without the flag
+    const importers = srcFiles.filter((f) => f !== ACTIVATE_FILE && /unlock-activate['"]/.test(readFileSync(f, 'utf8')));
+    expect(importers.map((f) => relative(ROOT, f))).toEqual([join('src', 'game', 'activation.ts')]);
+    const glue = readFileSync(join(ROOT, 'src', 'game', 'activation.ts'), 'utf8');
+    expect(glue).toMatch(/await import\('\.\/unlock-activate'\)/);
+    expect(glue).not.toMatch(/^import .*unlock-activate'/m);
+    expect(glue).toMatch(/= CODE_ACTIVATION \? check : async \(\) => undefined;/);
+    expect(glue).toMatch(/if \(inApp\(\) \|\| running\) return;/);
+    // the device's random number is made there and nowhere else
+    expect(srcFiles.filter((f) => /getRandomValues/.test(readFileSync(f, 'utf8'))).map((f) => relative(ROOT, f))).toContain(join('src', 'game', 'activation.ts'));
   });
   it('content links out only to the two allowed pages, from content behind the observatory flag (AGENTS.md rule 3)', () => {
     // every http(s) URL in content: display-only .invalid and .test hosts (package mirrors, a quest's site), or one of the
@@ -141,7 +163,23 @@ describe('strings live in locale files', () => {
     for (const c of HELP_ORDER) keys.add(`help.${c}`);
     // help.nano: nano is out of the help list (tests/content/no-nano.test.ts) but `help nano` still answers
     for (const k of ['help.intro', 'help.nano', 'sh.unterminated_quote', 'sh.empty_pipe', 'sh.outage']) keys.add(k);
-    const missing = [...keys].filter((k) => !(k in locales.en) || !(k in locales.nl));
+    // a key of a release flag's own locale (content/locales/release/<flag>, codeActivation and webShop) counts
+    // as there when every file that uses it names that flag's build-time constant
+    const releaseKeys: Record<string, string> = { codeActivation: 'CODE_ACTIVATION', webShop: 'WEB_SHOP' };
+    const flagged = new Set<string>();
+    for (const [flag, constant] of Object.entries(releaseKeys)) {
+      const read = (l: string) => readFileSync(join(ROOT, 'content', 'locales', 'release', flag, `${l}.yaml`), 'utf8');
+      const ks = (l: string) => new Set([...read(l).matchAll(/^([a-z0-9_.]+):/gm)].map((m) => m[1]!));
+      const en = ks('en');
+      const nl = ks('nl');
+      for (const k of en) {
+        if (!nl.has(k)) continue;
+        const users = srcFiles.filter((f) => readFileSync(f, 'utf8').includes(`'${k}'`));
+        const ok = users.every((f) => readFileSync(f, 'utf8').includes(constant) || /src[/\\]core[/\\]activation\.ts$/.test(f));
+        if (ok) flagged.add(k);
+      }
+    }
+    const missing = [...keys].filter((k) => !flagged.has(k) && (!(k in locales.en) || !(k in locales.nl)));
     expect(missing).toEqual([]);
     expect(keys.size).toBeGreaterThan(50);
   });

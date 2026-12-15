@@ -1,0 +1,5 @@
+# Global strings of the website's buy button, shipped only while the release flag webShop is on (src/core/flags.ts;
+# issue #82). Website only: the apps never show them.
+ui.paygate.web_shop_buy: "Support Nines, {price}"
+ui.paygate.web_shop_note: "Pays through Stripe in a new tab. Your code appears right after paying, and comes by mail with a link that unlocks this game."
+ui.paygate.web_buy_shop: "Have the Android app? There you buy through Google Play, and Transfer progress in the menu brings your unlock along."

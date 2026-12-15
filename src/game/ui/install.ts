@@ -241,7 +241,7 @@ export class GameUi implements GameApi {
   async openPaygate(): Promise<void> {
     const release = this.hold();
     try {
-      await openPaygate(this.store, this.t, this.billing);
+      await openPaygate(this.store, this.t, this.billing, (key) => this.toast(key));
     } finally {
       release();
     }

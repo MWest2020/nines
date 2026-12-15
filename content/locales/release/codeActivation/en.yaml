@@ -1,0 +1,5 @@
+# Global strings of counting a web code once per browser, shipped only while the release flag codeActivation is on
+# (src/core/flags.ts; issue #50): the gate screen's notice, its web text, and why a code was taken out again.
+ui.paygate.web_buy_counted: "Paste a supporter code here, or open the link from its mail. The website does not sell the unlock yet; the Android app does (Google Play), and Transfer progress in the menu brings your game from the app, unlock included."
+ui.paygate.activation_note: "Nines checks the code once with our server: the code and a random device number. No account, no IP address kept. The unlock works at once, also offline."
+ui.paygate.code_limit: "This code is already in use on 5 devices, so it was taken off this one. Mail us and we will set it right."

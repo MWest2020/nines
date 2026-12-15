@@ -15,6 +15,9 @@ import { MAX_INPUT, PLAY_UNLOCK } from '../../core/unlock';
 import { pushBack } from '../back';
 import type { GameStore } from '../store';
 import { verifyOptions } from '../paygate';
+import { checkActivation } from '../activation';
+import { CODE_ACTIVATION, WEB_SHOP } from '../../core/flags';
+import { webShopButton } from './webshop';
 import './paygate.css';
 
 /** Why a purchase did not go through, as its locale key (literal, so the guards see every key). */
@@ -42,7 +45,7 @@ const btn = (cls: string, text: string, onClick: () => void): HTMLButtonElement 
 };
 
 /** Show the gate screen; resolves when the player closes it (button, Escape or Android back). */
-export function openPaygate(store: GameStore, t: Translate, billing: Billing): Promise<void> {
+export function openPaygate(store: GameStore, t: Translate, billing: Billing, toast?: (key: string) => void): Promise<void> {
   return new Promise((resolve) => {
     const before = document.activeElement;
     const root = el('div', 'pg-root');
@@ -116,7 +119,25 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
         });
         const row = el('div', 'pg-row');
         row.append(input, go);
-        body.append(el('h3', 'pg-sub', t('ui.paygate.have_code')), row, el('p', 'pg-hint', t('ui.paygate.web_buy')), msg);
+        // the website's buy button (release flag webShop; null in an app and in a build without it), the code
+        // field, and the notice that the code is counted once (release flag codeActivation)
+        // (both flags are build-time constants: a build without them carries none of these branches)
+        let shopped = false;
+        if (WEB_SHOP) {
+          const shop = webShopButton(t, price);
+          if (shop) {
+            shopped = true;
+            const buyRow = el('div', 'pg-row');
+            buyRow.append(shop);
+            body.append(buyRow, el('p', 'pg-hint', t('ui.paygate.web_shop_note')));
+          }
+        }
+        body.append(el('h3', 'pg-sub', t('ui.paygate.have_code')));
+        if (CODE_ACTIVATION) body.append(el('p', 'pg-hint pg-counted', t('ui.paygate.activation_note')));
+        let hint = 'ui.paygate.web_buy';
+        if (CODE_ACTIVATION) hint = 'ui.paygate.web_buy_counted';
+        if (WEB_SHOP && shopped) hint = 'ui.paygate.web_buy_shop';
+        body.append(row, el('p', 'pg-hint', t(hint)), msg);
       } else {
         const row = el('div', 'pg-row');
         row.append(btn('pg-buy pg-primary', price ? t('ui.paygate.buy', { price }) : t('ui.paygate.buy_plain'), () => void buy()), btn('pg-restore', t('ui.paygate.restore'), () => void restore()));
@@ -135,6 +156,19 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
           render();
           say('ui.paygate.code_ok');
           close.focus();
+          // counted once on this device (release flag codeActivation); only an explicit "too many devices" or
+          // "revoked" takes the unlock out again, and says so here
+          if (CODE_ACTIVATION) {
+            await checkActivation(store, {
+              toast: (key: string) => {
+                // the screen may be closed by now: then the game's own toast says why the unlock went
+                if (root.isConnected) {
+                  render();
+                  say(key, true);
+                } else toast?.(key);
+              },
+            }, true).catch(() => undefined);
+          }
         } else say(codeMessage(r), true);
       } finally {
         busy = false;
