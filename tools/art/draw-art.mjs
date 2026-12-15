@@ -17,6 +17,7 @@ import { drawText, measure, SIGNS_FILE, signLayout } from './signs.mjs';
 import { blockTile, OBS_FILE, obsLayout } from './observatory.mjs';
 import { TOWER_FILE, towerLayout, towerTile } from './statustower.mjs';
 import { drawHome, HOME_FILE } from './home.mjs';
+import { battleArt } from './battle.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -1273,6 +1274,8 @@ export function allArt() {
   for (const file of Object.values(BOARDS)) out.push([file, drawBoard()]);
   out.push(...drawLayers());
   out.push(...drawDressed());
+  // the battle scene's figures (release flag worldMap): the opponents from the front, the player's back
+  out.push(...battleArt());
   out.push([TILES_FILE, drawTiles()]);
   out.push([SIGNS_FILE, drawSigns()]);
   out.push([OBS_FILE, drawObservatory()]);
