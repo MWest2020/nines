@@ -66,7 +66,7 @@ def save_json(map_id: str, x: int, y: int, facing: str, quests: dict | None = No
         game = {
             "locale": "en", "money": 0, "xp": {}, "quests": quests or {"disk-full": "done"}, "items": [], "flags": {}, "tech_debt": 0,
             "seed": 4242, "ticks": 3, "claimed": [], "tokens": 3, "hints": {}, "path": None, "intro": "done",
-            "lastTown": "junior", "visited": ["junior"], "bag": {},
+            "lastTown": "junior", "visited": ["junior"], "bag": {}, "earlyPlayer": True,
             "player": {"map": map_id, "x": x, "y": y, "facing": facing}, **extra,
         }
         return json.dumps({"format": "nines-save", "version": 14, "game": game})
@@ -240,8 +240,16 @@ def hanneke_lost(browser, origin: str) -> None:
     page.wait_for_timeout(800)
     page.screenshot(path=str(SHOTS / "05-head-back.png"))
     page.keyboard.press("Enter")
-    page.wait_for_timeout(2500)
-    page.screenshot(path=str(SHOTS / "06-the-cafe.png"))
+    page.wait_for_timeout(600)
+    page.screenshot(path=str(SHOTS / "06-to-the-cafe.png"))
+    # the line has pages; then the trip, and in the café Dewi's word
+    for _ in range(6):
+        if game(page)["player"]["map"] == "cafe-localhost":
+            break
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(900)
+    page.wait_for_timeout(1500)
+    page.screenshot(path=str(SHOTS / "06b-dewi-in-the-cafe.png"))
     for _ in range(3):
         page.keyboard.press("Enter")
         page.wait_for_timeout(600)
@@ -292,9 +300,9 @@ def hanneke_won(browser, origin: str) -> None:
     # on east, past the lifted barrier, into Medior City
     road = Grid("uplink-road")
     _, ex, ey = road.objects["to-medior-1"]
-    page.evaluate("s => localStorage.setItem('nines.save', s)", json.dumps({"format": "nines-save", "version": 14, "game": {**game(page), "player": {"map": "uplink-road", "x": ex - 1, "y": ey, "facing": "right"}}}))
-    page.reload()
-    page.wait_for_timeout(2500)
+    after = json.dumps({"format": "nines-save", "version": 14, "game": {**game(page), "player": {"map": "uplink-road", "x": ex - 1, "y": ey, "facing": "right"}}})
+    page.context.close()
+    page = open_game(browser, origin, after)
     step(page, "ArrowRight")
     step(page, "ArrowRight")
     g = game(page)
@@ -308,7 +316,7 @@ def medior(browser, origin: str) -> None:
     city = Grid("medior-city")
     done = {**VILLAGE, "uplink-leader": "done"}
     x, y, facing = next_to(city, "npc-10")
-    page = open_game(browser, origin, save_json("medior-city", x, y, facing, done, lastTown="medior", visited=["junior", "medior"], badges=["village-operator"], earlyPlayer=True))
+    page = open_game(browser, origin, save_json("medior-city", x, y, facing, done, lastTown="medior", visited=["junior", "medior"], badges=["village-operator"]))
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Whiteboard interview · Ingrid"), "Ingrid's interview opens on the plaza")
     check(page.locator("[data-action='answer']").count() == 1, "an interview is turn-based too")
@@ -317,7 +325,7 @@ def medior(browser, origin: str) -> None:
     page.wait_for_timeout(600)
     page.context.close()
     x, y, facing = next_to(city, "npc-11")
-    page = open_game(browser, origin, save_json("medior-city", x, y, facing, {**done, "rate-limiter-interview": "done"}, lastTown="medior", visited=["junior", "medior"], earlyPlayer=True))
+    page = open_game(browser, origin, save_json("medior-city", x, y, facing, {**done, "rate-limiter-interview": "done"}, lastTown="medior", visited=["junior", "medior"]))
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Tech Leader · Marloes"), "Marloes's fight opens")
     page.screenshot(path=str(SHOTS / "14-marloes-opens.png"))
