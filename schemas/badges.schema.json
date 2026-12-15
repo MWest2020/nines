@@ -104,6 +104,53 @@
           }
         }
       }
+    },
+    "leaders": {
+      "type": "array",
+      "maxItems": 12,
+      "description": "Tech Leaders' badges (Mark, 15 Dec 2026, issue #160: \"Yeah a tech leader should give the badge\"; AGENTS.md rule 1's third exception; docs/explanation/world-map.md): beating a town's Tech Leader in their fight (a battle of kind leader) grants its badge, once",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "description",
+          "where",
+          "stage",
+          "quest",
+          "seal"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/id"
+          },
+          "title": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "description": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "where": {
+            "$ref": "common.schema.json#/$defs/localeKey"
+          },
+          "stage": {
+            "$ref": "common.schema.json#/$defs/stage"
+          },
+          "quest": {
+            "$ref": "common.schema.json#/$defs/id",
+            "description": "the Tech Leader's fight: a battle quest of kind leader"
+          },
+          "seal": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31,
+            "description": "its seal: a frame of assets/sprites/badges.png"
+          },
+          "release": { "$ref": "common.schema.json#/$defs/release", "description": "a release flag: listed only while it is on"
+          }
+        }
+      }
     }
   }
 }

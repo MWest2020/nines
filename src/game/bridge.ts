@@ -17,9 +17,9 @@
 
 import Phaser from 'phaser';
 import { questKey } from '../content/types';
-import { NEW_GAME_INTRO } from '../core/flags';
+import { NEW_GAME_INTRO, WORLD_MAP } from '../core/flags';
 import type { DialogueLine, GameApi } from './api';
-import { battleOpen, gateLater, openBattle } from './battle/open';
+import { battleOpen, gateLater, openBattle, type Retreat } from './battle/open';
 import { openQuestTerminal } from './terminal/wire';
 import { destinations, fareFor, lineOf, LINES, TAXI_LINE } from '../core/taxi';
 import { type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, WORLD_EVENTS } from './world/events';
@@ -35,16 +35,34 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
   // dialogue is not read by the world as a new press.
   const giveBack = (done: () => void) => game.events.once(Phaser.Core.Events.POST_STEP, done);
 
+  /**
+   * A lost Tech Leader fight (docs/explanation/world-map.md, Losing): say so, go to the last town's café, and
+   * there its host says it happens to the best of us (Mark, 15 Dec 2026, #160). No money is taken.
+   */
+  async function retreat(back: Retreat, travel: (to: { map: string; point: string }) => void): Promise<void> {
+    await api.showDialogue([{ text: back.host ? 'ui.battle.leader.cafe' : 'ui.battle.leader.back', params: { town: api.t(back.town) } }]);
+    if (back.host) {
+      const host = back.host;
+      const line = `ui.battle.leader.best.${1 + (api.store.game.ticks % 3)}`;
+      // the next map entered is the café (the trip below); any other means the trip did not happen
+      const onEnter = (ev: EnterEvent) => {
+        game.events.off(WORLD_EVENTS.enter, onEnter);
+        if (ev.map !== back.map) return;
+        // once the world has faded in: the host's words over the café
+        game.events.once(Phaser.Core.Events.POST_STEP, () => void api.showDialogue([{ speaker: host, text: line }]).catch(() => undefined));
+      };
+      game.events.on(WORLD_EVENTS.enter, onEnter);
+    }
+    travel({ map: back.map, point: back.point });
+  }
+
   game.events.on(WORLD_EVENTS.talk, (e: TalkEvent) => {
     const run = async (): Promise<void> => {
       const c = await api.talk(e.npc.id);
       if (c?.battle) {
         // a lost Tech Leader fight: say so, then back to the last town (docs/explanation/world-map.md)
         const back = await openBattle(game, api, c.battle);
-        if (back && e.travel) {
-          await api.showDialogue([{ text: 'ui.battle.leader.back', params: { town: api.t(back.town) } }]);
-          e.travel({ map: back.map, point: back.point });
-        }
+        if (back && e.travel) await retreat(back, e.travel);
         return;
       }
       // a keeper: her info screen after her lines (an offer is accepted first, as with anyone)
@@ -54,7 +72,12 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
         const before = api.store.game.path;
         await api.openCareer();
         const after = api.store.conversation(e.npc.id);
-        if (api.store.game.path !== before && after) await api.showDialogue(after.lines.map((text) => ({ speaker: after.speaker, text })));
+        if (api.store.game.path !== before && after) {
+          // the world map (release flag worldMap; Mark, 15 Dec 2026, #160): the path suggests a branch town, it locks none
+          const path = api.store.game.path;
+          const suggest = WORLD_MAP && path ? [{ text: `worldmap.suggest.${path}` }] : [];
+          await api.showDialogue([...after.lines.map((text) => ({ speaker: after.speaker, text })), ...suggest]);
+        }
         return;
       }
       // a won gate into a town that is not built yet
@@ -100,10 +123,7 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
         if (q.battle && (state === 'active' || state === 'done')) {
           // a battle object replays its quest's battle; a lost leader fight goes back to town from here too
           const back = await openBattle(game, api, q.id);
-          if (back) {
-            await api.showDialogue([{ text: 'ui.battle.leader.back', params: { town: api.t(back.town) } }]);
-            e.travel({ map: back.map, point: back.point });
-          }
+          if (back) await retreat(back, e.travel);
           return;
         }
         return api.showDialogue([{ speaker: questKey(q.id, q.quest.title), text: questKey(q.id, q.quest.summary) }]);

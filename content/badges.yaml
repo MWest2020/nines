@@ -79,11 +79,23 @@ titles:
     description: title.prompt-warden.description
     where: title.prompt-warden.where
     quest: prompt-floor-6
-  # Junior Village's Tech Leader (docs/explanation/world-map.md; release flag worldMap): Hanneke, the Ops
-  # Leader at the end of Uplink Road. A title in words, never a badge (AGENTS.md rule 1)
+# The Tech Leaders' badges (Mark, 15 Dec 2026, issue #160: "Yeah a tech leader should give the badge"; AGENTS.md
+# rule 1's third exception; docs/explanation/world-map.md; release flag worldMap): beating a town's Tech Leader in
+# their fight grants that town's leader badge, once. Our own names and seals; no case, no gym, no trainer.
+leaders:
   - id: village-operator
-    title: title.village-operator.title
-    description: title.village-operator.description
-    where: title.village-operator.where
+    title: badge.village-operator.title
+    description: badge.village-operator.description
+    where: badge.village-operator.where
+    stage: junior
     quest: uplink-leader
+    seal: 7
+    release: worldMap
+  - id: release-captain
+    title: badge.release-captain.title
+    description: badge.release-captain.description
+    where: badge.release-captain.where
+    stage: medior
+    quest: medior-leader
+    seal: 8
     release: worldMap

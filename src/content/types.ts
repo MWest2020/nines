@@ -418,7 +418,8 @@ export interface RoadmapSpec {
   /** `map`: the town's map; a map named here that content/maps does not have yet is planned */
   /** `from`: a specialty town off the career road, reached from that career town (DESIGN.md,
    *  Kraakwijk); `open_when`: a progress condition its road also needs */
-  towns: { id: string; stage: Stage; title: string; map?: string; from?: string; open_when?: string }[];
+  /** `cafe`: where a lost Tech Leader fight brings the player (a spawn point) and who says it happens to the best of us */
+  towns: { id: string; stage: Stage; title: string; map?: string; from?: string; open_when?: string; cafe?: { map: string; point: string; host: string } }[];
   /** `row`: drawn on another branch's row on the Career Trail (the screen holds six rows per town) */
   branches: { id: BranchId; title: string; row?: BranchId }[];
   /** the six career paths chosen at Medior City: title and a one-line pitch (locale keys) */
@@ -438,13 +439,17 @@ export interface ShopItem {
   consumable?: boolean;
   /** a cosmetic: its id is a piece of content/wardrobe.yaml, and it has no effects (DESIGN.md, Drip) */
   drip?: boolean;
+  /** carried in the backpack for a fight (GameState.bag, src/battle/turns.ts): bought again and again, up to BAG_MAX */
+  bag?: boolean;
+  /** a release flag: sold only while it is on (the loader leaves it out otherwise) */
+  release?: string;
   effects: { income_per_quest?: number; hint_boost?: number; tokens?: number };
 }
 
 export interface ShopSpec {
   schema: 1;
   /** the counters in the world: a map object of type shop names one with its `shop` property */
-  shops: { id: string; title: string }[];
+  shops: { id: string; title: string; release?: string }[];
   items: ShopItem[];
 }
 
@@ -535,10 +540,27 @@ export interface TitleSpec {
   release?: string;
 }
 
+/** A Tech Leader's badge (Mark, 15 Dec 2026, #160; AGENTS.md rule 1's third exception): beating the leader grants it. */
+export interface LeaderBadgeSpec {
+  id: string;
+  title: string;
+  description: string;
+  where: string;
+  stage: Stage;
+  /** the Tech Leader's fight (a battle of kind leader) */
+  quest: string;
+  /** its seal: a frame of assets/sprites/badges.png */
+  seal: number;
+  /** a release flag: listed only while it is on (removed by the loader) */
+  release?: string;
+}
+
 export interface BadgesSpec {
   schema: 1;
   badges: BadgeSpec[];
   titles: TitleSpec[];
+  /** the Tech Leaders' badges (release flag worldMap) */
+  leaders?: LeaderBadgeSpec[];
 }
 
 // ---- certificates (schemas/certificates.schema.json): DESIGN.md, Badges, certificates and the library
@@ -868,6 +890,35 @@ export interface BattleLeader {
   phases?: { at: number; line: string }[];
 }
 
+/**
+ * A status the opponent's move puts on the player (src/battle/turns.ts, the turn layer; docs/explanation/
+ * world-map.md, The fight is turn-based). Our own words: rattled (after a curveball: the next miss costs half
+ * again), fatigue (on-call fatigue: Confidence drains each turn and the player is slower).
+ */
+export type MoveStatus = 'rattled' | 'fatigue';
+
+/** One of the opponent's moves in a turn-based fight: it acts once a turn, in speed order. */
+export interface OpponentMove {
+  id: string;
+  /** the move's name, shown on the caption ("Production incident") */
+  name: string;
+  /** what the opponent says or does as it uses the move */
+  line: string;
+  /** Confidence it costs the player: power times the modifier (1, or PHASE_BOOST from the leader's second phase) */
+  power: number;
+  /** a status it puts on the player */
+  status?: MoveStatus;
+  /** used only from this phase of a leader's fight on (2: after the first phase line) */
+  phase?: number;
+}
+
+/** A turn-based fight's opponent (the turn layer, release flag worldMap): its speed and its moves, used in turn. */
+export interface BattleTurns {
+  /** the opponent's speed; the faster side acts first in a turn (the player's is PLAYER_SPEED, src/battle/turns.ts) */
+  speed: number;
+  moves: OpponentMove[];
+}
+
 export type BattleTrigger =
   | { kind: 'npc' }
   | { kind: 'pager'; when: string; chance: number }
@@ -896,6 +947,9 @@ export interface BattleSpec {
   rounds: BattleRound[];
   /** a Tech Leader's fight: knock-out rules, phases and the way back to town (kind leader only) */
   leader?: BattleLeader;
+  /** the opponent of a turn-based fight (the turn layer, release flag worldMap): its speed and moves; a
+   *  leader or an interview without one uses its kind's defaults (src/battle/turns.ts) */
+  turns?: BattleTurns;
   hints?: { id: string; round?: string; when: string; text: string }[];
   /** concede: on a win, the opponent's own words before the outro (it gives in: Vonk's apology) */
   outro: { won: string[]; lost: string[]; concede?: string[] };

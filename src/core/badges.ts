@@ -5,13 +5,20 @@
 // badge. The local boss's quest grants a title the same way.
 // Pure: every function takes a GameState and returns a new one.
 
-import type { BadgeSpec, BadgesSpec, ContentBundle, Stage, TitleSpec } from '../content/types';
+import type { BadgeSpec, BadgesSpec, ContentBundle, LeaderBadgeSpec, Stage, TitleSpec } from '../content/types';
 import type { GameState } from './save';
 
 export type BadgesContent = { badges: BadgesSpec };
 
 const badges = (c: Partial<BadgesContent>): readonly BadgeSpec[] => c.badges?.badges ?? [];
 const titles = (c: Partial<BadgesContent>): readonly TitleSpec[] => c.badges?.titles ?? [];
+const leaders = (c: Partial<BadgesContent>): readonly LeaderBadgeSpec[] => c.badges?.leaders ?? [];
+
+/** The Tech Leader's badge this quest grants, if any (Mark, 15 Dec 2026, #160; release flag worldMap). */
+export const badgeOfLeader = (content: Partial<BadgesContent>, questId: string): LeaderBadgeSpec | undefined => leaders(content).find((c) => c.quest === questId);
+
+/** A badge of either kind by id: a desk's (its exam) or a Tech Leader's. */
+export const anyBadge = (content: Partial<BadgesContent>, id: string): { title: string } | undefined => badges(content).find((c) => c.id === id) ?? leaders(content).find((c) => c.id === id);
 
 /** The badge whose exam is this quest, if any. */
 export const badgeOfExam = (content: Partial<BadgesContent>, questId: string): BadgeSpec | undefined => badges(content).find((c) => c.exam === questId);
@@ -37,7 +44,7 @@ export function study(game: GameState, content: BadgesContent, badgeId: string):
  * in one step.
  */
 export function grant(game: GameState, content: Partial<BadgesContent>, questId: string): { game: GameState; badge: string | null; title: string | null } {
-  const c = badgeOfExam(content, questId);
+  const c = badgeOfExam(content, questId) ?? badgeOfLeader(content, questId);
   const t = titleOfQuest(content, questId);
   const badge = c && !game.badges.includes(c.id) ? c.id : null;
   const title = t && !game.titles.includes(t.id) ? t.id : null;
@@ -63,6 +70,7 @@ export function fitBadges(game: GameState, content: Pick<ContentBundle, 'badges'
   let next = game;
   for (const c of badges(content)) if (game.quests[c.exam] === 'done' && !next.badges.includes(c.id)) next = { ...next, badges: [...next.badges, c.id] };
   for (const t of titles(content)) if (game.quests[t.quest] === 'done' && !next.titles.includes(t.id)) next = { ...next, titles: [...next.titles, t.id] };
+  for (const c of leaders(content)) if (game.quests[c.quest] === 'done' && !next.badges.includes(c.id)) next = { ...next, badges: [...next.badges, c.id] };
   return next;
 }
 
@@ -76,6 +84,8 @@ export interface BadgeCard {
   stage: Stage;
   earned: boolean;
   studied: boolean;
+  /** a Tech Leader's badge: earned by beating the leader, never studied */
+  leader?: boolean;
 }
 
 export interface CaseView {
@@ -101,7 +111,9 @@ export function badgeCase(game: GameState, content: BadgesContent): CaseView {
     earned: game.badges.includes(c.id),
     studied: game.studied.includes(c.id),
   });
-  const stages = STAGES.map((stage) => ({ stage, badges: badges(content).filter((c) => c.stage === stage).map(card) })).filter((s) => s.badges.length > 0);
+  const leaderCard = (c: LeaderBadgeSpec): BadgeCard => ({ id: c.id, title: c.title, description: c.description, where: c.where, seal: c.seal, stage: c.stage, earned: game.badges.includes(c.id), studied: false, leader: true });
+  // a town's row: its desks' badges, then its Tech Leader's
+  const stages = STAGES.map((stage) => ({ stage, badges: [...badges(content).filter((c) => c.stage === stage).map(card), ...leaders(content).filter((c) => c.stage === stage).map(leaderCard)] })).filter((s) => s.badges.length > 0);
   const all = stages.flatMap((s) => s.badges);
   return {
     stages,

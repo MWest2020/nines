@@ -3,9 +3,11 @@
 # content/maps does not have yet is planned: content may be written for it ahead of the map.
 schema: 1
 towns:
-  - {id: junior, stage: junior, title: town.junior, map: junior-village}
-  - {id: medior, stage: medior, title: town.medior, map: medior-city}
-  - {id: senior, stage: senior, title: town.senior, map: senior-metropolis}
+  # `cafe`: where a lost Tech Leader fight brings the player, and who says it happens to the best of us
+  # (Mark, 15 Dec 2026, #160; docs/explanation/world-map.md, Losing)
+  - {id: junior, stage: junior, title: town.junior, map: junior-village, cafe: {map: cafe-localhost, point: entrance, host: dewi}}
+  - {id: medior, stage: medior, title: town.medior, map: medior-city, cafe: {map: byte-bakery, point: entrance, host: lotte}}
+  - {id: senior, stage: senior, title: town.senior, map: senior-metropolis, cafe: {map: kernel-koffie, point: entrance, host: floor}}
   # Specialty towns off the career road (DESIGN.md, Kraakwijk): reached from a career town (`from`),
   # open while `open_when` holds. Kraakwijk, the security quarter: the night bus from Medior City,
   # for the ethical hacker path and anyone with the Threat Spotter badge.

@@ -21,7 +21,14 @@
           "title": { "$ref": "common.schema.json#/$defs/localeKey" },
           "map": { "$ref": "common.schema.json#/$defs/id", "description": "the town's map in content/maps; until that file exists the map is planned: quests and NPCs may name it, and they stay out of reach until it lands" },
           "from": { "$ref": "common.schema.json#/$defs/id", "description": "a specialty town off the career road: the career town its road leaves from (DESIGN.md, Kraakwijk)" },
-          "open_when": { "type": "string", "minLength": 1, "maxLength": 300, "description": "a specialty town's condition (the progress facts, without quest()): its road is open while it holds" }
+          "open_when": { "type": "string", "minLength": 1, "maxLength": 300, "description": "a specialty town's condition (the progress facts, without quest()): its road is open while it holds" },
+          "cafe": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["map", "point", "host"],
+            "description": "the town's café: where a lost Tech Leader fight brings the player (docs/explanation/world-map.md, Losing), a spawn point in it, and who says that it happens to the best of us",
+            "properties": { "map": { "$ref": "common.schema.json#/$defs/id" }, "point": { "$ref": "common.schema.json#/$defs/id" }, "host": { "$ref": "common.schema.json#/$defs/id", "description": "an NPC id" } }
+          }
         }
       }
     },

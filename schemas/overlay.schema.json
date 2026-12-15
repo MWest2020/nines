@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nines.invalid/schemas/overlay.schema.json",
+  "title": "quests/<id>/release/<flag>.yaml",
+  "description": "A release overlay (tools/content/load.ts): while the release flag the file is named after is on, the fields given here replace those of the quest folder's quest.yaml, battle.yaml and npc.yaml, field by field at the top level; the result is checked against those files' own schemas. Ingrid's interview moves into Medior City this way under worldMap (docs/explanation/world-map.md). With the flag off nothing changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "minProperties": 1,
+  "properties": {
+    "quest": { "type": "object", "minProperties": 1, "propertyNames": { "not": { "enum": ["schema", "id", "release"] } } },
+    "battle": { "type": "object", "minProperties": 1, "propertyNames": { "not": { "enum": ["schema"] } } },
+    "npc": { "type": "object", "minProperties": 1, "propertyNames": { "not": { "enum": ["schema", "id", "release"] } } }
+  }
+}

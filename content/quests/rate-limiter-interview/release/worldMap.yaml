@@ -1,0 +1,24 @@
+# The world map's M2 (release flag worldMap; Mark, 15 Dec 2026, #160: "yes": Hanneke replaces Ingrid's interview as
+# the gate to Medior City; docs/explanation/world-map.md). While the flag is on, Ingrid's interview is an ordinary
+# battle in Medior City, on the plaza: talked to, no gate, open to anyone who reached the city. With the flag off
+# nothing here applies and she guards the road as before.
+quest:
+  summary: summary.city
+  requires: []
+  start: {map: medior-city, object: npc-10}
+  dialogue:
+    offer: [offer.city.1, offer.2]
+    active: [active.1]
+    done: [done.city]
+battle:
+  trigger: {kind: npc}
+  opponent: {encounter: opponent.city}
+  outro:
+    won: [won.city]
+    lost: [lost.1]
+npc:
+  spawn: {map: medior-city, slot: npc-10, facing: down}
+  dialogue:
+    - when: 'quest("rate-limiter-interview") == "done"'
+      lines: [npc.after]
+    - lines: [npc.idle.city]

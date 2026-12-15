@@ -76,6 +76,7 @@ import { attempt as boundaryAttempt } from '../../src/core/boundary';
 import { absoluteDate, badTokens, FIXED_CLOCK, storyDay, TIME_TOKEN } from '../../src/sim/time';
 import { literal, parseLine, type SimpleCommand } from '../../src/sim/shell/parse';
 import { answerRound, compileBattle, DEFAULT_METERS, hasPractice, leaderSlack, MAX_ROUNDS, mainRounds, mayRunLong, startBattle } from '../../src/battle/engine';
+import { BAG_ITEMS, PHASE_BOOST, simulate, turnRulesOf } from '../../src/battle/turns';
 import { moveOf } from '../../src/battle/fight';
 import { commandWords, perfectAnswer, sameCommand, worstAnswer } from '../../src/battle/score';
 import { DEFAULT_OUTFIT, PIECE_SLOTS, SHAPES } from '../../src/core/drip';
@@ -270,7 +271,7 @@ function findCycle(edges: Record<string, readonly string[]>): string[] {
 /** Boundary levels already trained by the validator (pure, so safe to keep): level JSON -> result. */
 const BOUNDARY_CHECKED = new Map<string, { cleared: boolean; test: number }>();
 
-const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'certificates', 'library', 'companies', 'arcade', 'wild', 'tester'];
+const SCHEMA_FILES = ['common', 'quest', 'scenario', 'battle', 'npc', 'locale', 'roadmap', 'shop', 'map', 'packages', 'wardrobe', 'cafe', 'badges', 'certificates', 'library', 'companies', 'arcade', 'wild', 'tester', 'overlay'];
 const SCHEMA_BASE = 'https://nines.invalid/schemas/';
 
 /**
@@ -287,8 +288,9 @@ const OTHER_DENIED = [
   "\\bit'?s\\s+(super[\\s-]?effective|not\\s+very\\s+effective)", '\\bhet\\s+is\\s+(super[\\s-]?effectief|niet\\s+erg\\s+effectief)',
   '\\bfainted\\b', 'flauwgevallen', '\\bgym\\s?leader', '\\belite\\s?four\\b', '\\btrainer\\s+battle',
   '\\bfight\\b[^\\n]{0,40}\\bbag\\b[^\\n]{0,40}\\brun\\b',
-  // badges are earned at a study desk's exam (AGENTS.md rule 1, Mark's exception of 30 Nov 2026):
-  // never a badge case, never a gym's badge, never one for beating a town's leader
+  // badges are earned at a study desk's exam (AGENTS.md rule 1, Mark's exception of 30 Nov 2026) or, since
+  // 15 Dec 2026 (#160), from a Tech Leader (badges.yaml leaders): never a badge case, never a gym's badge, and
+  // never the franchise's words for it (a "town leader" or "gym leader" with a badge)
   // the new-game intro (DESIGN.md, The new-game intro) is our own: never the well-known opening's mentor or lines
   'professor\\s+oak', '\\bare\\s+you\\s+a\\s+boy\\s+or\\s+a\\s+girl\\b', '\\bben\\s+je\\s+een\\s+jongen\\s+of\\s+een\\s+meisje\\b', '\\binhabited\\s+by\\s+creatures\\b',
   '\\bbadge\\s?case\\b', 'badge\\s?koffer', '\\bgym\\s?badges?\\b', '\\bbadges?\\b[^\\n]{0,30}\\b(town|gym)\\s?leaders?\\b', '\\b(town|gym)\\s?leaders?\\b[^\\n]{0,30}\\bbadges?\\b',
@@ -416,6 +418,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     /^(roadmap|shop|packages|wardrobe|cafe|badges|certificates|library|companies|arcade|tester)\.yaml$/,
     /^wild-encounters\.yaml$/,
     /^(quests|npcs)\/[^/]+\/(quest|scenario|battle|npc)\.yaml$/,
+    /^quests\/[^/]+\/release\/[a-z][a-zA-Z0-9]*\.yaml$/,
     /^(quests|npcs)\/[^/]+\/locales\/(en|nl)\.yaml$/,
     /^(quests|npcs)\/[^/]+\/[a-z0-9-]+\.png$/,
     /^maps\/[a-z0-9]+(-[a-z0-9]+)*\.json$/,
@@ -523,6 +526,13 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   }
   const roadmap = read<RoadmapSpec>(join(contentDir, 'roadmap.yaml'), 'roadmap');
   const shop = read<ShopSpec>(join(contentDir, 'shop.yaml'), 'shop');
+  // a counter or an item of flagged content (a café's coffee, release flag worldMap) is in a build only while its flag is on
+  if (shop) {
+    const f = join(contentDir, 'shop.yaml');
+    shop.shops = shop.shops.filter((x) => flagOn(f, x.release));
+    shop.items = shop.items.filter((x) => flagOn(f, x.release));
+    for (const x of [...shop.shops, ...shop.items]) delete x.release;
+  }
   const packages = read<PackageCatalog>(join(contentDir, 'packages.yaml'), 'packages');
   if (packages) {
     const f = join(contentDir, 'packages.yaml');
@@ -570,6 +580,11 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const f = join(contentDir, 'badges.yaml');
     badges.titles = badges.titles.filter((x) => flagOn(f, x.release));
     for (const x of badges.titles) delete x.release;
+    // a Tech Leader's badge likewise (release flag worldMap)
+    if (badges.leaders) {
+      badges.leaders = badges.leaders.filter((x) => flagOn(f, x.release));
+      for (const x of badges.leaders) delete x.release;
+    }
   }
 
   const needGlobal = (file: string, key: string) => {
@@ -605,6 +620,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const kinds = Object.keys(i.effects);
       if (i.consumable && (i.effects.tokens === undefined || kinds.length !== 1)) err(f, `item "${i.id}": a consumable has exactly one effect, tokens`);
       if (!i.consumable && i.effects.tokens !== undefined) err(f, `item "${i.id}": tokens are only for consumable items`);
+      // a backpack item (coffee) is bought again and again and carried for a fight; what it does is the turn layer's
+      if (i.bag && (i.consumable || i.drip || kinds.length > 0)) err(f, `item "${i.id}": a backpack item has no effects here and is neither consumable nor drip`);
+      if (i.bag && !BAG_ITEMS.includes(i.id)) err(f, `item "${i.id}": the turn layer has no backpack item "${i.id}" (src/battle/turns.ts BAG_ITEMS)`);
       for (const other of shop.items) if (i.consumable && other.requires.includes(i.id)) err(f, `item "${other.id}" requires the consumable "${i.id}", which is never owned`);
       for (const at of shopsOf(i)) if (!shop.shops.some((x) => x.id === at)) err(f, `item "${i.id}": no shop "${at}" in shops`);
       // drip is cosmetic (DESIGN.md, Drip): a wardrobe piece, no effects, never used up
@@ -774,9 +792,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   const badgeIds = badges?.badges.map((c) => c.id) ?? [];
   if (badges) {
     const f = join(contentDir, 'badges.yaml');
-    const ids = [...badgeIds, ...badges.titles.map((x) => x.id)];
+    const ids = [...badgeIds, ...badges.titles.map((x) => x.id), ...(badges.leaders ?? []).map((x) => x.id)];
     for (const id of new Set(ids)) if (ids.filter((x) => x === id).length > 1) err(f, `duplicate badge or title id "${id}"`);
-    const seals = badges.badges.map((c) => c.seal);
+    const seals = [...badges.badges, ...(badges.leaders ?? [])].map((c) => c.seal);
+    for (const x of badges.leaders ?? []) [x.title, x.description, x.where].forEach((k) => needGlobal(f, k));
     for (const n of new Set(seals)) if (seals.filter((x) => x === n).length > 1) err(f, `seal ${n} is used twice: every badge has its own picture`);
     for (const c of badges.badges) [c.title, c.description, c.where, ...c.study].forEach((k) => needGlobal(f, k));
     for (const x of badges.titles) [x.title, x.description, x.where].forEach((k) => needGlobal(f, k));
@@ -852,9 +871,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         if (flag === undefined) return true;
         // a spawn point, or a terminal a flagged quest starts at (the expired certificate's rack, release
         // certQuest): left out while the flag is off, the tile as it was
-        if (o.type === 'spawn' || o.type === 'terminal') return flagOn(file, flag);
+        // and a café's coffee counter (a shop, release worldMap): left out while the flag is off
+        if (o.type === 'spawn' || o.type === 'terminal' || o.type === 'shop') return flagOn(file, flag);
         if (o.type !== 'door') {
-          err(file, `object "${o.name}": release is for a door (the way to a flagged map), a spawn point or a terminal, not a ${o.type}`);
+          err(file, `object "${o.name}": release is for a door (the way to a flagged map), a spawn point, a terminal or a shop, not a ${o.type}`);
           return true;
         }
         const on = flagOn(file, flag);
@@ -954,7 +974,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
               : o.type === 'sign'
                 ? ['text', 'title', 'rack', 'hosts']
                 : o.type === 'shop'
-                  ? ['shop']
+                  ? ['shop', 'release']
                   : o.type === 'taxi'
                     ? ['town', 'line']
                     : o.type === 'study'
@@ -1438,7 +1458,48 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       const slack = leaderSlack(mainRounds(b), pressure);
       if (slack < 0) err(file, `a leader forgives two misses: the main rounds' stakes must add up to the leader's ${pressure} plus the two biggest stakes (${-slack} short)`);
       for (const r of b.rounds) if ((r.cost ?? r.stakes) * 3 > confidence) err(file, `round "${r.id}": a miss costs ${r.cost ?? r.stakes}, more than a third of Confidence ${confidence}`);
-      if (b.trigger.kind !== 'npc') err(file, 'a leader is talked to: trigger npc');
+      // a leader is talked to; since M2 one may guard a town's road (a gate: Hanneke, the road to Medior City)
+      if (b.trigger.kind === 'pager') err(file, 'a leader is talked to: trigger npc or gate');
+    }
+    // The turn layer (src/battle/turns.ts; release flag worldMap): the opponent's moves are said and fair.
+    if (b.turns) {
+      const moveIds = b.turns.moves.map((m) => m.id);
+      if (new Set(moveIds).size !== moveIds.length) err(file, 'turns.moves: ids must be unique');
+      const confidence = b.meters?.confidence ?? DEFAULT_METERS.confidence;
+      for (const m of b.turns.moves) {
+        need(file, m.name);
+        need(file, m.line);
+        if (m.phase !== undefined && m.phase > 1 + (b.leader?.phases ?? []).length) err(file, `turns.moves: "${m.id}" waits for phase ${m.phase}, which this fight never reaches`);
+        if (Math.round(m.power * PHASE_BOOST) * 3 > confidence) err(file, `turns.moves: "${m.id}" hits for up to ${Math.round(m.power * PHASE_BOOST)}, more than a third of Confidence ${confidence}`);
+        if (b.kind !== 'leader' && m.power > 0) err(file, `turns.moves: "${m.id}" costs Confidence; only a leader's moves may (a fight with a pass mark must be won by a perfect play)`);
+      }
+      if (b.turns.moves.every((m) => (m.phase ?? 1) > 1)) err(file, 'turns.moves: the first phase needs a move');
+    }
+    // A turn-based fight is fair as it is played turn by turn, with the opponent's moves and without items:
+    // a perfect play wins, the worst loses, and a leader forgives two complete misses wherever they fall.
+    const turnRules = turnRulesOf(id, b);
+    if (turnRules) {
+      try {
+        for (const practice of hasPractice(b) ? [false, true] : [false]) {
+          const c = compileBattle(id, b, { practice });
+          const version = practice ? ' in the long version' : '';
+          const perfect = simulate(turnRules, c, startBattle(c), (r) => perfectAnswer(r));
+          if (perfect.status !== 'won') err(file, `turn by turn, a perfect play${version} ends ${perfect.status} (Confidence ${perfect.confidence}): the opponent's moves hit too hard`);
+          const worst = simulate(turnRules, c, startBattle(c), (r) => worstAnswer(r));
+          if (worst.status !== 'lost') err(file, `turn by turn, the worst play${version} ends ${worst.status}`);
+          if (b.leader && !practice) {
+            const n = c.spec.rounds.length;
+            for (let x = 0; x < n; x++) {
+              for (let y = x + 1; y < n; y++) {
+                const two = simulate(turnRules, c, startBattle(c), (r, i) => (i === x || i === y ? worstAnswer(r) : perfectAnswer(r)));
+                if (two.status !== 'won') err(file, `turn by turn, a leader forgives two misses: misses in rounds ${x + 1} and ${y + 1} end ${two.status} (raise Confidence or soften the moves)`);
+              }
+            }
+          }
+        }
+      } catch (e) {
+        err(file, `cannot play turn by turn: ${(e as Error).message}`);
+      }
     }
     // Short fights (Mark, 30 Nov 2026, #58): at most MAX_ROUNDS rounds, unless an exam or a boss;
     // the rest can stay as practice rounds (`extra: true`), for the long version after a win.
@@ -1471,7 +1532,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     const qFile = join(dir, 'quest.yaml');
     const sFile = join(dir, 'scenario.yaml');
     const bFile = join(dir, 'battle.yaml');
-    const quest = read<QuestSpec>(qFile, 'quest');
+    const questRead = read<QuestSpec>(qFile, 'quest');
     const hasScenario = existsSync(sFile);
     const hasBattle = existsSync(bFile);
     if (hasScenario && hasBattle) err(bFile, 'a quest folder has scenario.yaml (a terminal quest) or battle.yaml (a battle), not both');
@@ -1486,14 +1547,60 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
             return data !== null && typeof data === 'object' ? expandScenario(data as ScenarioSpec, storyDay(FIXED_CLOCK, scenarioStrings(data))) : data;
           })
         : null;
-    const battle = hasBattle && !hasScenario ? read<BattleSpec>(bFile, 'battle') : null;
-    const npc = existsSync(join(dir, 'npc.yaml')) ? read<NpcSpec>(join(dir, 'npc.yaml'), 'npc') : null;
+    let battle = hasBattle && !hasScenario ? read<BattleSpec>(bFile, 'battle') : null;
+    let npc = existsSync(join(dir, 'npc.yaml')) ? read<NpcSpec>(join(dir, 'npc.yaml'), 'npc') : null;
+    // release overlays (quests/<id>/release/<flag>.yaml, schemas/overlay.schema.json): while the flag is on,
+    // their fields replace the quest's, its battle's and its giver's, and the result is checked as those are
+    const overlayStrings: string[] = [];
+    const overlayDir = join(dir, 'release');
+    let questDoc = questRead;
+    if (existsSync(overlayDir)) {
+      // the folder's own keys stay used too, whichever build: the overlay replaces them only while its flag is on
+      const keep = (v: unknown): void => {
+        if (typeof v === 'string') overlayStrings.push(v);
+        else if (Array.isArray(v)) v.forEach(keep);
+        else if (v && typeof v === 'object') Object.values(v).forEach(keep);
+      };
+      keep([questRead, battle, npc]);
+      for (const name of readdirSync(overlayDir).sort()) {
+        const file = join(overlayDir, name);
+        const o = read<{ quest?: object; battle?: object; npc?: object }>(file, 'overlay');
+        if (!o) continue;
+        const collect = (v: unknown): void => {
+          if (typeof v === 'string') overlayStrings.push(v);
+          else if (Array.isArray(v)) v.forEach(collect);
+          else if (v && typeof v === 'object') Object.values(v).forEach(collect);
+        };
+        collect(o);
+        if (!flagOn(file, name.replace(/\.yaml$/, ''))) continue;
+        const merge = <T extends object>(base: T | null, part: object | undefined, schema: string, what: string): T | null => {
+          if (!part) return base;
+          if (!base) {
+            err(file, `${what}: this quest folder has no ${what}.yaml to change`);
+            return base;
+          }
+          const merged = { ...base, ...part } as T;
+          const validate = ajv.getSchema(`${SCHEMA_BASE}${schema}.schema.json`)!;
+          if (!validate(merged)) {
+            for (const e of validate.errors ?? []) err(file, `${what}${e.instancePath || '/'} ${e.message ?? 'is invalid'}`);
+            return base;
+          }
+          return merged;
+        };
+        questDoc = merge(questDoc, o.quest, 'quest', 'quest');
+        battle = merge(battle, o.battle, 'battle', 'battle');
+        npc = merge(npc, o.npc, 'npc', 'npc');
+      }
+    }
     // a quest folder is flagged as a whole, by its quest.yaml; its giver cannot carry a flag of its own
     if (npc?.release !== undefined) err(join(dir, 'npc.yaml'), "release: a quest folder's release is in its quest.yaml, for the whole folder");
+    const quest = questDoc;
     const loc = readLocales(join(dir, 'locales'));
     if (!quest || !loc || (!scenario && !battle)) continue;
 
     const used = new Set<string>();
+    // an overlay's locale keys are used in every build (the strings ship; only the overlay is flagged), and must exist
+    for (const k of overlayStrings) if (has(loc.en, k)) used.add(k);
     const need = (file: string, key: string) => {
       used.add(key);
       if (!has(loc.en, key)) err(file, `unknown locale key "${key}"`);
@@ -2084,6 +2191,16 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
   for (const q of quests) {
     if (!npcIds.includes(q.quest.giver)) errors.push(`content/quests/${q.id}/quest.yaml: giver "${q.quest.giver}" is not an npc`);
   }
+  // a town's café (where a lost Tech Leader fight brings the player): a spawn point, and a host who stands there
+  for (const town of roadmap?.towns ?? []) {
+    if (!town.cafe) continue;
+    const f = join(contentDir, 'roadmap.yaml');
+    if (!worlds.has(town.cafe.map)) err(f, `town ${town.id}: cafe: no map "${town.cafe.map}"`);
+    else checkObject(f, `town ${town.id}: cafe`, town.cafe.map, town.cafe.point, ['spawn']);
+    const host = npcs.find((n) => n.npc.id === town.cafe!.host);
+    if (!host) err(f, `town ${town.id}: cafe: host "${town.cafe.host}" is not an npc`);
+    else if (host.npc.spawn.map !== town.cafe.map) err(f, `town ${town.id}: cafe: ${town.cafe.host} stands in ${host.npc.spawn.map}, not in the café`);
+  }
 
   // ---- maps against content: every terminal and battle object starts one quest (a spare
   // cameo-* object may wait for its guest), gates exist, and everything can be reached on foot
@@ -2219,6 +2336,14 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       }
       if (!opens) errors.push(`content/quests/${c.exam}/quest.yaml: the exam of "${c.id}" opens after its study: available_when must ask studied("${c.id}")`);
       if (worlds.size > 0 && ![...worlds.values()].some((w) => w.objects.some((o) => o.type === 'study' && o.props.badge === c.id))) errors.push(`${f}: badge "${c.id}" has no study desk (a map object study with badge: ${c.id})`);
+    }
+    // a Tech Leader's badge comes from beating that leader: a battle of kind leader, of the badge's stage
+    for (const x of badges.leaders ?? []) {
+      const q = quests.find((y) => y.id === x.quest);
+      if (!q) errors.push(`${f}: leader badge "${x.id}": quest "${x.quest}" does not exist`);
+      else if (q.battle?.kind !== 'leader') errors.push(`${f}: leader badge "${x.id}": "${x.quest}" is not a Tech Leader's fight (kind leader)`);
+      else if (q.quest.stage !== x.stage) errors.push(`${f}: leader badge "${x.id}" is ${x.stage}, its leader's quest ${q.quest.stage}`);
+      if (badges.titles.some((t) => t.quest === x.quest)) errors.push(`${f}: leader badge "${x.id}": "${x.quest}" grants a title as well; a leader gives a badge`);
     }
     for (const t of badges.titles) {
       if (!quests.some((x) => x.id === t.quest)) errors.push(`${f}: title "${t.id}": quest "${t.quest}" does not exist`);

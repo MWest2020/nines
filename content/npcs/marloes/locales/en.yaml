@@ -1,0 +1,4 @@
+npc.name: "Marloes"
+idle.1: "Marloes: Everything this city ships goes past my dashboard. Have a whiteboard session with Ingrid on the plaza first; then come and ship something."
+after.1: "Marloes: Release Captain. Wear it on Fridays; it scares the change board."
+after.2: "Marloes: Past this city the roads fork, one town per branch of tech. Your path points one way, but every road is open."

@@ -550,7 +550,7 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
 // east of Junior Village's library lane. A dirt road through the woods with two people on it who stop you
 // for a quick question (Tijs on a bench with his laptop, Saar with her courier bike and a scanner that will
 // not connect), and at the east end the relay hut, where Hanneke, the village's Ops Leader, waits. Past
-// her the road is closed for works: Medior City comes with the next milestone.
+// her the road runs on to Medior City (M2), behind a barrier that lifts once she is beaten.
 const ROAD_W = 40;
 const ROAD_H = 12;
 const ROAD_Y = 5; // the road's top row; two rows wide
@@ -573,7 +573,8 @@ function uplinkRoad() {
   }
   for (let y = 2; y < H - 1; y++) {
     if (y < ROAD_Y || y > ROAD_Y + 1) tree(m, 0, y, y % 3 === 0 ? 'orange' : 'green');
-    tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
+    // open in the east too since M2: the road runs on to Medior City
+    if (y < ROAD_Y || y > ROAD_Y + 1) tree(m, W - 1, y, y % 4 === 2 ? 'orange' : 'green');
   }
   // the road: the lane's pavement for a few steps, then a dirt road with a bend round a pond
   m.blob('ground', 0, ROAD_Y, 4, 2, SIDEWALK);
@@ -608,9 +609,13 @@ function uplinkRoad() {
   m.put('detail', 34, 4, U(362));
   signAt(m, 'relay-hut', 'detail', 32, 4, N(10), 'sign.uplink.hut', 1); // a note in the window, read from the road
   m.object('npc-3', 'spawn', 33, ROAD_Y, { facing: 'down' }); // Hanneke, the Ops Leader, in front of her hut
-  // past her, the road works: barriers across the road and a sign
-  for (const y of [ROAD_Y, ROAD_Y + 1]) m.put('detail', W - 2, y, U(222), true);
+  // past her, the road on to Medior City (M2): a gate (doors with town: medior), its barrier on the props layer,
+  // which the world lifts once the road is open: once Hanneke is beaten (her fight guards the road under worldMap)
+  m.blob('ground', 36, ROAD_Y, 4, 2, SIDEWALK);
+  m.fill('ground', 38, ROAD_Y, 2, 2, SIDEWALK[4]);
+  for (const y of [ROAD_Y, ROAD_Y + 1]) m.put('props', W - 1, y, U(222));
   signAt(m, 'road-works', 'detail', W - 3, ROAD_Y - 1, TT(83), 'sign.uplink.works');
+  for (const y of [ROAD_Y, ROAD_Y + 1]) m.object(`to-medior-${y - ROAD_Y + 1}`, 'door', W - 1, y, { to_map: 'medior-city', to_point: 'village-road', town: 'medior' });
   // back to the village
   for (const y of [ROAD_Y, ROAD_Y + 1]) m.object(`village-lane-${y - ROAD_Y + 1}`, 'door', 0, y, { to_map: 'junior-village', to_point: 'uplink-road' });
   m.object('village-lane', 'spawn', 1, ROAD_Y, { facing: 'right' }); // in from Junior Village
@@ -1085,6 +1090,10 @@ function mediorCity() {
   m.object('night-bus-stop', 'spawn', 20, 13, { facing: 'down' });
   // the gate to Senior Metropolis (DESIGN.md, Senior Metropolis): Noor, and the road back from it
   m.object('gate-senior', 'spawn', W - 2, 13, { facing: 'down' });
+  // the world map's M2 (release flag worldMap; docs/explanation/world-map.md): Ingrid's interview moved into
+  // the city, on the plaza; Marloes, the Delivery Leader, in front of The Stack
+  m.object('npc-10', 'spawn', 12, 20, { facing: 'down', release: 'worldMap' }); // Ingrid, at a whiteboard on the plaza
+  m.object('npc-11', 'spawn', 20, 12, { facing: 'down', release: 'worldMap' }); // Marloes, the Delivery Leader
   m.object('metropolis-road-exit', 'spawn', W - 2, 15, { facing: 'left' });
   for (const y of [14, 15, 16]) m.object(`road-to-metropolis-${y - 13}`, 'door', W - 1, y, { to_map: 'senior-metropolis', to_point: 'city-road', town: 'senior' });
 
@@ -1310,6 +1319,7 @@ function byteBakery() {
   table(m, 11, 6, { chair: 'right' });
   m.put('detail', 13, 8, IN(16), true);
   m.object('npc-1', 'spawn', 7, 2); // Lotte, the baker
+  m.object('coffee-counter', 'shop', 6, 3, { shop: 'bakery', release: 'worldMap' }); // coffee to go, for a fight
   return m;
 }
 
@@ -1362,6 +1372,8 @@ function cafeLocalhost() {
   m.object('npc-7', 'spawn', 13, 7); // Ilse, it depends
   m.object('npc-8', 'spawn', 3, 8); // Tabitha, tabs
   m.object('meme-board', 'board', 3, 1);
+  // the counter's coffee to go, for a fight (the turn layer's backpack; release flag worldMap)
+  m.object('coffee-counter', 'shop', 1, 5, { shop: 'cafe', release: 'worldMap' });
   m.object('jukebox', 'jukebox', 12, 2);
   m.object('cafe-router', 'terminal', 13, 5, { host: 'cafe-gw-01' });
   m.object('case-laptop', 'terminal', 12, 4, { host: 'case-00' });
@@ -1679,6 +1691,7 @@ function kernelKoffie() {
   m.put('detail', 13, 2, IN(16), true);
   m.put('detail', 13, 8, IN(17), true);
   m.object('npc-1', 'spawn', 2, 4); // Floor, the barista
+  m.object('coffee-counter', 'shop', 1, 5, { shop: 'koffie', release: 'worldMap' }); // coffee to go, for a fight
   m.object('npc-2', 'spawn', 5, 6); // Teun, the architect of boxes
   m.object('npc-3', 'spawn', 8, 5); // Noa, who writes the RFC first
   m.object('npc-4', 'spawn', 12, 6); // Pim, a junior you mentor

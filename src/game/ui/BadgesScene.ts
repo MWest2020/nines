@@ -69,8 +69,10 @@ export class BadgesScene extends Screen {
     rows.forEach((row, r) => {
       const y = ROW_Y + r * ROW_H;
       out.push(pixelText(this, P.x + 8, y + 8, ellipsize(row.label, SEALS_X - P.x - 12), C.mist));
+      // a town's Tech Leader's badge joins its row (release flag worldMap): five seals close up to fit
+      const step = row.items.length > 4 ? Math.min(STEP, Math.floor((P.x + P.w - 4 - SEALS_X - SEAL) / (row.items.length - 1))) : STEP;
       row.items.forEach((item, i) => {
-        const x = SEALS_X + i * STEP;
+        const x = SEALS_X + i * step;
         const index = this.slots.length;
         this.slots.push(item);
         const img = this.add.image(x, y, SEALS_KEY, item.seal).setOrigin(0);
