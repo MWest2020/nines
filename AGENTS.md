@@ -34,6 +34,18 @@ that breaks one.
    no gym and no trainer (DESIGN.md, Badges, certificates and the library). The word certificate is kept for
    hands-on terminal exams modelled on real exams' public objectives: our own names, a "modelled on"
    line, no logo and nothing that implies endorsement (DESIGN.md, Badges, certificates and the library).
+   **Scoped exception (Mark, 15 Dec 2026, on the turn-based fights of #160, with a screenshot of a classic
+   handheld battle screen):** "Yeah, this is still like the interview mechanism. [...] I want like in the
+   picture. But instead of [the hero] Nines and instead of [the opponent] the tech lead. I have seen people do
+   it." While the release flag `worldMap` is on, a Tech Leader's fight and an interview play on a battle scene
+   in that genre's layout: the opponent from the front on a platform at the upper right with a box (name, a
+   level, its meter), the player from behind on a platform at the lower left with theirs, a message box along
+   the bottom that types each line, a menu beside it, slide-ins, hits, bars that drain, the opponent giving in,
+   a short jingle (DESIGN.md, The battle scene). That layout is all that comes back: every figure, frame,
+   sound, word and name is our own (tools/art/battle.mjs, our palette, our square boxes, our three-item menu
+   Answer · Backpack · Walk away, our meters Confidence and Resolve, Doubt and the rest), never the franchise's
+   sprites, fonts, box shapes, sounds, menu words, "HP", "fainted", "used ...!", "It's super effective" or any
+   of its text. Every other battle keeps the war room, and with the flag off the scene is not in the build.
    **Scoped exception (Mark, 15 Dec 2026, issue #160, the world map; release flag `worldMap`):** "Yeah a
    tech leader should give the badge", and "I want the interviews, the terminal, and the tech leader
    battles to be quite like a [classic monster-RPG] battle [...] So, no [creatures] (yet). Just Nines and

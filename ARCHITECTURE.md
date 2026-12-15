@@ -195,6 +195,8 @@ src/
                     (the screen's shape, the menu's Rotate tip),
                     terminal.css, wire.ts (to the GameApi)
     battle/         BattleOverlay.ts (DOM) + battle.css, open.ts (open, record, reward, gate line)
+                    stage/ (release flag worldMap, loaded with import()): StageBattle.ts + stage.css, the
+                    battle scene over the same Screen
     touch/          layout.ts (pure: where the view and controls go), controls.ts (the D-pad and
                     buttons, DOM), pad.ts (their events), settings.ts, viewport.ts (soft keyboard, the
                     page's own size)
@@ -2338,6 +2340,39 @@ ships in every build; the game turns it on only with `WORLD_MAP` (`src/core/flag
   is on, its `quest`, `battle` and `npc` fields replace those of the folder's files at the top level, and the
   result is checked against their schemas. Its locale keys count as used in every build. Ingrid's interview
   moves to Medior City's plaza this way under `worldMap`.
+
+## The battle scene (release flag worldMap)
+
+Mark, 15 Dec 2026 (DESIGN.md, The battle scene; AGENTS.md rule 1's exception of that day): a turn-based fight in
+the genre's layout, our own figures and frames. Three parts, none of them in a build without the world map:
+
+- **`src/battle/stage.ts`** (pure, `tests/battle/stage.test.ts`): `stageMessages(entries, shown, names)` retells
+  the Screen's new transcript entries as the message box's lines, in order, each with an effect (`enter`,
+  `foe-hit`, `foe-crit`, `me-hit`, `heal`, `phase`, `foe-out`, `me-out`) and the meter value to show once it is
+  up, so a bar drains with its line; questions are not lines (`questionOf` gives the round's prompt for the menu
+  and the panel). `endMessage` is the last line of a fight. `playerLevel(xp)` and `foeLevel(maxPressure)` are the
+  boxes' cosmetic levels. `composeBack(sheet, outfitSpec)` dresses the player's back from
+  `assets/sprites/battle/back.png` (a column per layer: body, top, hair, accessory; a row per drip shape; drip's key
+  colours swapped with `core/drip.ts keySwap`, as the walking sheet is).
+- **`src/game/battle/stage/StageBattle.ts`** + `stage.css`: `StageBattle extends BattleOverlay` (now exported, its
+  members protected, its first render in `start()` so a subclass can build first). It keeps the overlay's
+  Screen, cards, prompt, backpack, hints drawer, end screen, debrief, keys and back button; it moves the
+  transcript behind a **Log** button, and adds the scene (backdrop, platforms drawn once on a canvas, the front
+  figure as an `<img>`, the back on a canvas, the two boxes as meters), the message box with its typewriter and
+  **Next**, and the menu. `set()` turns each step's new entries into lines and queues them; when the queue is
+  empty in review it calls `S.next`, otherwise it shows the menu, the panel or the end. Lines go to a polite live
+  region whole; with `prefers-reduced-motion` nothing types or moves. Jingles are `game/ui/chiptune.ts`'s
+  `playTune` with our own notes; the ♪ setting is `nines.battle.sound` in `localStorage`.
+- **Figures** (`tools/art/battle.mjs`, written and checked with the rest by `draw-art.mjs`): front figures for
+  hanneke, marloes, ingrid and noor (40 × 48) and the back sheet (48 × 40 per layer), drawn from shapes with an
+  ink outline and a shade on the right, in the palette. They are imported with `?inline` (data URLs in the
+  scene's chunk), so no file of them is emitted unless the chunk is.
+
+`open.ts` loads the module with `import()` behind `BATTLE_STAGE` (`__NINES_WORLD_MAP__`, defined by
+`vite.config.ts` from the flag), only for a fight the turn layer plays (`turnRulesOf` not null), and passes the
+NPC's id, the player's name, XP and outfit. With the flag off the bundler drops the import; `tools/check-dist.mjs`
+refuses `StageBattle`, the scene's `nbs-` classes, the sound setting's key and the figures (by hash and inlined)
+in such a build.
 
 ## Dependencies
 

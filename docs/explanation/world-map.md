@@ -137,6 +137,11 @@ any game or engine. While `worldMap` is on, every Tech Leader's fight and every 
   and no items: a perfect play wins, the worst loses, and a leader forgives two complete misses wherever they
   fall (a miss after the strongest modifiers costs at most a third of Confidence). Hanneke and Marloes have
   Confidence 160 for it; a third miss still loses.
+- **On the battle scene (Mark, 15 Dec 2026).** "I want like in the picture. But instead of [the hero] Nines and
+  instead of [the opponent] the tech lead." Every one of these fights plays on a battle scene in that genre's
+  layout: the leader or interviewer from the front at the upper right, Nines from behind at the lower left, a box
+  each with a name, a level and the meter, the turn told line by line in a message box, the menu beside it, our
+  own figures, frames, words and jingles (DESIGN.md, The battle scene; AGENTS.md rule 1's exception).
 
 **Answer is damage.** The leader has a meter of their own (Hanneke's is **Resolve**; a leader may name
 theirs) that starts at, say, 120. A good answer deals the round's stakes as damage (the number pops over
