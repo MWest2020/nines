@@ -15,7 +15,7 @@
 import type { Translate } from '../../core/i18n';
 import { nanoKey, nanoPromptLine, nanoShortcuts, nanoTypeText, NANO_VERSION, newNano, type NanoEffect, type NanoState } from '../../terminal/nano';
 import { newVim, typeText, vimKey, vimRuler, vimStatus, type VimEffect, type VimState } from '../../terminal/vim';
-import { textDelta } from './ime';
+import { plainPunctuation, textDelta } from './ime';
 
 export type ModalMode = 'vim' | 'nano';
 
@@ -282,7 +282,10 @@ export class ModalEditor {
     // keyboard's word, by contrast, is fed letter by letter)
     if (this.composing && this.dead) return;
     const v = this.catcher.value;
-    const { back, text } = textDelta(this.sent, v);
+    const delta = textDelta(this.sent, v);
+    const back = delta.back;
+    // an iPhone's curly quote or em dash is the key the player pressed: " ' -- (ime.ts)
+    const text = plainPunctuation(delta.text);
     this.sent = v;
     for (let i = 0; i < back && this.isOpen; i++) this.feed('Backspace');
     if (text.length > 1) this.paste(text);
