@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Nines' privacy manifest (docs/how-to/ios.md). No tracking, no tracking domains and no collected
+  data: the save stays in the WebView's localStorage on the device, the app makes no request of its
+  own (AGENTS.md, rule 3; the mentor hint is web only), and the App Store purchase is Apple's own
+  record, read on the device. The app itself calls no required-reason API (Capacitor and the
+  purchase plugin carry their own manifests). tests/ios.test.ts keeps this file honest.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>

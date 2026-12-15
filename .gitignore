@@ -20,3 +20,9 @@ __pycache__/
 test-results/
 /dist-site/
 .wrangler/
+# iOS signing material and fastlane's own output never enter the repo either (docs/how-to/ios.md)
+*.mobileprovision
+*.p8
+*.cer
+fastlane/report.xml
+fastlane/README.md
