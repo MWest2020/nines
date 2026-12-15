@@ -1,0 +1,161 @@
+# The Delivery Leader: getting changes out safely in a team. Git (a conflict, an undo on a shared branch), a
+# pipeline in order, a flaky test, a slow build, a restarting container, a heavy image, a bad rollout; two
+# practice rounds for the long version. Three typed commands (git, docker, kubectl), commands the city's quests
+# teach. Resolve 120, eight rounds of stakes 20 and cost 30, Confidence 160; turn-based with her own moves (a
+# deadline, a curveball, a hotfix Friday, and in her second phase a change freeze). The content validator plays it
+# turn by turn: a perfect play wins, the worst loses, two misses anywhere are forgiven.
+schema: 1
+kind: leader
+attacker: attacker
+intro: [intro.1, intro.2]
+trigger: {kind: npc}
+meters: {confidence: 160, pressure: 120}
+opponent: {encounter: opponent.encounter}
+turns:
+  speed: 6
+  moves:
+    - {id: deadline, name: move.deadline, line: move.deadline.line, power: 8}
+    - {id: curveball, name: move.curveball, line: move.curveball.line, power: 0, status: rattled}
+    - {id: hotfix, name: move.hotfix, line: move.hotfix.line, power: 4, status: fatigue}
+    - {id: freeze, name: move.freeze, line: move.freeze.line, power: 8, phase: 2}
+leader:
+  retreat: {map: medior-city, point: stack-exit}
+  phases:
+    - {at: 50, line: phase.1}
+rounds:
+  - id: conflict
+    type: tradeoff
+    move: plan
+    prompt: [conflict.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: talk, grade: best, text: conflict.talk.text, why: conflict.talk.why}
+      - {id: mine, grade: fair, text: conflict.mine.text, why: conflict.mine.why}
+      - {id: force, grade: weak, text: conflict.force.text, why: conflict.force.why}
+      - {id: close, grade: weak, text: conflict.close.text, why: conflict.close.why}
+  - id: revert
+    type: command
+    attack: revert.attack
+    prompt: [revert.prompt.1]
+    stakes: 20
+    cost: 30
+    accept:
+      - "git revert a1b2c3d"
+      - "git revert --no-edit a1b2c3d"
+      - "git revert a1b2c3d --no-edit"
+      - "git revert -e a1b2c3d"
+    fair: ["git revert -n a1b2c3d", "git revert --no-commit a1b2c3d"]
+    why: revert.why
+    fair_why: revert.fair_why
+  - id: pipeline
+    type: order
+    prompt: [pipeline.prompt.1]
+    stakes: 20
+    cost: 30
+    items:
+      - {id: lint, text: pipeline.lint.text, why: pipeline.lint.why}
+      - {id: build, text: pipeline.build.text, why: pipeline.build.why}
+      - {id: staging, text: pipeline.staging.text, why: pipeline.staging.why}
+      - {id: smoke, text: pipeline.smoke.text, why: pipeline.smoke.why}
+      - {id: prod, text: pipeline.prod.text, why: pipeline.prod.why}
+  - id: flaky
+    type: tradeoff
+    move: mitigate
+    attack: flaky.attack
+    prompt: [flaky.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: quarantine, grade: best, text: flaky.quarantine.text, why: flaky.quarantine.why}
+      - {id: retry, grade: fair, text: flaky.retry.text, why: flaky.retry.why}
+      - {id: delete, grade: weak, text: flaky.delete.text, why: flaky.delete.why}
+      - {id: rerun, grade: weak, text: flaky.rerun.text, why: flaky.rerun.why}
+  - id: logs
+    type: command
+    prompt: [logs.prompt.1]
+    stakes: 20
+    cost: 30
+    accept:
+      - "docker logs --tail 100 shop-api"
+      - "docker logs -n 100 shop-api"
+      - "docker logs shop-api --tail 100"
+      - "docker logs shop-api -n 100"
+      - "docker container logs --tail 100 shop-api"
+      - "docker container logs -n 100 shop-api"
+      - "docker logs shop-api | tail -n 100"
+      - "docker logs shop-api | tail -100"
+      - "docker logs shop-api 2>&1 | tail -n 100"
+      - "podman logs --tail 100 shop-api"
+      - "podman logs shop-api --tail 100"
+    fair: ["docker logs shop-api", "docker logs -f shop-api", "docker logs --follow shop-api", "docker container logs shop-api"]
+    why: logs.why
+    fair_why: logs.fair_why
+  - id: cache
+    type: tradeoff
+    move: mitigate
+    prompt: [cache.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: lockfile, grade: best, text: cache.lockfile.text, why: cache.lockfile.why}
+      - {id: parallel, grade: fair, text: cache.parallel.text, why: cache.parallel.why}
+      - {id: skip, grade: weak, text: cache.skip.text, why: cache.skip.why}
+      - {id: vendor, grade: weak, text: cache.vendor.text, why: cache.vendor.why}
+  - id: image
+    type: tradeoff
+    move: design
+    attack: image.attack
+    prompt: [image.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: multistage, grade: best, text: image.multistage.text, why: image.multistage.why}
+      - {id: slim, grade: fair, text: image.slim.text, why: image.slim.why}
+      - {id: prune, grade: weak, text: image.prune.text, why: image.prune.why}
+      - {id: squash, grade: weak, text: image.squash.text, why: image.squash.why}
+  - id: rollout
+    type: command
+    attack: rollout.attack
+    prompt: [rollout.prompt.1]
+    stakes: 20
+    cost: 30
+    accept:
+      - "kubectl rollout undo deployment/shop-api"
+      - "kubectl rollout undo deployment shop-api"
+      - "kubectl rollout undo deploy/shop-api"
+      - "kubectl rollout undo deploy shop-api"
+      - "kubectl rollout undo deployments/shop-api"
+    fair: ["kubectl rollout history deployment/shop-api", "kubectl rollout history deployment shop-api", "kubectl rollout history deploy/shop-api", "kubectl rollout status deployment/shop-api"]
+    why: rollout.why
+    fair_why: rollout.fair_why
+  - id: review
+    type: tradeoff
+    extra: true
+    prompt: [review.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: split, grade: best, text: review.split.text, why: review.split.why}
+      - {id: slog, grade: fair, text: review.slog.text, why: review.slog.why}
+      - {id: approve, grade: weak, text: review.approve.text, why: review.approve.why}
+      - {id: nits, grade: weak, text: review.nits.text, why: review.nits.why}
+  - id: ready
+    type: tradeoff
+    extra: true
+    prompt: [ready.prompt.1]
+    stakes: 20
+    cost: 30
+    options:
+      - {id: readiness, grade: best, text: ready.readiness.text, why: ready.readiness.why}
+      - {id: delay, grade: fair, text: ready.delay.text, why: ready.delay.why}
+      - {id: liveness, grade: weak, text: ready.liveness.text, why: ready.liveness.why}
+      - {id: replicas, grade: weak, text: ready.replicas.text, why: ready.replicas.why}
+hints:
+  - {id: revert, round: revert, when: 'attempts >= 1 || misses >= 1', text: hint.revert}
+  - {id: logs, round: logs, when: 'attempts >= 1 || misses >= 1', text: hint.logs}
+  - {id: rollout, round: rollout, when: 'attempts >= 1 || misses >= 1', text: hint.rollout}
+  - {id: calm, when: 'confidence <= 50', text: hint.calm}
+outro:
+  won: [won.1]
+  lost: [lost.1]

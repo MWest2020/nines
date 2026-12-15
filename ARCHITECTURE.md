@@ -1253,7 +1253,7 @@ own); it never sees content files. OpenTofu's `*.tf` files are read by our own H
 ```json
 {
   "format": "nines-save",
-  "version": 13,
+  "version": 14,
   "game": {
     "locale": "nl",
     "money": 350,
@@ -1287,6 +1287,9 @@ own); it never sees content files. OpenTofu's `*.tf` files are read by our own H
     "stars": ["disk-full"],
     "intro": "done",
     "profile": {"name": "Robin", "gender": "girl", "age": 34, "household": "husband"},
+    "lastTown": "medior",
+    "visited": ["junior", "medior"],
+    "bag": {"coffee": 2},
     "outfit": {"skin": "peach", "hair": "short", "hairColour": "black", "face": "none",
                "top": "longsleeve-grey", "bottom": "trousers-navy", "shoes": "sneakers-brick",
                "accessory": "headphones-gold"},
@@ -1310,7 +1313,9 @@ player's shell configuration and `shell` their login shell (DESIGN.md, Your own 
 `arcade` the best score per arcade game (DESIGN.md, Senior Metropolis); `par` the fewest commands a
 terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in challenge mode
 (DESIGN.md, Challenge mode); `intro` where the new-game intro stands (`new`, `home`, `done`) and
-`profile` its answers, null until given (DESIGN.md, The new-game intro).
+`profile` its answers, null until given (DESIGN.md, The new-game intro); `lastTown` the last career town
+walked into, `visited` the career towns reached, and `bag` what the player carries for a fight (coffee),
+since format 14 (docs/explanation/world-map.md, Save format).
 
 - **Versioning.** `version` is the save format, not the game version. A format change bumps
   `SAVE_VERSION` and adds `MIGRATIONS[n]`, a pure function from version n to n+1; loading runs
@@ -1349,7 +1354,17 @@ terminal quest was won in, per quest (DESIGN.md, Par); `stars` the quests won in
   (2 Dec 2026, par on terminal quests) adds `par`; `MIGRATIONS[10]` starts it empty (no run was
   counted before). Loading keeps whole counts from 0 to 10000 only; a broken one is dropped. Version 12
   (2 Dec 2026, challenge mode) adds `stars`; `MIGRATIONS[11]` starts it empty (nobody could play a
-  challenge before). Loading keeps quest ids as strings, each once. Version 13 (12 Dec 2026, the new-game
+  challenge before). Loading keeps quest ids as strings, each once. Version 14 (15 Dec 2026, the world
+  map's M2 behind the release flag `worldMap`) adds `lastTown`, `visited` and `bag`; `MIGRATIONS[13]` sets
+  the last town to the town of the map the save stands on (Junior Village on any other map), visits Junior
+  Village, that town and each town whose gate interview the save has won (Ingrid's, Noor's), and leaves the
+  backpack empty. A visited career town's road stays open whoever guards its gate (`core/game.ts roadOpen`),
+  so a player past Ingrid keeps Medior City when Hanneke takes the gate over; `arrive` (on every map change)
+  makes a town map the last town and visits it only while its road is open, so a test-route jump opens
+  nothing. Loading keeps a non-empty last town, string town ids (else Junior Village) and whole counts from 1
+  to 5 in the backpack, dropping the rest. Transfer progress leaves the three out of a code while they hold a
+  new game's values (`core/transfer.ts compact`) and puts them back before checking, so a new game still fits
+  one QR code. Version 13 (12 Dec 2026, the new-game
   intro behind the release flag `newGameIntro`) adds `intro` and `profile`; `MIGRATIONS[12]` sets `intro`
   to `done` and `profile` to null, so every save from before skips the intro and its player stays
   "Nines". A new game has `intro: "new"`. Loading keeps `new` and `home` and turns anything else into
@@ -2248,10 +2263,61 @@ there (`TalkEvent.travel`, the taxi's fade). The test route's practice fight nev
 doors onto it at the east end of the library lane and the arrival spawn `uplink-road` (objects only; the
 lane's pavement, the trees that made way for it and a hedge across its end are the only tile changes; the
 hedge is the doors' barrier on the props layer, solid with the flag off and lifted with it on), the NPCs `tijs`, `saar` and `hanneke` (sprites from the drip layers,
-tools/art/draw-art.mjs), the quests `uplink-tijs`, `uplink-saar` and `uplink-leader`, the title
-`village-operator` (a `release` on a title in badges.yaml, left out by the loader with its flag off) and
-`content/locales/release/worldMap`. `tools/check-dist.mjs` refuses a `dist/` that names the road, Hanneke or
-the title. CI builds the flag-on copy, checks it and plays it (`tests/e2e/worldmap_smoke.py`).
+tools/art/draw-art.mjs), the quests `uplink-tijs`, `uplink-saar` and `uplink-leader`, the leader badge
+`village-operator` (a `release` in badges.yaml `leaders`, left out by the loader with its flag off; until M2 a
+title) and `content/locales/release/worldMap`. M2 adds the road's gate to Medior City at its east end (doors
+with `town: medior`; Hanneke's fight is that gate, `trigger: {kind: gate, town: medior}`), the NPCs `marloes`
+and `dirk`, the quest `medior-leader` and its badge `release-captain`, two flagged spawns in Medior City
+(`npc-10` for Ingrid, `npc-11` for Marloes), the cafés' coffee counters, Ingrid's release overlay and Petra's suggestion
+lines (`worldmap.suggest.<path>`). `tools/check-dist.mjs` refuses a `dist/` that names any of it. CI builds the flag-on copy, checks it and plays it (`tests/e2e/worldmap_smoke.py`).
+
+## The turn layer (release flag worldMap)
+
+Mark, 15 Dec 2026 (#160): "I want the interviews, the terminal, and the tech leader battles to be quite like a
+[classic monster-RPG] battle." Our own small loop, `src/battle/turns.ts`, pure and unit-tested
+(tests/battle/turns.test.ts), on top of the engine, which still grades every answer and decides won or lost. It
+ships in every build; the game turns it on only with `WORLD_MAP` (`src/core/flags.ts`), for a battle that
+`isTurnBased`: kind leader, kind design (interviews) or one with a `turns` block.
+
+- **Rules.** `turnRulesOf(quest, spec)`: the battle's `turns` block (`speed`, `moves: [{id, name, line, power,
+  status?, phase?}]`, keys of the quest) or its kind's defaults (global keys `ui.battle.turn.move.*`; an
+  interviewer's moves have power 0). `TurnState`: the turn number, the opponent's moves used so far (`acts`, the
+  next is the next in its list among those of the current phase), the player's statuses with the turns left,
+  and who moved first this turn.
+- **A turn.** `beginTurn` decides speed (`PLAYER_SPEED` 6 plus the statuses' speed against `turns.speed`; ties
+  to the player) and lets a quicker opponent `foeAct` at once; the player then answers (`answerTurn`: the
+  engine's `answerRound` with `costMod`, 1.5 while rattled, which the answer ends) or drinks a coffee
+  (`drinkCoffee`: +`COFFEE_HEAL` 30 up to full, fatigue gone, focused); a slower opponent acts after; `endTurn`
+  drains on-call fatigue (4) and counts the statuses down. `foeAct` costs `round(power × mod)` Confidence, mod
+  `PHASE_BOOST` 1.5 from a leader's second phase (`phaseOf`: one more per phase line passed), and Confidence 0
+  is lost. Nothing is random.
+- **Fairness.** `simulate(rules, battle, state, pick)` plays a fight to its end with one answer per round and
+  no items. The content validator runs it for every turn-based fight: a perfect play wins, the worst loses,
+  and a leader wins with two complete misses in any two rounds; a move's power after the boost is at most a
+  third of Confidence, an interviewer's is 0, a move may wait only for a phase the fight has.
+- **The screen** (`src/battle/screen.ts`): `openScreen(b, {turns, bag})` adds a `TurnView` and the phase
+  `act` before `answer`; `choose` (answer, items), `back`, `useCoffee` (takes the action: review, then the next
+  turn on the same round), `useHaiku`/`canHaiku`/`struck` (`src/battle/haiku.ts`: strike a weak card, else a
+  fair one in a pick-one round; set an order's first step; name a command's tool; paid by the overlay first
+  through the hint gate under `haikuKey(round)`, which `core/tokens.ts` counts as one of the quest's hints).
+  New transcript entries: `turn`, `foe`, `item`, `drain`, `haiku`. A retry starts the turns over and keeps the
+  backpack as spent. The overlay renders the act phase's row (Answer, Backpack, Walk away), the backpack, the
+  statuses under the player's plate, the opponent's move in the caption and the transcript, and calls
+  `useItem` so the store takes the coffee out of the save at once (`GameStore.useBagItem`).
+- **Items in the world.** A shop item with `bag: true` (coffee, `release: worldMap`, `at: [cafe, bakery,
+  koffie]`) goes into `GameState.bag`, at most `BAG_MAX` 5 (`buy` refuses `full`); the cafés' counters are
+  shop objects with `release: worldMap` (left out by the loader with the flag off, like a flagged spawn or
+  terminal), and a shop or item with `release` in shop.yaml likewise.
+- **Losing to a leader** (`retreatTo` in `src/game/battle/open.ts`): the café of `GameState.lastTown` (a town's
+  `cafe: {map, point, host}` in roadmap.yaml, checked by the validator), else the leader's `retreat`; the bridge
+  says `ui.battle.leader.cafe`, travels, and on arrival the host says one of `ui.battle.leader.best.*`.
+- **Leader badges** (`content/badges.yaml leaders`, `LeaderBadgeSpec`): `grant` and `fitBadges` give the badge
+  of a beaten leader's quest into `badges`; `badgeCase` puts it at the end of its stage's row; the validator
+  wants a battle of kind leader of the badge's stage, a seal of its own, and no title on the same quest.
+- **Release overlays** (`content/quests/<id>/release/<flag>.yaml`, `schemas/overlay.schema.json`): while the flag
+  is on, its `quest`, `battle` and `npc` fields replace those of the folder's files at the top level, and the
+  result is checked against their schemas. Its locale keys count as used in every build. Ingrid's interview
+  moves to Medior City's plaza this way under `worldMap`.
 
 ## Dependencies
 

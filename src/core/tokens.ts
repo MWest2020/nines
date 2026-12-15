@@ -15,6 +15,7 @@
 // - Homelab income (the Raspberry Pi's €10) and tech debt are not scaled: the Pi does not care
 //   who wrote the fix.
 
+import { haikuKey } from '../battle/haiku';
 import { own } from '../rules/own';
 import { questState } from './progress';
 import type { GameState } from './save';
@@ -33,11 +34,12 @@ export const scaled = (amount: number, percent: number): number => Math.max(0, M
 /** Hints paid for on a quest, as stored. */
 export const hintsTaken = (game: GameState, questId: string): string[] => own(game.hints, questId) ?? [];
 
-/** The locale keys of a quest's hints, terminal or battle. */
+/** The keys of a quest's hints, terminal or battle: their locale keys, and a battle round's haiku hint
+ *  (src/battle/haiku.ts, the turn layer's backpack), which is paid the same way. */
 function hintKeys(rules: Pick<Rules, 'quests'>, questId: string): string[] | undefined {
   const q = rules.quests.find((x) => x.id === questId);
   if (!q) return undefined;
-  return [...(q.scenario?.hints ?? []), ...(q.battle?.hints ?? [])].map((h) => h.text);
+  return [...[...(q.scenario?.hints ?? []), ...(q.battle?.hints ?? [])].map((h) => h.text), ...(q.battle?.rounds ?? []).map((r) => haikuKey(r.id))];
 }
 
 /** Paid hints that the quest still has: a renamed or hand-edited key never lowers a reward. */

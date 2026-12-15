@@ -1133,13 +1133,20 @@ DRESSED.hanneke = ['content/npcs/hanneke/hanneke.png', look(['wood', 'bark'], ['
 DRESSED.tijs = ['content/npcs/tijs/tijs.png', look(['porcelain', 'porcelainShade'], ['sand', 'wood'], { hair: 'curls', face: 'beard', top: 'longsleeve', bottom: 'cargo', shoes: 'boots', accessory: 'laptop' }, { top: { main: 'forest', shade: 'deepGreen' }, bottom: { main: 'sand', shade: 'wood', accent: 'bark' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'grey', accent: 'sky' } })];
 DRESSED.saar = ['content/npcs/saar/saar.png', look(['deep', 'deepShade'], ['ink', 'shadow'], { hair: 'ponytail', top: 'hoodie', bottom: 'trousers', shoes: 'sneakers', accessory: 'cap' }, { top: { main: 'gold', shade: 'orange' }, bottom: { main: 'shadow', shade: 'ink' }, shoes: { main: 'ink', accent: 'gold' }, accessory: { main: 'orange', shade: 'clay', accent: 'paper' } })];
 
+// Medior City's Delivery Leader (the world map's M2, release flag worldMap): Marloes, in a blazer over a tee, with
+// her laptop on one arm
+DRESSED.marloes = ['content/npcs/marloes/marloes.png', look(['tan', 'tanShade'], ['bark', 'shadow'], { hair: 'ponytail', top: 'blazer', bottom: 'trousers', shoes: 'boots', accessory: 'laptop' }, { top: { main: 'clay', shade: 'brick', accent: 'paper' }, bottom: { main: 'ink', shade: 'shadow' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'grey', accent: 'sky' } })];
+
+// Dirk, a road worker in hi-vis and a cap, where Ingrid stood at the village's east road (M2, release flag worldMap)
+DRESSED.dirk = ['content/npcs/dirk/dirk.png', look(['porcelain', 'porcelainShade'], ['sand', 'wood'], { hair: 'short', face: 'beard', top: 'hoodie', bottom: 'cargo', shoes: 'boots', accessory: 'cap' }, { top: { main: 'orange', shade: 'clay' }, bottom: { main: 'night', shade: 'ink', accent: 'bark' }, shoes: { main: 'bark', shade: 'shadow' }, accessory: { main: 'gold', shade: 'sand', accent: 'ink' } })];
+
 export function drawDressed() {
   const layers = Object.fromEntries(LAYER_ORDER.map((l) => [l, drawLayer(l)]));
   return Object.values(DRESSED).map(([file, outfit]) => [file, composeOutfit(layers, outfit)]);
 }
 
 // ---- certificate seals (DESIGN.md, Certificates and the library): one 24 x 24 seal per
-// certificate (a title is words, never a seal), in a row: a rosette with ribbon tails and the topic's own pixel icon. The
+// certificate and per Tech Leader's badge (a title is words, never a seal), in a row: a rosette with ribbon tails and the topic's own pixel icon. The
 // Certificates screen shows an earned one in colour and an unearned one as a silhouette. Our own
 // shapes: a seal on a certificate, never a franchise's badge or a vendor's logo.
 
@@ -1159,6 +1166,10 @@ const ICONS = {
   // a compass rose: north and south points on a ring
   compass: ['....#.....', '...###....', '.#######..', '#..###..#.', '#..#.#..#.', '#..###..#.', '.#######..', '...###....', '....#.....', '..........'],
   shield: ['..........', '.########.', '.#......#.', '.#..##..#.', '.#.####.#.', '.#..##..#.', '..#....#..', '...#..#...', '....##....', '..........'],
+  // the relay hut's mast: an antenna with two waves (Hanneke, the Ops Leader's badge)
+  relay: ['.#......#.', '#..#..#..#', '#.#....#.#', '#..#..#..#', '.#..##..#.', '....##....', '...#..#...', '...####...', '..#....#..', '..........'],
+  // a parcel with an arrow out of it: a release shipped (Medior City's Delivery Leader's badge)
+  ship: ['......#...', '......##..', '.#########', '......##..', '......#...', '.######...', '.#..#..#..', '.#..#..#..', '.######...', '..........'],
 };
 
 /** Per seal: the disc's colour, the icon and its colour, the ribbons' colour. */
@@ -1170,6 +1181,9 @@ export const SEALS = [
   { disc: P.night, icon: 'page', ink: P.ice, ribbon: P.water },
   { disc: P.deepGreen, icon: 'compass', ink: P.leaf, ribbon: P.forest },
   { disc: P.plum, icon: 'shield', ink: P.paper, ribbon: P.lilac },
+  // the Tech Leaders' badges (Mark, 15 Dec 2026, #160; release flag worldMap): the same rosette, a leader's icon
+  { disc: P.shadow, icon: 'relay', ink: P.gold, ribbon: P.night },
+  { disc: P.brick, icon: 'ship', ink: P.paper, ribbon: P.clay },
 ];
 
 export function drawSeals() {

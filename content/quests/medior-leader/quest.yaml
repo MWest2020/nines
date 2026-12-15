@@ -1,0 +1,23 @@
+# Marloes, Medior City's Delivery Leader (docs/explanation/world-map.md, M2; release flag worldMap): the second
+# Tech Leader fight, in front of The Stack. Git in a team, CI/CD, containers and a first Kubernetes question.
+# Turn-based like every leader since M2 (Mark, 15 Dec 2026, #160). Winning gives the Release Captain badge
+# (content/badges.yaml leaders), the badge the branch towns past Medior City will ask for. Open once the player
+# reached the city and had Ingrid's whiteboard session (requires).
+schema: 1
+id: medior-leader
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: cicd
+paths: [sre, systems, devops, platform, swe, ethical]
+roadmap_node: cicd-code-review
+requires: [rate-limiter-interview]
+release: worldMap
+giver: marloes
+start: {map: medior-city, object: npc-11}
+reward: {money: 450, xp: 60}
+dialogue:
+  offer: [offer.1, offer.2, offer.3]
+  active: [active.1]
+  done: [done.1, done.2]

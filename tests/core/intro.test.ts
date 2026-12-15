@@ -147,7 +147,7 @@ describe('the answers in the save', () => {
     // everything else of the answers stays
     const out = old('unsaid', 30, 'partner');
     expect(out.kind === 'ok' && out.game.profile).toEqual({ name: 'Robin', gender: 'unsaid', age: 30, household: 'mom' });
-    expect(SAVE_VERSION).toBe(13);
+    expect(SAVE_VERSION).toBe(14);
   });
 
   it('travel with Transfer progress like the rest of the save', () => {
@@ -172,7 +172,7 @@ describe('who sees the intro', () => {
     expect(needsIntro({ ...fresh, ticks: 3 }, true)).toBe(false);
   });
   it('existing saves skip it: every older format is migrated to done, with no answers and the name Nines', () => {
-    expect(SAVE_VERSION).toBe(13);
+    expect(SAVE_VERSION).toBe(14);
     expect(MIGRATIONS[12]!({ money: 5 })).toEqual({ money: 5, intro: 'done', profile: null });
     for (const version of [1, 5, 12]) {
       const out = deserialize(JSON.stringify({ format: 'nines-save', version, game: { money: 10, ticks: 0, player: { map: 'junior-village', x: 19, y: 15, facing: 'down' } } }), 'en');

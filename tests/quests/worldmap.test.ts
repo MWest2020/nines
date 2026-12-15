@@ -30,13 +30,15 @@ function play(id: string, pick: (r: BattleRound) => string[]) {
 }
 
 describe('Uplink Road in a build with worldMap', () => {
-  it('has the road, its three people and their quests, open from the start', () => {
+  it('has the road, its three people and their quests; the encounters open from the start, Hanneke after three village quests', () => {
     expect(bundle().maps.some((m) => m.id === 'uplink-road')).toBe(true);
-    for (const id of IDS) {
-      expect(quest(id).quest.release).toBe('worldMap');
-      expect(stateOf(newGame('en', 1), bundle(), id)).toBe('available');
-    }
-    expect(conversation(newGame('en', 1), bundle(), 'hanneke')?.offer).toBe('uplink-leader');
+    for (const id of IDS) expect(quest(id).quest.release).toBe('worldMap');
+    for (const id of ['uplink-tijs', 'uplink-saar']) expect(stateOf(newGame('en', 1), bundle(), id)).toBe('available');
+    // since M2 she guards the road to Medior City, in Ingrid's place, after the quests Ingrid asked for
+    expect(stateOf(newGame('en', 1), bundle(), 'uplink-leader')).toBe('locked');
+    const ready = { ...newGame('en', 1), quests: { 'disk-full': 'done' as const, 'service-down': 'done' as const, 'broken-pipeline': 'done' as const } };
+    expect(stateOf(ready, bundle(), 'uplink-leader')).toBe('available');
+    expect(conversation(ready, bundle(), 'hanneke')?.offer).toBe('uplink-leader');
   });
 
   it('makes Hanneke a Tech Leader: a knock-out in round 6 for a perfect play, lost after four misses', () => {
@@ -44,8 +46,9 @@ describe('Uplink Road in a build with worldMap', () => {
     expect(spec.kind).toBe('leader');
     expect(spec.leader?.retreat).toEqual({ map: 'junior-village', point: 'uplink-road' });
     expect(spec.rounds.filter((r) => r.type === 'command')).toHaveLength(3);
-    expect(play('uplink-leader', perfectAnswer)).toMatchObject({ status: 'won', rounds: 6, confidence: 100, pressure: 0 });
-    expect(play('uplink-leader', worstAnswer)).toMatchObject({ status: 'lost', rounds: 4, confidence: 0 });
+    // without the turn layer (her moves: tests/battle/turns.test.ts); Confidence 160 since M2
+    expect(play('uplink-leader', perfectAnswer)).toMatchObject({ status: 'won', rounds: 6, confidence: 160, pressure: 0 });
+    expect(play('uplink-leader', worstAnswer)).toMatchObject({ status: 'lost', rounds: 6, confidence: 0 });
   });
 
   it('forgives two misses and not three, wherever they fall', () => {
@@ -91,8 +94,9 @@ describe('Uplink Road in a build with worldMap', () => {
     }
   });
 
-  it('gives the title Village Operator for the win', () => {
-    expect(bundle().badges?.titles.find((t) => t.quest === 'uplink-leader')).toMatchObject({ id: 'village-operator' });
+  it('gives the Village Operator badge for the win (Mark, 15 Dec 2026, #160), no title', () => {
+    expect(bundle().badges?.leaders?.find((t) => t.quest === 'uplink-leader')).toMatchObject({ id: 'village-operator', seal: 7 });
+    expect(bundle().badges?.titles.some((t) => t.quest === 'uplink-leader')).toBe(false);
   });
 });
 
@@ -101,6 +105,6 @@ describe('a build without worldMap', () => {
     const off = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags([]) });
     expect(off.errors).toEqual([]);
     const text = JSON.stringify(off.bundle);
-    expect(text).not.toMatch(/uplink|hanneke|tijs|village-operator|Dorpsoperator/i);
+    expect(text).not.toMatch(/uplink|hanneke|tijs|village-operator|Dorpsoperator|marloes|medior-leader|release-captain|coffee-counter|"dirk"/i);
   });
 });

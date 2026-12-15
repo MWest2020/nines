@@ -1,8 +1,23 @@
-# The world map's first road (release flag worldMap; docs/explanation/world-map.md): the road's signs and the
-# Ops Leader's title. In a build only while the flag is on.
-sign.uplink.signpost: "Uplinkweg. West: Junior Village. Oost: Medior City (afgesloten wegens werkzaamheden)."
+# The world map (release flag worldMap; docs/explanation/world-map.md): the road's signs, the Tech Leaders'
+# badges, the cafés' coffee and the path's suggested town. In a build only while the flag is on.
+sign.uplink.signpost: "Uplinkweg. West: Junior Village. Oost: Mediorstad, voorbij het relaishuisje."
 sign.uplink.hut: "Het relaishuisje. Een briefje op het raam: \"Ops-leider. Kloppen. Als ik niet open, lees de logs.\""
-sign.uplink.works: "Werk in uitvoering. Medior City is deze kant op, zodra de weg klaar is. Tot die tijd: Ctrl+Cab, vanuit het dorp."
-title.village-operator.title: "Dorpsoperator"
-title.village-operator.description: "Versla Hanneke, de Ops-leider van Junior Village, in haar gevecht als techleider."
-title.village-operator.where: "Hanneke wacht bij het relaishuisje aan het eind van de Uplinkweg, ten oosten van de bibliotheeklaan."
+sign.uplink.works: "Mediorstad, deze kant op. De slagboom gaat open voor wie de sleutels van de Ops-leider krijgt."
+badge.village-operator.title: "Dorpsoperator"
+badge.village-operator.description: "De techleiderbadge van Junior Village: Hanneke, de Ops-leider, gaf je de sleutels. Hij opent de weg naar Mediorstad."
+badge.village-operator.where: "Hanneke wacht bij het relaishuisje aan het eind van de Uplinkweg, ten oosten van de bibliotheeklaan."
+badge.release-captain.title: "Releasekapitein"
+badge.release-captain.description: "De techleiderbadge van Mediorstad: Marloes, de Delivery-leider, liet je uitrollen. De branchesteden voorbij Medior vragen om zo'n badge."
+badge.release-captain.where: "Marloes wacht voor The Stack, aan de boulevard van Mediorstad."
+ui.shop.cafe: "De toonbank van Dewi"
+ui.shop.bakery: "De toonbank van de bakkerij"
+ui.shop.koffie: "De toonbank van Kernel Koffie"
+item.coffee: "Koffie to go"
+item.coffee.desc: "Voor een gevecht met een techleider of een sollicitatiegesprek: +30 zelfvertrouwen en weg met de dienstmoeheid. Er passen er vijf in je rugzak."
+# Petra's word after a path is chosen (Mark, 15 Dec 2026, #160: "Branch town should just be suggestions.")
+worldmap.suggest.swe: "Petra: Jouw pad wijst naar Pixelplein, de frontendstad, zodra de wegen voorbij deze stad klaar zijn. Een suggestie, geen slot: elke weg gaat voor je open."
+worldmap.suggest.sre: "Petra: Jouw pad wijst naar Deployhaven, de stad van pipelines, releases en dienst, zodra de wegen voorbij deze stad klaar zijn. Een suggestie, geen slot: elke weg gaat voor je open."
+worldmap.suggest.devops: "Petra: Jouw pad wijst naar Deployhaven, de stad van pipelines, releases en dienst, zodra de wegen voorbij deze stad klaar zijn. Een suggestie, geen slot: elke weg gaat voor je open."
+worldmap.suggest.platform: "Petra: Jouw pad wijst naar Wolkenrand, de cloudstad, zodra de wegen voorbij deze stad klaar zijn. Een suggestie, geen slot: elke weg gaat voor je open."
+worldmap.suggest.systems: "Petra: Jouw pad wijst naar Knooppunt, de netwerkstad, zodra de wegen voorbij deze stad klaar zijn. Een suggestie, geen slot: elke weg gaat voor je open."
+worldmap.suggest.ethical: "Petra: Jouw pad wijst naar Kraakwijk, de securitywijk; de nachtbus gaat erheen. Een suggestie, geen slot: elke weg gaat voor je open."

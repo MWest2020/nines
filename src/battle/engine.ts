@@ -239,8 +239,12 @@ export function presentRound(b: CompiledBattle, s: BattleState): RoundView | nul
 
 const clamp = (x: number, max: number) => Math.min(max, Math.max(0, x));
 
-/** Answer the current round with option ids (or, for an order round, all item ids in order). */
-export function answerRound(b: CompiledBattle, s: BattleState, ids: readonly string[]): { state: BattleState; result: RoundResult } {
+/**
+ * Answer the current round with option ids (or, for an order round, all item ids in order).
+ * `costMod` (the turn layer, src/battle/turns.ts: rattled after a curveball) multiplies the Confidence a
+ * miss costs; 1 for every battle without it.
+ */
+export function answerRound(b: CompiledBattle, s: BattleState, ids: readonly string[], opts: { costMod?: number } = {}): { state: BattleState; result: RoundResult } {
   const round = currentRound(b, s);
   if (!round) throw new BattleError(`battle ${b.id} is ${s.status}; retry it to play again`);
   const problem = answerProblem(round, ids);
@@ -250,7 +254,7 @@ export function answerRound(b: CompiledBattle, s: BattleState, ids: readonly str
   const stakes = round.stakes;
   const cost = round.cost ?? round.stakes;
   const pressure = clamp(s.pressure - Math.round(stakes * q), b.max.pressure);
-  const confidence = clamp(s.confidence - Math.round(cost * (1 - q)), b.max.confidence);
+  const confidence = clamp(s.confidence - Math.round(cost * (1 - q) * (opts.costMod ?? 1)), b.max.confidence);
   const next = s.round + 1;
   const last = next >= b.spec.rounds.length;
   const ko = isLeader(b.spec);

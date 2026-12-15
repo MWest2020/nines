@@ -15,10 +15,20 @@
 //
 // Text is never stored here, only locale keys: the screen is translated when it is drawn, so
 // the NL/EN toggle reaches a battle that is already open.
+//
+// A turn-based fight (the turn layer, src/battle/turns.ts; release flag worldMap) adds a fourth phase
+// before answer:
+//   act     the round's question is on screen; the player picks an action: Answer (on to the cards),
+//           the backpack (a coffee, a haiku hint) or Walk away (the overlay closes)
+// and the opponent's moves, the statuses, the items and each turn's start join the transcript. Answer
+// leads to the answer phase as before; a coffee goes straight to review (it took the action); a haiku hint
+// stays in the turn and opens the cards with one struck out (or the first step set, or the tool named).
 
 import { type BattleRound, type BattleKind, type Grade, questKey } from '../content/types';
 import { answerRound, battleScore, type BattleState, type CompiledBattle, isLeader, presentRound, retryBattle, type RoundResult, type RoundView, startBattle } from './engine';
 import { MAX_COMMAND } from './score';
+import { type Haiku, HAIKU_LINES, haikuFor } from './haiku';
+import * as T from './turns';
 
 /** One entry in the chat transcript. Keys are full locale keys. */
 export type Entry =
@@ -40,9 +50,35 @@ export type Entry =
    *  round's answer that was not perfect: a right line, as text */
   | { kind: 'note'; round: string; grade: Grade; crit: boolean; confidence: number; pressure: number; explanations: string[]; shown?: string }
   /** a Tech Leader changes gear: their phase line, said as their meter falls past it */
-  | { kind: 'phase'; text: string; round: string };
+  | { kind: 'phase'; text: string; round: string }
+  /** a turn-based fight: a new turn, and who is quicker in it */
+  | { kind: 'turn'; n: number; foeFirst: boolean }
+  /** the opponent's move (full keys): Confidence lost, the modifier, the status it brought */
+  | { kind: 'foe'; name: string; line: string; confidence: number; mod: number; status?: T.StatusId }
+  /** an item used from the backpack: Confidence back, on-call fatigue gone */
+  | { kind: 'item'; item: string; confidence: number; cured: boolean }
+  /** on-call fatigue at the end of a turn */
+  | { kind: 'drain'; confidence: number }
+  /** a haiku hint: its three lines (keys) and what it did */
+  | { kind: 'haiku'; lines: readonly string[]; haiku: Haiku; text?: string };
 
-export type Phase = 'answer' | 'review' | 'end';
+export type Phase = 'act' | 'answer' | 'review' | 'end';
+
+/** A turn-based fight's part of the screen (null in every other battle). */
+export interface TurnView {
+  rules: T.TurnRules;
+  ts: T.TurnState;
+  /** the carried items left (GameState.bag), as the screen spends them */
+  bag: Readonly<Record<string, number>>;
+  /** the act phase: the three actions, or the backpack opened */
+  menu: 'actions' | 'items';
+  /** this round's haiku, once used */
+  haiku: Haiku | null;
+  /** the opponent's move of the last step, for the caption and the hit effects */
+  foe: T.FoeEvent | null;
+  /** that move came after the player's action (the player was quicker in the turn just played) */
+  foeAfter: boolean;
+}
 
 export interface DebriefRow {
   round: string;
@@ -73,6 +109,8 @@ export interface Screen {
   readonly debrief: readonly DebriefRow[];
   /** the last answer's result (review and end phases) */
   readonly last: RoundResult | null;
+  /** a turn-based fight's turn, backpack and opponent (the turn layer); null otherwise */
+  readonly turns: TurnView | null;
 }
 
 /** Locale keys for the header and the meters, per kind (DESIGN.md, Battles: Meters). */
@@ -140,7 +178,7 @@ const promptEntries = (quest: string, view: RoundView | null): Entry[] => {
 /** Selection a round starts with: nothing picked, or the cards in display order for an order round. */
 const freshSelection = (view: RoundView | null): string[] => (view && view.round.type === 'order' ? [...view.cards] : []);
 
-function begin(b: CompiledBattle, quest: string, state: BattleState): Screen {
+function begin(b: CompiledBattle, quest: string, state: BattleState, turns: TurnView | null = null): Screen {
   const view = presentRound(b, state);
   const [first, ...rest] = b.spec.intro;
   const transcript: Entry[] = [
@@ -149,18 +187,108 @@ function begin(b: CompiledBattle, quest: string, state: BattleState): Screen {
     ...rest.map((k) => ({ kind: 'narration' as const, text: questKey(quest, k) })),
     // the long version, after a win: say so, and that it pays nothing (#58)
     ...(b.practice ? [{ kind: 'narration' as const, text: 'ui.battle.long_version' }] : []),
-    ...promptEntries(quest, view),
   ];
-  return { battle: b, quest, state, phase: 'answer', view, selection: freshSelection(view), transcript, debrief: [], last: null };
+  const screen: Screen = { battle: b, quest, state, phase: 'answer', view, selection: freshSelection(view), transcript, debrief: [], last: null, turns };
+  if (turns) return startTurn({ ...screen, turns: { ...turns, ts: T.startTurns() } }, true);
+  return { ...screen, transcript: [...transcript, ...promptEntries(quest, view)] };
 }
+
+/** A turn begins: say whose turn is quicker, let a quicker opponent move, then the round's question. */
+function startTurn(s: Screen, fresh: boolean): Screen {
+  const tv = s.turns!;
+  const r = T.beginTurn(tv.rules, s.battle, s.state, tv.ts);
+  const view = r.state.status === 'active' ? presentRound(s.battle, r.state) : s.view;
+  const newRound = fresh || view?.round.id !== s.view?.round.id;
+  const transcript: Entry[] = [...s.transcript, { kind: 'turn', n: r.turns.turn, foeFirst: r.turns.foeFirst }, ...foeEntries(r.event), ...(newRound && r.state.status === 'active' ? promptEntries(s.quest, view) : [])];
+  const turns: TurnView = { ...tv, ts: r.turns, menu: 'actions', foe: r.event, foeAfter: false, haiku: newRound ? null : tv.haiku };
+  // a quicker opponent's move can end the fight before the player acts: show it, then the end
+  const over = r.state.status !== 'active';
+  return { ...s, state: r.state, view, selection: newRound ? freshSelection(view) : s.selection, phase: over ? 'review' : 'act', last: over ? null : s.last, transcript, turns };
+}
+
+const foeEntries = (e: T.FoeEvent | null): Entry[] =>
+  e ? [{ kind: 'foe', name: e.move.name, line: e.move.line, confidence: e.confidence, mod: e.mod, ...(e.status ? { status: e.status } : {}) }] : [];
+
+/** After the player's action: the opponent's move when the player was quicker, then the end of the turn. */
+function finishTurn(s: Screen, state: BattleState, ts: T.TurnState): { state: BattleState; ts: T.TurnState; entries: Entry[]; foe: T.FoeEvent | null } {
+  const tv = s.turns!;
+  const after = ts.foeFirst ? { state, turns: ts, event: null } : T.foeAct(tv.rules, s.battle, state, ts);
+  const end = T.endTurn(after.state, after.turns);
+  return {
+    state: end.state,
+    ts: end.turns,
+    foe: after.event,
+    entries: [...foeEntries(after.event), ...(end.drained !== 0 ? [{ kind: 'drain' as const, confidence: end.drained }] : [])],
+  };
+}
+
+/** The act phase: Answer opens the cards, the backpack its items. */
+export function choose(s: Screen, action: 'answer' | 'items'): Screen {
+  if (s.phase !== 'act' || !s.turns) return s;
+  if (action === 'answer') return { ...s, phase: 'answer', turns: { ...s.turns, menu: 'actions' } };
+  return { ...s, turns: { ...s.turns, menu: 'items' } };
+}
+
+/** Back: from the backpack to the actions, or from the cards to the actions (nothing is answered yet). */
+export function back(s: Screen): Screen {
+  if (!s.turns) return s;
+  if (s.phase === 'act' && s.turns.menu === 'items') return { ...s, turns: { ...s.turns, menu: 'actions' } };
+  if (s.phase === 'answer') return { ...s, phase: 'act', turns: { ...s.turns, menu: 'actions' } };
+  return s;
+}
+
+/** How many of an item the player still carries. */
+export const carried = (s: Pick<Screen, 'turns'>, item: string): number => s.turns?.bag[item] ?? 0;
+
+/** Drink a coffee (it takes the action): Confidence back, on-call fatigue gone; then the opponent, then the turn's end. */
+export function useCoffee(s: Screen): Screen {
+  if (s.phase !== 'act' || !s.turns || carried(s, T.COFFEE) <= 0) return s;
+  const tv = s.turns;
+  const c = T.drinkCoffee(s.battle, s.state, tv.ts);
+  const f = finishTurn(s, c.state, c.turns);
+  return {
+    ...s,
+    state: f.state,
+    phase: 'review',
+    last: null,
+    transcript: [...s.transcript, { kind: 'item', item: T.COFFEE, confidence: c.healed, cured: c.cured }, ...f.entries],
+    turns: { ...tv, ts: f.ts, bag: { ...tv.bag, [T.COFFEE]: carried(s, T.COFFEE) - 1 }, menu: 'actions', foe: f.foe, foeAfter: f.foe !== null },
+  };
+}
+
+/** May a haiku hint be used now (once a round, on a round it has something for)? */
+export function canHaiku(s: Screen): boolean {
+  return !!s.turns && !s.turns.haiku && (s.phase === 'act' || s.phase === 'answer') && !!s.view && haikuFor(s.view.round, s.view.cards) !== null;
+}
+
+/** A haiku hint, paid for by the game (core/tokens.ts) before this is called: no action spent, on to the cards. */
+export function useHaiku(s: Screen): Screen {
+  if (!canHaiku(s)) return s;
+  const v = s.view!;
+  const h = haikuFor(v.round, v.cards)!;
+  // the first step set in its place; a struck card that was picked is unpicked
+  const selection = h.kind === 'first' ? [h.card, ...s.selection.filter((x) => x !== h.card)] : h.kind === 'strike' ? s.selection.filter((x) => x !== h.card) : s.selection;
+  const text = h.kind === 'tool' ? h.word : questKey(s.quest, cardText(v.round, h.card));
+  return {
+    ...s,
+    phase: 'answer',
+    selection,
+    transcript: [...s.transcript, { kind: 'haiku', lines: HAIKU_LINES[h.kind], haiku: h, text }],
+    turns: { ...s.turns!, haiku: h, menu: 'actions' },
+  };
+}
+
+/** Is this card struck out by the round's haiku? */
+export const struck = (s: Pick<Screen, 'turns'>, id: string): boolean => s.turns?.haiku?.kind === 'strike' && s.turns.haiku.card === id;
 
 /**
  * Open the screen on a fresh battle. `attempt` is how many tries came before this one (the game
  * remembers it while it runs, so a battle closed and opened again still shows its hints and a
  * new card order).
  */
-export function openScreen(b: CompiledBattle, opts: { seed?: number; hintBoost?: number; attempt?: number } = {}): Screen {
-  return begin(b, b.id, { ...startBattle(b, opts), attempt: Math.max(0, opts.attempt ?? 0) });
+export function openScreen(b: CompiledBattle, opts: { seed?: number; hintBoost?: number; attempt?: number; turns?: T.TurnRules | null; bag?: Readonly<Record<string, number>> } = {}): Screen {
+  const turns: TurnView | null = opts.turns ? { rules: opts.turns, ts: T.startTurns(), bag: { ...(opts.bag ?? {}) }, menu: 'actions', haiku: null, foe: null, foeAfter: false } : null;
+  return begin(b, b.id, { ...startBattle(b, opts), attempt: Math.max(0, opts.attempt ?? 0) }, turns);
 }
 
 /** The attempt number for the next opening after the player closes this screen: a finished try
@@ -174,7 +302,7 @@ export const attemptsAfter = (s: Screen): number => s.state.attempt + (s.state.s
  * unpicked. Order rounds ignore this (use move).
  */
 export function toggle(s: Screen, id: string): Screen {
-  if (s.phase !== 'answer' || !s.view || !s.view.cards.includes(id)) return s;
+  if (s.phase !== 'answer' || !s.view || !s.view.cards.includes(id) || struck(s, id)) return s;
   const mode = interactionOf(s.view.round);
   if (mode === 'order' || mode === 'type') return s;
   if (mode === 'one') return s.selection[0] === id ? s : { ...s, selection: [id] };
@@ -214,7 +342,11 @@ export function send(s: Screen): Screen {
   const round = s.view.round;
   const typed = round.type === 'command';
   const answer: string[] = typed ? [s.selection[0]!.trim()] : [...s.selection];
-  const { state, result } = answerRound(s.battle, s.state, answer);
+  const turned = s.turns ? T.answerTurn(s.battle, s.state, s.turns.ts, answer) : null;
+  const { state: answered, result } = turned ?? answerRound(s.battle, s.state, answer);
+  // a turn-based fight: the opponent's move when the player was quicker, then the end of the turn
+  const fin = s.turns && turned ? finishTurn(s, answered, turned.turns) : null;
+  const state = fin ? fin.state : answered;
   const ordered = round.type === 'order';
   const texts = typed ? answer : answer.map((id) => questKey(s.quest, cardText(round, id)));
   const explanations = result.explanations.map((k) => questKey(s.quest, k));
@@ -231,7 +363,9 @@ export function send(s: Screen): Screen {
       { kind: 'answer', round: round.id, texts, ordered, ...(typed ? { typed } : {}) },
       { kind: 'note', round: round.id, grade: result.grade, crit: result.crit, confidence: result.confidence, pressure: result.pressure, explanations, ...(shown !== undefined ? { shown } : {}) },
       ...(result.phase !== undefined ? [{ kind: 'phase' as const, text: questKey(s.quest, result.phase), round: round.id }] : []),
+      ...(fin ? fin.entries : []),
     ],
+    ...(s.turns && fin ? { turns: { ...s.turns, ts: fin.ts, foe: fin.foe, foeAfter: fin.foe !== null } } : {}),
     debrief: [...s.debrief, { round: round.id, question: questKey(s.quest, question), answer: texts, ordered, ...extra, grade: result.grade, crit: result.crit, explanations }],
   };
 }
@@ -271,13 +405,15 @@ export function next(s: Screen): Screen {
       ],
     };
   }
+  if (s.turns) return startTurn(s, false);
   const view = presentRound(s.battle, s.state);
   return { ...s, phase: 'answer', view, selection: freshSelection(view), transcript: [...s.transcript, ...promptEntries(s.quest, view)] };
 }
 
-/** A fresh try from any phase: meters refilled, a new card order, hints for the next attempt. */
+/** A fresh try from any phase: meters refilled, a new card order, hints for the next attempt. Items used
+ *  stay used (the backpack is the player's, not the fight's). */
 export function retry(s: Screen): Screen {
-  return begin(s.battle, s.quest, retryBattle(s.battle, s.state));
+  return begin(s.battle, s.quest, retryBattle(s.battle, s.state), s.turns ? { ...s.turns, haiku: null, foe: null, foeAfter: false, menu: 'actions' } : null);
 }
 
 /**

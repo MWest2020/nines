@@ -5,6 +5,7 @@
 
 import Phaser from 'phaser';
 import { questKey } from '../../content/types';
+import { anyBadge } from '../../core/badges';
 import { karmaTier } from '../../core/karma';
 import { PAYWALL_ENABLED } from '../../core/paywall';
 import { VERSION_LABEL } from '../../core/version';
@@ -175,7 +176,7 @@ export class HudScene extends Phaser.Scene {
       const piece = r.drip ? store.content.wardrobe.pieces.find((p) => p.id === r.drip) : undefined;
       if (piece) this.toast(t('ui.toast.drip', { item: t(piece.title) }), C.lilac);
       // a won exam's badge, the local boss's title (DESIGN.md, Badges, certificates and the library)
-      const badge = r.badge ? store.content.badges.badges.find((c) => c.id === r.badge) : undefined;
+      const badge = r.badge ? anyBadge(store.content, r.badge) : undefined;
       if (badge) this.toast(t('ui.toast.badge', { title: t(badge.title) }), C.gold);
       const cert = r.cert ? store.content.certificates.certificates.find((c) => c.id === r.cert) : undefined;
       if (cert) this.toast(t('ui.toast.cert', { title: cert.name }), C.gold);

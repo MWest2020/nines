@@ -18,7 +18,7 @@ export const IMPORT_BACKUP_PREFIX = 'nines.save.before-import.';
 /** Changed by every import: a slot that sees a mark it did not open with stops writing, so a second
  *  tab never saves its old game over an import made in another tab. */
 export const IMPORT_MARK_KEY = 'nines.save.import';
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 /** AI tokens in a new game, and what a version-2 save is given when it moves to version 3. */
 export const START_TOKENS = 3;
 
@@ -100,8 +100,19 @@ export interface GameState {
   /** the intro's answers (name, boy/girl/rather not say, age, and who waits downstairs, which they decide); null until answered. On the
    *  device only, like the rest of the save */
   profile: Profile | null;
+  /** the last town walked (or ridden) into: a lost Tech Leader fight sends the player to its café
+   *  (docs/explanation/world-map.md, Losing; since format 14). A town id of content/roadmap.yaml */
+  lastTown: string;
+  /** towns reached at least once (since format 14): a road walked stays open (core/game.ts roadOpen) */
+  visited: string[];
+  /** what the player carries for a fight (the turn layer's backpack; since format 14): item id -> how
+   *  many, each 1 to BAG_MAX. Coffee is bought at a café's counter (content/shop.yaml, `bag: true`) */
+  bag: Record<string, number>;
   player: { map: string; x: number; y: number; facing: 'up' | 'down' | 'left' | 'right' };
 }
+
+/** How many of one item the backpack holds. */
+export const BAG_MAX = 5;
 
 export interface SaveFile {
   format: 'nines-save';
@@ -146,9 +157,16 @@ export function newGame(locale: LocaleId, seed = 0, paywall: boolean = PAYWALL_E
     stars: [],
     intro: 'new',
     profile: null,
+    lastTown: 'junior',
+    visited: ['junior'],
+    bag: {},
     player: { map: 'junior-village', x: 7, y: 6, facing: 'down' },
   };
 }
+
+/** The career towns' maps a version-13 save could stand on, for its migration (a snapshot: content may
+ *  change later, a migration never does). */
+const TOWN_MAPS_13: Readonly<Record<string, string>> = { 'junior-village': 'junior', 'medior-city': 'medior', 'senior-metropolis': 'senior', kraakwijk: 'kraakwijk' };
 
 /** Migrations: MIGRATIONS[n] turns a version-n game into version n+1. */
 export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Record<string, unknown>> = {
@@ -195,6 +213,19 @@ export const MIGRATIONS: Record<number, (game: Record<string, unknown>) => Recor
   // 13 (the new-game intro, 12 Dec 2026, behind the release flag newGameIntro): an older save is past the
   // start of the game, so it skips the intro and has no answers; its player stays "Nines".
   12: (game) => ({ ...game, intro: 'done', profile: null }),
+  // 14 (the world map's M2, 15 Dec 2026, behind the release flag worldMap; docs/explanation/world-map.md): the
+  // last town is the town of the map the save stands on (Junior Village on any other map: home, a road, an
+  // interior). Visited are Junior Village, that town, and every town whose gate interview the save has won
+  // (Ingrid's for Medior City, Noor's for Senior Metropolis), so a road that was open stays open when a Tech
+  // Leader takes over its gate. Nobody carried anything for a fight before: the backpack is empty.
+  13: (game) => {
+    const player = isObj(game['player']) ? game['player'] : {};
+    const here = typeof player['map'] === 'string' && Object.hasOwn(TOWN_MAPS_13, player['map']) ? TOWN_MAPS_13[player['map']]! : 'junior';
+    const quests = isObj(game['quests']) ? game['quests'] : {};
+    const won = (q: string) => Object.hasOwn(quests, q) && quests[q] === 'done';
+    const visited = [...new Set(['junior', here, ...(won('rate-limiter-interview') ? ['medior'] : []), ...(won('ticket-booking-interview') ? ['senior'] : [])])];
+    return { ...game, lastTown: here, visited, bag: {} };
+  },
 };
 
 /**
@@ -377,6 +408,11 @@ export function deserialize(raw: string | null, fallbackLocale: LocaleId): LoadO
       // waiting for the morning talk without answers (a broken profile) could never end: done
       intro: repairIntroStage(game['intro']) === 'home' && repairProfile(game['profile']) === null ? 'done' : repairIntroStage(game['intro']),
       profile: repairProfile(game['profile']),
+      // an id; which towns exist is the store's check
+      lastTown: typeof game['lastTown'] === 'string' && game['lastTown'] !== '' ? game['lastTown'] : base.lastTown,
+      visited: strings(game['visited']).length > 0 ? strings(game['visited']) : base.visited,
+      // whole counts from 1 to BAG_MAX; anything else is dropped, never rounded into a gift
+      bag: rec(game['bag'], (x): x is number => Number.isInteger(x) && (x as number) >= 1 && (x as number) <= BAG_MAX),
       player: {
         map: typeof player['map'] === 'string' ? player['map'] : base.player.map,
         x: num(player['x'], base.player.x),

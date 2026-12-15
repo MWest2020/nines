@@ -1,0 +1,4 @@
+npc.name: "Dirk"
+idle.1: "Dirk: Barrier's down, sorry. Medior City lets in whoever Hanneke, the Ops Leader, hands the keys to."
+idle.2: "Dirk: She's at the relay hut. Take the library lane east, onto Uplink Road. And do a few jobs in the village first; she asks about them."
+after.1: "Dirk: Hanneke's word came through. Barrier's up: this road and Uplink Road both run to Medior City."

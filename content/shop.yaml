@@ -8,6 +8,10 @@ shops:
   - {id: homelab, title: ui.shop.title}
   - {id: swag, title: ui.shop.swag}
   - {id: stand, title: ui.shop.stand}
+  # the cafés' counters (release flag worldMap): coffee to go, for a fight (the turn layer's backpack)
+  - {id: cafe, title: ui.shop.cafe, release: worldMap}
+  - {id: bakery, title: ui.shop.bakery, release: worldMap}
+  - {id: koffie, title: ui.shop.koffie, release: worldMap}
 items:
   - id: raspberry-pi
     title: item.raspberry_pi
@@ -25,6 +29,10 @@ items:
     consumable: true
     effects:
       tokens: 3
+  # ---- coffee (Mark, 15 Dec 2026, #160: "coffee from the coffee shops heals Confidence"; release flag worldMap):
+  # carried in the backpack (up to five), drunk in a Tech Leader's fight or an interview for +30 Confidence
+  # (src/battle/turns.ts). About a tenth of a Junior quest's pay.
+  - {id: coffee, title: item.coffee, description: item.coffee.desc, price: 15, requires: [], at: [cafe, bakery, koffie], bag: true, release: worldMap, effects: {}}
   # ---- the swag shop in Medior City and the stand in Junior Village. Prices: DESIGN.md, Swag
   # shop (a Junior quest pays 125 to 300, AI credits are 40: a tee is about one credit pack, the
   # dearest piece about a third of a Medior quest).

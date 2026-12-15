@@ -7,6 +7,8 @@
 
 import type Phaser from 'phaser';
 import { compileBattle } from '../../battle/engine';
+import { turnRulesOf } from '../../battle/turns';
+import { WORLD_MAP } from '../../core/flags';
 import { attemptsAfter, openScreen, retreatOf } from '../../battle/screen';
 import { townNotBuilt } from '../../battle/triggers';
 import { type QuestEntry, questKey } from '../../content/types';
@@ -100,13 +102,27 @@ export function gateLater(api: GameApi, entry: QuestEntry): { town: string } | n
   return { town: spec ? api.t(spec.title) : town };
 }
 
-/** Where a lost Tech Leader fight sends the player (docs/explanation/world-map.md, Losing): a spawn
- *  point in the last town, and that town's name for the line that says so. */
+/** Where a lost Tech Leader fight sends the player (docs/explanation/world-map.md, Losing; Mark, 15 Dec 2026,
+ *  #160: "be transferred to the local cafe and have someone say it happens to the best"): the café of the last
+ *  town walked into, and who there says so; a town without a café, the leader's own retreat point. */
 export interface Retreat {
   map: string;
   point: string;
   /** the town's title as a locale key, or the map id when no town has that map */
   town: string;
+  /** the café's host, who says it happens to the best of us: the name's locale key; none without a café */
+  host?: string;
+}
+
+/** The café of the last town walked into, or the leader's own retreat point when that town has none. */
+export function retreatTo(api: GameApi, back: { map: string; point: string }): Retreat {
+  const towns = api.store.content.roadmap.towns;
+  const last = towns.find((x) => x.id === api.store.game.lastTown);
+  const host = last?.cafe ? findNpc(api.store.content, last.cafe.host) : null;
+  if (last?.cafe && api.store.content.maps.some((m) => m.id === last.cafe!.map)) {
+    return { map: last.cafe.map, point: last.cafe.point, town: last.title, ...(host ? { host: host.key(host.spec.name) } : {}) };
+  }
+  return { ...back, town: towns.find((x) => x.map === back.map)?.title ?? back.map };
 }
 
 /**
@@ -128,9 +144,15 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
     const battle = compileBattle(entry.id, entry.battle, { practice: opts.tester === true || api.store.questState(entry.id) === 'done' });
     const npc = findNpc(api.store.content, entry.quest.giver);
     const attacker = api.t(questKey(entry.id, entry.battle.attacker));
+    // the turn layer (release flag worldMap): a Tech Leader's fight and an interview are turn-based, with the
+    // player's backpack; on the test route the backpack is what the save carries and is not spent
+    const turns = WORLD_MAP ? turnRulesOf(entry.id, entry.battle) : null;
     const last = await runBattle({
       t: api.t,
-      screen: openScreen(battle, { seed: api.store.game.seed, hintBoost: api.hintBoost(), attempt: attempts.get(entry.id) ?? 0 }),
+      screen: openScreen(battle, { seed: api.store.game.seed, hintBoost: api.hintBoost(), attempt: attempts.get(entry.id) ?? 0, turns, bag: api.store.game.bag }),
+      useItem: (item) => {
+        if (!opts.tester) api.store.useBagItem(item);
+      },
       attacker,
       speaker: npc ? api.t(npc.key(npc.spec.name)) : attacker,
       portrait: portraitOf(game, api, npc?.spec.id),
@@ -154,7 +176,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
     // a test-route fight leaves the real one's hints and card order as they were
     if (!opts.tester) attempts.set(entry.id, attemptsAfter(last));
     const back = opts.tester || api.store.questState(entry.id) === 'done' ? null : retreatOf(last);
-    if (back) retreat = { ...back, town: api.store.content.roadmap.towns.find((x) => x.map === back.map)?.title ?? back.map };
+    if (back) retreat = WORLD_MAP ? retreatTo(api, back) : { ...back, town: api.store.content.roadmap.towns.find((x) => x.map === back.map)?.title ?? back.map };
   } finally {
     open = false;
     // a battle's end (won, lost or left): the save is written now (src/game/autosave.ts)

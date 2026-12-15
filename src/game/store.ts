@@ -218,6 +218,12 @@ export class GameStore {
     return r;
   }
 
+  /** Use a carried item in a fight (the turn layer's backpack): saved at once, so a reload never gives it back. */
+  useBagItem(item: string): void {
+    const next = rules.useBagItem(this.state, item);
+    if (next !== this.state) this.commit(next, { kind: 'other' }, true);
+  }
+
   canBuy(itemId: string): ReturnType<typeof rules.canBuy> {
     return rules.canBuy(this.state, this.content, itemId);
   }
@@ -380,7 +386,7 @@ export class GameStore {
    * pager battle that goes off now, if any (the battle overlay opens it).
    */
   enterMap(player: GameState['player']): string | null {
-    const next = rules.tick(rules.setPlayer(this.state, player));
+    const next = rules.tick(rules.arrive(rules.setPlayer(this.state, player), this.content, player.map));
     this.commit(next, { kind: 'other' }, true);
     const env = progressEnv(next, this.content.quests.map((q) => q.quest));
     for (const q of this.content.quests) {

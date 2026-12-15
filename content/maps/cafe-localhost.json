@@ -290,6 +290,30 @@
     {
      "height": 0,
      "id": 13,
+     "name": "coffee-counter",
+     "point": true,
+     "properties": [
+      {
+       "name": "shop",
+       "type": "string",
+       "value": "cafe"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "worldMap"
+      }
+     ],
+     "rotation": 0,
+     "type": "shop",
+     "visible": true,
+     "width": 0,
+     "x": 24,
+     "y": 88
+    },
+    {
+     "height": 0,
+     "id": 14,
      "name": "jukebox",
      "point": true,
      "rotation": 0,
@@ -301,7 +325,7 @@
     },
     {
      "height": 0,
-     "id": 14,
+     "id": 15,
      "name": "cafe-router",
      "point": true,
      "properties": [
@@ -320,7 +344,7 @@
     },
     {
      "height": 0,
-     "id": 15,
+     "id": 16,
      "name": "case-laptop",
      "point": true,
      "properties": [
@@ -339,7 +363,7 @@
     },
     {
      "height": 0,
-     "id": 16,
+     "id": 17,
      "name": "cabinet-one-liner-junior",
      "point": true,
      "properties": [
@@ -358,7 +382,7 @@
     },
     {
      "height": 0,
-     "id": 17,
+     "id": 18,
      "name": "npc-9",
      "point": true,
      "properties": [
@@ -384,7 +408,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 18,
+ "nextobjectid": 19,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",
