@@ -94,3 +94,17 @@ describe('plainField', () => {
   });
 });
 
+describe('vim and nano with an iPhone keyboard (both sides plain, ModalEditor.onInput)', () => {
+  const keys = (before: string, after: string) => textDelta(plainPunctuation(before), plainPunctuation(after));
+  it('the second hyphen that iOS turns into an em dash is one more hyphen', () => {
+    expect(keys(' ls -', ' ls \u2014')).toEqual({ back: 0, text: '-' });
+  });
+  it('Backspace over the em dash takes both hyphens; iOS turning it back into -- changes nothing', () => {
+    expect(keys(' ls \u2014', ' ls ')).toEqual({ back: 2, text: '' });
+    expect(keys(' ls \u2014', ' ls --')).toEqual({ back: 0, text: '' });
+  });
+  it('the third dot that becomes an ellipsis is one more dot', () => {
+    expect(keys(' ..', ' \u2026')).toEqual({ back: 0, text: '.' });
+  });
+});
+

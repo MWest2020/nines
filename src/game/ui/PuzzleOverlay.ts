@@ -70,6 +70,7 @@ export function openPuzzle(store: GameStore, game: TypedGameSpec, t: Translate):
     input.addEventListener('input', (e) => {
       if (!(e as InputEvent).isComposing) plainField(input);
     });
+    input.addEventListener('compositionend', () => plainField(input));
     const runButton = el('button', 'np-run', t('ui.puzzle.run'));
     runButton.type = 'submit';
     form.append(prompt, input, runButton);

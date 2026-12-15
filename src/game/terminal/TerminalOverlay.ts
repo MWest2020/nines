@@ -426,6 +426,8 @@ export class TerminalOverlay {
       this.lastTap = null;
       if (!(e as InputEvent).isComposing) plainField(this.input);
     });
+    // a composed word's last input may still count as composing: the end of the composition too
+    this.input.addEventListener('compositionend', () => plainField(this.input));
     this.dialog = el('div', 'nt-dialog');
     this.dialog.setAttribute('role', 'alertdialog');
     this.dialog.setAttribute('aria-live', 'assertive');
@@ -506,6 +508,11 @@ export class TerminalOverlay {
     // first, so the drawing and the kept text see it: an iPhone's curly quotes and dashes made plain
     area.addEventListener('input', (e) => {
       if (!(e as InputEvent).isComposing) plainField(area);
+    });
+    area.addEventListener('compositionend', () => {
+      if (!plainField(area)) return;
+      this.renderEditor();
+      this.persistSoon();
     });
     for (const ev of ['input', 'click', 'keyup', 'select'] as const) area.addEventListener(ev, () => this.renderEditor());
     // the unsaved text is kept too, a moment after typing stops

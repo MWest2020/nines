@@ -281,11 +281,10 @@ export class ModalEditor {
     // a hardware dead key composes "^" before "â": only the finished character counts (a soft
     // keyboard's word, by contrast, is fed letter by letter)
     if (this.composing && this.dead) return;
-    const v = this.catcher.value;
-    const delta = textDelta(this.sent, v);
-    const back = delta.back;
-    // an iPhone's curly quote or em dash is the key the player pressed: " ' -- (ime.ts)
-    const text = plainPunctuation(delta.text);
+    // an iPhone's curly quote, em dash or ellipsis is what the player pressed: " ' -- ... (ime.ts). Both
+    // sides of the comparison are plain, so a dash iOS turns -- into, or back, is no change at all
+    const v = plainPunctuation(this.catcher.value);
+    const { back, text } = textDelta(this.sent, v);
     this.sent = v;
     for (let i = 0; i < back && this.isOpen; i++) this.feed('Backspace');
     if (text.length > 1) this.paste(text);

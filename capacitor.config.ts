@@ -33,7 +33,7 @@ const config = {
     // Chrome's resizes-content does on Android, so the terminal's input line and its key strip sit
     // right above the keys with the layout the game already has (src/game/touch/viewport.ts stays
     // as the fallback). Dark keys over the dark game.
-    Keyboard: { resize: 'native', resizeOnFullScreen: true, style: 'DARK' },
+    Keyboard: { resize: 'native', style: 'DARK' },
   },
 };
 

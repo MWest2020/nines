@@ -67,7 +67,7 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Only to scan the QR codes of Transfer progress from another device. No picture is kept or sent. Alleen om de QR-codes van Voortgang overzetten van een ander apparaat te scannen. Er wordt geen beeld bewaard of verstuurd.</string>
+	<string>Only to scan the QR codes of Transfer progress from another device. No picture is kept or sent.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

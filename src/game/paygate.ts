@@ -19,7 +19,8 @@ export function verifyOptions(): VerifyOptions {
   return { publicKey: ACTIVE_PUBLIC_KEY, subtle: globalThis.crypto?.subtle as Subtle | undefined };
 }
 
-let native: Billing | null = null;
+/** One adapter per app run (the plugin sets up once), kept per store. */
+const native: Partial<Record<NativePlatform, Billing>> = {};
 /** The iOS app while IOS_PURCHASE is off: no store, the App Store's texts. */
 const IOS_NO_STORE: Billing = { ...noBilling, store: APPSTORE_UNLOCK };
 
@@ -34,8 +35,8 @@ export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED, she
   if (!app) return codeBilling(SUPPORTER_PRICE);
   // no store yet, but the gate's texts are the App Store's, never Google Play's
   if (shell === 'ios' && !iosOn) return IOS_NO_STORE;
-  native ??= nativeBilling(browserEnv, shell === 'ios' ? 'ios' : 'android');
-  return native;
+  const target: NativePlatform = shell === 'ios' ? 'ios' : 'android';
+  return (native[target] ??= nativeBilling(browserEnv, target));
 }
 
 /** The key of the one-time notice, next to the save (never in it: it is about this device). */

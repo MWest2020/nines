@@ -143,6 +143,10 @@ describe('the purchase in the iOS app', () => {
     expect(IOS_PURCHASE).toBe(false);
     expect(billingFor(true, true, 'ios', false).kind).toBe('none');
     expect(billingFor(true, true, 'ios', false).kind).not.toBe('code');
+    // one adapter per store: an Android adapter made first is never handed to the iOS app
+    expect(billingFor(true, true, 'android').store).toBe('play');
+    expect(billingFor(true, true, 'ios', true).store).toBe('appstore');
+    expect(billingFor(true, true, 'ios', true)).toBe(billingFor(true, true, 'ios', true));
     // its gate still names the App Store, never Google Play
     expect(billingFor(true, true, 'ios', false).store).toBe('appstore');
     expect(storeText('ui.paygate.price_unknown', billingFor(true, true, 'ios', false).store)).toBe('ui.paygate.price_unknown_ios');

@@ -30,17 +30,13 @@ The workflow reads them from secrets of the GitHub environment `ios` of this rep
 
 ### Setting the secrets (once)
 
-Copying signing material into another repository is Mark's call, so an agent does this only on his
-word. On the agents' host, as the GitHub user MWest2020:
+The environment `ios` exists since 15 Dec 2026, usable from `main` and the tags `ios/v*` only (made
+with `gh api -X PUT repos/MWest2020/nines/environments/ios` and two `deployment-branch-policies`).
+Copying signing material into another repository is Mark's call, so an agent sets the secrets only on
+his word. On the agents' host, as the GitHub user MWest2020:
 
 ```sh
 R=MWest2020/nines
-# the environment, usable from main and the tags ios/v* only
-gh api -X PUT repos/$R/environments/ios --input - <<'JSON'
-{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
-JSON
-gh api -X POST repos/$R/environments/ios/deployment-branch-policies -f name=main -f type=branch
-gh api -X POST repos/$R/environments/ios/deployment-branch-policies -f name='ios/v*' -f type=tag
 # the secrets, never echoed
 base64 -w0 ~/.config/apple/dist.p12 | gh secret set IOS_DIST_P12 --env ios -R $R
 printf '%s' "$(cat ~/.config/apple/dist.p12.pass)" | gh secret set IOS_DIST_P12_PASSWORD --env ios -R $R
@@ -170,8 +166,8 @@ version Mark sends to review.
 ## Privacy and export compliance
 
 - `ios/App/App/Info.plist`: `ITSAppUsesNonExemptEncryption = false` (only the encryption built into
-  iOS); `NSCameraUsageDescription` for scanning Transfer progress's QR codes, nothing else; no
-  tracking keys.
+  iOS); `NSCameraUsageDescription` for scanning Transfer progress's QR codes, in English (a Dutch
+  `InfoPlist.strings` comes with the store texts), nothing else; no tracking keys.
 - `ios/App/App/PrivacyInfo.xcprivacy`: no tracking, no tracking domains, no collected data; the app
   itself calls no required-reason API (Capacitor and the purchase plugin carry their own manifests).
 - App Privacy in App Store Connect: **Data Not Collected** (to fill in before the first review).
