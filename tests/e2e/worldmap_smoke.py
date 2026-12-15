@@ -5,12 +5,16 @@ tools/check-dist.mjs, unless WORLDMAP_BUILD names a build already made (CI's). T
 
   1. from the east end of Junior Village's library lane, one step east walks onto Uplink Road;
   2. Tijs on his bench: a three-round street battle with one typed command (df -h), won;
-  3. Hanneke, the Ops Leader: wrong answers until Confidence is out; the end screen has no Try again, only
-     Head back, which says so and puts the player back in Junior Village at the lane's east end;
-  4. Hanneke again: every answer right, typed commands among the cards; her Resolve falls (the damage pops),
-     the phase line comes at half, she is knocked out in round 6; the quest pays and the title is in the save;
-  5. a phone in portrait: a typed round fits, and the line is typed and sent from the soft keyboard's Enter;
-  6. production (dist/, the flag off): the same step east stays in the village, and dist/ names none of it.
+  3. Hanneke, the Ops Leader (turn-based since M2: Answer / Backpack / Walk away, her own moves): wrong answers
+     until Confidence is out; the end screen has no Try again, only Head back, which says so and brings the
+     player to Café Localhost, where Dewi says it happens to the best of us;
+  4. Hanneke again: a coffee from the backpack (it takes the turn), a haiku hint (a token, a card struck out),
+     then every answer right; her Resolve falls, she is knocked out in turn 7 or sooner; the quest pays, the
+     Village Operator badge is in the save, and the road east runs on into Medior City;
+  5. Medior City: Ingrid's interview on the plaza is an ordinary, turn-based battle; Marloes, the Delivery
+     Leader, is won and gives the Release Captain badge;
+  6. a phone in portrait: a typed round fits, and the line is typed and sent from the soft keyboard's Enter;
+  7. production (dist/, the flag off): the same step east stays in the village, and dist/ names none of it.
 
 No request leaves the page's origin. By hand, under the memory cap from AGENTS.md (after npm run build):
 
@@ -39,9 +43,10 @@ OUTSIDE: list[str] = []
 ERRORS: list[str] = []
 
 # the best cards (their ids), the right order and a right line per typed round (by a word of its question)
-BEST = {"df", "exec", "link", "dns", "status", "chown", "rotate"}
-ORDER = ["ack", "change", "rollback", "confirm", "writeup"]
-LINES = {"filesystem": "df -h", "IP address": "ip a", "journal": "journalctl -n 50 -u nginx", "dropping": "sudo systemctl reload nginx", "8080": "ss -pltn"}
+BEST = {"df", "exec", "link", "dns", "status", "chown", "rotate", "talk", "quarantine", "lockfile", "multistage", "split", "readiness"}
+ORDERS = [["ack", "change", "rollback", "confirm", "writeup"], ["lint", "build", "staging", "smoke", "prod"]]
+LINES = {"filesystem": "df -h", "IP address": "ip a", "journal": "journalctl -n 50 -u nginx", "dropping": "sudo systemctl reload nginx", "8080": "ss -pltn", "a1b2c3d": "git revert a1b2c3d", "100 log lines": "docker logs --tail 100 shop-api", "previous version": "kubectl rollout undo deployment/shop-api"}
+VILLAGE = {"disk-full": "done", "service-down": "done", "broken-pipeline": "done"}
 
 
 def check(cond: bool, what: str) -> None:
@@ -55,7 +60,16 @@ def build() -> None:
     subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env={**env, "NINES_RELEASE": "worldMap"}, check=True)
 
 
-def save_json(map_id: str, x: int, y: int, facing: str, quests: dict | None = None) -> str:
+def save_json(map_id: str, x: int, y: int, facing: str, quests: dict | None = None, **extra) -> str:
+    if extra:
+        # a format-14 save: the backpack, tokens, the towns walked into
+        game = {
+            "locale": "en", "money": 0, "xp": {}, "quests": quests or {"disk-full": "done"}, "items": [], "flags": {}, "tech_debt": 0,
+            "seed": 4242, "ticks": 3, "claimed": [], "tokens": 3, "hints": {}, "path": None, "intro": "done",
+            "lastTown": "junior", "visited": ["junior"], "bag": {},
+            "player": {"map": map_id, "x": x, "y": y, "facing": facing}, **extra,
+        }
+        return json.dumps({"format": "nines-save", "version": 14, "game": game})
     game = {
         "locale": "en",
         "money": 0,
@@ -118,8 +132,16 @@ def question(page: Page) -> str:
     return page.locator(".nb-them .nb-bubble").last.inner_text()
 
 
+def act(page: Page) -> None:
+    """A turn-based fight's act phase (the turn layer): pick Answer, so the cards (or the prompt) show."""
+    if page.locator("[data-action='answer']").count() > 0:
+        page.locator("[data-action='answer']").click()
+        page.wait_for_timeout(120)
+
+
 def answer(page: Page, right: bool) -> str:
     """Answer the round on screen, right or wrong; returns what kind of round it was."""
+    act(page)
     if page.locator("input.nb-cmd").count() > 0:
         q = question(page)
         line = next((v for k, v in LINES.items() if k in q), None) if right else "cat /var/log/syslog"
@@ -130,9 +152,10 @@ def answer(page: Page, right: bool) -> str:
         page.wait_for_selector("[data-action='continue']")
         return "command"
     ids = page.locator(".nb-answer [data-id]").evaluate_all("els => els.map(e => e.dataset.id)")
-    if "ack" in ids:
+    order = next((o for o in ORDERS if o[0] in ids), None)
+    if order:
         if right:
-            for i, want in enumerate(ORDER):
+            for i, want in enumerate(order):
                 cur = page.locator(".nb-answer [data-id]").evaluate_all("els => els.map(e => e.dataset.id)")
                 j = cur.index(want)
                 if j == i:
@@ -147,12 +170,17 @@ def answer(page: Page, right: bool) -> str:
         page.locator(f".nb-answer [data-id='{pick}']").click()
     page.locator("[data-action='send']").click()
     page.wait_for_selector("[data-action='continue']")
-    return "order" if "ack" in ids else "cards"
+    return "order" if order else "cards"
 
 
 def fight(page: Page, right: bool, shots: dict[str, str] | None = None) -> int:
     rounds = 0
     while page.locator(".nb-end:not([hidden])").count() == 0:
+        # a quicker opponent's move that ended the fight: Continue to the end
+        if page.locator("[data-action='continue']").count() > 0:
+            page.locator("[data-action='continue']").click()
+            page.wait_for_timeout(150)
+            continue
         rounds += 1
         if shots and rounds in shots and shots[rounds].startswith("before"):
             page.screenshot(path=str(SHOTS / shots[rounds].split(":", 1)[1]))
@@ -192,15 +220,16 @@ def tijs(browser, origin: str) -> None:
 def hanneke_lost(browser, origin: str) -> None:
     road = Grid("uplink-road")
     x, y, facing = next_to(road, "npc-3")
-    page = open_game(browser, origin, save_json("uplink-road", x, y, facing))
+    page = open_game(browser, origin, save_json("uplink-road", x, y, facing, VILLAGE))
     talk_until_battle(page)
     title = page.locator(".nb-title").inner_text()
     check(title.startswith("Tech Leader · Hanneke"), f"the header says Tech Leader: {title}")
     check("Two misses are forgiven" in page.locator(".nb-log").inner_text(), "the knock-out rule is said at the start")
     check(page.locator(".nb-my-meter .nb-passmark").is_hidden(), "no pass mark on the player's plate")
     check(page.locator(".nb-foe-meter .nb-plate-label").inner_text() == "Resolve", "her meter is Resolve")
+    check(page.locator(".nb-actions-row [data-action]").evaluate_all("els => els.map(e => e.dataset.action)") == ["answer", "backpack", "walk-away"], "a turn: Answer, Backpack, Walk away")
     page.screenshot(path=str(SHOTS / "03-hanneke-opens.png"))
-    rounds = fight(page, False)
+    rounds = fight(page, False, {2: "after:03b-hanneke-move.png"})
     check(rounds <= 5, f"out of confidence after {rounds} wrong answers")
     end = page.locator(".nb-end").inner_text()
     check("Out of confidence." in end, "the end screen says out of confidence")
@@ -210,33 +239,93 @@ def hanneke_lost(browser, origin: str) -> None:
     page.locator("[data-action='retreat']").click()
     page.wait_for_timeout(800)
     page.screenshot(path=str(SHOTS / "05-head-back.png"))
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(2500)
+    page.screenshot(path=str(SHOTS / "06-the-cafe.png"))
     for _ in range(3):
         page.keyboard.press("Enter")
         page.wait_for_timeout(600)
-    page.wait_for_timeout(1500)
     g = game(page)
-    village = Grid("junior-village")
-    _, vx, vy = village.objects["uplink-road"]
-    check(g["player"]["map"] == "junior-village" and (g["player"]["x"], g["player"]["y"]) == (vx, vy), f"back in Junior Village at the lane's end: {g['player']}")
+    cafe = Grid("cafe-localhost")
+    _, cx, cy = cafe.objects["entrance"]
+    check(g["player"]["map"] == "cafe-localhost" and (g["player"]["x"], g["player"]["y"]) == (cx, cy), f"in Café Localhost: {g['player']}")
     check(g["quests"].get("uplink-leader") == "active" and g["money"] == 0, "nothing lost, nothing paid")
-    page.screenshot(path=str(SHOTS / "06-back-in-the-village.png"))
     page.context.close()
 
 
 def hanneke_won(browser, origin: str) -> None:
     road = Grid("uplink-road")
     x, y, facing = next_to(road, "npc-3")
-    page = open_game(browser, origin, save_json("uplink-road", x, y, facing, {"disk-full": "done", "uplink-leader": "active"}))
+    page = open_game(browser, origin, save_json("uplink-road", x, y, facing, {**VILLAGE, "uplink-leader": "active"}, bag={"coffee": 2}, tokens=3))
     talk_until_battle(page)
+    # the backpack: a haiku hint first (a token, no turn spent), then a coffee (the turn)
+    page.locator("[data-action='backpack']").click()
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "07a-backpack.png"))
+    page.locator("[data-action='haiku']").click()
+    page.wait_for_timeout(200)
+    check(page.locator(".nb-haiku").count() == 1, "a haiku hint in the transcript")
+    check(page.locator(".nb-card.nb-struck").count() == 1, "it struck out one card")
+    page.screenshot(path=str(SHOTS / "07b-haiku.png"))
+    check(game(page)["tokens"] == 2, "it cost one token")
+    page.locator("[data-action='back']").click()
+    page.locator("[data-action='backpack']").click()
+    page.locator("[data-action='coffee']").click()
+    page.wait_for_selector("[data-action='continue']")
+    check(game(page)["bag"].get("coffee") == 1, "a coffee left the backpack")
+    page.screenshot(path=str(SHOTS / "07c-coffee.png"))
+    page.locator("[data-action='continue']").click()
     rounds = fight(page, True, {2: "before:07-hanneke-command.png", 3: "after:08-hanneke-phase.png", 4: "after:09-hanneke-damage.png"})
-    check(rounds == 6, f"knocked out in round {rounds} (a perfect play: round 6)")
+    check(rounds == 6, f"knocked out after {rounds} answers (a perfect play: 6)")
     log = page.evaluate("() => document.querySelector('.nb-end').innerText")
     check("out of Resolve" in log, "the end screen says the leader is out of Resolve")
     page.screenshot(path=str(SHOTS / "10-hanneke-won.png"))
     g = game(page)
     check(g["quests"].get("uplink-leader") == "done", "the quest is done")
-    check("village-operator" in g.get("titles", []), f"the title is in the save: {g.get('titles')}")
-    check(g["money"] == 300, f"it paid €300: {g['money']}")
+    check("village-operator" in g.get("badges", []), f"the badge is in the save: {g.get('badges')}")
+    check(g["money"] == 240, f"it paid €300 less a hint's 20%: {g['money']}")
+    page.locator("[data-action='close']").click()
+    page.wait_for_timeout(600)
+    for _ in range(4):
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(500)
+    # on east, past the lifted barrier, into Medior City
+    road = Grid("uplink-road")
+    _, ex, ey = road.objects["to-medior-1"]
+    page.evaluate("s => localStorage.setItem('nines.save', s)", json.dumps({"format": "nines-save", "version": 14, "game": {**game(page), "player": {"map": "uplink-road", "x": ex - 1, "y": ey, "facing": "right"}}}))
+    page.reload()
+    page.wait_for_timeout(2500)
+    step(page, "ArrowRight")
+    step(page, "ArrowRight")
+    g = game(page)
+    check(g["player"]["map"] == "medior-city", f"Uplink Road runs on into Medior City: {g['player']}")
+    check(g["lastTown"] == "medior" and "medior" in g["visited"], "Medior City is the last town and visited")
+    page.screenshot(path=str(SHOTS / "10b-medior-city.png"))
+    page.context.close()
+
+
+def medior(browser, origin: str) -> None:
+    city = Grid("medior-city")
+    done = {**VILLAGE, "uplink-leader": "done"}
+    x, y, facing = next_to(city, "npc-10")
+    page = open_game(browser, origin, save_json("medior-city", x, y, facing, done, lastTown="medior", visited=["junior", "medior"], badges=["village-operator"], earlyPlayer=True))
+    talk_until_battle(page)
+    check(page.locator(".nb-title").inner_text().startswith("Whiteboard interview · Ingrid"), "Ingrid's interview opens on the plaza")
+    check(page.locator("[data-action='answer']").count() == 1, "an interview is turn-based too")
+    page.screenshot(path=str(SHOTS / "13-ingrid-plaza.png"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(600)
+    page.context.close()
+    x, y, facing = next_to(city, "npc-11")
+    page = open_game(browser, origin, save_json("medior-city", x, y, facing, {**done, "rate-limiter-interview": "done"}, lastTown="medior", visited=["junior", "medior"], earlyPlayer=True))
+    talk_until_battle(page)
+    check(page.locator(".nb-title").inner_text().startswith("Tech Leader · Marloes"), "Marloes's fight opens")
+    page.screenshot(path=str(SHOTS / "14-marloes-opens.png"))
+    rounds = fight(page, True, {3: "before:15-marloes-order.png", 5: "after:16-marloes-command.png"})
+    check(rounds <= 8, f"Marloes is knocked out after {rounds} answers")
+    page.screenshot(path=str(SHOTS / "17-marloes-won.png"))
+    g = game(page)
+    check(g["quests"].get("medior-leader") == "done" and "release-captain" in g["badges"], "the Release Captain badge")
     page.context.close()
 
 
@@ -292,6 +381,7 @@ def main() -> int:
         tijs(browser, origin)
         hanneke_lost(browser, origin)
         hanneke_won(browser, origin)
+        medior(browser, origin)
         phone(browser, origin)
         httpd.shutdown()
         httpd, origin = serve_preview(DIST)

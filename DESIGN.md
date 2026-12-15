@@ -1373,9 +1373,11 @@ mentor hint does not read them (the privacy page says so in a build with the fla
 Mark, 14 Dec 2026: a map of towns joined by short roads, a Tech Leader per town, "real battles [...] answer is
 damage, not enough knowledge is back to last town", a branch of tech per town after Medior City. The design,
 the milestones and the questions to Mark are in docs/explanation/world-map.md; M1 is built behind the release
-flag `worldMap`, off in production. The "What we never do" list applies in full: a **Tech Leader**, never a
-gym or trainer; Confidence and the leader's **Resolve** on our own plates, never HP; out of confidence, never
-fainting; a **title** in words for a win, never a badge.
+flag `worldMap`, off in production; M2 too, after Mark's answers of 15 Dec 2026 (#160). The "What we never do"
+list applies in full: a **Tech Leader**, never a gym or trainer; Confidence and the leader's **Resolve** on our
+own plates, never HP; out of confidence, never fainting. Since M2 a leader gives a **badge** of its own (Mark:
+"Yeah a tech leader should give the badge"; AGENTS.md rule 1's third exception), and the fight is turn-based
+(below).
 
 - **Uplink Road** runs east from the end of Junior Village's library lane: a dirt road through the woods round
   a pond, a signpost, two people who stop you for three quick questions (Tijs on a bench, his laptop's disk
@@ -1388,10 +1390,57 @@ fainting; a **title** in words for a win, never a badge.
   it counts, half-right lines count half), with a right line shown after a miss. At half Resolve she opens her
   runbook: "Fine. Production questions." Hints cost a token, as everywhere.
 - **Losing** ("Out of confidence", or out of questions with her still standing) has no Try again: the end
-  screen says what you keep (everything) and its button is **Head back**; a line says you go back to Junior
-  Village to regroup, and you stand at the east end of the library lane, a short walk from her.
-- **Winning** pays (€300, 40 XP), lights a Career Trail stone and gives the title **Village Operator** on the
-  Badges screen's title row.
+  screen says what you keep (everything) and its button is **Head back**; a line says you end up in the last
+  town's café with a cup in your hands, the world fades into Café Localhost (the Byte Bakery in Medior City),
+  and Dewi (Lotte) says it happens to the best of us. No money is taken (Mark's answer 4).
+- **Winning** pays (€300, 40 XP), lights a Career Trail stone, gives the **Village Operator** badge (its own seal,
+  a mast with two waves, at the end of Junior Village's row on the Badges screen) and lifts the barrier past
+  the relay hut: since M2 she is the gate to Medior City, open after three village quests.
+
+**M2: on to Medior City.** Past the relay hut the road runs on to Medior City's boulevard. Ingrid's whiteboard
+interview is on the city's plaza now, an ordinary battle; at the village's east road, where she stood, Dirk the
+road worker sends you to Hanneke. In front of The Stack waits **Marloes, the Delivery Leader** (Git in a team, a
+pipeline in order, a flaky test, a slow build, a restarting container, a heavy image, a bad rollout; three typed
+commands: git revert, docker logs, kubectl rollout undo), open after Ingrid's session; her badge is **Release
+Captain** (a parcel with an arrow). After a path is chosen, Petra names the branch town it suggests
+(Wolkenrand, Deployhaven, Knooppunt, Pixelplein, Kraakwijk) and says every road will be open: a suggestion,
+not a lock (Mark's answer 3).
+
+**The fight is turn-based (Mark, 15 Dec 2026).** "I want the interviews, the terminal, and the tech leader battles
+to be quite like a [classic monster-RPG] battle", concepts only, our own loop (`src/battle/turns.ts`), words and
+layout. While `worldMap` is on, a Tech Leader's fight and every interview play turn by turn; every other battle
+plays as before.
+
+- **Each turn** the question is on the table and, under it, one row of three square buttons of equal width:
+  **Answer** · **Backpack (2)** · **Walk away** ("Antwoorden · Rugzak · Weglopen"). Never the franchise's menu
+  words, never a two-by-two box in a corner, never a cursor triangle. Answer opens the cards (or the `$` prompt)
+  with a **Back** button beside Send; Walk away leaves (nothing recorded, nothing lost).
+- **The opponent moves too**: a line in the transcript with the move's name in gold ("Pager", "Curveball",
+  "On-call week", "Postmortem"; an interviewer "Listens", "Curveball", "Takes notes"), what it says, what it
+  cost ("Confidence −8", "1.5× in the second phase") and the status it brought; a quicker opponent's move shows
+  in the caption before you choose, and your plate shakes. A thin rule starts each turn: "Turn 3 · Hanneke is
+  quicker" or "Turn 3 · you are quicker". The header says "Turn 3 · Round 2/8".
+- **Statuses** in words under your plate, in orange, with the turns left: Rattled, On-call fatigue (2),
+  Focused (1). Never an icon alone, never a colour alone.
+- **The backpack** is a plain list: "Coffee ×2 — +30 Confidence, ends on-call fatigue, and you are quicker for
+  two turns. Uses your move." with Use; "Haiku hint — three short lines that point the way [...] Does not use
+  your move." with the token price line every hint has (-1 token, -20% of the reward) and Use; Back.
+- **The haiku** lands in the transcript as three italic lines with a lilac rule ("One road leads nowhere. / I have
+  crossed it out for you. / Choose from what is left."), then what it did: a card struck through and greyed
+  (still readable, not pickable; a screen reader hears "struck out by the haiku hint"), the first step of an
+  order put first, or "The tool: `journalctl`" over the prompt.
+- **Coffee** is sold at a café's counter (Dewi's in Café Localhost, the Byte Bakery's, Kernel Koffie's), €15 a
+  cup, five in the backpack at most; the shop card says how many you carry.
+
+```
+│ ▣ Hanneke  Pager  Her pager buzzes on the table: disk at 97% on web-01.       │
+│            Confidence −8                                                      │
+│ TURN 2 · YOU ARE QUICKER                                                      │
+│ ▣ Hanneke  "Show me the last 50 lines nginx wrote to the journal."            │
+├───────────────────────────────────────────────────────────────────────────────┤
+│ Your move. What do you do?                                                    │
+│ [      Answer      ] [    Backpack (2)    ] [     Walk away      ]            │
+```
 
 The war room for a typed round:
 
@@ -2223,7 +2272,8 @@ only the presentation is a fight. The engine is unchanged; `src/battle/fight.ts`
   slides; the numbers still appear in place, and the transcript says it all in words.
 - **Winning.** The opponent is stamped: **Resolved** (an incident), **Agreed** (a meeting),
   **Convinced** (an interview). Nobody faints, falls over or leaves the screen.
-- **Never.** "It's super effective", "fainted", "used ...!", "HP", a FIGHT / BAG / RUN menu, a
+- **Never.** "It's super effective", "fainted", "used ...!", "HP", a FIGHT / BAG / RUN menu (the turn
+  layer's row is our own words, three equal buttons in a line: The fight is turn-based, above), a
   white rounded dialogue box, a level number over the opponent, battle music or cries.
 
 Desktop (an incident):
