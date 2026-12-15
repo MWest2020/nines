@@ -5,7 +5,8 @@ tools/check-dist.mjs, unless WORLDMAP_BUILD names a build already made (CI's). T
 
   1. from the east end of Junior Village's library lane, one step east walks onto Uplink Road;
   2. Tijs on his bench: a three-round street battle with one typed command (df -h), won;
-  3. Hanneke, the Ops Leader (turn-based since M2: Answer / Backpack / Walk away, her own moves): wrong answers
+  3. Hanneke, the Ops Leader (turn-based since M2, on the battle scene since 15 Dec 2026: her figure and the
+     player's back, a box each, the message box with Next, the menu Answer / Backpack / Walk away): wrong answers
      until Confidence is out; the end screen has no Try again, only Head back, which says so and brings the
      player to Café Localhost, where Dewi says it happens to the best of us;
   4. Hanneke again: a coffee from the backpack (it takes the turn), a haiku hint (a token, a card struck out),
@@ -14,6 +15,7 @@ tools/check-dist.mjs, unless WORLDMAP_BUILD names a build already made (CI's). T
   5. Medior City: Ingrid's interview on the plaza is an ordinary, turn-based battle; Marloes, the Delivery
      Leader, is won and gives the Release Captain badge;
   6. a phone in portrait: a typed round fits, and the line is typed and sent from the soft keyboard's Enter;
+     Hanneke's fight on the battle scene in portrait: the lines, the menu, the cards and Send on screen;
   7. production (dist/, the flag off): the same step east stays in the village, and dist/ names none of it.
 
 No request leaves the page's origin. By hand, under the memory cap from AGENTS.md (after npm run build):
@@ -129,11 +131,31 @@ def talk_until_battle(page: Page) -> None:
 
 
 def question(page: Page) -> str:
+    # the battle scene shows the question over the cards; the war room's transcript has it as the last bubble
+    if page.locator(".nbs-question").count() > 0:
+        return page.locator(".nbs-question").inner_text()
     return page.locator(".nb-them .nb-bubble").last.inner_text()
+
+
+def lines(page: Page) -> int:
+    """The battle scene's message box: tap Next until the lines are told (a tap on a typing line shows it whole)."""
+    n = 0
+    while page.locator("[data-action='next']:visible").count() > 0 and n < 200:
+        page.locator("[data-action='next']").click()
+        page.wait_for_timeout(40)
+        n += 1
+    check(n < 200, "the message box runs out of lines")
+    return n
+
+
+def answered(page: Page) -> None:
+    """After Send: the war room's Continue, or the battle scene's first line."""
+    page.wait_for_selector("[data-action='continue'], [data-action='next']:visible")
 
 
 def act(page: Page) -> None:
     """A turn-based fight's act phase (the turn layer): pick Answer, so the cards (or the prompt) show."""
+    lines(page)
     if page.locator("[data-action='answer']").count() > 0:
         page.locator("[data-action='answer']").click()
         page.wait_for_timeout(120)
@@ -149,7 +171,7 @@ def answer(page: Page, right: bool) -> str:
             check(line is not None, f"a right line for: {' '.join(q.split())[:60]}")
         page.locator("input.nb-cmd").fill(line)
         page.keyboard.press("Enter")
-        page.wait_for_selector("[data-action='continue']")
+        answered(page)
         return "command"
     ids = page.locator(".nb-answer [data-id]").evaluate_all("els => els.map(e => e.dataset.id)")
     order = next((o for o in ORDERS if o[0] in ids), None)
@@ -169,7 +191,7 @@ def answer(page: Page, right: bool) -> str:
         pick = next(i for i in ids if (i in BEST) == right)
         page.locator(f".nb-answer [data-id='{pick}']").click()
     page.locator("[data-action='send']").click()
-    page.wait_for_selector("[data-action='continue']")
+    answered(page)
     return "order" if order else "cards"
 
 
@@ -181,6 +203,9 @@ def fight(page: Page, right: bool, shots: dict[str, str] | None = None) -> int:
             page.locator("[data-action='continue']").click()
             page.wait_for_timeout(150)
             continue
+        # the battle scene: the lines after an answer, a quicker opponent's move, the fight's end
+        if lines(page) > 0:
+            continue
         rounds += 1
         if shots and rounds in shots and shots[rounds].startswith("before"):
             page.screenshot(path=str(SHOTS / shots[rounds].split(":", 1)[1]))
@@ -188,8 +213,9 @@ def fight(page: Page, right: bool, shots: dict[str, str] | None = None) -> int:
         if shots and rounds in shots and shots[rounds].startswith("after"):
             page.wait_for_timeout(250)  # the damage pops over the plate
             page.screenshot(path=str(SHOTS / shots[rounds].split(":", 1)[1]))
-        page.locator("[data-action='continue']").click()
-        page.wait_for_timeout(150)
+        if page.locator("[data-action='continue']").count() > 0:
+            page.locator("[data-action='continue']").click()
+            page.wait_for_timeout(150)
     return rounds
 
 
@@ -210,6 +236,7 @@ def tijs(browser, origin: str) -> None:
     page = open_game(browser, origin, save_json("uplink-road", x, y, facing))
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Meeting · Tijs"), "Tijs's battle opens")
+    check(page.locator(".nbs-arena").count() == 0 and page.locator(".nb-scene").count() == 1, "a street battle keeps the war room")
     rounds = fight(page, True, {2: "before:02-tijs-command.png"})
     check(rounds == 3, "three rounds")
     check("You held your ground" in page.locator(".nb-end").inner_text(), "Tijs's battle is won")
@@ -224,10 +251,24 @@ def hanneke_lost(browser, origin: str) -> None:
     talk_until_battle(page)
     title = page.locator(".nb-title").inner_text()
     check(title.startswith("Tech Leader · Hanneke"), f"the header says Tech Leader: {title}")
-    check("Two misses are forgiven" in page.locator(".nb-log").inner_text(), "the knock-out rule is said at the start")
-    check(page.locator(".nb-my-meter .nb-passmark").is_hidden(), "no pass mark on the player's plate")
-    check(page.locator(".nb-foe-meter .nb-plate-label").inner_text() == "Resolve", "her meter is Resolve")
+    # the battle scene (DESIGN.md, The battle scene): her own figure, the player's back, a box each
+    check(page.locator(".nbs-arena .nbs-front").count() == 1 and page.locator(".nbs-arena canvas.nbs-back").count() == 1, "the battle scene: her figure and the player's back")
+    check(page.locator(".nbs-box-foe .nbs-name").inner_text() == "Hanneke" and "Lvl 12" in page.locator(".nbs-box-foe").inner_text(), "her box: name and level")
+    check(page.locator(".nbs-box-foe .nbs-label").inner_text() == "Resolve", "her meter is Resolve")
+    check("160 / 160" in page.locator(".nbs-box-me").inner_text(), "the player's box writes Confidence as numbers")
+    check(page.locator(".nbs-box-me .nbs-passmark").is_hidden(), "no pass mark on the player's box")
+    page.screenshot(path=str(SHOTS / "03a-hanneke-scene.png"))
+    first = page.locator(".nbs-live").inner_text()
+    check(first != "", f"the line is in the live region for screen readers: {first[:60]}")
+    # Enter shows the rest of a typing line, then the next line; the live region follows
+    for _ in range(3):
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(80)
+    check(page.locator(".nbs-live").inner_text() != first, "Enter goes on to the next line, and the live region says it")
+    lines(page)
+    check("Two misses are forgiven" in (page.locator(".nb-log").text_content() or ""), "the knock-out rule is said at the start")
     check(page.locator(".nb-actions-row [data-action]").evaluate_all("els => els.map(e => e.dataset.action)") == ["answer", "backpack", "walk-away"], "a turn: Answer, Backpack, Walk away")
+    check(page.evaluate("document.activeElement.dataset.action") == "answer", "the menu has the keyboard: Answer first")
     page.screenshot(path=str(SHOTS / "03-hanneke-opens.png"))
     rounds = fight(page, False, {2: "after:03b-hanneke-move.png"})
     check(rounds <= 5, f"out of confidence after {rounds} wrong answers")
@@ -266,6 +307,7 @@ def hanneke_won(browser, origin: str) -> None:
     x, y, facing = next_to(road, "npc-3")
     page = open_game(browser, origin, save_json("uplink-road", x, y, facing, {**VILLAGE, "uplink-leader": "active"}, bag={"coffee": 2}, tokens=3))
     talk_until_battle(page)
+    lines(page)
     # the backpack: a haiku hint first (a token, no turn spent), then a coffee (the turn)
     page.locator("[data-action='backpack']").click()
     page.wait_for_timeout(150)
@@ -276,13 +318,15 @@ def hanneke_won(browser, origin: str) -> None:
     check(page.locator(".nb-card.nb-struck").count() == 1, "it struck out one card")
     page.screenshot(path=str(SHOTS / "07b-haiku.png"))
     check(game(page)["tokens"] == 2, "it cost one token")
+    lines(page)
     page.locator("[data-action='back']").click()
     page.locator("[data-action='backpack']").click()
     page.locator("[data-action='coffee']").click()
-    page.wait_for_selector("[data-action='continue']")
+    answered(page)
     check(game(page)["bag"].get("coffee") == 1, "a coffee left the backpack")
     page.screenshot(path=str(SHOTS / "07c-coffee.png"))
-    page.locator("[data-action='continue']").click()
+    if page.locator("[data-action='continue']").count() > 0:
+        page.locator("[data-action='continue']").click()
     rounds = fight(page, True, {2: "before:07-hanneke-command.png", 3: "after:08-hanneke-phase.png", 4: "after:09-hanneke-damage.png"})
     check(rounds == 6, f"knocked out after {rounds} answers (a perfect play: 6)")
     log = page.evaluate("() => document.querySelector('.nb-end').innerText")
@@ -320,6 +364,7 @@ def medior(browser, origin: str) -> None:
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Whiteboard interview · Ingrid"), "Ingrid's interview opens on the plaza")
     check(page.locator("[data-action='answer']").count() == 1, "an interview is turn-based too")
+    check(page.locator(".nbs-arena .nbs-front").count() == 1 and "Doubt" in page.locator(".nbs-box-foe").inner_text(), "an interview plays on the battle scene, Ingrid's own figure")
     page.screenshot(path=str(SHOTS / "13-ingrid-plaza.png"))
     page.keyboard.press("Escape")
     page.wait_for_timeout(600)
@@ -358,6 +403,46 @@ def phone(browser, origin: str) -> None:
     page.context.close()
 
 
+def phone_scene(browser, origin: str) -> None:
+    """Hanneke's fight on the battle scene on a phone, upright and turned: lines, menu, cards and Send on screen."""
+    road = Grid("uplink-road")
+    x, y, facing = next_to(road, "npc-3")
+    page = open_game(browser, origin, save_json("uplink-road", x, y, facing, VILLAGE), phone=True)
+    # reduced motion: every line is there at once, nothing types
+    page.emulate_media(reduced_motion="reduce")
+    talk_until_battle(page)
+    page.wait_for_timeout(100)
+    check(page.locator(".nbs-msg.nbs-typing").count() == 0 and page.locator(".nbs-msg-text").inner_text() != "", "reduced motion: the line is whole at once")
+    def on_screen(sel: str, name: str, size: dict) -> None:
+        b = page.locator(sel).bounding_box()
+        check(b is not None and b["x"] >= 0 and b["y"] >= 0 and b["x"] + b["width"] <= size["width"] + 1 and b["y"] + b["height"] <= size["height"] + 1, f"{name}: {sel} on screen: {b}")
+
+    for name, size in (("portrait", {"width": 393, "height": 851}), ("landscape", {"width": 851, "height": 393})):
+        page.set_viewport_size(size)
+        page.wait_for_timeout(400)
+        if page.locator("[data-action='next']:visible").count() == 0:
+            # a line on screen in this size too: a coffee-less backpack and back is no line; answer wrong once
+            page.locator("[data-action='answer']").click()
+            page.wait_for_timeout(150)
+            answer(page, False)
+        for sel in (".nbs-msg", "[data-action='next']", ".nbs-box-foe", ".nbs-box-me", ".nbs-back"):
+            on_screen(sel, name, size)
+        lines(page)
+        menu = page.locator(".nbs-menu").bounding_box()
+        check(menu is not None and menu["y"] + menu["height"] <= size["height"] and menu["x"] + menu["width"] <= size["width"], f"{name}: the menu is on screen: {menu}")
+        fig = page.locator(".nbs-front").bounding_box()
+        check(fig is not None and fig["height"] >= 96, f"{name}: her figure at a readable size: {fig}")
+        page.screenshot(path=str(SHOTS / f"18-phone-scene-{name}.png"))
+        page.locator("[data-action='answer']").click()
+        page.wait_for_timeout(200)
+        send = page.locator("[data-action='send']").bounding_box()
+        check(send is not None and send["y"] + send["height"] <= size["height"], f"{name}: Send is on screen: {send}")
+        page.screenshot(path=str(SHOTS / f"19-phone-cards-{name}.png"))
+        page.locator("[data-action='back']").click()
+        page.wait_for_timeout(150)
+    page.context.close()
+
+
 def production(browser, origin: str) -> None:
     village = Grid("junior-village")
     # the arrival spawn is flagged; its tile is the same in every build
@@ -391,6 +476,7 @@ def main() -> int:
         hanneke_won(browser, origin)
         medior(browser, origin)
         phone(browser, origin)
+        phone_scene(browser, origin)
         httpd.shutdown()
         httpd, origin = serve_preview(DIST)
         production(browser, origin)

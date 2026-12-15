@@ -244,6 +244,24 @@ const rgb = (hex: string): [number, number, number] => {
 };
 const keyOf = (r: number, g: number, b: number): number => (r << 16) | (g << 8) | b;
 
+/** A layer's key colours (as 0xRRGGBB) and the outfit's colours that take their place. */
+export function keySwap(spec: OutfitSpec, layer: Layer): Map<number, [number, number, number]> {
+  const c = spec.colours[layer] ?? {};
+  return new Map<number, [number, number, number]>([
+    [keyOf(...rgb(KEYS.skin)), rgb(PALETTE[spec.skin[0]])],
+    [keyOf(...rgb(KEYS.skinShade)), rgb(PALETTE[spec.skin[1]])],
+    [keyOf(...rgb(KEYS.eye)), rgb(PALETTE[spec.skin[2]])],
+    [keyOf(...rgb(KEYS.hair)), rgb(PALETTE[spec.hair[0]])],
+    [keyOf(...rgb(KEYS.hairShade)), rgb(PALETTE[spec.hair[1]])],
+    [keyOf(...rgb(KEYS.main)), rgb(PALETTE[c.main ?? 'grey'])],
+    [keyOf(...rgb(KEYS.shade)), rgb(PALETTE[c.shade ?? c.main ?? 'slate'])],
+    [keyOf(...rgb(KEYS.accent)), rgb(PALETTE[c.accent ?? c.main ?? 'gold'])],
+  ]);
+}
+
+/** A colour as 0xRRGGBB, the key keySwap uses. */
+export const colourKey = (r: number, g: number, b: number): number => keyOf(r, g, b);
+
 /**
  * The player's 48 x 64 sheet (3 x 4 frames of 16 px) for an outfit: each layer's shape cut from its
  * sheet, key colours swapped for the outfit's palette colours, drawn in LAYER_ORDER. Same result as
@@ -255,17 +273,7 @@ export function composeSheet(layers: Readonly<Record<Layer, LayerImage>>, spec: 
     const i = Math.max(0, SHAPES[layer].indexOf(spec.shapes[layer]));
     const src = layers[layer];
     if (src.width !== 48 || src.height < (i + 1) * 64) continue;
-    const c = spec.colours[layer] ?? {};
-    const swap = new Map<number, [number, number, number]>([
-      [keyOf(...rgb(KEYS.skin)), rgb(PALETTE[spec.skin[0]])],
-      [keyOf(...rgb(KEYS.skinShade)), rgb(PALETTE[spec.skin[1]])],
-      [keyOf(...rgb(KEYS.eye)), rgb(PALETTE[spec.skin[2]])],
-      [keyOf(...rgb(KEYS.hair)), rgb(PALETTE[spec.hair[0]])],
-      [keyOf(...rgb(KEYS.hairShade)), rgb(PALETTE[spec.hair[1]])],
-      [keyOf(...rgb(KEYS.main)), rgb(PALETTE[c.main ?? 'grey'])],
-      [keyOf(...rgb(KEYS.shade)), rgb(PALETTE[c.shade ?? c.main ?? 'slate'])],
-      [keyOf(...rgb(KEYS.accent)), rgb(PALETTE[c.accent ?? c.main ?? 'gold'])],
-    ]);
+    const swap = keySwap(spec, layer);
     for (let y = 0; y < 64; y++) {
       for (let x = 0; x < 48; x++) {
         const s = ((i * 64 + y) * 48 + x) * 4;

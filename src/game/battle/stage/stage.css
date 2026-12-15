@@ -1,0 +1,825 @@
+/* The battle scene (DESIGN.md, The battle scene; release flag worldMap). The overlay's window with a scene on
+   top (a backdrop, the opponent on its platform at the upper right, the player's back on theirs at the lower
+   left, a box for each) and, under it, the message box with the menu beside it, or the panel with the cards,
+   the prompt, the backpack or the end. Our own frames: square ink boxes with a paper rule and a gold stripe,
+   the device's monospace font, gauges of square cells with the numbers written. Loaded with the scene's chunk
+   only (src/game/battle/stage/StageBattle.ts). */
+
+.nbs .nb-window {
+  width: min(980px, calc(100% - 24px));
+  height: min(740px, calc(100% - 24px));
+}
+
+.nbs .nb-head {
+  gap: 8px;
+}
+
+.nbs-headbtn {
+  flex: none;
+  min-width: 36px;
+  min-height: 32px;
+  padding: 2px 10px;
+  background: transparent;
+  color: var(--paper);
+  border: 1px solid var(--slate);
+  font: 13px/1 var(--mono);
+  cursor: pointer;
+}
+
+.nbs-headbtn:hover,
+.nbs-headbtn:focus-visible {
+  border-color: var(--gold);
+  outline: none;
+}
+
+.nbs-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- the scene */
+
+.nbs-arena {
+  --kf: 3;
+  --km: 4;
+  position: relative;
+  flex: 1 1 60%;
+  min-height: 150px;
+  overflow: hidden;
+  isolation: isolate;
+  font-family: var(--mono);
+}
+
+/* a Tech Leader's: a server room, racks with lights on the wall and a raised floor */
+.nbs-bg-leader {
+  background:
+    linear-gradient(to bottom, transparent 0 56%, var(--ink) 56% calc(56% + 3px), transparent calc(56% + 3px)),
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(16, 24, 32, 0.55) 46px 48px) 0 56% / 100% 44% no-repeat,
+    repeating-linear-gradient(to bottom, #485860 0 22px, #283840 22px 24px) 0 100% / 100% 44% no-repeat,
+    repeating-linear-gradient(90deg, #183048 0 70px, #101820 70px 74px, #283840 74px 118px, #101820 118px 122px) 0 0 / 100% 56% no-repeat;
+}
+
+/* an interview's: an office wall with a whiteboard and a wooden floor */
+.nbs-bg-office {
+  background:
+    linear-gradient(to bottom, transparent 0 56%, var(--ink) 56% calc(56% + 3px), transparent calc(56% + 3px)),
+    repeating-linear-gradient(to bottom, #987048 0 16px, #604830 16px 18px) 0 100% / 100% 44% no-repeat,
+    linear-gradient(to bottom, #485860, #283840) 0 0 / 100% 56% no-repeat;
+}
+
+.nbs-decor i {
+  position: absolute;
+  display: block;
+}
+
+/* the leader's room: rack lights that blink */
+.nbs-bg-leader .nbs-decor i {
+  top: 12%;
+  width: 4px;
+  height: 4px;
+  background: var(--phosphor);
+  box-shadow: 0 10px 0 var(--gold), 0 20px 0 var(--phosphor), 48px 6px 0 var(--phosphor), 48px 26px 0 var(--clay), 96px 14px 0 var(--phosphor);
+  animation: nbs-led 2.4s steps(2) infinite;
+}
+
+.nbs-bg-leader .nbs-decor i:nth-child(1) { left: 14%; }
+.nbs-bg-leader .nbs-decor i:nth-child(2) { left: 48%; animation-delay: -0.8s; }
+.nbs-bg-leader .nbs-decor i:nth-child(3) { left: 78%; animation-delay: -1.6s; }
+
+/* the office: the whiteboard behind the opponent */
+.nbs-bg-office .nbs-decor i:nth-child(1) {
+  top: 9%;
+  left: 40%;
+  width: 26%;
+  height: 30%;
+  background: var(--paper);
+  border: 3px solid var(--mist);
+  outline: 2px solid var(--ink);
+}
+
+.nbs-bg-office .nbs-decor i:nth-child(2) {
+  top: 17%;
+  left: 44%;
+  width: 12%;
+  height: 3px;
+  background: var(--sky);
+  box-shadow: 0 9px 0 var(--clay), 0 18px 0 var(--sky);
+}
+
+@keyframes nbs-led {
+  50% { opacity: 0.25; }
+}
+
+/* the two spots: a platform with a figure standing on it */
+.nbs-spot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  z-index: 1;
+}
+
+.nbs-spot-foe {
+  right: 6%;
+  bottom: 40%;
+  width: 36%;
+}
+
+.nbs-spot-me {
+  left: 3%;
+  bottom: 0;
+  width: 44%;
+}
+
+.nbs-pad {
+  position: absolute;
+  left: 50%;
+  image-rendering: pixelated;
+  transform: translateX(-50%);
+}
+
+.nbs-pad-foe {
+  bottom: calc(-6px * var(--kf));
+  width: calc(64px * var(--kf));
+  height: calc(14px * var(--kf));
+}
+
+.nbs-pad-me {
+  bottom: calc(-4px * var(--km));
+  width: calc(64px * var(--km));
+  height: calc(14px * var(--km));
+}
+
+.nbs-fig {
+  position: relative;
+  line-height: 0;
+}
+
+.nbs-fig img,
+.nbs-fig canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.nbs-front {
+  width: calc(40px * var(--kf));
+  height: calc(48px * var(--kf));
+}
+
+.nbs-walker {
+  height: calc(48px * var(--kf));
+  width: auto;
+}
+
+.nbs-back {
+  width: calc(48px * var(--km));
+  height: calc(40px * var(--km));
+}
+
+/* the opponent's word when it gives in, stamped over it */
+.nbs-stamp {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: 2;
+  padding: 4px 12px;
+  border: 3px solid var(--gold);
+  background: var(--ink);
+  color: var(--gold);
+  font: 700 18px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-6deg);
+}
+
+/* ---- the boxes: square ink plates with a gold stripe on top, the numbers always written */
+
+.nbs-box {
+  position: absolute;
+  z-index: 3;
+  width: min(46%, 310px);
+  padding: 7px 12px 8px;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  box-shadow: inset 0 3px 0 var(--gold), 0 0 0 2px var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+}
+
+.nbs-box-foe {
+  top: 5%;
+  left: 3%;
+}
+
+.nbs-box-me {
+  right: 3%;
+  bottom: 7%;
+}
+
+.nbs-box-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.nbs-name {
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nbs-level {
+  flex: none;
+  color: var(--gold);
+  font-size: 13px;
+}
+
+.nbs-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.nbs-label {
+  flex: none;
+  min-width: 5.5em;
+  color: var(--mist);
+  font-size: 12px;
+}
+
+.nbs-gauge {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  background: var(--shadow);
+  outline: 1px solid var(--slate);
+}
+
+/* twenty square cells: ink seams over the fill */
+.nbs-gauge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--ink) calc(5% - 2px) 5%);
+}
+
+.nbs-fill {
+  height: 100%;
+  transition: width 0.7s steps(14, end);
+}
+
+.nbs-foe-tone { background: var(--clay); }
+.nbs-ok { background: var(--grass); }
+.nbs-low { background: var(--orange); }
+
+.nbs-passmark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  z-index: 1;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--paper);
+}
+
+.nbs-value {
+  flex: none;
+  min-width: 5.5em;
+  text-align: right;
+  font-size: 13px;
+}
+
+.nbs-box-foe .nbs-value {
+  color: var(--mist);
+}
+
+.nbs-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.nbs-tag {
+  padding: 0 6px;
+  border: 1px solid var(--orange);
+  color: var(--orange);
+  font-size: 12px;
+}
+
+/* ---- the bottom: the message box and the menu, or the panel */
+
+.nbs-bottom {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 230px);
+  min-height: 136px;
+  border-top: 3px solid var(--ink);
+  background: var(--ink);
+}
+
+.nbs-msg {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 130px;
+  max-height: 40vh;
+  margin: 6px;
+  padding: 12px 16px 8px;
+  border: 2px solid var(--paper);
+  box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px var(--slate);
+  cursor: pointer;
+  font: 17px/1.5 var(--mono);
+}
+
+/* the menu beside the message box: the box makes room for it */
+.nbs[data-stage='menu'] .nbs-msg {
+  grid-column: 1;
+  margin-right: 0;
+  cursor: default;
+  padding-bottom: 12px;
+}
+
+.nbs-msg-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* a terminal's cursor while a line types */
+.nbs-typing .nbs-msg-text::after {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--gold);
+  animation: nbs-caret 0.8s steps(2) infinite;
+}
+
+@keyframes nbs-caret {
+  50% { opacity: 0; }
+}
+
+.nbs-move {
+  color: var(--gold);
+}
+
+
+.nbs-q {
+  white-space: pre-wrap;
+}
+
+.nbs-prompt {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--gold);
+}
+
+.nbs-question-who {
+  display: block;
+  color: var(--mist);
+  font-size: 13px;
+}
+
+.nbs-next {
+  flex: none;
+  align-self: flex-end;
+  min-width: 88px;
+  min-height: 30px;
+  padding: 2px 12px;
+  background: var(--ink);
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  font: 600 14px/1 var(--mono);
+  cursor: pointer;
+}
+
+.nbs-next:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+
+.nbs-cmd {
+  grid-column: 2;
+  margin: 6px 6px 6px 0;
+  padding: 6px;
+  border: 2px solid var(--paper);
+  box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px var(--gold);
+}
+
+.nbs .nbs-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 4px;
+}
+
+.nbs-menu-item {
+  flex: 1;
+  min-height: 36px;
+  padding: 4px 12px 4px 14px;
+  background: transparent;
+  color: var(--paper);
+  border: 0;
+  border-left: 4px solid transparent;
+  font: 600 16px/1.2 var(--mono);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nbs-menu-item:hover,
+.nbs-menu-item:focus-visible {
+  border-left-color: var(--gold);
+  background: var(--shadow);
+  color: var(--gold);
+  outline: none;
+}
+
+/* the panel: the overlay's own cards, prompt, backpack and end, under the question */
+.nbs .nbs-panel {
+  grid-area: auto;
+  grid-column: 1 / -1;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.nbs .nbs-panel .nb-answer {
+  max-height: none;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  border-top: 0;
+}
+
+.nbs-question {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--gold);
+  background: var(--shadow);
+}
+
+.nbs-question p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+}
+
+/* with the panel up, the scene steps back and the bottom gets the room */
+.nbs[data-stage='panel'] .nbs-arena,
+.nbs[data-stage='end'] .nbs-arena,
+.nbs[data-stage='log'] .nbs-arena {
+  flex: 0 0 34%;
+}
+
+.nbs[data-stage='panel'] .nbs-bottom,
+.nbs[data-stage='end'] .nbs-bottom,
+.nbs[data-stage='log'] .nbs-bottom {
+  flex: 1 1 66%;
+  min-height: 0;
+}
+
+.nbs .nbs-panel .nb-log {
+  flex: 1;
+  min-height: 0;
+}
+
+.nbs .nbs-panel .nb-end {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* the hints: a drawer over the scene, opened by the count in the header */
+.nbs .nb-side {
+  display: none;
+}
+
+.nbs .nb-hintcount:not([hidden]) {
+  display: inline-block;
+}
+
+.nbs .nb-window.nb-show-hints .nb-side {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: block;
+  width: min(320px, 100%);
+  overflow-y: auto;
+  background: var(--ink);
+  border-left: 2px solid var(--gold);
+}
+
+/* ---- motion (none with reduced motion, below) */
+
+.nbs-enter .nbs-spot-foe {
+  animation: nbs-in-right 0.6s steps(12, end) both;
+}
+
+.nbs-enter .nbs-spot-me {
+  animation: nbs-in-left 0.6s steps(12, end) both;
+}
+
+.nbs-enter .nbs-box {
+  animation: nbs-pop-in 0.3s steps(4, end) 0.55s both;
+}
+
+@keyframes nbs-in-right {
+  from { transform: translateX(110%); }
+}
+
+@keyframes nbs-in-left {
+  from { transform: translateX(-110%); }
+}
+
+@keyframes nbs-pop-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+.nbs-fig.nbs-hit {
+  animation: nbs-blink 0.5s steps(1, end), nbs-jolt 0.5s steps(5, end);
+}
+
+@keyframes nbs-blink {
+  0%, 40%, 80% { opacity: 1; }
+  20%, 60% { opacity: 0.1; }
+}
+
+@keyframes nbs-jolt {
+  25% { transform: translateX(6px); }
+  50% { transform: translateX(-4px); }
+  75% { transform: translateX(3px); }
+}
+
+.nbs-shake {
+  animation: nbs-shake 0.4s steps(6, end);
+}
+
+@keyframes nbs-shake {
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
+}
+
+.nbs-glow {
+  animation: nbs-glow 0.6s steps(3, end);
+}
+
+@keyframes nbs-glow {
+  50% { box-shadow: inset 0 3px 0 var(--gold), 0 0 0 4px var(--grass); }
+}
+
+.nbs-arena::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.nbs-flash::after {
+  background: var(--paper);
+  animation: nbs-flash 0.35s steps(3, end);
+}
+
+@keyframes nbs-flash {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+.nbs-phase::after {
+  box-shadow: inset 0 0 0 6px var(--clay);
+  animation: nbs-flash 0.9s steps(3, end);
+}
+
+.nbs-won .nbs-fig-foe {
+  animation: nbs-sink 0.8s steps(8, end) both;
+}
+
+.nbs-lost .nbs-fig-me {
+  animation: nbs-sink 0.8s steps(8, end) both;
+}
+
+@keyframes nbs-sink {
+  to { transform: translateY(30%); opacity: 0.15; }
+}
+
+/* ---- a short desktop window */
+
+@media (min-width: 721px) and (max-height: 720px) {
+  .nbs-msg {
+    min-height: 108px;
+    font-size: 16px;
+  }
+}
+
+/* ---- phones in portrait: the scene on top, the boxes smaller, the menu under the message box */
+
+@media (max-width: 720px) and (orientation: portrait), (max-width: 720px) and (min-height: 501px) {
+  .nbs .nb-window {
+    width: 100%;
+    height: 100%;
+  }
+  .nbs .nb-head {
+    gap: 6px;
+  }
+  .nbs .nb-title {
+    min-width: 5em;
+  }
+  .nbs .nb-round {
+    font-size: 12px;
+  }
+  .nbs-headbtn {
+    min-width: 32px;
+    padding: 2px 6px;
+  }
+  .nbs .nb-body,
+  .nbs .nb-body.nb-nohints {
+    display: flex;
+  }
+  .nbs-arena {
+    flex: 1 1 46%;
+  }
+  .nbs-box {
+    width: min(58%, 260px);
+    padding: 5px 8px 6px;
+    font-size: 12px;
+  }
+  .nbs-name {
+    font-size: 13px;
+  }
+  .nbs-label {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .nbs-value,
+  .nbs-level {
+    min-width: 0;
+    font-size: 12px;
+  }
+  .nbs-box-me {
+    bottom: 4%;
+  }
+  .nbs-spot-foe {
+    right: 2%;
+    bottom: 42%;
+  }
+  .nbs-spot-me {
+    left: 0;
+  }
+  .nbs-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .nbs-msg {
+    min-height: 112px;
+    font-size: 15px;
+  }
+  .nbs[data-stage='menu'] .nbs-msg {
+    grid-column: 1;
+    margin-right: 6px;
+    min-height: 0;
+    max-height: 26vh;
+  }
+  .nbs-cmd {
+    grid-column: 1;
+    margin: 0 6px 6px;
+  }
+  .nbs .nbs-menu {
+    flex-direction: row;
+  }
+  .nbs-menu-item {
+    min-height: 48px;
+    padding: 4px 6px;
+    border-left: 0;
+    border-bottom: 4px solid transparent;
+    font-size: 15px;
+    text-align: center;
+  }
+  .nbs-menu-item:hover,
+  .nbs-menu-item:focus-visible {
+    border-bottom-color: var(--gold);
+  }
+  .nbs[data-stage='panel'] .nbs-arena,
+  .nbs[data-stage='end'] .nbs-arena,
+  .nbs[data-stage='log'] .nbs-arena {
+    flex: 0 0 26%;
+    min-height: 120px;
+  }
+  .nbs[data-stage='panel'] .nbs-box,
+  .nbs[data-stage='end'] .nbs-box,
+  .nbs[data-stage='log'] .nbs-box {
+    width: min(48%, 220px);
+  }
+  .nbs[data-stage='panel'] .nbs-tags,
+  .nbs[data-stage='panel'] .nbs-label,
+  .nbs[data-stage='end'] .nbs-label,
+  .nbs[data-stage='log'] .nbs-tags,
+  .nbs[data-stage='log'] .nbs-label {
+    display: none;
+  }
+  /* a narrow box: the meter's word on its own line over the gauge and the numbers */
+  .nbs-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .nbs-label {
+    flex-basis: 100%;
+  }
+}
+
+/* ---- phones in landscape: the scene on the left, the messages, menu and panel on the right */
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .nbs .nb-window {
+    width: 100%;
+    height: 100%;
+  }
+  .nbs .nb-body,
+  .nbs .nb-body.nb-nohints {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+  .nbs-arena,
+  .nbs[data-stage='panel'] .nbs-arena,
+  .nbs[data-stage='end'] .nbs-arena,
+  .nbs[data-stage='log'] .nbs-arena {
+    min-height: 0;
+  }
+  .nbs-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    align-content: start;
+    min-height: 0;
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 3px solid var(--ink);
+  }
+  .nbs-box {
+    width: min(60%, 220px);
+    padding: 4px 8px 5px;
+    font-size: 12px;
+  }
+  .nbs-label {
+    display: none;
+  }
+  .nbs-msg {
+    min-height: 0;
+    max-height: none;
+    font-size: 15px;
+  }
+  .nbs[data-stage='menu'] .nbs-msg {
+    margin-right: 6px;
+  }
+  .nbs-cmd {
+    grid-column: 1;
+    margin: 0 6px 6px;
+  }
+  .nbs .nbs-panel {
+    max-height: none;
+    height: 100%;
+  }
+  .nbs[data-stage='panel'] .nbs-bottom,
+  .nbs[data-stage='end'] .nbs-bottom,
+  .nbs[data-stage='log'] .nbs-bottom {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nbs *,
+  .nbs *::before,
+  .nbs *::after,
+  .nbs-arena::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .nbs-won .nbs-fig-foe,
+  .nbs-lost .nbs-fig-me {
+    opacity: 0.35;
+  }
+}

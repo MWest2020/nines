@@ -1454,6 +1454,75 @@ The war room for a typed round:
 │                                                          [ Send ]    │
 ```
 
+### The battle scene (behind a release flag)
+
+Mark, 15 Dec 2026, with a screenshot of a classic handheld battle screen: "Yeah, this is still like the interview
+mechanism. [...] I want like in the picture. But instead of [the hero] Nines and instead of [the opponent] the tech
+lead. I have seen people do it." AGENTS.md rule 1 has the scoped exception: the genre's layout, behind `worldMap`,
+in our own figures, frames, words and sounds. While the flag is on, a Tech Leader's fight and every interview play
+on this scene; every other battle keeps the war room. The rules, the turn layer, the cards, the prompt, the
+backpack, the hints, the end screen and the debrief are the ones above; only the face changes
+(`src/game/battle/stage/`, ARCHITECTURE.md, The battle scene).
+
+- **The scene.** A backdrop by kind: a server room for a leader (racks with blinking lights, a raised floor), an
+  office for an interview (a whiteboard on the wall, a wooden floor). The opponent stands at the upper right on an
+  oval platform, seen from the front: its own figure for Hanneke, Marloes, Ingrid and Noor (40 × 48, drawn by
+  `tools/art/battle.mjs` in the manner of the 16 px figures and dressed as they are in the world), its walking
+  figure for anyone else. The player stands at the lower left on theirs, seen from behind and cut at the waist:
+  48 × 40, in layers (head, top, hair, an accessory that shows from behind) in drip's key colours, so the back
+  wears the player's own outfit. Figures are scaled by whole pixels to the room the scene has.
+- **The boxes.** The opponent's at the upper left, the player's at the lower right: square ink plates with a
+  paper rule and a gold stripe, the name, **Lvl n**, the meter's word, a gauge of twenty square cells and the
+  numbers written (`84 / 120`); the player's has the pass mark's tick in an interview and the statuses in words
+  (Rattled, On-call fatigue (2)); the opponent's says **Phase 2** once a leader changes gear. A level is
+  cosmetic: the player's is one per 100 XP from 1, the opponent's its meter in tens (Hanneke's Resolve 120: 12).
+  The player's name is the intro's (Nines unless they typed another).
+- **The message box** along the bottom types each line out (a terminal cursor while it types) and waits: a tap,
+  Enter, Space or **Next** shows the rest of a line at once, then the next one. A line is one thing that happens:
+  the opening line, the rule, "Hanneke is quicker.", the opponent's move with its name in gold over what it says
+  ("Hanneke: Pager / Her pager buzzes on the table..."), "Nines's Confidence: −8", "Nines is Rattled now.", the
+  grade and the damage ("✓ Spot on · Critical hit! / Hanneke's Resolve: −20"), each explanation, a right command
+  after a miss, a coffee, a haiku's three lines, a phase line. A bar drains (or fills) as its line comes up,
+  never before. The question itself is not a line: it waits in the box beside the menu, and over the cards.
+- **The menu** beside the message box: Answer · Backpack (n) · Walk away, one under the other (in a row on a
+  phone in portrait), arrows and Tab move, Enter picks. Answer and Backpack open the panel where the message box
+  was: the question, then the cards or the `$` prompt, or the backpack, with Back and Send as in the war room.
+  Send plays the turn out as lines, then the menu comes back.
+- **The end.** A win: "Hanneke has no answer left. Handed over!", the opponent sinks and fades on its platform, the
+  kind's stamp over it, the win jingle. A loss: "Nines runs out of confidence." (or the pass mark's line, or the
+  leader still standing), the player's back sinks, the loss jingle. Then the end screen in the panel: the verdict,
+  the rewards, Head back or Practice again, Close, the debrief.
+- **Motion and sound.** The two figures slide in from their sides with the first line, the boxes after them; a hit
+  blinks and jolts the opponent, a critical hit adds a paper flash, a hit on the player shakes their back and
+  box, a coffee lights their box, a phase line rims the scene in clay. Steps, not smooth tweens. Three jingles
+  of our own, square-wave bleeps generated on the device (`core/chiptune.ts`), quiet: a fight starts, a win, a
+  loss; the ♪ button in the header turns them off (remembered on the device, `nines.battle.sound`). With
+  `prefers-reduced-motion` nothing slides, blinks, shakes, flashes or types: each line is there whole, the bars
+  change in place.
+- **Accessible.** Each line goes whole to a polite live region (the typing is for the eyes); the boxes are meters
+  with a label, a level and the numbers; the transcript of the war room is still there, one button away (**Log**
+  in the header, Escape or the button again goes back); the keyboard never leaves the scene's controls.
+- **Phones.** Portrait: the scene on top, the message box and the menu (three buttons in a row) under it; with the
+  panel up the scene shrinks to a strip and the boxes lose their labels. Landscape: the scene on the left, the
+  message box, menu and panel on the right.
+- **Never**, as everywhere: the franchise's figures, fonts, rounded white boxes, cursor triangle, its menu words,
+  "HP", "fainted", "used ...!", "It's super effective", its sounds; and the war room stays for every other battle.
+
+```
+┌─ Tech Leader · Hanneke ─────────────────── Turn 2 · Round 2/8  ♪  Log  ✕ ─┐
+│ ┌ Hanneke ──────── Lvl 12 ┐                                                │
+│ │ Resolve ▪▪▪▪▪▪▪▪▪▪▪░░  100 / 120 │                 (Hanneke, front)       │
+│ └─────────────────────────┘                    ▁▁▁platform▁▁▁              │
+│                                                                            │
+│        (Nines, from behind)                ┌ Nines ───────────── Lvl 1 ┐   │
+│    ▁▁▁▁platform▁▁▁▁                        │ Confidence ▪▪▪▪▪▪▪ 152/160 │   │
+├────────────────────────────────────────────┴───────────────┬────────────┤
+│ Hanneke                                                    │  Answer    │
+│ "Show me the last 50 lines nginx wrote to the journal."    │  Backpack  │
+│ Your move. What do you do?                                 │  Walk away │
+└────────────────────────────────────────────────────────────┴────────────┘
+```
+
 ### The expired certificate (behind a release flag)
 
 Mark, 14 Dec 2026: "Do we have a cert quest in junior village? I think would be a very good one." There was
@@ -2177,7 +2246,9 @@ every round on a desktop, a Pixel 7 in portrait and landscape and a 360 px phone
 away from: a "wild ..." announcement, two sprites facing each other with an HP bar over each,
 and a four-item command menu at the bottom right. All three are recognisable on sight, so we use
 none of them. Engineers already have their own pressure-cooker screen: the incident channel and
-the whiteboard. Our battles take that shape.
+the whiteboard. Our battles take that shape. (Since 15 Dec 2026 a scoped exception, behind the release flag
+`worldMap`: a Tech Leader's fight and an interview play on the battle scene, in that layout with our own
+figures, frames and words; The battle scene, above.)
 
 - **Announcement.** A battle opens with how it reaches you at work: `PAGER 03:07 ·
   checkout-api · 5xx error rate 18%` for an incident, `Incoming: Daan, product manager` for a
@@ -2274,7 +2345,9 @@ only the presentation is a fight. The engine is unchanged; `src/battle/fight.ts`
   **Convinced** (an interview). Nobody faints, falls over or leaves the screen.
 - **Never.** "It's super effective", "fainted", "used ...!", "HP", a FIGHT / BAG / RUN menu (the turn
   layer's row is our own words, three equal buttons in a line: The fight is turn-based, above), a
-  white rounded dialogue box, a level number over the opponent, battle music or cries.
+  white rounded dialogue box, a level number over the opponent, battle music or cries. (The battle scene, behind
+  `worldMap`, has a level in each box, a message box of our own and three short jingles: AGENTS.md rule 1's
+  exception of 15 Dec 2026.)
 
 Desktop (an incident):
 
