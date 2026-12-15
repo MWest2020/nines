@@ -112,7 +112,7 @@ describe('the opponent of a turn-based fight', () => {
     const tired: T.TurnState = { ...T.startTurns(), statuses: [{ id: 'fatigue', turns: 2 }] };
     const c = T.drinkCoffee(b, { ...s, confidence: 100 }, tired);
     expect(c).toMatchObject({ healed: T.COFFEE_HEAL, cured: true });
-    expect(c.turns.statuses).toEqual([{ id: 'focused', turns: 2 }]);
+    expect(c.turns.statuses).toEqual([{ id: 'focused', turns: 3 }]);
     expect(T.playerSpeed(c.turns)).toBe(T.PLAYER_SPEED + 2);
     // never above full
     expect(T.drinkCoffee(b, { ...s, confidence: 150 }, T.startTurns()).healed).toBe(10);
@@ -210,6 +210,12 @@ describe('the screen of a turn-based fight', () => {
     expect(s.phase).toBe('act');
     expect(s.view!.round.id).toBe('r1');
     expect(s.state.log).toHaveLength(0);
+    // quicker for the two turns after the coffee's own
+    expect(T.playerSpeed(s.turns!.ts)).toBe(T.PLAYER_SPEED + 2);
+    s = S.next(S.send(S.toggle(S.choose(s, 'answer'), 'a')));
+    expect(T.playerSpeed(s.turns!.ts)).toBe(T.PLAYER_SPEED + 2);
+    s = S.next(S.send(S.toggle(S.choose(s, 'answer'), 'a')));
+    expect(s.turns!.ts.statuses.some((x) => x.id === 'focused')).toBe(false);
   });
 
   it('a haiku strikes a card that can no longer be picked, once a round, without spending the action', () => {
@@ -250,7 +256,7 @@ describe('the content Tech Leaders, turn by turn', () => {
       for (let x = 0; x < n; x++) {
         for (let y = x + 1; y < n; y++) {
           expect(T.simulate(rules, b, startBattle(b), (r, i) => (i === x || i === y ? worstAnswer(r) : perfectAnswer(r))).status, `misses ${x + 1}, ${y + 1}`).toBe('won');
-          for (let z = y + 1; z < Math.min(n, 6); z++) if (T.simulate(rules, b, startBattle(b), (r, i) => (i === x || i === y || i === z ? worstAnswer(r) : perfectAnswer(r))).status === 'won') three++;
+          for (let z = y + 1; z < n; z++) if (T.simulate(rules, b, startBattle(b), (r, i) => (i === x || i === y || i === z ? worstAnswer(r) : perfectAnswer(r))).status === 'won') three++;
         }
       }
       expect(three).toBe(0);

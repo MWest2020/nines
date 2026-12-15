@@ -1362,7 +1362,9 @@ since format 14 (docs/explanation/world-map.md, Save format).
   so a player past Ingrid keeps Medior City when Hanneke takes the gate over; `arrive` (on every map change)
   makes a town map the last town and visits it only while its road is open, so a test-route jump opens
   nothing. Loading keeps a non-empty last town, string town ids (else Junior Village) and whole counts from 1
-  to 5 in the backpack, dropping the rest. Version 13 (12 Dec 2026, the new-game
+  to 5 in the backpack, dropping the rest. Transfer progress leaves the three out of a code while they hold a
+  new game's values (`core/transfer.ts compact`) and puts them back before checking, so a new game still fits
+  one QR code. Version 13 (12 Dec 2026, the new-game
   intro behind the release flag `newGameIntro`) adds `intro` and `profile`; `MIGRATIONS[12]` sets `intro`
   to `done` and `profile` to null, so every save from before skips the intro and its player stays
   "Nines". A new game has `intro: "new"`. Loading keeps `new` and `home` and turns anything else into

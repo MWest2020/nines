@@ -221,7 +221,9 @@ class BattleOverlay {
     this.root.dataset.phase = s.phase;
     this.title.textContent = `${t(S.KIND_KEY[kind])} · ${this.opts.attacker}`;
     const v = s.view;
-    this.round.textContent = v && s.phase !== 'end' ? (s.turns ? t('ui.battle.turn.header', { turn: s.turns.ts.turn, n: v.number, of: v.of }) : t('ui.battle.round', { n: v.number, of: v.of })) : '';
+    // in review the turn just played is still the one shown (endTurn already counted on to the next)
+    const turnNo = s.turns ? s.turns.ts.turn - (s.phase === 'review' && s.state.status === 'active' ? 1 : 0) : 0;
+    this.round.textContent = v && s.phase !== 'end' ? (s.turns ? t('ui.battle.turn.header', { turn: turnNo, n: v.number, of: v.of }) : t('ui.battle.round', { n: v.number, of: v.of })) : '';
     this.renderBoard();
     this.renderLog();
     this.renderScene();
@@ -590,7 +592,7 @@ class BattleOverlay {
       // a turn-based fight's turn: the opening line on a fresh try, a quicker opponent's move, then the question
       if (s.state.log.length === 0 && s.turns.ts.turn === 1) cap.append(el('p', 'nb-encounter', this.encounter()));
       if (foeMove && s.turns.ts.foeFirst) {
-        cap.classList.add('nb-cap-miss');
+        if (foeMove.confidence !== 0 || foeMove.status) cap.classList.add('nb-cap-miss');
         cap.append(el('p', 'nb-move-line', `${t(foeMove.move.name)}: ${t(foeMove.move.line)}`));
         if (foeMove.confidence !== 0) cap.append(el('p', 'nb-hit-deltas', t('ui.battle.delta', { label: t('ui.battle.confidence'), value: foeMove.confidence })));
       } else cap.append(el('p', 'nb-move-line', t(F.attackOf(s.quest, s.view.round))));
@@ -614,6 +616,11 @@ class BattleOverlay {
       cap.append(head);
       const deltas = this.deltas(s.last.confidence, s.last.pressure);
       if (deltas) cap.append(el('p', 'nb-hit-deltas', deltas));
+      // a slower opponent moved after the answer: its move under the hit
+      if (foeMove && s.turns && !s.turns.ts.foeFirst) {
+        cap.append(el('p', 'nb-move-line', `${t(foeMove.move.name)}: ${t(foeMove.move.line)}`));
+        if (foeMove.confidence !== 0) cap.append(el('p', 'nb-hit-deltas', t('ui.battle.delta', { label: t('ui.battle.confidence'), value: foeMove.confidence })));
+      }
     } else if (s.phase === 'end') {
       const won = s.state.status === 'won';
       cap.append(el('p', won ? 'nb-hit-line nb-g-best' : 'nb-hit-line nb-g-weak', `${won ? '✓' : '✗'} ${t(won ? 'ui.battle.won' : S.hasPassMark(s) ? 'ui.battle.lost' : 'ui.battle.leader.lost')}`));
@@ -820,11 +827,16 @@ class BattleOverlay {
     cText.append(el('strong', undefined, t('ui.battle.item.coffee', { n })), el('span', undefined, t('ui.battle.item.coffee_does', { heal: T.COFFEE_HEAL })));
     if (n === 0) cText.append(el('span', 'nb-pack-none', t('ui.battle.item.coffee_none')));
     const drink = this.button(t('ui.battle.item.use'), () => {
+      const next = S.useCoffee(this.s);
+      if (next === this.s) return;
       this.opts.useItem?.(T.COFFEE);
-      this.set(S.useCoffee(this.s));
+      this.set(next);
       this.focusFirst();
     });
     drink.dataset.action = 'coffee';
+    // two buttons say Use: each is described by its item, so a screen reader hears which
+    cText.id = 'nb-pack-coffee';
+    drink.setAttribute('aria-describedby', cText.id);
     drink.disabled = n === 0;
     coffee.append(cText, drink);
     // the haiku hint: an AI token through the same gate as every hint; no action spent
@@ -843,6 +855,8 @@ class BattleOverlay {
       this.focusFirst();
     });
     ask.dataset.action = 'haiku';
+    hText.id = 'nb-pack-haiku';
+    ask.setAttribute('aria-describedby', hText.id);
     ask.disabled = !can;
     haiku.append(hText, ask);
     list.append(coffee, haiku);

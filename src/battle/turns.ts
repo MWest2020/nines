@@ -19,7 +19,7 @@
 //
 //   rattled   (a curveball) the next answer's miss costs half again; gone after that answer
 //   fatigue   (on-call fatigue) 4 Confidence at the end of each turn and 2 less speed, for 3 turns; coffee ends it
-//   focused   (coffee) 2 more speed for 2 turns
+//   focused   (coffee) 2 more speed for the next 2 turns
 //
 // Everything is deterministic: the same save sees the same fight, and the content validator plays every
 // leader's fight through (simulate) to check that it is fair: a perfect play wins, the worst one loses, and a
@@ -58,7 +58,8 @@ export interface StatusRule {
 export const STATUSES: Readonly<Record<StatusId, StatusRule>> = {
   rattled: { turns: 1, costMod: 1.5, untilAnswer: true },
   fatigue: { turns: 3, drain: 4, speed: -2 },
-  focused: { turns: 2, speed: 2 },
+  // three ends of turn: the coffee's own turn, then two quicker turns
+  focused: { turns: 3, speed: 2 },
 };
 
 /** The locale key of a status's name. */
@@ -168,7 +169,8 @@ export function foeAct(rules: TurnRules, b: CompiledBattle, s: BattleState, ts: 
   if (s.status !== 'active' || ts.foeDone) return { state: s, turns: ts, event: null };
   const move = nextMove(rules, b, s, ts);
   if (!move) return { state: s, turns: { ...ts, foeDone: true }, event: null };
-  const mod = phaseOf(b, s) > 1 ? PHASE_BOOST : 1;
+  // a move that costs nothing is not boosted (a curveball stays a curveball)
+  const mod = move.power > 0 && phaseOf(b, s) > 1 ? PHASE_BOOST : 1;
   const confidence = Math.max(0, s.confidence - Math.round(move.power * mod));
   const state: BattleState = { ...s, confidence, status: confidence === 0 ? 'lost' : s.status };
   let turns: TurnState = { ...ts, acts: ts.acts + 1, foeDone: true };

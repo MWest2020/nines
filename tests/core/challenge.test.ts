@@ -103,7 +103,7 @@ describe('save format 12', () => {
     const v11 = { ...newGame('en', 3), par: { 'disk-full': 3 } } as Record<string, unknown>;
     delete v11['stars'];
     const out = deserialize(JSON.stringify({ format: 'nines-save', version: 11, game: v11 }), 'en');
-    expect(out).toEqual({ kind: 'ok', game: { ...v11, stars: [], intro: 'done', profile: null } });
+    expect(out).toEqual({ kind: 'ok', game: { ...v11, stars: [], intro: 'done', profile: null, lastTown: 'junior', visited: ['junior'], bag: {} } });
   });
   it('keeps quest ids as strings, each once, and drops the rest', () => {
     const game = { ...newGame('en', 3), stars: ['disk-full', 4, 'disk-full', null, 'service-down'] };

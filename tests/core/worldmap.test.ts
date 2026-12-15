@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { badgeCase, fitBadges, grant } from '../../src/core/badges';
 import { arrive, buy, canBuy, roadOpen, townOfMap, useBagItem } from '../../src/core/game';
-import { BAG_MAX, deserialize, MIGRATIONS, newGame, SAVE_VERSION, serialize } from '../../src/core/save';
+import { BAG_MAX, deserialize, type GameState, MIGRATIONS, newGame, SAVE_VERSION, serialize } from '../../src/core/save';
 import { content, contentWith } from '../helpers';
 
 const v13 = (game: Record<string, unknown>) => {
@@ -98,7 +98,7 @@ describe('coffee in the backpack', () => {
     expect(g.money).toBe(200 - 15 * BAG_MAX);
     g = useBagItem(g, 'coffee');
     expect(g.bag['coffee']).toBe(BAG_MAX - 1);
-    let empty = { ...g, bag: { coffee: 1 } };
+    let empty: GameState = { ...g, bag: { coffee: 1 } };
     empty = useBagItem(empty, 'coffee');
     expect(empty.bag).toEqual({});
     expect(useBagItem(empty, 'coffee')).toBe(empty);

@@ -479,9 +479,9 @@ describe('the validator rejects broken content', () => {
     expect(on.errors).toEqual([]);
     expect(on.bundle!.maps.find((m) => m.id === 'library')!.map.properties).toBeUndefined();
   });
-  it('release flags: an unknown flag is refused, and release is for doors, spawn points and terminals only among map objects', () => {
+  it('release flags: an unknown flag is refused, and release is for doors, spawn points, terminals and shops only among map objects', () => {
     expect(errorsAfter('npcs/evi/npc.yaml', (s) => s.replace('id: evi\n', 'id: evi\nrelease: observatorium\n'))).toMatch(/release: "observatorium" is not a release flag of src\/core\/flags\.json/);
-    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "swag-stand",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'))).toMatch(/object "swag-stand": release is for a door \(the way to a flagged map\), a spawn point or a terminal, not a shop/);
+    expect(errorsAfter('maps/junior-village.json', (s) => s.replace(/("name": "stand-mirror",[\s\S]*?"type": "wardrobe")/, '$1, "properties": [{"name": "release", "type": "string", "value": "observatory"}]'))).toMatch(/object "stand-mirror": release is for a door \(the way to a flagged map\), a spawn point, a terminal or a shop, not a wardrobe/);
   });
   it('release flags: barrier none is for a release door, and is none or nothing', () => {
     // Loopback Lane's way out of the village (release newGameIntro, barrier none)
@@ -628,7 +628,7 @@ describe('the validator checks maps', () => {
       return loadContent(dir, SCHEMA_DIR, { root: ROOT }).errors.join('\n');
     };
     // every shipped town has its map since Senior Metropolis; plan a fourth town for the test
-    const plan = (s: string) => s.replace('  - {id: senior, stage: senior, title: town.senior, map: senior-metropolis}', '  - {id: senior, stage: senior, title: town.senior, map: senior-metropolis}\n  - {id: far, stage: senior, title: town.senior, map: far-city}');
+    const plan = (s: string) => s.replace('  - {id: kraakwijk,', '  - {id: far, stage: senior, title: town.senior, map: far-city}\n  - {id: kraakwijk,');
     const toFar = (s: string) => s.replace('map: junior-village', 'map: far-city').replace('slot: npc-1', 'slot: npc-9');
     // roadmap.yaml plans far-city for a town, so an NPC may already stand there
     expect(errorsAfterFiles({ 'quests/disk-full/npc.yaml': toFar, 'roadmap.yaml': plan })).toBe('');
@@ -836,7 +836,7 @@ describe('the validator checks drip, shops, the café and taxis', () => {
     expect(roadmap((s) => s.replace('from: medior', 'from: kraakwijk'))).toMatch(/must be a town on the career road/);
     expect(roadmap((s) => s.replace('has_badge(\"threat-spotter\")', 'has_badge(\"lockpick\")'))).toMatch(/no such badge/);
     expect(roadmap((s) => s.replace('career_path(\"ethical\")', 'quest(\"lighthouse\") == \"done\"'))).toMatch(/open_when may not use quest\(\)/);
-    expect(roadmap((s) => s.replace('map: junior-village}', "map: junior-village, open_when: 'karma > 0'}"))).toMatch(/open_when is for a specialty town/);
+    expect(roadmap((s) => s.replace('map: junior-village,', "map: junior-village, open_when: 'karma > 0',"))).toMatch(/open_when is for a specialty town/);
     // a door into Kraakwijk that does not follow the town would skip its gate
     expect(errorsAfterMap('medior-city', (m) => {
       (m.layers as Json[]).find((l) => l.name === 'objects')!.objects.push({ id: 999, name: 'short-cut', type: 'door', x: 8, y: 8, width: 0, height: 0, point: true, rotation: 0, visible: true, properties: [{ name: 'to_map', type: 'string', value: 'kraakwijk' }, { name: 'to_point', type: 'string', value: 'night-bus-stop' }] });

@@ -1684,6 +1684,11 @@
   color: var(--mist);
 }
 
+.nb-pop-foe {
+  /* the opponent's move pops a little lower than a miss's cost, so the two never overlap */
+  margin-top: 22px;
+}
+
 .nb-statuses {
   margin: 4px 0 0;
   color: var(--orange);

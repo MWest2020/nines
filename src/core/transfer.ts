@@ -172,8 +172,21 @@ async function inflate(bytes: Uint8Array, limit: number, opts: CodecOptions): Pr
 // ---------- making a code ----------
 
 /** The game as base45 text (without the prefix): what the parts slice up. */
+/**
+ * Format 14's fields while they hold a new game's values (the world map's last town, towns visited and
+ * backpack): left out of a code, so a new game's save still fits one QR code, and put back by checkSave
+ * before anything is checked. Only these three, only at those values.
+ */
+const COMPACT: Readonly<Record<string, string>> = { lastTown: '"junior"', visited: '["junior"]', bag: '{}' };
+
+function compact(game: GameState): GameState {
+  const out: Record<string, unknown> = { ...game };
+  for (const [k, v] of Object.entries(COMPACT)) if (JSON.stringify(out[k]) === v) delete out[k];
+  return out as unknown as GameState;
+}
+
 async function encodeBody(game: GameState, opts: CodecOptions): Promise<string> {
-  const json = new TextEncoder().encode(serialize(game));
+  const json = new TextEncoder().encode(serialize(compact(game)));
   let flags = 0;
   let body: Uint8Array = json;
   const packed = await deflate(json, opts);
@@ -471,6 +484,8 @@ export function checkSave(doc: unknown, fallbackLocale: LocaleId): Imported {
     if (!step) return refuse('version');
     game = step(game as Record<string, unknown>);
   }
+  // a code leaves out format 14's fields at a new game's values (compact): put them back
+  if (version >= 14) for (const [k, v] of Object.entries(COMPACT)) if (!(k in (game as object))) game = { ...(game as object), [k]: JSON.parse(v) as unknown };
   checkFields(game as Record<string, unknown>, newGame(fallbackLocale) as unknown as Record<string, unknown>);
   const out = deserialize(JSON.stringify({ format: 'nines-save', version: SAVE_VERSION, game }), fallbackLocale);
   if (out.kind !== 'ok') return refuse('content');

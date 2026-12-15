@@ -48,8 +48,11 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
       const onEnter = (ev: EnterEvent) => {
         game.events.off(WORLD_EVENTS.enter, onEnter);
         if (ev.map !== back.map) return;
-        // once the world has faded in: the host's words over the café
-        game.events.once(Phaser.Core.Events.POST_STEP, () => void api.showDialogue([{ speaker: host, text: line }]).catch(() => undefined));
+        // once the world has faded in: the host's words over the café (not over a pager that went off on entering)
+        game.events.once(Phaser.Core.Events.POST_STEP, () => {
+          if (battleOpen()) return;
+          void api.showDialogue([{ speaker: host, text: line }]).catch(() => undefined);
+        });
       };
       game.events.on(WORLD_EVENTS.enter, onEnter);
     }
