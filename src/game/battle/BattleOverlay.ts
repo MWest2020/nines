@@ -617,7 +617,7 @@ class BattleOverlay {
       const deltas = this.deltas(s.last.confidence, s.last.pressure);
       if (deltas) cap.append(el('p', 'nb-hit-deltas', deltas));
       // a slower opponent moved after the answer: its move under the hit
-      if (foeMove && s.turns && !s.turns.ts.foeFirst) {
+      if (foeMove && s.turns?.foeAfter) {
         cap.append(el('p', 'nb-move-line', `${t(foeMove.move.name)}: ${t(foeMove.move.line)}`));
         if (foeMove.confidence !== 0) cap.append(el('p', 'nb-hit-deltas', t('ui.battle.delta', { label: t('ui.battle.confidence'), value: foeMove.confidence })));
       }
@@ -837,6 +837,7 @@ class BattleOverlay {
     // two buttons say Use: each is described by its item, so a screen reader hears which
     cText.id = 'nb-pack-coffee';
     drink.setAttribute('aria-describedby', cText.id);
+    drink.setAttribute('aria-label', `${t('ui.battle.item.use')}: ${t('ui.battle.item.coffee', { n })}`);
     drink.disabled = n === 0;
     coffee.append(cText, drink);
     // the haiku hint: an AI token through the same gate as every hint; no action spent
@@ -857,6 +858,7 @@ class BattleOverlay {
     ask.dataset.action = 'haiku';
     hText.id = 'nb-pack-haiku';
     ask.setAttribute('aria-describedby', hText.id);
+    ask.setAttribute('aria-label', `${t('ui.battle.item.use')}: ${t('ui.battle.item.haiku')}`);
     ask.disabled = !can;
     haiku.append(hText, ask);
     list.append(coffee, haiku);

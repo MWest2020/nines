@@ -76,6 +76,8 @@ export interface TurnView {
   haiku: Haiku | null;
   /** the opponent's move of the last step, for the caption and the hit effects */
   foe: T.FoeEvent | null;
+  /** that move came after the player's action (the player was quicker in the turn just played) */
+  foeAfter: boolean;
 }
 
 export interface DebriefRow {
@@ -198,7 +200,7 @@ function startTurn(s: Screen, fresh: boolean): Screen {
   const view = r.state.status === 'active' ? presentRound(s.battle, r.state) : s.view;
   const newRound = fresh || view?.round.id !== s.view?.round.id;
   const transcript: Entry[] = [...s.transcript, { kind: 'turn', n: r.turns.turn, foeFirst: r.turns.foeFirst }, ...foeEntries(r.event), ...(newRound && r.state.status === 'active' ? promptEntries(s.quest, view) : [])];
-  const turns: TurnView = { ...tv, ts: r.turns, menu: 'actions', foe: r.event, haiku: newRound ? null : tv.haiku };
+  const turns: TurnView = { ...tv, ts: r.turns, menu: 'actions', foe: r.event, foeAfter: false, haiku: newRound ? null : tv.haiku };
   // a quicker opponent's move can end the fight before the player acts: show it, then the end
   const over = r.state.status !== 'active';
   return { ...s, state: r.state, view, selection: newRound ? freshSelection(view) : s.selection, phase: over ? 'review' : 'act', last: over ? null : s.last, transcript, turns };
@@ -250,7 +252,7 @@ export function useCoffee(s: Screen): Screen {
     phase: 'review',
     last: null,
     transcript: [...s.transcript, { kind: 'item', item: T.COFFEE, confidence: c.healed, cured: c.cured }, ...f.entries],
-    turns: { ...tv, ts: f.ts, bag: { ...tv.bag, [T.COFFEE]: carried(s, T.COFFEE) - 1 }, menu: 'actions', foe: f.foe },
+    turns: { ...tv, ts: f.ts, bag: { ...tv.bag, [T.COFFEE]: carried(s, T.COFFEE) - 1 }, menu: 'actions', foe: f.foe, foeAfter: f.foe !== null },
   };
 }
 
@@ -285,7 +287,7 @@ export const struck = (s: Pick<Screen, 'turns'>, id: string): boolean => s.turns
  * new card order).
  */
 export function openScreen(b: CompiledBattle, opts: { seed?: number; hintBoost?: number; attempt?: number; turns?: T.TurnRules | null; bag?: Readonly<Record<string, number>> } = {}): Screen {
-  const turns: TurnView | null = opts.turns ? { rules: opts.turns, ts: T.startTurns(), bag: { ...(opts.bag ?? {}) }, menu: 'actions', haiku: null, foe: null } : null;
+  const turns: TurnView | null = opts.turns ? { rules: opts.turns, ts: T.startTurns(), bag: { ...(opts.bag ?? {}) }, menu: 'actions', haiku: null, foe: null, foeAfter: false } : null;
   return begin(b, b.id, { ...startBattle(b, opts), attempt: Math.max(0, opts.attempt ?? 0) }, turns);
 }
 
@@ -363,7 +365,7 @@ export function send(s: Screen): Screen {
       ...(result.phase !== undefined ? [{ kind: 'phase' as const, text: questKey(s.quest, result.phase), round: round.id }] : []),
       ...(fin ? fin.entries : []),
     ],
-    ...(s.turns && fin ? { turns: { ...s.turns, ts: fin.ts, foe: fin.foe } } : {}),
+    ...(s.turns && fin ? { turns: { ...s.turns, ts: fin.ts, foe: fin.foe, foeAfter: fin.foe !== null } } : {}),
     debrief: [...s.debrief, { round: round.id, question: questKey(s.quest, question), answer: texts, ordered, ...extra, grade: result.grade, crit: result.crit, explanations }],
   };
 }
@@ -411,7 +413,7 @@ export function next(s: Screen): Screen {
 /** A fresh try from any phase: meters refilled, a new card order, hints for the next attempt. Items used
  *  stay used (the backpack is the player's, not the fight's). */
 export function retry(s: Screen): Screen {
-  return begin(s.battle, s.quest, retryBattle(s.battle, s.state), s.turns ? { ...s.turns, haiku: null, foe: null, menu: 'actions' } : null);
+  return begin(s.battle, s.quest, retryBattle(s.battle, s.state), s.turns ? { ...s.turns, haiku: null, foe: null, foeAfter: false, menu: 'actions' } : null);
 }
 
 /**

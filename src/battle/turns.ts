@@ -209,7 +209,8 @@ export function endTurn(s: BattleState, ts: TurnState): { state: BattleState; tu
   const statuses = ts.statuses.flatMap((x) => (STATUSES[x.id].untilAnswer ? [x] : x.turns > 1 ? [{ ...x, turns: x.turns - 1 }] : []));
   return {
     state: { ...s, confidence, status: confidence === 0 ? 'lost' : s.status },
-    turns: { ...ts, turn: ts.turn + 1, statuses, foeDone: false },
+    // a drain that ends the fight leaves the turn as played (the review shows it)
+    turns: { ...ts, turn: confidence === 0 ? ts.turn : ts.turn + 1, statuses, foeDone: false },
     drained: confidence - s.confidence,
   };
 }

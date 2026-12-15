@@ -479,13 +479,14 @@ export function checkSave(doc: unknown, fallbackLocale: LocaleId): Imported {
   let game = doc['game'];
   if (!isObj(game)) return refuse('content');
   checkShape(game);
+  // a code leaves out format 14's fields at a new game's values (compact): put them back first, so every
+  // later migration sees a whole format-14 game
+  if (version >= 14) for (const [k, v] of Object.entries(COMPACT)) if (!(k in (game as object))) game = { ...(game as object), [k]: JSON.parse(v) as unknown };
   for (let v = version; v < SAVE_VERSION; v++) {
     const step = MIGRATIONS[v];
     if (!step) return refuse('version');
     game = step(game as Record<string, unknown>);
   }
-  // a code leaves out format 14's fields at a new game's values (compact): put them back
-  if (version >= 14) for (const [k, v] of Object.entries(COMPACT)) if (!(k in (game as object))) game = { ...(game as object), [k]: JSON.parse(v) as unknown };
   checkFields(game as Record<string, unknown>, newGame(fallbackLocale) as unknown as Record<string, unknown>);
   const out = deserialize(JSON.stringify({ format: 'nines-save', version: SAVE_VERSION, game }), fallbackLocale);
   if (out.kind !== 'ok') return refuse('content');
