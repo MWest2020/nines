@@ -5,6 +5,10 @@
 //                      through cordova-plugin-purchase (game/billing-native.ts; it puts
 //                      com.android.vending.BILLING in the manifest). No receipt server: Play's own
 //                      purchase record, read on the device, is the answer. Tests use mockStore.
+//   the app (iOS)      the App Store, the same product id, through the same plugin (StoreKit; #98,
+//                      docs/how-to/ios.md), while core/paywall.ts IOS_PURCHASE is on. Its unlock is
+//                      'appstore' in the save, Google Play's 'play'. No web price, code field or
+//                      link to buying elsewhere in it (App Review Guideline 3.1.1).
 //   the website        a web unlock code (codeBilling): bought through Stripe, mailed, entered or
 //                      opened from the mail's link, checked offline. Never offered in the app
 //                      (Google Play's payments policy: no other way to pay for digital goods in an
@@ -13,7 +17,7 @@
 // Nothing is faked: "owned" only comes from the store's answer or from a code whose signature
 // checks out.
 
-import { type Verified } from './unlock';
+import { APPSTORE_UNLOCK, PLAY_UNLOCK, type StoreUnlock, type Verified } from './unlock';
 
 export type BillingKind = 'store' | 'code' | 'none';
 
@@ -26,6 +30,8 @@ export type BuyAnswer = { ok: true; owned: boolean; pending?: boolean } | { ok: 
 
 export interface Billing {
   readonly kind: BillingKind;
+  /** a store's: the unlock its answers write into the save, and take back ('play' or 'appstore') */
+  readonly store?: StoreUnlock;
   /** Ask the store once at start; offline or failing: no answer (the save keeps what it has). */
   start(): Promise<StoreAnswer>;
   buy(): Promise<BuyAnswer>;
@@ -51,10 +57,11 @@ export const noBilling: Billing = {
  * game/billing-native.ts): it owns the product when told so, and a buy makes it owned (or pending, or
  * cancelled, as asked). Never used by the game itself.
  */
-export function mockStore({ owned = false, price = '€1', onBuy = 'owned' as 'owned' | 'pending' | 'cancelled' | 'error', online = true } = {}): Billing & { owned: boolean } {
+export function mockStore({ owned = false, price = '€1', onBuy = 'owned' as 'owned' | 'pending' | 'cancelled' | 'error', online = true, store = PLAY_UNLOCK as StoreUnlock } = {}): Billing & { owned: boolean } {
   const state = { owned };
   return {
     kind: 'store',
+    store,
     get owned() {
       return state.owned;
     },
@@ -99,4 +106,19 @@ export function codeMessage(r: Verified): string {
     default:
       return 'ui.paygate.code_format';
   }
+}
+
+/** The gate screen's texts that name Google Play, and the iOS app's own that name the App Store
+ *  (literal, so the guards see every key). */
+const APP_STORE_TEXT: Readonly<Record<string, string>> = {
+  'ui.paygate.price_unknown': 'ui.paygate.price_unknown_ios',
+  'ui.paygate.price_unknown_intro': 'ui.paygate.price_unknown_intro_ios',
+  'ui.paygate.restore_none': 'ui.paygate.restore_none_ios',
+  'ui.paygate.buy_pending': 'ui.paygate.buy_pending_ios',
+  'ui.paygate.buy_error': 'ui.paygate.buy_error_ios',
+};
+
+/** The locale key for this store: the App Store's text in the iOS app, else the key itself. */
+export function storeText(key: string, store: StoreUnlock | undefined): string {
+  return store === APPSTORE_UNLOCK ? (APP_STORE_TEXT[key] ?? key) : key;
 }

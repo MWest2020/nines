@@ -8,10 +8,10 @@
 // field or mentions the website's price (Google Play's payments policy).
 
 import type { Billing, BillingReason } from '../../core/billing';
-import { codeMessage } from '../../core/billing';
+import { codeMessage, storeText } from '../../core/billing';
 import type { Translate } from '../../core/i18n';
 import { priceLine } from '../../core/paywall';
-import { MAX_INPUT } from '../../core/unlock';
+import { MAX_INPUT, PLAY_UNLOCK } from '../../core/unlock';
 import { pushBack } from '../back';
 import type { GameStore } from '../store';
 import { verifyOptions } from '../paygate';
@@ -62,7 +62,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
     const msg = el('p', 'pg-msg');
     msg.setAttribute('aria-live', 'polite');
     const say = (key: string, bad = false): void => {
-      msg.textContent = t(key);
+      msg.textContent = t(storeText(key, billing.store));
       msg.classList.toggle('bad', bad);
     };
 
@@ -76,9 +76,9 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
       body.replaceChildren();
       if (through) {
         body.append(el('p', 'pg-lead pg-through', t(through === 'early' ? 'ui.paygate.through_early' : 'ui.paygate.through_unlocked')), gets);
-        // a Play purchase can be checked again here: Restore is Play's definitive answer (a refund
-        // takes the unlock back; game/billing-native.ts takes only "owned" at start)
-        if (through === 'unlocked' && store.game.unlock === 'play' && billing.kind === 'store') {
+        // a purchase from this app's store can be checked again here: Restore is the store's definitive
+        // answer (a refund takes the unlock back; game/billing-native.ts takes only "owned" at start)
+        if (through === 'unlocked' && billing.kind === 'store' && store.game.unlock === (billing.store ?? PLAY_UNLOCK)) {
           const row = el('div', 'pg-row');
           row.append(btn('pg-restore', t('ui.paygate.restore'), () => void restore()));
           body.append(row);
@@ -96,7 +96,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
         el('h3', 'pg-sub', t('ui.paygate.gets')),
         gets,
         el('p', 'pg-free', t('ui.paygate.free')),
-        el('p', 'pg-price', t(line.key, line.params)),
+        el('p', 'pg-price', t(storeText(line.key, billing.store), line.params)),
         el('p', 'pg-early', t('ui.paygate.early')),
       );
       if (billing.kind === 'code') {
@@ -149,7 +149,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
         const r = await billing.buy();
         if (!r.ok) return say(BUY_ERR[r.reason], r.reason !== 'cancelled');
         if (r.owned) {
-          store.storeAnswer(true);
+          store.storeAnswer(true, billing.store);
           render();
           say('ui.paygate.bought');
           close.focus();
@@ -166,7 +166,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
       try {
         const r = await billing.restore();
         if (!r.ok) return say(BUY_ERR[r.reason], true);
-        store.storeAnswer(r.owned);
+        store.storeAnswer(r.owned, billing.store);
         render();
         say(r.owned ? 'ui.paygate.restored' : 'ui.paygate.restore_none', !r.owned);
       } finally {
@@ -191,7 +191,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing): P
     // a slow payment that goes through while the screen is open: Play's answer opens it here too
     // (game/paygate.ts writes it into the save)
     const unowned = billing.onOwned?.(() => {
-      store.storeAnswer(true);
+      store.storeAnswer(true, billing.store);
       render();
       say('ui.paygate.bought');
     });

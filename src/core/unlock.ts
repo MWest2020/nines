@@ -1,8 +1,8 @@
 // The supporter unlock as the save holds it, and the web unlock code (core/paywall.ts, DESIGN.md,
 // Free first). Pure: no clock, no randomness, no storage; WebCrypto's `subtle` is passed in.
 //
-// The save's `unlock` (format 7) is null, 'play' (bought through Google Play Billing in the app) or
-// a web unlock code (bought on the website, checked offline here). It travels with the save, so
+// The save's `unlock` (format 7) is null, 'play' (bought through Google Play Billing in the Android
+// app), 'appstore' (bought through the App Store in the iOS app, #98) or a web unlock code (bought on the website, checked offline here). It travels with the save, so
 // moving progress (core/transfer.ts) keeps it. It is never a way to become an early player:
 // nothing here touches `earlyPlayer`. What it is worth is plainly limited (ARCHITECTURE.md, Saves):
 // a code is checked against our public key, so a forged code is refused, but one genuine code can
@@ -36,6 +36,13 @@ const CODE_RE = /^NINES1\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{86})$/;
 export const CONTEXT = 'nines-unlock-v1';
 /** The unlock bought through Google Play, as the save writes it. */
 export const PLAY_UNLOCK = 'play';
+/** The unlock bought through the App Store in the iOS app (#98), as the save writes it. A game built
+ *  before the iOS app repairs it to null (no unlock): only builds from this one on know it. */
+export const APPSTORE_UNLOCK = 'appstore';
+/** A store's unlock: which store answers for it (Google Play in the Android app, the App Store in the
+ *  iOS app). Each app takes back only its own store's marker; the other is honoured as written. */
+export type StoreUnlock = typeof PLAY_UNLOCK | typeof APPSTORE_UNLOCK;
+const isStoreUnlock = (v: unknown): v is StoreUnlock => v === PLAY_UNLOCK || v === APPSTORE_UNLOCK;
 
 // Replaced by vite.config.ts `define`: a test build's own public key (NINES_UNLOCK_TEST_KEY, only
 // with NINES_PAYGATE set, so a production build never carries one); '' otherwise.
@@ -198,7 +205,7 @@ export async function verifyCode(input: unknown, { publicKey = ACTIVE_PUBLIC_KEY
  * is asynchronous.
  */
 export function repairUnlock(value: unknown): string | null {
-  if (value === PLAY_UNLOCK) return PLAY_UNLOCK;
+  if (isStoreUnlock(value)) return value;
   if (typeof value !== 'string' || !value.startsWith(CODE_PREFIX)) return null;
   const p = parseCode(value);
   return p.ok && p.code === value ? value : null;
@@ -210,19 +217,20 @@ export function repairUnlock(value: unknown): string | null {
  * touches anything but `unlock`.
  */
 export async function checkStoredCode<G extends Pick<GameState, 'unlock'>>(game: G, options: VerifyOptions): Promise<G> {
-  if (game.unlock === null || game.unlock === PLAY_UNLOCK) return game;
+  if (game.unlock === null || isStoreUnlock(game.unlock)) return game;
   const r = await verifyCode(game.unlock, options);
   if (r.ok || r.reason === 'unsupported') return game;
   return { ...game, unlock: null };
 }
 
 /**
- * Google Play's answer about the supporter product (the app, at start, after a purchase or a
- * restore). Owned: the save gets 'play' unless it already holds an unlock. Not owned (a refund, or
- * a save brought from another account's device): a 'play' unlock is taken back; a web code stays,
- * it was checked on its own. Never touches anything but `unlock`.
+ * A store's answer about the supporter product (the app, at start, after a purchase or a restore):
+ * Google Play's in the Android app ('play'), the App Store's in the iOS app ('appstore'). Owned: the
+ * save gets that store's marker unless it already holds an unlock. Not owned (a refund, or a save
+ * brought from another account's device): that store's own marker is taken back; the other store's
+ * marker and a web code stay (this store cannot know about them). Never touches anything but `unlock`.
  */
-export function applyStoreAnswer<G extends Pick<GameState, 'unlock'>>(game: G, owned: boolean): G {
-  if (owned) return game.unlock === null ? { ...game, unlock: PLAY_UNLOCK } : game;
-  return game.unlock === PLAY_UNLOCK ? { ...game, unlock: null } : game;
+export function applyStoreAnswer<G extends Pick<GameState, 'unlock'>>(game: G, owned: boolean, store: StoreUnlock = PLAY_UNLOCK): G {
+  if (owned) return game.unlock === null ? { ...game, unlock: store } : game;
+  return game.unlock === store ? { ...game, unlock: null } : game;
 }

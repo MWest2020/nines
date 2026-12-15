@@ -1,10 +1,12 @@
-// Google Play Billing in the Android app (core/billing.ts; PLAY_STORE.md, In-app product), through
-// cordova-plugin-purchase (MIT), the plugin Bazibo ships with the same toolchain. Its JavaScript is
+// Google Play Billing in the Android app (core/billing.ts; PLAY_STORE.md, In-app product), and the
+// App Store in the iOS app (#98, docs/how-to/ios.md), through cordova-plugin-purchase (MIT), the
+// plugin Bazibo ships with the same toolchain. Its JavaScript is
 // put in by the native shell (Capacitor's Cordova layer), never bundled into dist/: on the website
 // there is no `CdvPurchase` and the game never builds this adapter (game/paygate.ts billingFor).
 //
-// One non-consumable product, SUPPORTER_PRODUCT_ID. No receipt server and no request of ours: Play's
-// own purchase record, read on the device, is the truth. A purchase is acknowledged (`finish`) on
+// One non-consumable product, SUPPORTER_PRODUCT_ID, on both stores. No receipt server and no request
+// of ours: the store's own purchase record, read on the device, is the truth (on iOS StoreKit's, with
+// needAppReceipt off: nothing waits for an app receipt that a server would check). A purchase is acknowledged (`finish`) on
 // the device as soon as Play approves it; Play refunds one that is not acknowledged in three days.
 //
 // What it answers (the game writes it into the save, core/unlock.ts applyStoreAnswer):
@@ -20,11 +22,12 @@
 
 import type { Billing, BuyAnswer, StoreAnswer } from '../core/billing';
 import { SUPPORTER_PRODUCT_ID } from '../core/paywall';
+import { APPSTORE_UNLOCK, PLAY_UNLOCK } from '../core/unlock';
 
 /** The few parts of cordova-plugin-purchase's `CdvPurchase` namespace this adapter uses. */
 export interface CdvPurchaseLike {
   store: CdvStore;
-  Platform: { GOOGLE_PLAY: string };
+  Platform: { GOOGLE_PLAY: string; APPLE_APPSTORE: string };
   ProductType: { NON_CONSUMABLE: string };
   ErrorCode: { PAYMENT_CANCELLED: number };
   LogLevel: { WARNING: number };
@@ -59,7 +62,7 @@ export interface CdvStore {
   register(products: { id: string; type: string; platform: string }[]): void;
   when(): CdvWhen;
   /** Once per app run: a second call does nothing (returns []), so a failed start is retried with update(). */
-  initialize(platforms: string[]): Promise<CdvError[] | undefined>;
+  initialize(platforms: (string | { platform: string; options: { needAppReceipt: boolean } })[]): Promise<CdvError[] | undefined>;
   /** Loads the products again (only after initialize, and not more often than minTimeBetweenUpdates). */
   update(): Promise<void>;
   minTimeBetweenUpdates: number;
@@ -77,6 +80,9 @@ export interface NativeEnv {
   /** Waits ms milliseconds (a timer). */
   wait(ms: number): Promise<void>;
 }
+
+/** Which store the shell has: 'ios' is the App Store, anything else Google Play. */
+export type StorePlatform = 'android' | 'ios';
 
 /** The browser's: `window.CdvPurchase` and `document`'s deviceready. */
 export const browserEnv: NativeEnv = {
@@ -102,7 +108,8 @@ async function pluginReady(env: NativeEnv): Promise<CdvPurchaseLike | undefined>
   return p?.store ? p : undefined;
 }
 
-export function nativeBilling(env: NativeEnv = browserEnv): Billing {
+export function nativeBilling(env: NativeEnv = browserEnv, shell: StorePlatform = 'android'): Billing {
+  const ios = shell === 'ios';
   let C: CdvPurchaseLike | undefined;
   let platform = '';
   /** initialize has finished (whatever it answered): from then on, emit may report */
@@ -128,7 +135,7 @@ export function nativeBilling(env: NativeEnv = browserEnv): Billing {
       // a start that failed (offline) is retried with update(), which the plugin otherwise allows
       // only every ten minutes
       store.minTimeBetweenUpdates = 5000;
-      platform = plugin.Platform.GOOGLE_PLAY;
+      platform = ios ? plugin.Platform.APPLE_APPSTORE : plugin.Platform.GOOGLE_PLAY;
       store.register([{ id: SUPPORTER_PRODUCT_ID, type: plugin.ProductType.NON_CONSUMABLE, platform }]);
       store
         .when()
@@ -144,7 +151,7 @@ export function nativeBilling(env: NativeEnv = browserEnv): Billing {
         .finished(emit)
         .receiptUpdated(emit);
       try {
-        await store.initialize([platform]);
+        await store.initialize([ios ? { platform, options: { needAppReceipt: false } } : platform]);
       } catch {
         /* no product loaded: start says so and update() tries again */
       }
@@ -182,6 +189,7 @@ export function nativeBilling(env: NativeEnv = browserEnv): Billing {
 
   return {
     kind: 'store',
+    store: ios ? APPSTORE_UNLOCK : PLAY_UNLOCK,
     start,
     async buy(): Promise<BuyAnswer> {
       const s = await start();
