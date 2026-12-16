@@ -397,13 +397,15 @@ def scene_battles() -> list[tuple[str, str]]:
         if not re.search(r"^(kind:\s*[\"']?(design|leader)[\"']?\s*(#.*)?$|turns:\s*(#.*)?$)", text, re.M):
             continue
         quest = (q / "quest.yaml").read_text()
-        release = re.search(r"^release:\s*(\S+)", quest, re.M)
-        if release and release.group(1) != "worldMap":
+        def field(name: str) -> str:
+            m = re.search(rf"^{name}:\s*[\"']?([^\s\"'#]+)", quest, re.M)
+            return m.group(1) if m else ""
+
+        if field("release") not in ("", "worldMap"):
             continue
-        qid = re.search(r"^id:\s*(\S+)", quest, re.M)
-        giver = re.search(r"^giver:\s*(\S+)", quest, re.M)
-        check(qid is not None and giver is not None, f"{q.name}: an id and a giver")
-        out.append((qid.group(1), giver.group(1)))
+        qid, giver = field("id"), field("giver")
+        check(qid != "" and giver != "", f"{q.name}: an id and a giver")
+        out.append((qid, giver))
     return out
 
 
@@ -415,7 +417,8 @@ def figures(browser, origin: str) -> None:
         page = open_game(browser, origin, save_json("junior-village", 19, 15, "down", VILLAGE))
         try:
             page.evaluate(f"void ninesOpen('battle', {json.dumps(quest)})")
-            page.wait_for_selector(".nbs-arena .nbs-fig-foe img.nbs-front", timeout=8000)
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=8000)
+            page.wait_for_timeout(300)
             front = page.locator(".nbs-arena .nbs-fig-foe img.nbs-front")
             check(front.count() == 1 and page.locator(".nbs-arena .nbs-walker").count() == 0, f"{quest}: {npc} in a front figure of their own")
             front.evaluate("img => img.decode()")
