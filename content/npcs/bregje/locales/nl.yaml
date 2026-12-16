@@ -1,0 +1,3 @@
+npc.name: "Bregje"
+idle.1: "Bregje: Op kantoor is het te druk voor mergeconflicten. Hier buiten zijn duiven. Duiven pushen niet naar main."
+after.1: "Bregje: Eerst pullen, dan pushen. Het staat nu in de README van het team. Niemand leest de README."

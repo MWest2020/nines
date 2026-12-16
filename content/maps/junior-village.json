@@ -1699,6 +1699,30 @@
      "width": 0,
      "x": 616,
      "y": 536
+    },
+    {
+     "height": 0,
+     "id": 74,
+     "name": "npc-13",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "worldMap"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 584,
+     "y": 504
     }
    ],
    "opacity": 1,
@@ -1709,7 +1733,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 74,
+ "nextobjectid": 75,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

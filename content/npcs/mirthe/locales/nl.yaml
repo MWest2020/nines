@@ -1,0 +1,3 @@
+npc.name: "Mirthe"
+idle.1: "Mirthe: Vier honden, elk een riem, nul handen vrij. Vraag me alles, behalve iets vasthouden."
+after.1: "Mirthe: grep -i, dan tail -f. Koekje kan het bijna zelf typen."

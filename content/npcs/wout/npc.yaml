@@ -1,0 +1,13 @@
+# Wout, a surveyor measuring Uplink Road for the road works (docs/explanation/world-map.md; release flag worldMap):
+# a short street battle on the battle scene, content/quests/uplink-wout. Dressed from the drip layers.
+schema: 1
+id: wout
+author: {name: "Nines team"}
+release: worldMap
+name: npc.name
+sprite: {file: wout.png, frame: 16, source: "drawn by tools/art/draw-art.mjs (Nines team): dressed from the drip layers", license: CC0-1.0}
+spawn: {map: uplink-road, slot: npc-4, facing: down}
+dialogue:
+  - when: 'quest("uplink-wout") == "done"'
+    lines: [after.1]
+  - lines: [idle.1]

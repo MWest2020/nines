@@ -1,0 +1,21 @@
+# Mirthe at the east edge of Junior Village, by the library lane (docs/explanation/world-map.md; release flag
+# worldMap): a short street battle on the battle scene about the village's lost-pets page and its log, with one
+# typed command. Optional; it pays a little.
+schema: 1
+id: village-mirthe
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: linux
+paths: [systems, sre, swe]
+roadmap_node: linux-files
+requires: []
+release: worldMap
+giver: mirthe
+start: {map: junior-village, object: npc-13}
+reward: {money: 40, xp: 8}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

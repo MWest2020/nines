@@ -1,0 +1,3 @@
+npc.name: "Mirthe"
+idle.1: "Mirthe: Four dogs, one lead each, zero hands free. Ask me anything except to hold something."
+after.1: "Mirthe: grep -i, then tail -f. Biscuit can almost type it himself."
