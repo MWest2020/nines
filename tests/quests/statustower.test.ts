@@ -66,6 +66,17 @@ describe('the status tower quests in the bundle', () => {
     expect(t('sign.statustower.stairs')).toMatch(/^Upstairs: Cloud\..*Coming soon\.$/);
     expect(createTranslator(bundle().locales, 'nl')('sign.statustower.stairs')).toMatch(/^Boven: Cloud\./);
   });
+  it("the sign and Uma's info screen carry Better Stack's own copy (Klara, 16 Dec 2026), in her order", () => {
+    const uma = bundle().npcs.find((n) => n.id === 'uma')!;
+    expect(uma.info!.paragraphs).toEqual(['info.tower', 'info.headless', 'info.monitors', 'info.oncall', 'info.cli', 'info.simulated']);
+    const t = createTranslator(bundle().locales, 'en');
+    expect(t('sign.statustower.text')).toBe('The Better Stack Status Tower. Infrastructure for software builders and their agents: practice monitors, logs, on-call and status pages here. Uma, the keeper, is inside.');
+    expect(t('sign.statustower.stairs')).toBe('Upstairs: Cloud. Enterprise-grade Dell hardware for your servers, Kubernetes and managed databases, all drivable by you or your agent. Coming soon.');
+    expect(t('npc.uma.info.tower')).toBe('This tower is named after Better Stack, infrastructure for software builders and their agents. Cloud servers, Kubernetes and databases. Headless observability for logs, metrics, traces, errors and web events. Incident management, on-call and status pages. Everything you use inside is our own simulation, written for this game.');
+    expect(t('npc.uma.info.headless')).toBe('Better Stack does observability headless: your agents need a fast API, not another dashboard. Logs, metrics, traces, errors and website events are all queryable with SQL, straight from Claude Code, Codex or OpenCode. Try it on the terminals: betterstack console runs SQL over the logs.');
+    expect(t('npc.uma.info.monitors')).toBe('An uptime monitor checks an address from several places around the world, as often as every 30 seconds. When the checks fail, the monitor turns red and opens an incident. A log search then helps you find out why.');
+    expect(t('npc.uma.info.cli')).toBe('The terminals in here have a betterstack command, inspired by the command-line tool Better Stack makes for builders and their agents: betterstack monitor list, betterstack incident acknowledge, betterstack status-report create, betterstack tail, betterstack console for SQL over the logs. Ours is a simulation that talks to no account and no server.');
+  });
   it('are left out of a build with the flag off, and so are the ridge, the tower and Uma', () => {
     for (const on of [[], ['observatory']]) {
       const off = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags(on) }).bundle!;

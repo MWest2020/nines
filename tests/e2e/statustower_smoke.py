@@ -123,6 +123,7 @@ def play(page: Page, origin: str, locale: str) -> None:
     _, sx, sy = hall.objects["stairs-up"]
     p.go_to(hall, (sx - 1, sy + 1))
     p.face("right")
+    assert not dialogue_or_box_open(page), "a dialogue box is still open before the stairs' sign"
     page.keyboard.press("Enter")
     page.wait_for_timeout(3500)
     assert dialogue_or_box_open(page), "the stairs' sign did not open"

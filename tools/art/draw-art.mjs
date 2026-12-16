@@ -1028,14 +1028,15 @@ export function drawStatusTower(layout = towerLayout()) {
       const steps = part === 0 ? [P.ink, P.shadow, P.shadow, P.slate, P.slate] : [P.slate, P.grey, P.grey, P.mist, P.mist];
       for (let s = 0; s < 5; s++) {
         rect(img, ox + 2, oy + 1 + s * 3, 12, 3, steps[s]);
-        rect(img, ox + 2, oy + 1 + s * 3 + 2, 12, 1, part === 0 && s < 2 ? P.ink : P.shadow);
+        rect(img, ox + 2, oy + 1 + s * 3 + 2, 12, 1, part === 0 && s < 3 ? P.ink : P.shadow);
       }
-      if (part === 0) rect(img, ox, oy, 16, 1, P.ink);
-      rect(img, ox, oy, 2, 16, P.grey);
-      rect(img, ox + 14, oy, 2, 16, P.grey);
+      // the top row: the ceiling's edge above the upper tile, the last step's tread on the lower one (no gap at the seam)
+      rect(img, ox, oy, 16, 1, part === 0 ? P.ink : steps[0]);
+      rect(img, ox, oy, 1, 16, P.grey);
+      rect(img, ox + 15, oy, 1, 16, P.grey);
       rect(img, ox + 1, oy, 1, 16, P.ink);
       rect(img, ox + 14, oy, 1, 16, P.ink);
-      for (const y of [3, 9, 15]) {
+      for (const y of part === 0 ? [1, 7, 13] : [3, 9, 15]) {
         set(img, ox, oy + y, P.mist);
         set(img, ox + 15, oy + y, P.mist);
       }
@@ -1047,14 +1048,14 @@ export function drawStatusTower(layout = towerLayout()) {
     rect(img, ox + 1, oy + 1, 14, 11, P.ink);
     rect(img, ox + 2, oy + 2, 12, 9, P.night);
     // the arrow up
-    set(img, ox + 4, oy + 3, P.gold);
-    rect(img, ox + 3, oy + 4, 3, 1, P.gold);
-    rect(img, ox + 2, oy + 5, 5, 1, P.gold);
-    rect(img, ox + 4, oy + 6, 1, 4, P.gold);
+    rect(img, ox + 4, oy + 3, 2, 1, P.gold);
+    rect(img, ox + 3, oy + 4, 4, 1, P.gold);
+    rect(img, ox + 2, oy + 5, 6, 1, P.gold);
+    rect(img, ox + 4, oy + 6, 2, 4, P.gold);
     // the cloud
-    rect(img, ox + 8, oy + 6, 5, 2, P.sky);
-    rect(img, ox + 9, oy + 5, 2, 1, P.sky);
-    rect(img, ox + 8, oy + 8, 5, 1, P.ice);
+    rect(img, ox + 9, oy + 6, 5, 2, P.sky);
+    rect(img, ox + 10, oy + 5, 2, 1, P.sky);
+    rect(img, ox + 9, oy + 8, 5, 1, P.ice);
   }
   for (const l of ['en', 'nl']) {
     const f = layout.plate;

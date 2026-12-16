@@ -11,7 +11,7 @@ sign.statustower.screen-page: "Een scherm toont de openbare statuspagina, die kl
 sign.statustower.screen-pager: "De pager aan de muur. Als een monitor faalt, belt hij wie dienst heeft. Vannacht ben jij dat."
 sign.statustower.screen-heartbeat: "Een hartslaglijn: een taak meldt zich om de paar minuten. Als het stil blijft, is die stilte het alarm."
 sign.statustower.window: "Door het raam zie je het hele dorp. Elk verlicht raam is iemands server, en elke server is iemands pager."
-sign.statustower.stairs: "Boven: Cloud. Dell-hardware van enterpriseniveau voor je servers, Kubernetes en beheerde databases, allemaal aan te sturen door jou of je agent. Binnenkort."
+sign.statustower.stairs: "Boven: Cloud. Dell-hardware van enterprisekwaliteit voor je servers, Kubernetes en beheerde databases, allemaal aan te sturen door jou of je agent. Binnenkort."
 tester.place.statustower: "Ga naar: Torenrug"
 tester.feature.st-red-light: "Oefenrun: Rood licht"
 tester.feature.st-needle: "Oefenrun: Speld in de logs"
