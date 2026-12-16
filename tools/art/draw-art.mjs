@@ -18,6 +18,7 @@ import { blockTile, OBS_FILE, obsLayout } from './observatory.mjs';
 import { TOWER_FILE, towerLayout, towerTile } from './statustower.mjs';
 import { drawHome, HOME_FILE } from './home.mjs';
 import { battleArt } from './battle.mjs';
+import { backdropArt } from './backdrop.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -1276,6 +1277,8 @@ export function allArt() {
   out.push(...drawDressed());
   // the battle scene's figures (release flag worldMap): the opponents from the front, the player's back
   out.push(...battleArt());
+  // the battle scene's backdrops per theme (relay hut, delivery hall, clouds, harbour, road, city)
+  out.push(...backdropArt());
   out.push([TILES_FILE, drawTiles()]);
   out.push([SIGNS_FILE, drawSigns()]);
   out.push([OBS_FILE, drawObservatory()]);
