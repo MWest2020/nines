@@ -133,7 +133,10 @@ export function isBarrierDoor(w: WorldMap, o: WorldObject): boolean {
  */
 export function beforeBarrier(content: Pick<ContentBundle, 'quests' | 'maps' | 'roadmap'>, game: GameState, start: GameState['player']): GameState['player'] {
   const worlds = content.maps.map((m) => readMap(m.id, m.map));
-  const reach = openMaps(worlds, (town) => townOpen(game, content, town), isBarrierDoor);
+  // every door of the barrier's release flags is shut, wherever it stands (a second way in stays shut too)
+  const flags = new Set(worlds.flatMap((w) => w.objects.filter((o) => isBarrierDoor(w, o)).map((o) => own(o.props, 'release')!)));
+  const shut = (_: WorldMap, o: WorldObject): boolean => o.type === 'door' && own(o.props, 'barrier') !== 'none' && flags.has(own(o.props, 'release') ?? '');
+  const reach = openMaps(worlds, (town) => townOpen(game, content, town), shut);
   if (reach.has(game.player.map)) return game.player;
   for (const w of worlds) {
     const gate = objectNamed(w, GATE_POINT);

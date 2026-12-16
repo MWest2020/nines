@@ -155,6 +155,8 @@ describe('a fight from the address', () => {
       const g = testSave(bundle, newGame('en', 7), quest, { barrierShut: true });
       const reach = openMaps(worlds, (town) => townOpen(g, bundle, town), isBarrierDoor);
       expect(reach.has(g.player.map)).toBe(true);
+      // and not on the observatory's side, whichever way the maps are walked
+      expect(['observatory-hill', 'observatory']).not.toContain(g.player.map);
       // the fight is still the one taken on
       expect(g.quests[quest.id]).toBe('active');
       // with the barrier open, nothing moves
