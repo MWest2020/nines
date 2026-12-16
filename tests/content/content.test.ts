@@ -445,22 +445,22 @@ describe('the validator rejects broken content', () => {
   });
   it('release flags: a flagged door is a shut barrier while the flag is off, and a door with its barrier for the world to lift while it is on', () => {
     copy();
-    // the road to Medior City's first barrier, as if it guarded a flagged map
-    edit('maps/junior-village.json', (s) => s.replace(/("name": "road-to-medior-1",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'));
+    // the road to Senior Metropolis's first barrier, as if it guarded a flagged map
+    edit('maps/medior-city.json', (s) => s.replace(/("name": "road-to-metropolis-1",[\s\S]*?"properties": \[)/, '$1\n        {"name": "release", "type": "string", "value": "observatory"},'));
     const at = (b: ReturnType<typeof load>['bundle'], layer: string) => {
-      const m = b!.maps.find((x) => x.id === 'junior-village')!.map;
+      const m = b!.maps.find((x) => x.id === 'medior-city')!.map;
       const l = m.layers.find((x) => x.name === layer) as { data: number[] };
-      return l.data[14 * m.width + 39];
+      return l.data[14 * m.width + 43];
     };
     const off = load(OFF);
     expect(off.errors).toEqual([]);
-    const offMap = off.bundle!.maps.find((x) => x.id === 'junior-village')!.map;
-    expect(JSON.stringify(offMap)).not.toContain('road-to-medior-1');
+    const offMap = off.bundle!.maps.find((x) => x.id === 'medior-city')!.map;
+    expect(JSON.stringify(offMap)).not.toContain('road-to-metropolis-1');
     expect(at(off.bundle, 'collision')).not.toBe(0);
     const on = load(ON);
     expect(on.errors).toEqual([]);
-    const onMap = JSON.stringify(on.bundle!.maps.find((x) => x.id === 'junior-village')!.map);
-    expect(onMap).toContain('road-to-medior-1');
+    const onMap = JSON.stringify(on.bundle!.maps.find((x) => x.id === 'medior-city')!.map);
+    expect(onMap).toContain('road-to-metropolis-1');
     // the door keeps its release and its barrier: the world lifts it (src/world/grid.ts closedGates),
     // unless a preview's password keeps it shut (src/core/previewgate.ts)
     expect(onMap).toContain('"release"');
