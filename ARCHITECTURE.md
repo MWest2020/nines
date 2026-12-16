@@ -2363,8 +2363,9 @@ the genre's layout, our own figures and frames. Three parts, none of them in a b
   empty in review it calls `S.next`, otherwise it shows the menu, the panel or the end. Lines go to a polite live
   region whole; with `prefers-reduced-motion` nothing types or moves. Jingles are `game/ui/chiptune.ts`'s
   `playTune` with our own notes; the ♪ setting is `nines.battle.sound` in `localStorage`.
-- **Figures** (`tools/art/battle.mjs`, written and checked with the rest by `draw-art.mjs`): front figures for
-  hanneke, marloes, ingrid and noor (40 × 48) and the back sheet (48 × 40 per layer), drawn from shapes with an
+- **Figures** (`tools/art/battle.mjs`, written and checked with the rest by `draw-art.mjs`): a front figure for
+  every giver of a turn-based battle (40 × 48; `tests/battle/stage.test.ts` fails when one is missing from the
+  script, the files or `StageBattle.ts`'s `FRONTS`) and the back sheet (48 × 40 per layer), drawn from shapes with an
   ink outline and a shade on the right, in the palette. They are imported with `?inline` (data URLs in the
   scene's chunk), so no file of them is emitted unless the chunk is.
 
