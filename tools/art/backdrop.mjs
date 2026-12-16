@@ -264,10 +264,11 @@ function deployBase() {
     c.rect(x, y, 24, 10, P.ink).rect(x + 1, y + 1, 22, 8, col);
     for (let i = 4; i < 22; i += 3) c.rect(x + i, y + 2, 1, 6, P.ink);
   }
-  // the flag on its pole: our sync arrows, paper on forest green
-  c.rect(6, 6, 2, 40, P.paper).rect(6, 6, 2, 1, P.gold);
-  c.rect(8, 8, 20, 16, P.forest).rect(8, 23, 20, 1, P.deepGreen);
-  syncArrows(c, 11, 9, P.paper, P.forest);
+  // the flag on its pole near the middle of the picture (the scene shows the middle first): our sync arrows, paper on
+  // forest green
+  c.rect(84, 6, 2, 40, P.paper).rect(84, 6, 2, 1, P.gold);
+  c.rect(86, 8, 20, 16, P.forest).rect(86, 23, 20, 1, P.deepGreen);
+  syncArrows(c, 89, 9, P.paper, P.forest);
   // bollards and the quay's edge
   c.rect(0, HORIZON - 2, BD_W, 2, P.ink);
   for (let x = 18; x < BD_W; x += 48) c.rect(x, HORIZON - 6, 4, 4, P.ink).rect(x + 1, HORIZON - 5, 2, 3, P.slate);
@@ -288,7 +289,7 @@ function deployBlink() {
   c.rect(74, 7, 2, 2, P.clay);
   for (let x = 40; x < BD_W; x += 48) c.rect(x, HORIZON - 5, 2, 2, P.gold);
   // the emblem's arrows catch the light
-  syncArrows(c, 11, 9, P.gold, null);
+  syncArrows(c, 89, 9, P.gold, null);
   return c.img;
 }
 
