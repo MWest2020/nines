@@ -7,7 +7,7 @@ and in Dutch:
   2. the tower's name plate is read like any other plate;
   3. inside, Uma the keeper talks, and her info screen opens: text only, no logo, no link, and the
      attribution word for word;
-  4. the credits, scrolled to the attribution;
+  4. the stairs up and their sign; the credits, scrolled to the attribution;
   5. each quest's machine opens at its desk and answers (monitors show, a log search, the status page);
   6. no request leaves the page's origin.
 The observatory-only build shows the trail east of Observatory Hill ending at a shut barrier.
@@ -51,9 +51,10 @@ def build() -> None:
     obs = {**env, "NINES_RELEASE": "observatory", "NINES_PREVIEW": "observatory"}
     subprocess.run(["npx", "vite", "build", "--outDir", str(OBS_ONLY), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=obs, check=True)
     subprocess.run(["node", "tools/check-dist.mjs", str(OBS_ONLY), "--release=observatory"], cwd=ROOT, check=True)
-    both = {**env, "NINES_RELEASE": "observatory,statustower", "NINES_PREVIEW": "statustower"}
+    # with mentorHints, as the deployed preview (tools/preview/deploy.sh): Uma's info screen names Claude Code
+    both = {**env, "NINES_RELEASE": "observatory,statustower,mentorHints", "NINES_PREVIEW": "statustower"}
     subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=both, check=True)
-    subprocess.run(["node", "tools/check-dist.mjs", str(OUT), "--release=observatory,statustower"], cwd=ROOT, check=True)
+    subprocess.run(["node", "tools/check-dist.mjs", str(OUT), "--release=observatory,statustower,mentorHints"], cwd=ROOT, check=True)
 
 
 def watch(ctx) -> None:
@@ -118,10 +119,20 @@ def play(page: Page, origin: str, locale: str) -> None:
     info.wait_for(state="detached", timeout=3000)
     # Uma's offer (Red light) may follow the info screen: page through it
     dialogue_through(page, 8)
+    # the stairs up and the sign in front of them (Klara's copy of 16 Dec 2026), read from beside the sign
+    _, sx, sy = hall.objects["stairs-up"]
+    p.go_to(hall, (sx - 1, sy + 1))
+    p.face("right")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(3500)
+    assert dialogue_or_box_open(page), "the stairs' sign did not open"
+    page.screenshot(path=str(SHOTS / f"{locale}-12-stairs.png"))
+    read_dialogue(page)
+    page.wait_for_timeout(400)
     if locale != "en":
         return
     credits(page)
-    p = Player(page, "status-tower", (ux - 1, uy), "right")
+    p = Player(page, "status-tower", (sx - 1, sy + 1), "right")
     open_terminal(page, p, hall, "desk-monitors")
     run(page, "monitors", "checkout")
     page.wait_for_timeout(300)

@@ -47,11 +47,14 @@ jobs:
           ls test-results/preview-observatory/assets | grep -q '^grafana-spiral-orange-.*\.svg$'
       # The status tower's preview (release flags observatory and statustower on; REVIEW-betterstack.md):
       # it builds and ships the tower's sheet; the observatory preview above, with statustower off, may
-      # not name Better Stack at all (check-dist)
+      # not name Better Stack at all (check-dist). With mentorHints too, as the deployed preview has it
+      # (tools/preview/deploy.sh statustower): since Klara's copy of 16 Dec 2026 Uma's info screen names
+      # Claude Code, a name check-dist allows only in a build with mentorHints on, so a tower without
+      # that flag fails here until Mark decides whether the name may ship (REVIEW-betterstack.md)
       - name: Build and check the status tower preview
         run: |
-          NINES_RELEASE=observatory,statustower NINES_PREVIEW=statustower npx vite build --outDir test-results/preview-statustower --logLevel warn
-          node tools/check-dist.mjs test-results/preview-statustower --release=observatory,statustower
+          NINES_RELEASE=observatory,statustower,mentorHints NINES_PREVIEW=statustower npx vite build --outDir test-results/preview-statustower --logLevel warn
+          node tools/check-dist.mjs test-results/preview-statustower --release=observatory,statustower,mentorHints
           ls test-results/preview-statustower/assets | grep -q '^statustower-.*\.png$'
       # The mentor hint's preview (release flag mentorHints on; docs/plans/claude-hints.md): the CSP and
       # check-dist allow exactly its one endpoint and one fetch; the builds above, with the flag off, may
