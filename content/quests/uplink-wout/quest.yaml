@@ -1,0 +1,20 @@
+# Wout on Uplink Road (docs/explanation/world-map.md; release flag worldMap): a short street battle on the battle
+# scene about a cron job that runs by hand and not at night, with one typed command. Optional; it pays a little.
+schema: 1
+id: uplink-wout
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: junior
+branch: linux
+paths: [systems, sre, devops]
+roadmap_node: linux-services
+requires: []
+release: worldMap
+giver: wout
+start: {map: uplink-road, object: npc-4}
+reward: {money: 50, xp: 10}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

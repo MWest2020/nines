@@ -363,6 +363,44 @@
      "width": 0,
      "x": 24,
      "y": 88
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "npc-4",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "down"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 280,
+     "y": 56
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "npc-5",
+     "point": true,
+     "properties": [
+      {
+       "name": "facing",
+       "type": "string",
+       "value": "up"
+      }
+     ],
+     "rotation": 0,
+     "type": "spawn",
+     "visible": true,
+     "width": 0,
+     "x": 456,
+     "y": 136
     }
    ],
    "opacity": 1,
@@ -373,7 +411,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 12,
+ "nextobjectid": 14,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

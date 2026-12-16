@@ -48,7 +48,7 @@ const RELEASE_ONLY = {
   // Petra suggests, the cafés' coffee counters
   // The battle scene (DESIGN.md, The battle scene): its module and styles (their nbs- class names and the
   // StageBattle chunk), its figures (assets/sprites/battle) and the jingles' setting
-  worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter|\bStageBattle|\bnbs-|nines\.battle\.sound|ui\.battle\.stage\./i, files: ['content/maps/uplink-road.json', 'assets/sprites/battle'], links: [] },
+  worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk|Wout|Nienke|Mirthe|Stijn|Bregje)\b|uplink-(wout|nienke)\b|village-mirthe|medior-(stijn|bregje)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter|\bStageBattle|\bnbs-|nines\.battle\.sound|ui\.battle\.stage\./i, files: ['content/maps/uplink-road.json', 'assets/sprites/battle'], links: [] },
   // counting a web code once per browser (issue #50): the issuer's host, the device's storage keys
   codeActivation: { names: /api\.westerweel\.work|westerweel\.work\/nines|nines\.device|nines\.activation|activation_note|code_limit|web_buy_counted/i, files: 'src/game/unlock-activate.ts', links: [] },
   // the website's buy button (issue #82): Stripe's Payment Link host and the button's class; the link itself

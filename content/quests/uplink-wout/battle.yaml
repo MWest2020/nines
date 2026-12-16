@@ -1,0 +1,51 @@
+# A surveyor's nightly upload: look in the log first, crontab -l, then cron's short PATH. A street battle on the
+# battle scene (its own turns block, moves that cost nothing; Mark, 16 Dec 2026).
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1]
+trigger: {kind: npc}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
+turns:
+  speed: 4
+  moves:
+    - {id: tripod, name: move.tripod, line: move.tripod.line, power: 0}
+    - {id: curveball, name: move.curveball, line: move.curveball.line, power: 0, status: rattled}
+    - {id: coords, name: move.coords, line: move.coords.line, power: 0}
+rounds:
+  - id: night
+    type: tradeoff
+    move: diagnose
+    prompt: [night.prompt.1]
+    stakes: 34
+    cost: 25
+    options:
+      - {id: log, grade: best, text: night.log.text, why: night.log.why}
+      - {id: echo, grade: fair, text: night.echo.text, why: night.echo.why}
+      - {id: reinstall, grade: weak, text: night.reinstall.text, why: night.reinstall.why}
+      - {id: time, grade: weak, text: night.time.text, why: night.time.why}
+  - id: list
+    type: command
+    prompt: [list.prompt.1]
+    stakes: 33
+    cost: 25
+    accept: ["crontab -l", "crontab -l -u wout"]
+    fair: ["crontab -e", "cat /etc/crontab"]
+    why: list.why
+    fair_why: list.fair_why
+  - id: path
+    type: tradeoff
+    move: diagnose
+    prompt: [path.prompt.1]
+    stakes: 33
+    cost: 25
+    options:
+      - {id: full, grade: best, text: path.full.text, why: path.full.why}
+      - {id: login, grade: fair, text: path.login.text, why: path.login.why}
+      - {id: root, grade: weak, text: path.root.text, why: path.root.why}
+      - {id: again, grade: weak, text: path.again.text, why: path.again.why}
+hints:
+  - {id: list, round: list, when: 'attempts >= 1 || misses >= 1', text: hint.list}
+outro:
+  won: [won.1]
+  lost: [lost.1]

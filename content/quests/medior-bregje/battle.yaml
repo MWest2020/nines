@@ -1,0 +1,57 @@
+# A developer on a bench with a merge conflict: read both sides, git status for what is left, never force over a
+# teammate's work. A street battle on the battle scene (its own turns block, moves that cost nothing; Mark, 16 Dec
+# 2026).
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1]
+trigger: {kind: npc}
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
+turns:
+  speed: 4
+  moves:
+    - {id: blame, name: move.blame, line: move.blame.line, power: 0}
+    - {id: nit, name: move.nit, line: move.nit.line, power: 0, status: rattled}
+    - {id: stash, name: move.stash, line: move.stash.line, power: 0}
+rounds:
+  - id: conflict
+    type: tradeoff
+    move: diagnose
+    prompt: [conflict.prompt.1]
+    stakes: 34
+    cost: 25
+    options:
+      - {id: read, grade: best, text: conflict.read.text, why: conflict.read.why}
+      - {id: abort, grade: fair, text: conflict.abort.text, why: conflict.abort.why}
+      - {id: ours, grade: weak, text: conflict.ours.text, why: conflict.ours.why}
+      - {id: clone, grade: weak, text: conflict.clone.text, why: conflict.clone.why}
+  - id: left
+    type: command
+    prompt: [left.prompt.1]
+    stakes: 33
+    cost: 25
+    accept:
+      - "git status"
+      - "git status -s"
+      - "git status --short"
+      - "git status -sb"
+      - "git diff --name-only --diff-filter=U"
+    fair: ["git diff"]
+    why: left.why
+    fair_why: left.fair_why
+  - id: push
+    type: tradeoff
+    move: mitigate
+    prompt: [push.prompt.1]
+    stakes: 33
+    cost: 25
+    options:
+      - {id: pull, grade: best, text: push.pull.text, why: push.pull.why}
+      - {id: lease, grade: fair, text: push.lease.text, why: push.lease.why}
+      - {id: force, grade: weak, text: push.force.text, why: push.force.why}
+      - {id: main2, grade: weak, text: push.main2.text, why: push.main2.why}
+hints:
+  - {id: left, round: left, when: 'attempts >= 1 || misses >= 1', text: hint.left}
+outro:
+  won: [won.1]
+  lost: [lost.1]
