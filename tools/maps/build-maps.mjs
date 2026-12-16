@@ -291,9 +291,12 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
     if (y !== JV_LANE) tree(m, 38, y, 'green');
   }
 
-  // the main street, west to east, and the road out to Medior City
-  m.blob('ground', 2, 13, 38, 4, SIDEWALK);
+  // the main street, west to east, and the road out to Medior City; open at both ends, so the pavement runs on
+  // to the map's edge in the west too, where Loopback Lane joins it (Mark, 16 Dec 2026: "I saw not connected
+  // roads"; tests/world/roads.test.ts)
+  m.blob('ground', 0, 13, 40, 4, SIDEWALK);
   m.fill('ground', 38, 13, 2, 4, SIDEWALK[4]);
+  m.fill('ground', 0, 13, 2, 4, SIDEWALK[4]);
 
   // north side: the data centre (server room), the office, the Homelab Store
   building(m, 4, 7, 7, 4, ROOF_SAND, WALLS.clay);
@@ -454,6 +457,9 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
   // the lane, east to the map's edge since 14 Dec 2026: with the release flag worldMap it runs on as Uplink
   // Road (docs/explanation/world-map.md); without it, the edge of the village is where it ends
   m.blob('ground', 3, JV_LANE, 37, 2, SIDEWALK); // the lane, ending in a hedge at the village's edge (Uplink Road, below)
+  // and running on under the hedge to the edge, where Uplink Road's pavement takes over (no kerb across the lane)
+  m.put('ground', 39, JV_LANE, SIDEWALK[1]);
+  m.put('ground', 39, JV_LANE + 1, SIDEWALK[7]);
   for (const x of [11, 23]) lamp(m, x, 33);
   m.put('detail', 9, 33, U(270), true); // a bench on the lane
   m.put('detail', 25, 34, U(301), true); // a planter
@@ -486,8 +492,10 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
   m.object('npc-8', 'spawn', 24, 25); // Henk, at the Repair Café stall
   m.object('server-room-exit', 'spawn', 7, 13, { facing: 'down' });
   m.object('medior-road-exit', 'spawn', 38, 15, { facing: 'left' }); // back from Medior City
-  m.object('road-to-medior-1', 'door', 39, 14, { to_map: 'medior-city', to_point: 'village-road', town: 'medior' });
-  m.object('road-to-medior-2', 'door', 39, 15, { to_map: 'medior-city', to_point: 'village-road', town: 'medior' });
+  // with the world map the main street's east end joins Uplink Road instead (below): `unless` leaves these out then
+  const notWithRoad = withRoad ? { unless: 'worldMap' } : {};
+  m.object('road-to-medior-1', 'door', 39, 14, { to_map: 'medior-city', to_point: 'village-road', town: 'medior', ...notWithRoad });
+  m.object('road-to-medior-2', 'door', 39, 15, { to_map: 'medior-city', to_point: 'village-road', town: 'medior', ...notWithRoad });
   m.object('server-room-door', 'door', 7, 12, { to_map: 'server-room', to_point: 'entrance' });
   m.object('office-exit', 'spawn', 17, 13, { facing: 'down' });
   m.object('office-door-1', 'door', 17, 12, { to_map: 'village-office', to_point: 'entrance' });
@@ -542,6 +550,11 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
   if (withRoad) {
     for (const y of [JV_LANE, JV_LANE + 1]) m.object(`uplink-road-${y - JV_LANE + 1}`, 'door', 39, y, { to_map: 'uplink-road', to_point: 'village-lane', release: 'worldMap' });
     m.object('uplink-road', 'spawn', 38, JV_LANE, { facing: 'left', release: 'worldMap' }); // back from Uplink Road, and after a lost leader fight
+    // a short road battle at the lane's end (Mirthe, walking her dog; Mark, 16 Dec 2026)
+    m.object('npc-13', 'spawn', 36, 31, { facing: 'down', release: 'worldMap' });
+    // the main street's east end joins Uplink Road too, so no road leads past it straight into Medior City (whose
+    // way back west is Uplink Road as well): one road network, Mark's "not connected roads" of 16 Dec 2026
+    for (const y of [14, 15]) m.object(`road-to-uplink-${y - 13}`, 'door', 39, y, { to_map: 'uplink-road', to_point: 'village-lane', release: 'worldMap', barrier: 'none' });
   }
   return m;
 }
@@ -578,7 +591,9 @@ function uplinkRoad() {
   }
   // the road: the lane's pavement for a few steps, then a dirt road with a bend round a pond
   m.blob('ground', 0, ROAD_Y, 4, 2, SIDEWALK);
-  m.fill('ground', 0, ROAD_Y, 2, 2, SIDEWALK[4]);
+  // open to the west, with the lane's kerbs: the village's library lane runs on into it
+  m.fill('ground', 0, ROAD_Y, 2, 1, SIDEWALK[1]);
+  m.fill('ground', 0, ROAD_Y + 1, 2, 1, SIDEWALK[7]);
   m.blob('ground', 4, ROAD_Y, 14, 2, PATH);
   m.blob('ground', 16, ROAD_Y + 1, 2, 3, PATH); // down round the pond
   m.blob('ground', 16, ROAD_Y + 2, 14, 2, PATH);
@@ -587,6 +602,12 @@ function uplinkRoad() {
   m.fill('ground', 4, ROAD_Y, 1, 2, PATH[4]);
   m.fill('ground', 16, ROAD_Y + 1, 2, 2, PATH[4]);
   m.fill('ground', 28, ROAD_Y + 1, 2, 2, PATH[4]);
+  // the bends' sides, so the road keeps its edge where it turns (no notch, no open side onto the grass)
+  m.put('ground', 17, ROAD_Y + 1, PATH[5]);
+  m.put('ground', 16, ROAD_Y + 2, PATH[3]);
+  m.put('ground', 28, ROAD_Y + 1, PATH[3]);
+  m.put('ground', 29, ROAD_Y + 2, PATH[5]);
+  m.put('ground', 28, ROAD_Y + 3, PATH[7]);
   m.blob('ground', 20, 2, 6, 3, WATER, true); // a pond north of the bend
   tree(m, 8, 3, 'orange');
   tree(m, 12, 9);
@@ -612,13 +633,19 @@ function uplinkRoad() {
   // past her, the road on to Medior City (M2): a gate (doors with town: medior), its barrier on the props layer,
   // which the world lifts once the road is open: once Hanneke is beaten (her fight guards the road under worldMap)
   m.blob('ground', 36, ROAD_Y, 4, 2, SIDEWALK);
-  m.fill('ground', 38, ROAD_Y, 2, 2, SIDEWALK[4]);
+  m.fill('ground', 38, ROAD_Y, 2, 1, SIDEWALK[1]);
+  m.fill('ground', 38, ROAD_Y + 1, 2, 1, SIDEWALK[7]);
   for (const y of [ROAD_Y, ROAD_Y + 1]) m.put('props', W - 1, y, U(222));
   signAt(m, 'road-works', 'detail', W - 3, ROAD_Y - 1, TT(83), 'sign.uplink.works');
   for (const y of [ROAD_Y, ROAD_Y + 1]) m.object(`to-medior-${y - ROAD_Y + 1}`, 'door', W - 1, y, { to_map: 'medior-city', to_point: 'village-road', town: 'medior' });
   // back to the village
   for (const y of [ROAD_Y, ROAD_Y + 1]) m.object(`village-lane-${y - ROAD_Y + 1}`, 'door', 0, y, { to_map: 'junior-village', to_point: 'uplink-road' });
   m.object('village-lane', 'spawn', 1, ROAD_Y, { facing: 'right' }); // in from Junior Village
+  // two short road battles (Mark, 16 Dec 2026: "wat meer van deze korte gevechten her en der"): Wout the surveyor
+  // north of the road, Nienke the birdwatcher south of the bend
+  m.object('npc-4', 'spawn', 17, 3, { facing: 'down' });
+  m.object('npc-5', 'spawn', 28, 8, { facing: 'up' });
+  m.object('medior-road', 'spawn', W - 2, ROAD_Y, { facing: 'left' }); // back from Medior City
   return m;
 }
 
@@ -1058,8 +1085,9 @@ function mediorCity() {
 
   // spawn points and objects
   m.object('village-road', 'spawn', 2, 15, { facing: 'right' });
-  m.object('back-to-village-1', 'door', 0, 14, { to_map: 'junior-village', to_point: 'medior-road-exit' });
-  m.object('back-to-village-2', 'door', 0, 15, { to_map: 'junior-village', to_point: 'medior-road-exit' });
+  // west to the village's main street; with the world map, west is Uplink Road (below), the way the player came
+  m.object('back-to-village-1', 'door', 0, 14, { to_map: 'junior-village', to_point: 'medior-road-exit', unless: 'worldMap' });
+  m.object('back-to-village-2', 'door', 0, 15, { to_map: 'junior-village', to_point: 'medior-road-exit', unless: 'worldMap' });
   m.object('stack-exit', 'spawn', 17, 11, { facing: 'down' });
   m.object('stack-door', 'door', 17, 10, { to_map: 'the-stack', to_point: 'entrance' });
   m.object('career-exit', 'spawn', 7, 11, { facing: 'down' });
@@ -1104,6 +1132,11 @@ function mediorCity() {
   poster(m, 'mc-bakery', 40, 10, 'cafe'); // the Byte Bakery
   lane(m, 'lane-east', 1, 42, 15, 'right', 3);
   lane(m, 'lane-west', 24, 42, 16, 'left', 1);
+  // the world map (release flag worldMap): two short road battles in town (Stijn at his food truck, Bregje on a
+  // bench), and the way west back onto Uplink Road, where the road from the village comes in
+  m.object('npc-12', 'spawn', 40, 27, { facing: 'left', release: 'worldMap' });
+  m.object('npc-13', 'spawn', 14, 29, { facing: 'up', release: 'worldMap' });
+  for (const y of [14, 15]) m.object(`back-to-uplink-${y - 13}`, 'door', 0, y, { to_map: 'uplink-road', to_point: 'medior-road', release: 'worldMap', barrier: 'none' });
   return m;
 }
 

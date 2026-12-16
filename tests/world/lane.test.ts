@@ -46,7 +46,9 @@ describe('Loopback Lane, flag off', () => {
     // the loader changes only what it always changed: the observatory's trail and, since 14 Dec 2026, the hedge
     // at the library lane's end onto Uplink Road (release flag worldMap), shut while their own flags are off
     const shut = objects(before)
+      // (a release door with barrier: none, the main street's way onto Uplink Road, has no barrier to shut)
       .filter((o) => (o[4] as { name: string; value: string }[]).some((p) => p.name === 'release' && (p.value === 'observatory' || p.value === 'worldMap') && o[1] === 'door'))
+      .filter((o) => !(o[4] as { name: string; value: string }[]).some((p) => p.name === 'barrier' && p.value === 'none'))
       .map((o) => Math.floor((o[3] as number) / 16) * before.width + Math.floor((o[2] as number) / 16));
     expect(shut.length).toBe(4);
     const [now, was] = [tiles(loaded), tiles(before)];

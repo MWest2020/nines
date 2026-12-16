@@ -873,6 +873,15 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     for (const l of map.layers) {
       if (l.type !== 'objectgroup') continue;
       l.objects = l.objects.filter((o) => {
+        // a door marked `unless: <flag>` is the way of a build without that flag: left out while it is on, so a
+        // twin door on the same tile with `release: <flag>` can lead somewhere else (with the world map, the
+        // village's main street and Medior City's west end join Uplink Road; tests/world/roads.test.ts)
+        const unless = (o.properties ?? []).find((x) => x.name === 'unless')?.value;
+        if (unless !== undefined) {
+          if (o.type !== 'door') err(file, `object "${o.name}": unless is for a door`);
+          else if ((o.properties ?? []).some((x) => x.name === 'release')) err(file, `door "${o.name}": release and unless do not go together`);
+          else if (flagOn(file, unless)) return false;
+        }
         const flag = (o.properties ?? []).find((x) => x.name === 'release')?.value;
         if (flag === undefined) return true;
         // a spawn point, or a terminal a flagged quest starts at (the expired certificate's rack, release
@@ -974,7 +983,7 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
         o.type === 'spawn'
           ? ['facing', 'release']
           : o.type === 'door'
-            ? ['to_map', 'to_point', 'facing', 'town', 'release', 'barrier']
+            ? ['to_map', 'to_point', 'facing', 'town', 'release', 'barrier', 'unless']
             : o.type === 'terminal'
               ? ['host', 'release']
               : o.type === 'sign'
