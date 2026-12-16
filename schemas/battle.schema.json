@@ -78,7 +78,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["speed", "moves"],
-      "description": "the opponent of a turn-based fight (the turn layer, src/battle/turns.ts; release flag worldMap): its speed against the player's 6, and its moves, used one a turn in this order (a leader or an interview without this block uses its kind's defaults)",
+      "description": "the opponent of a turn-based fight (the turn layer, src/battle/turns.ts; release flag worldMap): its speed against the player's 6, and its moves, used one a turn in this order (a leader or an interview without this block uses its kind's defaults; a street battle, kind stakeholder, is turn-based only with it)",
       "properties": {
         "speed": { "type": "integer", "minimum": 1, "maximum": 12 },
         "moves": {

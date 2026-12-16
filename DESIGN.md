@@ -1460,7 +1460,10 @@ Mark, 15 Dec 2026, with a screenshot of a classic handheld battle screen: "Yeah,
 mechanism. [...] I want like in the picture. But instead of [the hero] Nines and instead of [the opponent] the tech
 lead. I have seen people do it." AGENTS.md rule 1 has the scoped exception: the genre's layout, behind `worldMap`,
 in our own figures, frames, words and sounds. While the flag is on, a Tech Leader's fight and every interview play
-on this scene; every other battle keeps the war room. The rules, the turn layer, the cards, the prompt, the
+on this scene, and so does a short street battle with a `turns` block of its own (Mark, 16 Dec 2026, after playing
+the scene: "Wel moeten er daarna ook wat meer van deze korte gevechten komen her en der": Wout and Nienke on Uplink
+Road, Mirthe at Junior Village's east edge, Stijn and Bregje in Medior City; three rounds, the normal 80% pass mark,
+moves that cost nothing, optional and paying a little); every other battle keeps the war room. The rules, the turn layer, the cards, the prompt, the
 backpack, the hints, the end screen and the debrief are the ones above; only the face changes
 (`src/game/battle/stage/`, ARCHITECTURE.md, The battle scene).
 

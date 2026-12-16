@@ -57,6 +57,14 @@ describe('the validator rejects broken content', () => {
     if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
+  it('turns: a street battle may be turn-based (Mark, 16 Dec 2026), with moves that cost nothing; an incident may not', () => {
+    const turns = (moves: string) => (s: string) => s.replace('opponent: {meter: opponent.meter, encounter: opponent.encounter}\n', `opponent: {meter: opponent.meter, encounter: opponent.encounter}\nturns:\n  speed: 4\n  moves:\n${moves}`);
+    const free = '    - {id: ask, name: intro.1, line: intro.1, power: 0}\n    - {id: curve, name: intro.1, line: intro.2, power: 0, status: rattled}\n';
+    expect(errorsAfter('quests/friday-scope/battle.yaml', turns(free))).toBe('');
+    expect(errorsAfter('quests/friday-scope/battle.yaml', turns('    - {id: hit, name: intro.1, line: intro.1, power: 4}\n'))).toMatch(/"hit" costs Confidence; only a leader's moves may/);
+    expect(errorsAfter('quests/friday-scope/battle.yaml', turns('    - {id: tired, name: intro.1, line: intro.1, power: 0, status: fatigue}\n'))).toMatch(/"tired" costs Confidence; only a leader's moves may/);
+    expect(errorsAfter('quests/night-pager/battle.yaml', (s) => s.replace(/^rounds:\n/m, `turns:\n  speed: 4\n  moves:\n${free}rounds:\n`))).toMatch(/turns: a incident battle is not turn-based/);
+  });
   it('schema: unknown fields and wrong types', () => {
     expect(errorsAfter('quests/disk-full/quest.yaml', (s) => s + 'script: "alert(1)"\n')).toMatch(/must NOT have additional properties/);
     expect(errorsAfter('quests/disk-full/quest.yaml', (s) => s.replace('money: 150', 'money: lots'))).toMatch(/money must be integer/);

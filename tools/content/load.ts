@@ -84,6 +84,10 @@ import { parseNotes } from '../../src/core/chiptune';
 import { LINES, lineOf, TAXI_ARRIVAL, TAXI_LINE } from '../../src/core/taxi';
 import { RELEASE_FLAGS, releaseFlags } from '../../src/core/flags';
 
+/** The kinds of battle that may have a `turns` block (src/battle/turns.ts): a Tech Leader's fight, an interview and a
+ *  short street battle; a street battle without the block stays in the war room. */
+const TURN_KINDS: readonly string[] = ['leader', 'design', 'stakeholder'];
+
 // ajv is CommonJS; depending on the loader the class is the default export or its .default.
 type AjvClass = typeof Ajv2020Import;
 const Ajv2020: AjvClass = ((Ajv2020Import as unknown as { default?: AjvClass }).default ?? Ajv2020Import) as AjvClass;
@@ -1465,7 +1469,9 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
     }
     // The turn layer (src/battle/turns.ts; release flag worldMap): the opponent's moves are said and fair.
     if (b.turns) {
-      if (b.kind !== 'leader' && b.kind !== 'design') err(file, `turns: a ${b.kind} battle is not turn-based (only a leader's fight and an interview are)`);
+      // a leader's fight, an interview, and since Mark's mail of 16 Dec 2026 ("Wel moeten er daarna ook wat meer van
+      // deze korte gevechten komen her en der") a short street battle on the road (kind stakeholder) with its own block
+      if (!TURN_KINDS.includes(b.kind)) err(file, `turns: a ${b.kind} battle is not turn-based (only a leader's fight, an interview and a street battle are)`);
       const moveIds = b.turns.moves.map((m) => m.id);
       if (new Set(moveIds).size !== moveIds.length) err(file, 'turns.moves: ids must be unique');
       const confidence = b.meters?.confidence ?? DEFAULT_METERS.confidence;
