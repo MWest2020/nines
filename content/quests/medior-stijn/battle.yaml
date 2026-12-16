@@ -1,0 +1,66 @@
+# A food truck's menu board in CrashLoopBackOff: the crashed run's logs, kubectl logs --previous, and config in the
+# Deployment, not in the pod. A street battle on the battle scene (its own turns block, moves that cost nothing;
+# Mark, 16 Dec 2026).
+schema: 1
+kind: stakeholder
+attacker: attacker
+intro: [intro.1]
+trigger: {kind: npc}
+# the battle scene's backdrop (release flag worldMap): a city street
+backdrop: city
+opponent: {meter: opponent.meter, encounter: opponent.encounter}
+turns:
+  speed: 5
+  moves:
+    - {id: order, name: move.order, line: move.order.line, power: 0}
+    - {id: rush, name: move.rush, line: move.rush.line, power: 0, status: rattled}
+    - {id: fries, name: move.fries, line: move.fries.line, power: 0}
+rounds:
+  - id: loop
+    type: tradeoff
+    move: diagnose
+    prompt: [loop.prompt.1]
+    stakes: 34
+    cost: 25
+    options:
+      - {id: logs, grade: best, text: loop.logs.text, why: loop.logs.why}
+      - {id: delete, grade: fair, text: loop.delete.text, why: loop.delete.why}
+      - {id: replicas, grade: weak, text: loop.replicas.text, why: loop.replicas.why}
+      - {id: cluster, grade: weak, text: loop.cluster.text, why: loop.cluster.why}
+  - id: previous
+    type: command
+    prompt: [previous.prompt.1]
+    stakes: 33
+    cost: 25
+    accept:
+      - "kubectl logs menu-board --previous"
+      - "kubectl logs menu-board -p"
+      - "kubectl logs pod/menu-board --previous"
+      - "kubectl logs pod/menu-board -p"
+      - "kubectl logs menu-board --previous=true"
+      - "kubectl logs -p menu-board"
+      - "kubectl logs --previous menu-board"
+      - "kubectl logs -p pod/menu-board"
+      - "kubectl logs --previous pod/menu-board"
+    fair:
+      - "kubectl logs menu-board"
+      - "kubectl logs pod/menu-board"
+      - "kubectl describe pod menu-board"
+    why: previous.why
+    fair_why: previous.fair_why
+  - id: config
+    type: tradeoff
+    move: mitigate
+    prompt: [config.prompt.1]
+    stakes: 33
+    cost: 25
+    options:
+      - {id: deployment, grade: best, text: config.deployment.text, why: config.deployment.why}
+      - {id: image, grade: fair, text: config.image.text, why: config.image.why}
+      - {id: exec, grade: weak, text: config.exec.text, why: config.exec.why}
+      - {id: probe, grade: weak, text: config.probe.text, why: config.probe.why}
+hints:
+  - {id: previous, round: previous, when: 'attempts >= 1 || misses >= 1', text: hint.previous}
+outro:
+  won: [won.1]
+  lost: [lost.1]

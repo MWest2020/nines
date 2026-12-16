@@ -1,0 +1,21 @@
+# Stijn in Medior City (docs/explanation/world-map.md; release flag worldMap): a short street battle on the battle
+# scene about his food truck's menu board, a pod in CrashLoopBackOff, with one typed command. Optional; it pays a
+# little.
+schema: 1
+id: medior-stijn
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: kubernetes
+paths: [platform, devops, sre]
+roadmap_node: ckad-observability
+requires: []
+release: worldMap
+giver: stijn
+start: {map: medior-city, object: npc-12}
+reward: {money: 60, xp: 12}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

@@ -177,6 +177,20 @@ export const CERT_QUEST: boolean = typeof __NINES_CERT_QUEST__ === 'boolean' ? _
 declare const __NINES_WORLD_MAP__: boolean | undefined;
 export const BATTLE_STAGE: boolean = typeof __NINES_WORLD_MAP__ === 'boolean' ? __NINES_WORLD_MAP__ : false;
 
+/** Does this build open a fight straight from the address (?battle=hanneke; src/game/battlelink.ts, docs/how-to/
+ *  preview.md, Mark's mail of 16 Dec 2026: "Kun je mij een directe preview geven naar 1 gevecht?")? A build-time
+ *  constant (vite.config.ts defines __NINES_BATTLE_LINKS__): true only in a preview build (NINES_PREVIEW) with the
+ *  world map, never in dist/ (the website, the apps), so production carries none of it (tools/check-dist.mjs
+ *  refuses its marks without --battle-links). */
+declare const __NINES_BATTLE_LINKS__: boolean | undefined;
+export const BATTLE_LINKS: boolean = typeof __NINES_BATTLE_LINKS__ === 'boolean' ? __NINES_BATTLE_LINKS__ : false;
+
+/** Whether a build opens fights from the address (for vite.config.ts): a preview build (NINES_PREVIEW set) with
+ *  the world map on. */
+export function battleLinksOn(release: readonly string[], preview: string): boolean {
+  return preview !== '' && worldMapOn(release);
+}
+
 /** Does this build count a web code once per browser at our issuer (release flag codeActivation)? A
  *  build-time constant (vite.config.ts defines __NINES_CODE_ACTIVATION__), so a build without it carries no
  *  request. */

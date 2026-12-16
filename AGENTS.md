@@ -41,7 +41,7 @@ that breaks one.
    Leader** gives a badge of its own when beaten (`content/badges.yaml` `leaders`: Village Operator,
    Release Captain), with its own seal on the Badges screen, in the town's row; still no badge case, no
    gym, no trainer, and the franchise's "gym/town leader" wording stays refused by the validator. (b) A Tech
-   Leader's fight and an interview are **turn-based** (`src/battle/turns.ts`): each turn the player picks
+   Leader's fight and an interview (and, since 16 Dec 2026, a short street battle with its own `turns` block) are **turn-based** (`src/battle/turns.ts`): each turn the player picks
    one of three actions in a row of square buttons, **Answer**, **Backpack** and **Walk away** (never the
    franchise's menu words or its two-by-two box), and the opponent uses one of its own moves (a production
    incident, a curveball, an on-call week), which may cost Confidence (power times a modifier) and put a
@@ -53,7 +53,9 @@ that breaks one.
    **Scoped exception (Mark, 15 Dec 2026, on the turn-based fights of #160, with a screenshot of a classic
    handheld battle screen):** "Yeah, this is still like the interview mechanism. [...] I want like in the
    picture. But instead of [the hero] Nines and instead of [the opponent] the tech lead. I have seen people do
-   it." While the release flag `worldMap` is on, a Tech Leader's fight and an interview play on a battle scene
+   it." While the release flag `worldMap` is on, a Tech Leader's fight and an interview play on a battle scene (and,
+   since Mark's mail of 16 Dec 2026, "Wel moeten er daarna ook wat meer van deze korte gevechten komen her en der", a
+   short street battle with a `turns` block of its own)
    in that genre's layout: the opponent from the front on a platform at the upper right with a box (name, a
    level, its meter), the player from behind on a platform at the lower left with theirs, a message box along
    the bottom that types each line, a menu beside it, slide-ins, hits, bars that drain, the opponent giving in,

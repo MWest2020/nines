@@ -88,7 +88,10 @@ cat > "$out/_headers" <<'HEADERS'
 HEADERS
 printf 'User-agent: *\nDisallow: /\n' > "$out/robots.txt"
 
-node tools/check-dist.mjs "$out" --release="$release" --preview-gate "${keycheck[@]}"
+# a preview with the world map opens a fight from the address (?battle=hanneke; docs/how-to/preview.md)
+links=()
+[[ ",$release," == *,worldMap,* ]] && links=(--battle-links)
+node tools/check-dist.mjs "$out" --release="$release" --preview-gate "${keycheck[@]}" "${links[@]}"
 
 # Wrangler 4 needs Node 22.12 or newer; on an older Node (the agents' host has 20) the last Wrangler 3
 wrangler_version=4.162.0

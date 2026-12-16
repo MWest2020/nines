@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
+import { battleLinksOn, certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
 import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
@@ -97,6 +97,9 @@ const preview = process.env['VITEST'] ? '' : parsePreviewEnv(process.env['NINES_
 const previewPassword = process.env['VITEST'] ? '' : parsePreviewPassword(process.env['NINES_PREVIEW_PASSWORD'] ?? '', preview);
 // and the barrier that asks for it must exist in this build: its door's release flag on (tools/preview/barrier.ts)
 if (previewPassword !== '') checkBarrier(readMaps(resolve(import.meta.dirname, 'content', 'maps')), (f) => releaseFlags(release)[f] === true);
+// A fight straight from the address (?battle=hanneke; src/game/battlelink.ts): a preview build with the world map
+// only, never dist/ (testBuildGuard refuses NINES_PREVIEW there), so the website and the apps carry none of it
+const battleLinks = battleLinksOn(release, preview);
 
 // The version the menu shows (src/core/version.ts): package.json's version (the Android
 // versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
@@ -165,6 +168,7 @@ export default defineConfig({
     __NINES_STATUSTOWER__: JSON.stringify(statustowerCli),
     __NINES_NEW_GAME_INTRO__: JSON.stringify(newGameIntro),
     __NINES_WORLD_MAP__: JSON.stringify(worldMap),
+    __NINES_BATTLE_LINKS__: JSON.stringify(battleLinks),
     __NINES_CERT_QUEST__: JSON.stringify(certQuest),
     __NINES_CODE_ACTIVATION__: JSON.stringify(codeActivation),
     __NINES_WEB_SHOP__: JSON.stringify(webShop),

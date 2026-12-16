@@ -2368,6 +2368,21 @@ the genre's layout, our own figures and frames. Three parts, none of them in a b
   script, the files or `StageBattle.ts`'s `FRONTS`) and the back sheet (48 × 40 per layer), drawn from shapes with an
   ink outline and a shade on the right, in the palette. They are imported with `?inline` (data URLs in the
   scene's chunk), so no file of them is emitted unless the chunk is.
+- **Backdrops** (`tools/art/backdrop.mjs`; DESIGN.md, The battle scene, Backdrops): per theme a 192 × 96 base that
+  repeats sideways and up to two see-through layers, `-blink` and `-drift`, in `assets/sprites/battle/backdrop/`.
+  battle.yaml's `backdrop` (an enum in `schemas/battle.schema.json`, `BATTLE_BACKDROPS` in `src/content/types.ts`;
+  the validator allows it only on a turn-based fight) picks one; `StageBattle.ts` imports each with `?inline` into
+  its `BACKDROPS`, sets the scene's `--bd` to a whole multiple of 96 px for the scene's height, and animates the
+  layers in CSS (steps for the lights, a slide of one picture's width for the drift); `tests/battle/backdrop.test.ts`
+  holds the schema, the script, the files and the scene to the same list.
+- **A fight from the address** (preview builds only; docs/how-to/preview.md): `?battle=<npc or quest>[&backdrop=<id>]`.
+  `BATTLE_LINKS` (`__NINES_BATTLE_LINKS__`, true only with `NINES_PREVIEW` and the world map, so never in `dist/`)
+  lets `src/main.ts` load `src/game/battlelink.ts` with a top-level `import()` before the game starts: the preview's
+  password first when it has one, then a new game on a memory storage (the device's save is neither read nor
+  written) turned into a test save by `src/core/battlelink.ts testSave` (pure: the fight's requirements done, the
+  quest active, the towns walked, XP, money, tokens, two coffees, the player next to the opponent), and the fight
+  opens on the first map's entry. `tools/check-dist.mjs` refuses its chunk and mark without `--battle-links`, which
+  only `tools/preview/deploy.sh` (a preview with worldMap) and CI's world-map copy pass.
 
 `open.ts` loads the module with `import()` behind `BATTLE_STAGE` (`__NINES_WORLD_MAP__`, defined by
 `vite.config.ts` from the flag), only for a fight the turn layer plays (`turnRulesOf` not null), and passes the

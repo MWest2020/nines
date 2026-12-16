@@ -5,7 +5,9 @@
 // A preview build (NINES_RELEASE, vite.config.ts) is checked the same way, with the flags it turned on:
 //   node tools/check-dist.mjs test-results/preview-observatory --release=observatory
 // and a preview with a password on the barrier (NINES_PREVIEW_PASSWORD, docs/how-to/preview.md) with
-// --preview-gate as well. Without it, a build that carries the password screen fails.
+// --preview-gate as well. Without it, a build that carries the password screen fails. A preview build with the world
+// map opens a fight from the address (?battle=, src/game/battlelink.ts): --battle-links; without it, a build that
+// carries that fails.
 
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -48,7 +50,7 @@ const RELEASE_ONLY = {
   // Petra suggests, the cafés' coffee counters
   // The battle scene (DESIGN.md, The battle scene): its module and styles (their nbs- class names and the
   // StageBattle chunk), its figures (assets/sprites/battle) and the jingles' setting
-  worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter|\bStageBattle|\bnbs-|nines\.battle\.sound|ui\.battle\.stage\./i, files: ['content/maps/uplink-road.json', 'assets/sprites/battle'], links: [] },
+  worldMap: { names: /uplink[ -]road|Uplinkweg|Hanneke|\b(Tijs|Saar|Marloes|Dirk|Wout|Nienke|Mirthe|Stijn|Bregje)\b|uplink-(wout|nienke)\b|village-mirthe|medior-(stijn|bregje)\b|Dorpsoperator|Village Operator|village-operator|Releasekapitein|Release Captain|release-captain|medior-leader|uplink-(leader|tijs|saar)\b|Pixelplein|Wolkenrand|Deployhaven|Knooppunt|coffee-counter|\bStageBattle|\bnbs-|nines\.battle\.sound|ui\.battle\.stage\./i, files: ['content/maps/uplink-road.json', 'assets/sprites/battle'], links: [] },
   // counting a web code once per browser (issue #50): the issuer's host, the device's storage keys
   codeActivation: { names: /api\.westerweel\.work|westerweel\.work\/nines|nines\.device|nines\.activation|activation_note|code_limit|web_buy_counted/i, files: 'src/game/unlock-activate.ts', links: [] },
   // the website's buy button (issue #82): Stripe's Payment Link host and the button's class; the link itself
@@ -71,6 +73,12 @@ const CSP_CONNECT = `connect-src 'self'${NETWORK_ON.map((n) => ` ${n.endpoint}`)
 // NINES_PREVIEW_PASSWORD, which the bundler gives the screen's own chunk; every other build has none of it
 const previewGate = args.includes('--preview-gate');
 const GATE_MARKS = /PreviewGateOverlay|nines-pvg|Nog even geduld/;
+// a fight straight from the address (?battle=hanneke; src/game/battlelink.ts): only in a preview build with the
+// world map (NINES_PREVIEW and worldMap, vite.config.ts), which the deploy script checks with --battle-links; the
+// website and the apps never carry it
+const battleLinks = args.includes('--battle-links');
+const LINK_MARKS = /ninesBattleLink/;
+const LINK_FILE = /battlelink/i;
 
 // Strings Phaser carries that are not requests: its console banner (we turn it off) and two
 // XML namespace identifiers.
@@ -151,6 +159,18 @@ for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
     if (!previewGate) problems.push(`${name}: carries the preview's password screen (NINES_PREVIEW_PASSWORD), which only a preview put online may ship (--preview-gate)`);
   }
   if (previewGate && !found) problems.push("--preview-gate: the build has no password screen; was it built with NINES_PREVIEW_PASSWORD?");
+}
+// the fight from the address: present with --battle-links, absent without it
+{
+  let found = false;
+  for (const file of walk(DIST)) {
+    const name = relative(DIST, file);
+    const hit = LINK_FILE.test(name) || (!/\.(png|webp|jpe?g|gif|ico|woff2?|ttf|otf|ogg|mp3|wav)$/i.test(name) && LINK_MARKS.test(readFileSync(file, 'latin1')));
+    if (!hit) continue;
+    found = true;
+    if (!battleLinks) problems.push(`${name}: carries the fight from the address (?battle=), which only a preview build with the world map may ship (--battle-links)`);
+  }
+  if (battleLinks && !found) problems.push('--battle-links: the build has no fight from the address; was it a preview build (NINES_PREVIEW) with worldMap?');
 }
 // the marks are never in the game's name, page title, metadata or manifest, flag on or off (Grafana
 // Labs' trademark policy; the observatory plan, section 5, rule 4)

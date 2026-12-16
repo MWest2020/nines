@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { BattleRound, QuestEntry } from '../../src/content/types';
 import { answerRound, compileBattle, startBattle } from '../../src/battle/engine';
 import { commandGrade, perfectAnswer, worstAnswer } from '../../src/battle/score';
+import { isTurnBased, simulate, turnRulesOf } from '../../src/battle/turns';
 import { releaseFlags } from '../../src/core/flags';
 import { stateOf } from '../../src/core/game';
 import { newGame } from '../../src/core/save';
@@ -94,6 +95,48 @@ describe('Uplink Road in a build with worldMap', () => {
     }
   });
 
+  it('plays the five short fights of 16 Dec 2026 on the battle scene: optional, three rounds, one typed command, turn by turn fair', () => {
+    // Mark, 16 Dec 2026: "Wel moeten er daarna ook wat meer van deze korte gevechten komen her en der"
+    const where: Record<string, string> = { 'uplink-wout': 'uplink-road', 'uplink-nienke': 'uplink-road', 'village-mirthe': 'junior-village', 'medior-stijn': 'medior-city', 'medior-bregje': 'medior-city' };
+    for (const [id, map] of Object.entries(where)) {
+      const q = quest(id);
+      expect(q.quest.release).toBe('worldMap');
+      expect(q.quest.start.map).toBe(map);
+      expect(q.quest.requires).toEqual([]);
+      expect(q.quest.reward.money).toBeLessThanOrEqual(60);
+      const spec = q.battle!;
+      expect(spec.kind).toBe('stakeholder');
+      expect(spec.trigger.kind).toBe('npc');
+      expect(isTurnBased(spec)).toBe(true);
+      expect(spec.rounds.filter((r) => !r.extra)).toHaveLength(3);
+      expect(spec.rounds.filter((r) => r.type === 'command')).toHaveLength(1);
+      expect(spec.turns!.moves.every((m) => m.power === 0 && m.status !== 'fatigue')).toBe(true);
+      expect(play(id, perfectAnswer)).toMatchObject({ status: 'won', rounds: 3 });
+      expect(play(id, worstAnswer)).toMatchObject({ status: 'lost' });
+      const rules = turnRulesOf(id, spec)!;
+      const c = compileBattle(id, spec);
+      expect(simulate(rules, c, startBattle(c), (r) => perfectAnswer(r)).status).toBe('won');
+      expect(simulate(rules, c, startBattle(c), (r) => worstAnswer(r)).status).toBe('lost');
+    }
+    // the village and the road are open from the start; Medior City's two wait behind the city's own gate
+    for (const id of ['uplink-wout', 'uplink-nienke', 'village-mirthe']) expect(stateOf(newGame('en', 1), bundle(), id)).toBe('available');
+  });
+
+  it('accepts the usual ways of typing the short fights\' commands', () => {
+    const round = (q: string, id: string) => quest(q).battle!.rounds.find((r) => r.id === id)! as Extract<BattleRound, { type: 'command' }>;
+    expect(commandGrade(round('uplink-wout', 'list'), 'crontab -l')).toBe('best');
+    expect(commandGrade(round('uplink-wout', 'list'), 'crontab -e')).toBe('fair');
+    expect(commandGrade(round('uplink-nienke', 'enable'), 'sudo systemctl enable --now nestcam')).toBe('best');
+    expect(commandGrade(round('uplink-nienke', 'enable'), 'systemctl enable nestcam')).toBe('fair');
+    expect(commandGrade(round('uplink-nienke', 'enable'), 'systemctl start nestcam')).toBe('weak');
+    expect(commandGrade(round('village-mirthe', 'grep'), 'grep -in error /var/log/pets/app.log')).toBe('best');
+    expect(commandGrade(round('village-mirthe', 'grep'), 'grep error /var/log/pets/app.log')).toBe('fair');
+    expect(commandGrade(round('medior-stijn', 'previous'), 'kubectl logs -p menu-board')).toBe('best');
+    expect(commandGrade(round('medior-stijn', 'previous'), 'kubectl logs menu-board')).toBe('fair');
+    expect(commandGrade(round('medior-bregje', 'left'), 'git status -s')).toBe('best');
+    expect(commandGrade(round('medior-bregje', 'left'), 'git diff')).toBe('fair');
+  });
+
   it('gives the Village Operator badge for the win (Mark, 15 Dec 2026, #160), no title', () => {
     expect(bundle().badges?.leaders?.find((t) => t.quest === 'uplink-leader')).toMatchObject({ id: 'village-operator', seal: 7 });
     expect(bundle().badges?.titles.some((t) => t.quest === 'uplink-leader')).toBe(false);
@@ -105,6 +148,6 @@ describe('a build without worldMap', () => {
     const off = loadContent(CONTENT_DIR, SCHEMA_DIR, { release: releaseFlags([]) });
     expect(off.errors).toEqual([]);
     const text = JSON.stringify(off.bundle);
-    expect(text).not.toMatch(/uplink|hanneke|tijs|village-operator|Dorpsoperator|marloes|medior-leader|release-captain|coffee-counter|"dirk"/i);
+    expect(text).not.toMatch(/uplink|hanneke|tijs|\bwout\b|nienke|mirthe|stijn|bregje|village-operator|Dorpsoperator|marloes|medior-leader|release-captain|coffee-counter|"dirk"/i);
   });
 });

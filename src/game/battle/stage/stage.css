@@ -75,6 +75,52 @@
   display: block;
 }
 
+/* a themed backdrop (tools/art/backdrop.mjs; battle.yaml `backdrop`): our own picture, 192 x 96, repeated sideways at a
+   whole multiple (--bd, set by the scene for its height) and standing on the bottom edge; above it the sky in the
+   picture's top colour. A layer of lights blinks over it, and one drifts sideways by a whole picture's width. */
+.nbs-bd {
+  --bd: 2;
+}
+
+.nbs-bd,
+.nbs-bd .nbs-decor i {
+  background-repeat: repeat-x;
+  background-position: 50% 100%;
+  background-size: calc(192px * var(--bd)) calc(96px * var(--bd));
+  image-rendering: pixelated;
+}
+
+.nbs-bd .nbs-decor,
+.nbs-bd .nbs-decor i {
+  position: absolute;
+  inset: 0;
+}
+
+.nbs-bd-blink {
+  animation: nbs-bd-blink 1.8s steps(1) infinite;
+}
+
+.nbs-bd-drift {
+  animation: nbs-bd-drift 48s linear infinite;
+}
+
+@keyframes nbs-bd-blink {
+  0% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+@keyframes nbs-bd-drift {
+  from { background-position: 50% 100%; }
+  to { background-position: calc(50% + 192px * var(--bd)) 100%; }
+}
+
+.nbs-bd-ops { background-color: #183048; }
+.nbs-bd-delivery { background-color: #882828; }
+.nbs-bd-cloud { background-color: #2860a0; }
+.nbs-bd-deploy { background-color: #183048; }
+.nbs-bd-road,
+.nbs-bd-city { background-color: #4880c8; }
+
 /* the leader's room: rack lights that blink */
 .nbs-bg-leader .nbs-decor i {
   top: 12%;

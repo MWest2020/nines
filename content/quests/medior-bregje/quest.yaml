@@ -1,0 +1,20 @@
+# Bregje in Medior City (docs/explanation/world-map.md; release flag worldMap): a short street battle on the battle
+# scene about git in a team: a merge conflict, git status, and a push that is rejected. Optional; it pays a little.
+schema: 1
+id: medior-bregje
+author: {name: "Nines team"}
+title: title
+summary: summary
+stage: medior
+branch: cicd
+paths: [swe, devops, platform]
+roadmap_node: cicd-code-review
+requires: []
+release: worldMap
+giver: bregje
+start: {map: medior-city, object: npc-13}
+reward: {money: 60, xp: 12}
+dialogue:
+  offer: [offer.1, offer.2]
+  active: [active.1]
+  done: [done.1]

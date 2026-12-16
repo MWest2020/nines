@@ -12,6 +12,8 @@ kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+# the battle scene's backdrop (release flag worldMap): a release town's harbour with our own sync-arrows flag
+backdrop: deploy
 opponent: {encounter: opponent.encounter}
 rounds:
   - id: ask

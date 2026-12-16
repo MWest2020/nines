@@ -133,10 +133,11 @@ export function retreatTo(api: GameApi, back: { map: string; point: string }): R
 /**
  * Open the battle of a quest and resolve when it is closed and the giver has had their say.
  * `tester` (the test route, src/core/tester.ts): a practice fight whatever the quest's state;
- * nothing is recorded or paid, hints are free, and the giver says nothing after. Resolves with the
+ * nothing is recorded or paid, hints are free, and the giver says nothing after. `backdrop`: the battle scene's
+ * backdrop instead of the fight's own (a fight from the address, src/game/battlelink.ts). Resolves with the
  * way back to town when a Tech Leader's fight was lost (never on the test route), else null.
  */
-export async function openBattle(game: Phaser.Game, api: GameApi, questId: string, opts: { tester?: boolean } = {}): Promise<Retreat | null> {
+export async function openBattle(game: Phaser.Game, api: GameApi, questId: string, opts: { tester?: boolean; backdrop?: string } = {}): Promise<Retreat | null> {
   const entry = api.store.content.quests.find((q) => q.id === questId);
   if (!entry?.battle || open) return null;
   open = true;
@@ -155,7 +156,7 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
     // the battle scene (DESIGN.md, The battle scene): every turn-based fight plays on it; a build without the world
     // map has none of it (BATTLE_STAGE is a build-time constant, the module comes with import())
     const stage = loadStage && turns ? await loadStage() : null;
-    const scene = { npc: npc?.spec.id, you: playerName(api.store.game), xp: api.store.game.xp, outfit: outfitSpec(api.store.game.outfit, api.store.content.wardrobe) };
+    const scene = { npc: npc?.spec.id, you: playerName(api.store.game), xp: api.store.game.xp, outfit: outfitSpec(api.store.game.outfit, api.store.content.wardrobe), ...(opts.backdrop ? { backdrop: opts.backdrop } : {}) };
     const run: typeof runBattle = stage ? (o) => stage.runStageBattle({ ...o, ...scene }) : runBattle;
     const last = await run({
       t: api.t,

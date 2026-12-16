@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import content from 'virtual:nines-content';
-import { NEW_GAME_INTRO } from './core/flags';
+import { BATTLE_LINKS, NEW_GAME_INTRO } from './core/flags';
 import { defaultLocale } from './core/i18n';
 import { needsIntro } from './core/intro';
 import { openSave } from './core/persist';
@@ -33,7 +33,14 @@ const debugOn = (): boolean => {
 
 // The save is opened before Phaser starts: a newer version's save is detected here and never
 // written over (src/core/persist.ts).
-const { game: opened, slot } = openSave(browserStorage(), defaultLocale(navigator.languages ?? [navigator.language]), newSeed());
+const locale = defaultLocale(navigator.languages ?? [navigator.language]);
+// A preview build with the world map opens a fight straight from the address (?battle=hanneke; src/game/battlelink.ts,
+// docs/how-to/preview.md), on a test save in memory that never touches the device's save. BATTLE_LINKS is a build-time
+// constant: every other build (the website, the apps) carries none of it.
+// Any failure here (the chunk not loading, a storage that throws) plays the ordinary game.
+const linkModule = BATTLE_LINKS ? await import('./game/battlelink').catch(() => null) : null;
+const link = linkModule ? await linkModule.readBattleLink(content, location.search, locale, newSeed()).catch(() => null) : null;
+const { game: opened, slot } = link ?? openSave(browserStorage(), locale, newSeed());
 // The browser checks that play from Junior Village (tests/e2e) start a new game past the new-game intro:
 // with localStorage nines.debug = 1 and nines.debug.intro = skip, like the switch above. No player sets
 // these; every other new game sees the intro (release flag newGameIntro). tests/e2e/intro_smoke.py
@@ -108,6 +115,8 @@ new Phaser.Game({
       setUpIosShell();
       // the supporter gate (src/game/paygate.ts): with the gate off, only a code in the save is checked
       void startPaygate(store, getGameApi(game)).catch(() => undefined);
+      // the fight from the address, once the world shows (a preview build only)
+      if (BATTLE_LINKS && linkModule && link) linkModule.openLinkedBattle(game, link);
       // the new-game intro (release flag newGameIntro): only a build with the flag has this branch and the
       // module; the world waits for a new game's intro to take the screen
       if (NEW_GAME_INTRO) {

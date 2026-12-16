@@ -364,6 +364,43 @@ const roll = (g) => {
   g.rect(2, 31, 11, 4, 'W').rect(2, 34, 11, 1, 'D');
   g.rect(2, 31, 2, 4, 'D').put(2, 32, 'T').put(3, 33, 'T');
 };
+/** A hi-vis vest over the top: two reflective bands round the torso and two up over the shoulders. */
+const hiVis = (g) => {
+  g.rect(10, 31, 20, 1, 'A', only('C', 'c')).rect(10, 34, 20, 1, 'A', only('C', 'c'));
+  g.rect(14, 25, 2, 6, 'A', only('C', 'c')).rect(24, 25, 2, 6, 'A', only('C', 'c'));
+};
+/** A surveyor's staff held upright in one hand, in red and white bands. */
+const staff = (g) => {
+  g.rect(7, 37, 3, 2, '.');
+  g.rect(3, 4, 2, 42, 'W');
+  for (let y = 4; y < 46; y += 6) g.rect(3, y, 2, 3, 'R');
+  g.rect(2, 36, 5, 3, 'S');
+};
+/** Binoculars on a strap round the neck, resting on the chest. */
+const binoculars = (g) => {
+  g.rect(16, 25, 1, 5, 'K', only('C', 'c', 'A', 's')).rect(23, 25, 1, 5, 'K', only('C', 'c', 'A', 's'));
+  g.rect(15, 30, 4, 5, 'K').rect(21, 30, 4, 5, 'K').rect(19, 31, 2, 2, 'K');
+  g.put(16, 34, 'Q').put(22, 34, 'Q');
+};
+/** A lead from her hand to a small dog at her feet, looking up at her. */
+const dogOnLead = (g) => {
+  g.ellipse(33.5, 44.5, 4.5, 2.5, 'D').ellipse(37.5, 40.5, 2.5, 2.5, 'D');
+  g.rect(38, 37, 2, 2, 'd').rect(29, 41, 1, 3, 'D').rect(31, 46, 1, 1, 'd').rect(35, 46, 1, 1, 'd');
+  g.put(37, 40, 'K').put(39, 41, 'K');
+  for (const [x, y] of [[31, 39], [32, 39], [33, 40], [34, 40], [35, 41]]) g.put(x, y, 'R');
+};
+/** A cook's apron over the top, tied at the neck and the waist. */
+const apron = (g) => {
+  g.rect(14, 28, 12, 10, 'W', only('C', 'c', 'I')).rect(14, 37, 12, 1, 'w');
+  g.rect(15, 24, 1, 4, 'w').rect(24, 24, 1, 4, 'w').rect(10, 32, 4, 1, 'w', only('C', 'c')).rect(26, 32, 4, 1, 'w', only('C', 'c'));
+  g.rect(17, 31, 6, 3, 'w', only('W')).rect(18, 32, 4, 1, 'W');
+};
+/** A paper cone of fries held up in one hand. */
+const fries = (g) => {
+  for (let i = 0; i < 6; i++) g.rect(31 + Math.floor(i / 2), 31 + i, 5 - 2 * Math.floor(i / 2), 1, 'W');
+  for (const x of [31, 32, 33, 34, 35]) g.rect(x, 27 + (x % 2), 1, 4 - (x % 2), 'G');
+  g.rect(30, 37, 3, 2, 'S');
+};
 /** A belt over the trousers' waist. */
 const belt = (g) => g.rect(13, 37, 14, 1, 'Z').rect(19, 37, 2, 1, 'G');
 
@@ -400,6 +437,18 @@ export const FRONTS = {
   hugo: { hair: 'short', face: 'moustache', bottom: 'trousers', brows: 'warm', mouth: 'smile', props: [rolledSleeves, mug], colours: look(['tan', 'tanShade'], ['mist', 'grey', 'grey'], ['water', 'night'], ['shadow', 'ink'], ['bark', 'shadow'], { U: 'paper', u: 'clay' }) },
   // Selin, the network engineer (tint plum): long dark hair, a plum sweater, a small router in her hand
   selin: { hair: 'long', bottom: 'trousers', brows: 'doubt', mouth: 'flat', props: [sweaterBand, router], colours: look(['wood', 'bark'], ['ink', 'shadow', 'ink'], ['plum', 'ink', 'lilac'], ['shadow', 'ink'], ['ink', 'ink'], { L: 'grey', l: 'slate', N: 'phosphor' }) },
+
+  // the short street battles on the scene (Mark, 16 Dec 2026: "Wel moeten er daarna ook wat meer van deze korte
+  // gevechten komen her en der"): Wout the surveyor on Uplink Road in a hi-vis vest with his staff
+  wout: { hair: 'short', bottom: 'trousers', brows: 'calm', mouth: 'smile', props: [hiVis, staff], colours: look(['sand', 'wood'], ['bark', 'shadow'], ['orange', 'clay', 'paper'], ['slate', 'shadow'], ['bark', 'shadow'], { R: 'brick' }) },
+  // Nienke the birdwatcher by the road: long fair hair, a zipped green fleece, binoculars on her chest
+  nienke: { hair: 'long', bottom: 'trousers', brows: 'warm', mouth: 'flat', props: [fleece, binoculars], colours: look(['porcelain', 'porcelainShade'], ['gold', 'sand'], ['forest', 'deepGreen', 'leaf'], ['sand', 'wood'], ['bark', 'shadow'], { Q: 'ice' }) },
+  // Mirthe at the village's edge: curls, a sky hoodie, a lead in her hand and a small dog looking up
+  mirthe: { hair: 'curls', bottom: 'trousers', brows: 'warm', mouth: 'grin', props: [hoodie, dogOnLead], colours: look(['deep', 'deepShade'], ['ink', 'shadow', 'ink'], ['sky', 'water', 'paper'], ['night', 'ink'], ['ink', 'ink'], { R: 'clay', D: 'sand', d: 'wood' }) },
+  // Stijn of the food truck in Medior City: short hair and a beard, a white apron over a clay tee, a cone of fries
+  stijn: { hair: 'short', face: 'beard', bottom: 'trousers', brows: 'stern', mouth: 'smirk', props: [apron, fries], colours: look(['tan', 'tanShade'], ['shadow', 'ink'], ['clay', 'brick'], ['shadow', 'ink'], ['ink', 'ink'], { w: 'mist', G: 'gold' }) },
+  // Bregje on a bench in Medior City: a bun, glasses, a plum hoodie, her laptop under her arm
+  bregje: { hair: 'bun', bottom: 'trousers', brows: 'doubt', mouth: 'flat', props: [hoodie, glasses(), laptop], colours: look(['wood', 'bark'], ['clay', 'brick'], ['plum', 'ink', 'lilac'], ['night', 'ink'], ['paper', 'mist'], { L: 'grey', Y: 'screen' }) },
 };
 
 // ---- the player's back (48 x 40), in drip's key colours, one layer at a time

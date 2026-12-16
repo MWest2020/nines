@@ -22,6 +22,7 @@ import * as S from '../../../battle/screen';
 import * as G from '../../../battle/stage';
 import * as T from '../../../battle/turns';
 import type { OutfitSpec } from '../../../core/drip';
+import type { BattleBackdrop } from '../../../content/types';
 import { playTune, stopTune } from '../../ui/chiptune';
 import { BattleOverlay, type OverlayOptions } from '../BattleOverlay';
 import backSheet from '../../../../assets/sprites/battle/back.png?inline';
@@ -37,6 +38,24 @@ import marloes from '../../../../assets/sprites/battle/marloes.png?inline';
 import noor from '../../../../assets/sprites/battle/noor.png?inline';
 import ravi from '../../../../assets/sprites/battle/ravi.png?inline';
 import selin from '../../../../assets/sprites/battle/selin.png?inline';
+import bregje from '../../../../assets/sprites/battle/bregje.png?inline';
+import mirthe from '../../../../assets/sprites/battle/mirthe.png?inline';
+import nienke from '../../../../assets/sprites/battle/nienke.png?inline';
+import stijn from '../../../../assets/sprites/battle/stijn.png?inline';
+import wout from '../../../../assets/sprites/battle/wout.png?inline';
+import bdCity from '../../../../assets/sprites/battle/backdrop/city.png?inline';
+import bdCityBlink from '../../../../assets/sprites/battle/backdrop/city-blink.png?inline';
+import bdCloud from '../../../../assets/sprites/battle/backdrop/cloud.png?inline';
+import bdCloudDrift from '../../../../assets/sprites/battle/backdrop/cloud-drift.png?inline';
+import bdDelivery from '../../../../assets/sprites/battle/backdrop/delivery.png?inline';
+import bdDeliveryBlink from '../../../../assets/sprites/battle/backdrop/delivery-blink.png?inline';
+import bdDeliveryDrift from '../../../../assets/sprites/battle/backdrop/delivery-drift.png?inline';
+import bdDeploy from '../../../../assets/sprites/battle/backdrop/deploy.png?inline';
+import bdDeployBlink from '../../../../assets/sprites/battle/backdrop/deploy-blink.png?inline';
+import bdOps from '../../../../assets/sprites/battle/backdrop/ops.png?inline';
+import bdOpsBlink from '../../../../assets/sprites/battle/backdrop/ops-blink.png?inline';
+import bdRoad from '../../../../assets/sprites/battle/backdrop/road.png?inline';
+import bdRoadDrift from '../../../../assets/sprites/battle/backdrop/road-drift.png?inline';
 
 export interface StageOptions extends OverlayOptions {
   /** the opponent's NPC id: its front figure (every opponent has one; the walking figure is only a fallback) */
@@ -47,11 +66,29 @@ export interface StageOptions extends OverlayOptions {
   xp: Readonly<Record<string, number>>;
   /** the player's outfit, to dress their back */
   outfit: OutfitSpec;
+  /** a backdrop to show instead of the fight's own (a fight from the address, src/game/battlelink.ts) */
+  backdrop?: string;
 }
 
 /** Every opponent's front figure (tools/art/battle.mjs FRONTS): tests/battle/stage.test.ts fails when a giver of a
  *  turn-based battle has none here. */
-const FRONTS: Readonly<Record<string, string>> = { anouk, hanneke, hugo, ingrid, joris, kees, kim, lieke, marloes, noor, ravi, selin };
+const FRONTS: Readonly<Record<string, string>> = { anouk, bregje, hanneke, hugo, ingrid, joris, kees, kim, lieke, marloes, mirthe, nienke, noor, ravi, selin, stijn, wout };
+
+/** The backdrops per theme (tools/art/backdrop.mjs; battle.yaml `backdrop`; DESIGN.md, The battle scene, Backdrops): a
+ *  picture that repeats sideways, with a layer of lights that blink and one that drifts. tests/battle/backdrop.test.ts
+ *  fails when a theme of the schema has none here. */
+const BACKDROPS: Readonly<Record<BattleBackdrop, { base: string; blink?: string; drift?: string }>> = {
+  ops: { base: bdOps, blink: bdOpsBlink },
+  delivery: { base: bdDelivery, blink: bdDeliveryBlink, drift: bdDeliveryDrift },
+  cloud: { base: bdCloud, drift: bdCloudDrift },
+  deploy: { base: bdDeploy, blink: bdDeployBlink },
+  road: { base: bdRoad, drift: bdRoadDrift },
+  city: { base: bdCity, blink: bdCityBlink },
+};
+/** The backdrops' height (tools/art/backdrop.mjs BD_H, 192 x 96): drawn at a whole multiple of it (stage.css --bd). */
+const BD_H = 96;
+
+const isBackdrop = (id: string | undefined): id is BattleBackdrop => id !== undefined && Object.hasOwn(BACKDROPS, id);
 
 /** Our own jingles (core/chiptune.ts notation): a fight starts, the opponent gives in, the player is out. */
 const JINGLES = {
@@ -182,11 +219,23 @@ class StageBattle extends BattleOverlay {
     head?.insertBefore(this.soundBtn, this.logBtn);
 
     // ---- the scene
-    this.arena = el('section', `nbs-arena nbs-bg-${this.s.battle.spec.kind === 'leader' ? 'leader' : 'office'}`);
+    // the backdrop: the fight's theme (battle.yaml `backdrop`), or a Tech Leader's server room and an interview's office
+    const theme = isBackdrop(opts.backdrop) ? opts.backdrop : this.s.battle.spec.backdrop;
+    const bd = theme ? BACKDROPS[theme] : undefined;
+    this.arena = el('section', `nbs-arena ${bd ? `nbs-bd nbs-bd-${theme}` : `nbs-bg-${this.s.battle.spec.kind === 'leader' ? 'leader' : 'office'}`}`);
     this.arena.setAttribute('aria-label', t('ui.battle.stage.scene'));
+    if (theme) this.arena.dataset.backdrop = theme;
     const decor = el('div', 'nbs-decor');
     decor.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 3; i++) decor.append(el('i'));
+    if (bd) {
+      this.arena.style.backgroundImage = `url("${bd.base}")`;
+      for (const [layer, src] of [['blink', bd.blink], ['drift', bd.drift]] as const) {
+        if (!src) continue;
+        const i = el('i', `nbs-bd-${layer}`);
+        i.style.backgroundImage = `url("${src}")`;
+        decor.append(i);
+      }
+    } else for (let i = 0; i < 3; i++) decor.append(el('i'));
     const foeSpot = el('div', 'nbs-spot nbs-spot-foe');
     foeSpot.setAttribute('aria-hidden', 'true');
     this.foeFig = el('div', 'nbs-fig nbs-fig-foe');
@@ -531,6 +580,8 @@ class StageBattle extends BattleOverlay {
     const km = Math.max(1, Math.min(6, Math.floor(Math.min((h * 0.5) / 40, (w * 0.42) / 48))));
     this.arena.style.setProperty('--kf', String(kf));
     this.arena.style.setProperty('--km', String(km));
+    // the backdrop at a whole multiple of its pixels, standing on the scene's floor (the rest of the sky is its colour)
+    this.arena.style.setProperty('--bd', String(Math.max(1, Math.round(h / BD_H))));
   }
 
   /** The player's back in their outfit, once the sheet has loaded. */

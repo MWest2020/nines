@@ -218,6 +218,19 @@ and pay a little (about €60 and 10 XP); one of them introduces the typed comma
 for one. Nobody jumps out at the player; the existing pager (`trigger: pager`) may go off on a road map,
 which is the closest thing to a surprise we want.
 
+**More short fights, on the scene (Mark, 16 Dec 2026).** After playing the battle scene: "Wel moeten er daarna ook
+wat meer van deze korte gevechten komen her en der." Five more street battles, each with a `turns` block of its own,
+so they play on the battle scene (the validator allows `turns` on kind `stakeholder` since then; a street battle
+without it keeps the war room): **Wout** (`uplink-wout`, a surveyor whose upload runs by hand and never from cron:
+the log, `crontab -l`, cron's short PATH) and **Nienke** (`uplink-nienke`, a birdwatcher whose nest-box camera is off
+after a power cut: enabled versus started, `systemctl enable --now`, the journal) on Uplink Road; **Mirthe**
+(`village-mirthe`, the village's lost-pets page: the error log, `grep -i`, `tail -f`) at Junior Village's east edge
+by the library lane; **Stijn** (`medior-stijn`, a food truck's menu board in CrashLoopBackOff: `kubectl logs
+--previous`, config in the Deployment) and **Bregje** (`medior-bregje`, git in a team: a merge conflict, `git
+status`, a rejected push) in Medior City. Three rounds each with one typed command, the normal 80% pass mark, moves
+that cost nothing (a curveball only makes the next miss cost more), €40 to €60 and 8 to 12 XP, open from the start
+(the Medior two behind the supporter gate like the city), never a gate. Tijs and Saar still play in the war room.
+
 ## 4. How it fits the intro and the quests
 
 - **Tilde** (the new-game intro) gets one line on her last page, behind the flag: "In every town somebody
@@ -258,9 +271,9 @@ yet keep to visited towns (a gap for M3: the night bus is Kraakwijk's only way i
 
 | | Quests | Street battles | Road encounters | Leader | Studies and badges |
 | - | ------ | -------------- | --------------- | ------ | ------------------ |
-| Junior Village (exists) | about 20 | 6 | — | 8 rounds + 4 extra, 1 phase line | 4 (exist) |
-| Uplink Road (M1) | — | — | 2 (3 rounds) | — | — |
-| Medior City (exists) | about 20 | 8 | — | 8 + 4, 1 phase line | 3 (exist) |
+| Junior Village (exists) | about 20 | 6 | 1 at its east edge (Mirthe, on the scene) | 8 rounds + 4 extra, 1 phase line | 4 (exist) |
+| Uplink Road (M1) | — | — | 4 (3 rounds; Wout and Nienke on the scene) | — | — |
+| Medior City (exists) | about 20 | 8 | 2 (Stijn and Bregje, on the scene) | 8 + 4, 1 phase line | 3 (exist) |
 | Each branch town (new) | 4 to 6: three terminal, one or two battles, one side job | 2 | 2 on its road | 10 + 4, 2 phase lines | 1 (new or moved from Medior) |
 | Senior Metropolis (exists) | as now | as now | 2 on the way in | later | — |
 
