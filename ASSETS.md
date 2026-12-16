@@ -65,6 +65,14 @@ Kenney packs: record the pack name, its URL and the version you downloaded, and 
 | `assets/sprites/battle/marloes.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Marloes from the front, 40 x 48 |
 | `assets/sprites/battle/ingrid.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Ingrid from the front, 40 x 48 |
 | `assets/sprites/battle/noor.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Noor from the front, 40 x 48 |
+| `assets/sprites/battle/joris.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Joris from the front, 40 x 48 |
+| `assets/sprites/battle/kim.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Kim from the front, 40 x 48 |
+| `assets/sprites/battle/lieke.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Lieke from the front, 40 x 48 |
+| `assets/sprites/battle/ravi.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Ravi from the front, 40 x 48 |
+| `assets/sprites/battle/kees.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Kees from the front, 40 x 48 |
+| `assets/sprites/battle/anouk.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Anouk from the front, 40 x 48 |
+| `assets/sprites/battle/hugo.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Hugo from the front, 40 x 48 |
+| `assets/sprites/battle/selin.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: Selin from the front, 40 x 48 |
 | `assets/sprites/battle/back.png` | own work, drawn by `tools/art/battle.mjs` | Nines team | CC0 1.0 | the battle scene: the player from behind, 48 x 40 per frame, a column per layer (head, top, hair, accessory) and a row per drip shape, in drip's key colours the game swaps for the outfit |
 | `assets/sprites/npc-placeholder.png` | own work, drawn by `tools/art/draw-art.mjs` | Nines team | CC0 1.0 | the placeholder NPC; its mist and grey clothes are recoloured with the `tint` of an `npc.yaml` that has no sheet |
 | `store/icon-512.png` | own work, drawn by `tools/art/draw-art.mjs` (`drawIcons`) | Nines team | CC0 1.0 | the Google Play listing icon, 512 x 512, 32-bit PNG (PLAY_STORE.md); not shipped in the app or the site |

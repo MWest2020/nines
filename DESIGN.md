@@ -1466,9 +1466,10 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
 
 - **The scene.** A backdrop by kind: a server room for a leader (racks with blinking lights, a raised floor), an
   office for an interview (a whiteboard on the wall, a wooden floor). The opponent stands at the upper right on an
-  oval platform, seen from the front: its own figure for Hanneke, Marloes, Ingrid and Noor (40 × 48, drawn by
-  `tools/art/battle.mjs` in the manner of the 16 px figures and dressed as they are in the world), its walking
-  figure for anyone else. The player stands at the lower left on theirs, seen from behind and cut at the waist:
+  oval platform, seen from the front: every opponent has its own figure (40 × 48, drawn by `tools/art/battle.mjs`
+  in the manner of the 16 px figures, dressed as they are in the world, a tinted placeholder in its tint, with a look
+  and a thing in hand of its own: Joris's laptop with two cursors, Kim's road cone, Kees's folded arms), and a test
+  fails when a giver of a turn-based battle has none; the walking figure is only a fallback. The player stands at the lower left on theirs, seen from behind and cut at the waist:
   48 × 40, in layers (head, top, hair, an accessory that shows from behind) in drip's key colours, so the back
   wears the player's own outfit. Figures are scaled by whole pixels to the room the scene has.
 - **The boxes.** The opponent's at the upper left, the player's at the lower right: square ink plates with a

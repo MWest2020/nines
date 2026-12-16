@@ -25,13 +25,21 @@ import type { OutfitSpec } from '../../../core/drip';
 import { playTune, stopTune } from '../../ui/chiptune';
 import { BattleOverlay, type OverlayOptions } from '../BattleOverlay';
 import backSheet from '../../../../assets/sprites/battle/back.png?inline';
+import anouk from '../../../../assets/sprites/battle/anouk.png?inline';
 import hanneke from '../../../../assets/sprites/battle/hanneke.png?inline';
+import hugo from '../../../../assets/sprites/battle/hugo.png?inline';
 import ingrid from '../../../../assets/sprites/battle/ingrid.png?inline';
+import joris from '../../../../assets/sprites/battle/joris.png?inline';
+import kees from '../../../../assets/sprites/battle/kees.png?inline';
+import kim from '../../../../assets/sprites/battle/kim.png?inline';
+import lieke from '../../../../assets/sprites/battle/lieke.png?inline';
 import marloes from '../../../../assets/sprites/battle/marloes.png?inline';
 import noor from '../../../../assets/sprites/battle/noor.png?inline';
+import ravi from '../../../../assets/sprites/battle/ravi.png?inline';
+import selin from '../../../../assets/sprites/battle/selin.png?inline';
 
 export interface StageOptions extends OverlayOptions {
-  /** the opponent's NPC id: its own front figure when the scene has one, else its walking figure */
+  /** the opponent's NPC id: its front figure (every opponent has one; the walking figure is only a fallback) */
   npc?: string;
   /** what the game calls the player (the intro's name, "Nines" by default) */
   you: string;
@@ -41,8 +49,9 @@ export interface StageOptions extends OverlayOptions {
   outfit: OutfitSpec;
 }
 
-/** The opponents with a front figure of their own (tools/art/battle.mjs FRONTS). */
-const FRONTS: Readonly<Record<string, string>> = { hanneke, ingrid, marloes, noor };
+/** Every opponent's front figure (tools/art/battle.mjs FRONTS): tests/battle/stage.test.ts fails when a giver of a
+ *  turn-based battle has none here. */
+const FRONTS: Readonly<Record<string, string>> = { anouk, hanneke, hugo, ingrid, joris, kees, kim, lieke, marloes, noor, ravi, selin };
 
 /** Our own jingles (core/chiptune.ts notation): a fight starts, the opponent gives in, the player is out. */
 const JINGLES = {

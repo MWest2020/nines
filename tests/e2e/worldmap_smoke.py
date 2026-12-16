@@ -13,7 +13,8 @@ tools/check-dist.mjs, unless WORLDMAP_BUILD names a build already made (CI's). T
      then every answer right; her Resolve falls, she is knocked out in turn 7 or sooner; the quest pays, the
      Village Operator badge is in the save, and the road east runs on into Medior City;
   5. Medior City: Ingrid's interview on the plaza is an ordinary, turn-based battle; Marloes, the Delivery
-     Leader, is won and gives the Release Captain badge;
+     Leader, is won and gives the Release Captain badge; every battle the scene plays shows its opponent in a front
+     figure of its own (tools/art/battle.mjs), never the walking figure scaled up;
   6. a phone in portrait: a typed round fits, and the line is typed and sent from the soft keyboard's Enter;
      Hanneke's fight on the battle scene in portrait: the lines, the menu, the cards and Send on screen;
   7. production (dist/, the flag off): the same step east stays in the village, and dist/ names none of it.
@@ -382,6 +383,53 @@ def medior(browser, origin: str) -> None:
     page.context.close()
 
 
+def scene_battles() -> list[tuple[str, str]]:
+    """Every battle the scene plays in this build (a Tech Leader's fight, an interview, or one with its own turns
+    block) and its giver: quests behind another release flag than worldMap are not in the build."""
+    import re
+
+    out = []
+    for q in sorted((ROOT / "content" / "quests").iterdir()):
+        spec = q / "battle.yaml"
+        if not spec.exists():
+            continue
+        text = spec.read_text()
+        if not re.search(r"^(kind:\s*[\"']?(design|leader)[\"']?\s*(#.*)?$|turns:\s*(#.*)?$)", text, re.M):
+            continue
+        quest = (q / "quest.yaml").read_text()
+        def field(name: str) -> str:
+            m = re.search(rf"^{name}:\s*[\"']?([^\s\"'#]+)", quest, re.M)
+            return m.group(1) if m else ""
+
+        if field("release") not in ("", "worldMap"):
+            continue
+        qid, giver = field("id"), field("giver")
+        check(qid != "" and giver != "", f"{q.name}: an id and a giver")
+        out.append((qid, giver))
+    return out
+
+
+def figures(browser, origin: str) -> None:
+    """Every opponent on the battle scene stands there in its own front figure, never its walking one scaled up."""
+    battles = scene_battles()
+    check(len(battles) >= 12, f"{len(battles)} battles play on the scene")
+    for n, (quest, npc) in enumerate(battles):
+        page = open_game(browser, origin, save_json("junior-village", 19, 15, "down", VILLAGE))
+        try:
+            page.evaluate(f"void ninesOpen('battle', {json.dumps(quest)})")
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=8000)
+            page.wait_for_timeout(300)
+            front = page.locator(".nbs-arena .nbs-fig-foe img.nbs-front")
+            check(front.count() == 1 and page.locator(".nbs-arena .nbs-walker").count() == 0, f"{quest}: {npc} in a front figure of their own")
+            front.evaluate("img => img.decode()")
+            size = front.evaluate("img => [img.naturalWidth, img.naturalHeight, img.getBoundingClientRect().height]")
+            check(size[:2] == [40, 48] and size[2] >= 96, f"{quest}: the figure is 40 x 48, shown at least twice its size ({size[2]:.0f} px tall)")
+            page.wait_for_timeout(900)
+            page.screenshot(path=str(SHOTS / f"20-figure-{n:02d}-{npc}.png"))
+        finally:
+            page.context.close()
+
+
 def phone(browser, origin: str) -> None:
     road = Grid("uplink-road")
     x, y, facing = next_to(road, "npc-1")
@@ -475,6 +523,7 @@ def main() -> int:
         hanneke_lost(browser, origin)
         hanneke_won(browser, origin)
         medior(browser, origin)
+        figures(browser, origin)
         phone(browser, origin)
         phone_scene(browser, origin)
         httpd.shutdown()

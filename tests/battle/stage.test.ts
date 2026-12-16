@@ -2,7 +2,7 @@
 // transcript retold as lines that move the bars in order and end where the state is; the levels; the player's
 // back dressed in the outfit; and the art script's back sheet in the shapes and keys the game expects.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -15,7 +15,8 @@ import * as T from '../../src/battle/turns';
 import { DEFAULT_OUTFIT, KEYS, outfitSpec, SHAPES } from '../../src/core/drip';
 import { PALETTE } from '../../src/core/palette';
 import * as art from '../../tools/art/battle.mjs';
-import { contentWith } from '../helpers';
+import FLAGS from '../../src/core/flags.json';
+import { contentWith, ROOT } from '../helpers';
 
 const opt = (id: string, grade: 'best' | 'fair' | 'weak') => ({ id, grade, text: `${id}.t`, why: `${id}.w` });
 const trade = (id: string): BattleRound => ({ id, type: 'tradeoff', prompt: [`${id}.p`], stakes: 20, cost: 30, options: [opt('a', 'best'), opt('b', 'fair'), opt('c', 'weak')] });
@@ -183,9 +184,9 @@ describe("the player's back", () => {
     expect(colours.has(PALETTE[spec.skin[1]])).toBe(true);
   });
 
-  it('has a front figure for each of the four opponents, 40 x 48, in palette colours only', () => {
+  it('has a front figure for every opponent, 40 x 48, in palette colours only', () => {
     const fronts = art.battleArt().filter(([f]) => !f.endsWith('back.png'));
-    expect(fronts.map(([f]) => f.split('/').pop())).toEqual(['hanneke.png', 'marloes.png', 'ingrid.png', 'noor.png']);
+    expect(fronts.map(([f]) => f.split('/').pop()).sort()).toEqual(Object.keys(art.FRONTS).map((id) => `${id}.png`).sort());
     const palette = new Set(Object.values(PALETTE));
     for (const [, img] of fronts) {
       expect([img.width, img.height]).toEqual([40, 48]);
@@ -195,5 +196,35 @@ describe("the player's back", () => {
         expect(palette.has(hex as never)).toBe(true);
       }
     }
+  });
+});
+
+describe('every opponent on the battle scene has a front figure', () => {
+  // the scene plays every turn-based battle (a Tech Leader's fight, an interview) while worldMap is on; its opponent
+  // is the quest's giver (src/game/battle/open.ts), in a build with every release flag on
+  const bundle = contentWith(Object.keys(FLAGS));
+  const givers = [...new Set(bundle.quests.filter((q) => q.battle && T.isTurnBased(q.battle)).map((q) => q.quest.giver))].sort();
+  const stage = readFileSync(join(ROOT, 'src/game/battle/stage/StageBattle.ts'), 'utf8');
+  const match = /const FRONTS(?:\s*:[^=]+)?\s*=\s*\{([^}]*)\}/.exec(stage);
+  const shown = (match?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
+  it("reads the scene's FRONTS, and it holds exactly the opponents", () => {
+    expect(match).not.toBeNull();
+    expect([...shown].sort()).toEqual(givers);
+  });
+
+  it('finds the opponents: the Tech Leaders and the interviewers', () => {
+    expect(givers).toEqual(expect.arrayContaining(['hanneke', 'marloes', 'ingrid', 'noor', 'joris', 'kees']));
+  });
+
+  it.each(givers)('%s: drawn by the art script, committed, and shown by the scene', (id) => {
+    expect(Object.keys(art.FRONTS)).toContain(id);
+    expect(existsSync(join(ROOT, `${art.BATTLE_DIR}/${id}.png`))).toBe(true);
+    expect(shown).toContain(id);
+    expect(stage).toContain(`import ${id} from '../../../../assets/sprites/battle/${id}.png?inline';`);
+  });
+
+  it('draws no figure for an NPC that never fights on the scene', () => {
+    for (const id of Object.keys(art.FRONTS)) expect(givers).toContain(id);
   });
 });
