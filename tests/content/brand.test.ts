@@ -74,7 +74,7 @@ describe("Better Stack's name, on the flagged content", () => {
     expect(keys.length).toBeGreaterThan(20);
     // the company's name, as prose
     const naming = Object.keys(on().locales.en).filter((k) => /better\s+stack/i.test(on().locales.en[k]!) || /better\s+stack/i.test(on().locales.nl[k] ?? ''));
-    expect(naming.sort()).toEqual(['npc.uma.info.attribution', 'npc.uma.info.cli', 'npc.uma.info.title', 'npc.uma.info.tower', 'sign.statustower.label', 'sign.statustower.text']);
+    expect(naming.sort()).toEqual(['npc.uma.info.attribution', 'npc.uma.info.cli', 'npc.uma.info.headless', 'npc.uma.info.title', 'npc.uma.info.tower', 'sign.statustower.label', 'sign.statustower.text']);
     // the command's name: only in flagged content (the quests, Uma, the help line of the flag's locale)
     const command = Object.keys(on().locales.en).filter((k) => /betterstack/i.test(on().locales.en[k]!) || /betterstack/i.test(on().locales.nl[k] ?? ''));
     expect(command.length).toBeGreaterThan(10);
