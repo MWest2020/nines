@@ -46,3 +46,5 @@ ui.battle.stage.sound_on: "Sound: on"
 ui.battle.stage.sound_off: "Sound: off"
 ui.battle.stage.log: "Log"
 ui.battle.stage.log_close: "Back to the fight"
+# a fight straight from the address, in a preview build only (src/game/battlelink.ts; docs/how-to/preview.md)
+ui.battle.link.test_save: "Test save: a fight straight from the link. Nothing is kept on this device."

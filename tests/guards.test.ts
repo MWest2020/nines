@@ -165,8 +165,9 @@ describe('strings live in locale files', () => {
     for (const k of ['help.intro', 'help.nano', 'sh.unterminated_quote', 'sh.empty_pipe', 'sh.outage']) keys.add(k);
     // a key of a release flag's own locale (content/locales/release/<flag>, codeActivation, webShop, worldMap) counts
     // as there when every file that uses it names that flag's build-time constant
-    // (worldMap: the battle scene's keys, used only by its chunk, src/game/battle/stage/ and src/battle/stage.ts)
-    const releaseKeys: Record<string, string> = { codeActivation: 'CODE_ACTIVATION', webShop: 'WEB_SHOP', worldMap: 'BATTLE_STAGE' };
+    // (worldMap: the battle scene's keys, used only by its chunk, src/game/battle/stage/ and src/battle/stage.ts, and the
+    // fight from the address's line, used only by src/game/battlelink.ts, which a preview build loads behind BATTLE_LINKS)
+    const releaseKeys: Record<string, string | RegExp> = { codeActivation: 'CODE_ACTIVATION', webShop: 'WEB_SHOP', worldMap: /\bBATTLE_(STAGE|LINKS)\b/ };
     const flagged = new Set<string>();
     for (const [flag, constant] of Object.entries(releaseKeys)) {
       const read = (l: string) => readFileSync(join(ROOT, 'content', 'locales', 'release', flag, `${l}.yaml`), 'utf8');
@@ -176,7 +177,8 @@ describe('strings live in locale files', () => {
       for (const k of en) {
         if (!nl.has(k)) continue;
         const users = srcFiles.filter((f) => readFileSync(f, 'utf8').includes(`'${k}'`));
-        const ok = users.every((f) => readFileSync(f, 'utf8').includes(constant) || /src[/\\]core[/\\]activation\.ts$/.test(f));
+        const names = (text: string) => (typeof constant === 'string' ? text.includes(constant) : constant.test(text));
+        const ok = users.every((f) => names(readFileSync(f, 'utf8')) || /src[/\\]core[/\\]activation\.ts$/.test(f));
         if (ok) flagged.add(k);
       }
     }
