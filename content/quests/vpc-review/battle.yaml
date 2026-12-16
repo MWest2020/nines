@@ -13,6 +13,8 @@ kind: design
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+# the battle scene's backdrop (release flag worldMap): above the clouds, for a review of a cloud network
+backdrop: cloud
 opponent: {meter: opponent.meter, encounter: opponent.encounter}
 rounds:
   - id: ask

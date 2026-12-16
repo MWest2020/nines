@@ -9,6 +9,8 @@ kind: leader
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: npc}
+# the battle scene's backdrop (release flag worldMap): the release hall, pipes, the pipeline board and the belt
+backdrop: delivery
 meters: {confidence: 160, pressure: 120}
 opponent: {encounter: opponent.encounter}
 turns:

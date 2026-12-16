@@ -1431,6 +1431,8 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
       if (h.round !== undefined && !roundIds.includes(h.round)) err(file, `hints[${i}]: no round "${h.round}"`);
       checkExpr(file, `hints[${i}].when`, h.when, BATTLE_FACTS);
     });
+    // a backdrop (DESIGN.md, The battle scene, Backdrops) is drawn only behind a fight on the battle scene
+    if (b.backdrop !== undefined && !turnRulesOf(id, b)) err(file, `backdrop: only a turn-based fight plays on the battle scene; a ${b.kind} battle without a turns block has no backdrop`);
     const t = b.trigger;
     if (t.kind === 'pager') {
       checkExpr(file, 'trigger.when', t.when, PROGRESS_FACTS);

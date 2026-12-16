@@ -933,6 +933,10 @@ export interface BattleOpponent {
   encounter?: string;
 }
 
+/** The battle scene's backdrops (schemas/battle.schema.json; tools/art/backdrop.mjs BACKDROPS draws each). */
+export const BATTLE_BACKDROPS = ['ops', 'delivery', 'cloud', 'deploy', 'road', 'city'] as const;
+export type BattleBackdrop = (typeof BATTLE_BACKDROPS)[number];
+
 export interface BattleSpec {
   schema: 1;
   kind: BattleKind;
@@ -950,6 +954,9 @@ export interface BattleSpec {
   /** the opponent of a turn-based fight (the turn layer, release flag worldMap): its speed and moves; a
    *  leader or an interview without one uses its kind's defaults (src/battle/turns.ts) */
   turns?: BattleTurns;
+  /** the battle scene's backdrop behind a turn-based fight (tools/art/backdrop.mjs; DESIGN.md, The battle scene,
+   *  Backdrops); without it a Tech Leader's fight shows the server room and an interview the office */
+  backdrop?: BattleBackdrop;
   hints?: { id: string; round?: string; when: string; text: string }[];
   /** concede: on a win, the opponent's own words before the outro (it gives in: Vonk's apology) */
   outro: { won: string[]; lost: string[]; concede?: string[] };

@@ -10,6 +10,8 @@ kind: leader
 attacker: attacker
 intro: [intro.1, intro.2]
 trigger: {kind: gate, town: medior}
+# the battle scene's backdrop (release flag worldMap): the relay hut's server room, racks with blinking lights
+backdrop: ops
 meters: {confidence: 160, pressure: 120}
 opponent: {encounter: opponent.encounter}
 turns:

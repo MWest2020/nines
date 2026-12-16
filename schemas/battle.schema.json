@@ -101,6 +101,7 @@
         }
       }
     },
+    "backdrop": { "enum": ["ops", "delivery", "cloud", "deploy", "road", "city"], "description": "the battle scene's backdrop behind a turn-based fight (DESIGN.md, The battle scene, Backdrops; release flag worldMap): our own pixel art per theme, drawn by tools/art/backdrop.mjs (ops: the relay hut's server room; delivery: the release hall; cloud: above the clouds; deploy: a release town's harbour; road: a country road; city: a city street). Without it a Tech Leader's fight shows the server room and an interview the office" },
     "boss": { "type": "boolean", "description": "a boss fight (the café's certificate-off): like an exam, it may have more than 6 rounds" },
     "meters": {
       "type": "object",
