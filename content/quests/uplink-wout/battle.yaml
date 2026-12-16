@@ -5,6 +5,8 @@ kind: stakeholder
 attacker: attacker
 intro: [intro.1]
 trigger: {kind: npc}
+# the battle scene's backdrop (release flag worldMap): a country road
+backdrop: road
 opponent: {meter: opponent.meter, encounter: opponent.encounter}
 turns:
   speed: 4

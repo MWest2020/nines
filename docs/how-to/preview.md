@@ -70,7 +70,8 @@ the quest's id):
 | Selin, the VPC review (above the clouds) | https://nines-hints-preview.pages.dev/?battle=selin |
 | Kim, the golden path (the harbour) | https://nines-hints-preview.pages.dev/?battle=kim |
 | Joris, Lieke, Ravi, Kees, Anouk, Hugo | `?battle=joris`, `?battle=lieke`, `?battle=ravi`, `?battle=kees`, `?battle=anouk`, `?battle=hugo` |
-| The road's short battles | `?battle=tijs`, `?battle=saar` and the rest of the road (DESIGN.md, The battle scene) |
+| The short road battles on the scene (Uplink Road, the library lane's end, Medior City) | `?battle=wout`, `?battle=nienke`, `?battle=mirthe`, `?battle=stijn`, `?battle=bregje` |
+| The road's war-room battles | `?battle=tijs`, `?battle=saar` |
 
 `&backdrop=ops|delivery|cloud|deploy|road|city` shows a fight in front of another backdrop, to try one out
 (`?battle=hanneke&backdrop=cloud`). A name no fight has opens the ordinary game.

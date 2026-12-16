@@ -38,6 +38,11 @@ import marloes from '../../../../assets/sprites/battle/marloes.png?inline';
 import noor from '../../../../assets/sprites/battle/noor.png?inline';
 import ravi from '../../../../assets/sprites/battle/ravi.png?inline';
 import selin from '../../../../assets/sprites/battle/selin.png?inline';
+import bregje from '../../../../assets/sprites/battle/bregje.png?inline';
+import mirthe from '../../../../assets/sprites/battle/mirthe.png?inline';
+import nienke from '../../../../assets/sprites/battle/nienke.png?inline';
+import stijn from '../../../../assets/sprites/battle/stijn.png?inline';
+import wout from '../../../../assets/sprites/battle/wout.png?inline';
 import bdCity from '../../../../assets/sprites/battle/backdrop/city.png?inline';
 import bdCityBlink from '../../../../assets/sprites/battle/backdrop/city-blink.png?inline';
 import bdCloud from '../../../../assets/sprites/battle/backdrop/cloud.png?inline';
@@ -67,7 +72,7 @@ export interface StageOptions extends OverlayOptions {
 
 /** Every opponent's front figure (tools/art/battle.mjs FRONTS): tests/battle/stage.test.ts fails when a giver of a
  *  turn-based battle has none here. */
-const FRONTS: Readonly<Record<string, string>> = { anouk, hanneke, hugo, ingrid, joris, kees, kim, lieke, marloes, noor, ravi, selin };
+const FRONTS: Readonly<Record<string, string>> = { anouk, bregje, hanneke, hugo, ingrid, joris, kees, kim, lieke, marloes, mirthe, nienke, noor, ravi, selin, stijn, wout };
 
 /** The backdrops per theme (tools/art/backdrop.mjs; battle.yaml `backdrop`; DESIGN.md, The battle scene, Backdrops): a
  *  picture that repeats sideways, with a layer of lights that blink and one that drifts. tests/battle/backdrop.test.ts
