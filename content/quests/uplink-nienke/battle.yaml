@@ -31,7 +31,7 @@ rounds:
     prompt: [enable.prompt.1]
     stakes: 33
     cost: 25
-    accept: ["systemctl enable --now nestcam", "systemctl enable --now nestcam.service"]
+    accept: ["systemctl enable --now nestcam", "systemctl enable --now nestcam.service", "systemctl enable nestcam --now", "systemctl --now enable nestcam", "systemctl --now enable nestcam.service"]
     fair: ["systemctl enable nestcam", "systemctl enable nestcam.service"]
     why: enable.why
     fair_why: enable.fair_why

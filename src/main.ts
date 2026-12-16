@@ -37,7 +37,9 @@ const locale = defaultLocale(navigator.languages ?? [navigator.language]);
 // A preview build with the world map opens a fight straight from the address (?battle=hanneke; src/game/battlelink.ts,
 // docs/how-to/preview.md), on a test save in memory that never touches the device's save. BATTLE_LINKS is a build-time
 // constant: every other build (the website, the apps) carries none of it.
-const link = BATTLE_LINKS ? await import('./game/battlelink').then((m) => m.readBattleLink(content, location.search, locale, newSeed())) : null;
+// Any failure here (the chunk not loading, a storage that throws) plays the ordinary game.
+const linkModule = BATTLE_LINKS ? await import('./game/battlelink').catch(() => null) : null;
+const link = linkModule ? await linkModule.readBattleLink(content, location.search, locale, newSeed()).catch(() => null) : null;
 const { game: opened, slot } = link ?? openSave(browserStorage(), locale, newSeed());
 // The browser checks that play from Junior Village (tests/e2e) start a new game past the new-game intro:
 // with localStorage nines.debug = 1 and nines.debug.intro = skip, like the switch above. No player sets
@@ -114,7 +116,7 @@ new Phaser.Game({
       // the supporter gate (src/game/paygate.ts): with the gate off, only a code in the save is checked
       void startPaygate(store, getGameApi(game)).catch(() => undefined);
       // the fight from the address, once the world shows (a preview build only)
-      if (BATTLE_LINKS && link) void import('./game/battlelink').then((m) => m.openLinkedBattle(game, link));
+      if (BATTLE_LINKS && linkModule && link) linkModule.openLinkedBattle(game, link);
       // the new-game intro (release flag newGameIntro): only a build with the flag has this branch and the
       // module; the world waits for a new game's intro to take the screen
       if (NEW_GAME_INTRO) {

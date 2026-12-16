@@ -13,9 +13,17 @@ import type { ContentBundle, LocaleId } from '../content/types';
 import { memoryStorage, openSave, type SaveSlot } from '../core/persist';
 import type { GameState } from '../core/save';
 import { getGameApi } from './api';
+import type { HudScene } from './ui/HudScene';
 import { openBattle } from './battle/open';
 import { askPassword, barrierShut, PREVIEW_GATE } from './previewgate';
 import { WORLD_EVENTS } from './world/events';
+
+/** The line at the start, in the code on purpose (as the password screen's, src/game/ui/PreviewGateOverlay.ts): content/
+ *  ships in every build with the world map, this only in a preview. */
+const TEXT = {
+  en: 'Test save: a fight straight from the link. Nothing is kept on this device.',
+  nl: 'Testspel: een gevecht direct vanaf de link. Er wordt niets bewaard op dit apparaat.',
+} as const;
 
 /** The mark on the page while a fight from the address runs (for the browser checks; tools/check-dist.mjs). */
 const MARK = 'ninesBattleLink';
@@ -51,7 +59,7 @@ export function openLinkedBattle(game: Phaser.Game, link: BattleLink): void {
   game.events.once(WORLD_EVENTS.enter, () => {
     game.events.once(Phaser.Core.Events.POST_STEP, () => {
       const api = getGameApi(game);
-      api.toast('ui.battle.link.test_save');
+      void (game.scene.getScene('hud') as HudScene | null)?.toast(api.store.game.locale === 'nl' ? TEXT.nl : TEXT.en);
       void openBattle(game, api, link.quest, link.backdrop ? { backdrop: link.backdrop } : {}).catch(() => undefined);
     });
   });

@@ -45,5 +45,3 @@ ui.battle.stage.sound_on: "Geluid: aan"
 ui.battle.stage.sound_off: "Geluid: uit"
 ui.battle.stage.log: "Logboek"
 ui.battle.stage.log_close: "Terug naar het gevecht"
-# a fight straight from the address, in a preview build only (src/game/battlelink.ts; docs/how-to/preview.md)
-ui.battle.link.test_save: "Testspel: een gevecht direct vanaf de link. Er wordt niets bewaard op dit apparaat."
