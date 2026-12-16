@@ -554,7 +554,9 @@ export function juniorVillage({ withLane = true, withRoad = true } = {}) {
     m.object('npc-13', 'spawn', 36, 31, { facing: 'down', release: 'worldMap' });
     // the main street's east end joins Uplink Road too, so no road leads past it straight into Medior City (whose
     // way back west is Uplink Road as well): one road network, Mark's "not connected roads" of 16 Dec 2026
-    for (const y of [14, 15]) m.object(`road-to-uplink-${y - 13}`, 'door', 39, y, { to_map: 'uplink-road', to_point: 'village-lane', release: 'worldMap', barrier: 'none' });
+    // (a release door with the gate's barricade on the props layer, which the world lifts; without the flag the old
+    // door on its tile stays, and the loader leaves the tile walkable)
+    for (const y of [14, 15]) m.object(`road-to-uplink-${y - 13}`, 'door', 39, y, { to_map: 'uplink-road', to_point: 'village-lane', release: 'worldMap' });
   }
   return m;
 }

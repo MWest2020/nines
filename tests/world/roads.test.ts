@@ -53,6 +53,14 @@ const builds: [string, () => Built][] = [
 ];
 
 describe.each(builds)('roads across map edges (%s)', (_name, get) => {
+  it('finds the outdoor maps and their ways off the edge (never passes on nothing)', () => {
+    const m = get();
+    for (const id of ['junior-village', 'medior-city', 'senior-metropolis']) expect(m.worlds.has(id), id).toBe(true);
+    const ways = edgeDoors(m).map((d) => `${d.from}>${d.to}`);
+    expect(ways).toContain('medior-city>senior-metropolis');
+    expect(ways.length).toBeGreaterThan(6);
+  });
+
   it('every way off an edge lands on a spawn point, and the way next to it leads back', () => {
     const m = get();
     const problems: string[] = [];
@@ -78,9 +86,11 @@ describe.each(builds)('roads across map edges (%s)', (_name, get) => {
     const m = get();
     const problems: string[] = [];
     for (const { from, door, to, point } of edgeDoors(m)) {
-      if (GRASS.has(ground(m.tiled.get(from)!, door.x, door.y))) problems.push(`${from} ${door.name}: the way off the edge at ${door.x},${door.y} is grass, not a road`);
+      const under = ground(m.tiled.get(from)!, door.x, door.y);
+      if (under === 0 || GRASS.has(under)) problems.push(`${from} ${door.name}: the way off the edge at ${door.x},${door.y} is grass, not a road`);
       const spot = m.worlds.get(to)?.objects.find((o) => o.type === 'spawn' && o.name === point);
-      if (spot && GRASS.has(ground(m.tiled.get(to)!, spot.x, spot.y))) problems.push(`${to} ${point}: the player arrives from ${from} on grass at ${spot.x},${spot.y}, not on a road`);
+      const landing = spot ? ground(m.tiled.get(to)!, spot.x, spot.y) : -1;
+      if (spot && (landing === 0 || GRASS.has(landing))) problems.push(`${to} ${point}: the player arrives from ${from} on grass at ${spot.x},${spot.y}, not on a road`);
     }
     expect(problems).toEqual([]);
   });

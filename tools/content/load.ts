@@ -903,6 +903,10 @@ export function loadContent(contentDir: string, schemaDir: string, options: Load
           if (!props || at >= props.data.length || props.data[at] === 0) err(file, `door "${o.name}": a release door needs its barrier on the props layer, for the world to lift`);
           return true;
         }
+        // a twin of a door marked `unless` with this flag, on the same tile: that door is the way without the flag, so
+        // the tile stays as it is
+        const twin = l.objects.some((x) => x !== o && x.type === 'door' && (x.properties ?? []).some((p) => p.name === 'unless' && p.value === flag) && objectTile(x).x === tile.x && objectTile(x).y === tile.y);
+        if (twin) return false;
         const solid = map.tilesets.flatMap((ts) => (ts.tiles ?? []).filter((t) => t.properties.some((x) => x.name === 'collides' && x.value === true)).map((t) => ts.firstgid + t.id))[0];
         const col = tileLayer(map, 'collision');
         if (solid === undefined || !col) err(file, `door "${o.name}": a shut release door needs a colliding tile and a collision layer`);

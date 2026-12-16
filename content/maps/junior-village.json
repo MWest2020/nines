@@ -1754,11 +1754,6 @@
        "name": "release",
        "type": "string",
        "value": "worldMap"
-      },
-      {
-       "name": "barrier",
-       "type": "string",
-       "value": "none"
       }
      ],
      "rotation": 0,
@@ -1788,11 +1783,6 @@
        "name": "release",
        "type": "string",
        "value": "worldMap"
-      },
-      {
-       "name": "barrier",
-       "type": "string",
-       "value": "none"
       }
      ],
      "rotation": 0,
