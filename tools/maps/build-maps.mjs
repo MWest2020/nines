@@ -766,8 +766,8 @@ function towerRidge() {
 }
 
 // ---- the status tower: its hall, 15 x 10. The uptime board on the back wall, the status page screen,
-// the pager and the heartbeat line beside it, Uma the keeper by the door and three desks (the quests'
-// terminals: Red light, Needle in the logs, The honest page)
+// the pager and the heartbeat line beside it, the stairs up in the corner, Uma the keeper by the door and
+// three desks (the quests' terminals: Red light, Needle in the logs, The honest page)
 function statusTower() {
   const m = interior(WOOD, { to_map: 'tower-ridge', to_point: 'tower-exit' });
   m.tilesets = [...TILESETS, TOWER_TILESET];
@@ -783,6 +783,12 @@ function statusTower() {
     m.object(name, 'terminal', x, y, { host });
   }
   m.put('detail', 1, 8, IN(17), true); // a plant by the door
+  // the stairs up in the back-right corner, to a floor that is not open yet, and the standing sign in front of
+  // them that says what comes there (Klara's copy of 16 Dec 2026): stairs and sign read the same text
+  m.put('detail', 13, 1, TW(TOWER.stairs.upper), true);
+  m.put('detail', 13, 2, TW(TOWER.stairs.lower), true);
+  m.put('detail', 13, 3, TW(TOWER.stairs.sign), true);
+  m.sign('stairs-up', 13, 1, 1, 3, { text: 'sign.statustower.stairs' });
   m.object('npc-1', 'spawn', 9, 7, { facing: 'left' }); // Uma, the keeper, by the door
   return m;
 }

@@ -13,6 +13,7 @@ import { stateOf } from '../../src/core/game';
 import { newGame } from '../../src/core/save';
 import { conversation } from '../../src/core/talk';
 import { createSession, run, type RunResult, saveFile, type Session } from '../../src/sim/session';
+import { isSolid, readMap } from '../../src/world/grid';
 import { loadContent } from '../../tools/content/load';
 import { CONTENT_DIR, SCHEMA_DIR } from '../helpers';
 
@@ -51,6 +52,19 @@ describe('the status tower quests in the bundle', () => {
     expect(conversation(g, bundle(), 'uma')?.offer).toBe('st-red-light');
     g.quests['st-red-light'] = 'done';
     expect(IDS.map((id) => stateOf(g, bundle(), id))).toEqual(['done', 'available', 'available']);
+  });
+  it("the hall has the stairs up with Klara's sign (16 Dec 2026): solid, read from the floor, the floor above not open", () => {
+    const entry = bundle().maps.find((m) => m.id === 'status-tower')!;
+    const hall = readMap('status-tower', entry.map);
+    const stairs = hall.objects.find((o) => o.name === 'stairs-up')!;
+    expect(stairs).toMatchObject({ type: 'sign' });
+    expect(stairs.props.text).toBe('sign.statustower.stairs');
+    for (const y of [1, 2, 3]) expect(isSolid(hall, 13, y), `13,${y}`).toBe(true);
+    expect(isSolid(hall, 12, 3)).toBe(false); // read from beside it
+    expect(hall.objects.filter((o) => o.type === 'door').map((o) => o.name)).toEqual(['exit']);
+    const t = createTranslator(bundle().locales, 'en');
+    expect(t('sign.statustower.stairs')).toMatch(/^Upstairs: Cloud\..*Coming soon\.$/);
+    expect(createTranslator(bundle().locales, 'nl')('sign.statustower.stairs')).toMatch(/^Boven: Cloud\./);
   });
   it('are left out of a build with the flag off, and so are the ridge, the tower and Uma', () => {
     for (const on of [[], ['observatory']]) {
