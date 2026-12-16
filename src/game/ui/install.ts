@@ -31,6 +31,8 @@ import { LibraryScene } from './LibraryScene';
 import { ArcadeScene } from './ArcadeScene';
 import { CtfScene } from './CtfScene';
 import { openTransfer } from './TransferOverlay';
+import { BATTLE_LINKS } from '../../core/flags';
+import { inLinkVisit } from '../linkvisit';
 import { openPaygate } from './PaygateOverlay';
 import { billingFor, inApp } from '../paygate';
 
@@ -228,6 +230,13 @@ export class GameUi implements GameApi {
   }
 
   async openTransfer(): Promise<void> {
+    // a fight from the address (a preview only): its test save, with the early-player pass, never goes to another
+    // game (src/game/linkvisit.ts); the texts are here so that only a build with the links carries them
+    if (BATTLE_LINKS && inLinkVisit()) {
+      const nl = this.store.game.locale === 'nl';
+      (await this.hud()).toast(nl ? 'Testspel: dit spel gaat niet mee naar een ander apparaat.' : 'Test save: this game is not carried to another device.');
+      return;
+    }
     const release = this.hold();
     try {
       await openTransfer(this.store, this.t);

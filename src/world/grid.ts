@@ -240,9 +240,10 @@ export const HOME_START_POINT = 'home-start';
  * The maps the player can reach: from the map with `player-start` (and the home with `home-start`), through every door except
  * shut gates, and by taxi (core/taxi.ts) to every other taxi stand whose town is open, the same
  * rule as the road. A save that stands on a map outside this set (hand-edited, or from a newer
- * game) is put back at the start, so no save skips a gate, on foot or by taxi.
+ * game) is put back at the start, so no save skips a gate, on foot or by taxi. `shut` closes more doors (a fight
+ * from the address keeps the preview's barrier shut that way: src/core/battlelink.ts beforeBarrier).
  */
-export function openMaps(worlds: readonly WorldMap[], open: (town: string) => boolean): Set<string> {
+export function openMaps(worlds: readonly WorldMap[], open: (town: string) => boolean, shut: (w: WorldMap, o: WorldObject) => boolean = () => false): Set<string> {
   // the map with player-start, and the player's home where the new-game intro wakes them (home-start,
   // only in a build with the release flag newGameIntro; its stairs and front door lead on from there)
   const starts = worlds.filter((w) => w.objects.some((o) => o.name === 'player-start' || o.name === HOME_START_POINT));
@@ -260,9 +261,9 @@ export function openMaps(worlds: readonly WorldMap[], open: (town: string) => bo
   };
   while (queue.length > 0) {
     const w = queue.shift()!;
-    const shut = closedGates(w, open);
+    const gates = closedGates(w, open);
     for (const o of w.objects) {
-      if (o.type === 'door' && !shut.has(key(o.x, o.y))) visit(own(o.props, 'to_map'));
+      if (o.type === 'door' && !gates.has(key(o.x, o.y)) && !shut(w, o)) visit(own(o.props, 'to_map'));
       // a taxi stand: a ride to every other stand whose town is open, from a town that is open
       const here = o.type === 'taxi' ? own(o.props, 'town') : undefined;
       if (here !== undefined && open(here)) for (const s of stands) if (s.map !== w.id && s.line === lineOf(o) && open(s.town)) visit(s.map);

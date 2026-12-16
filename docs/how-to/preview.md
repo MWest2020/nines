@@ -76,9 +76,12 @@ the quest's id):
 `&backdrop=ops|delivery|cloud|deploy|road|city` shows a fight in front of another backdrop, to try one out
 (`?battle=hanneke&backdrop=cloud`). A name no fight has opens the ordinary game.
 
-- **The password comes first.** On a device that has not given the barrier's word yet, the link opens the barrier's
-  password screen before anything else; the right word opens the fight (and is remembered, as at the barrier), Close
-  or a wrong word plays the ordinary game. The link never walks round the password.
+- **No password** (Mark, 16 Dec 2026: "For now, just leave the passwords. Tech leaders are not a secret."). A link
+  opens its fight on any device, also one that never gave the barrier's word. What the word keeps stays kept: on such
+  a device the barrier stays shut (walking into it still asks), a fight whose opponent stands past it (Stella in the
+  observatory) is fought from in front of it, and for the whole visit the terminal gives the game's own hint, never the
+  mentor's (no model call is paid with the test save's tokens), and Transfer progress refuses (the test save's
+  early-player pass never goes to another game). Until 16 Dec 2026 the link asked for the word first; that is gone.
 - **A test save, in memory only.** The fight is played on a save made for it ("a little way into the game": the
   intro done, the fight's own requirements done, every town's road walked, some XP, € 150, five AI tokens, two
   coffees in the backpack, the quest taken on, standing next to the opponent). It lives in memory: the device's own
