@@ -119,14 +119,17 @@ const only = (...cs) => (c) => cs.includes(c);
 
 // ---- the front figure (40 x 48): head 7-23, torso 25-37, legs 37-44, shoes 44-46
 //
-// Letters: S/s skin and its shade, E eyes, H/h hair, C/c the top and its shade, A the top's accent,
-// I the shirt under it, P/p trousers or skirt, F shoes; the rest per figure (props).
+// Letters: S/s skin and its shade, E eyes, B brows, H/h hair, C/c the top and its shade, A the top's accent,
+// I the shirt under it, P/p trousers or skirt, F shoes, W paper, K ink; the rest per figure (props).
 
-/** Hair behind the head, drawn first: long hair, a bob, a ponytail or a headscarf's fall. */
+/** Hair behind the head, drawn first: long hair, a bob, a ponytail, locs or a headscarf's fall. */
 function hairBack(g, style) {
   if (style === 'bob') g.ellipse(20, 16, 11, 10, 'H', empty, [6, 24]);
   if (style === 'ponytail') g.ellipse(31, 20, 3, 7, 'H', empty).ellipse(30, 11, 3, 3, 'H', empty);
   if (style === 'headscarf') g.ellipse(20, 16, 11.5, 11, 'H', empty, [4, 27]).rect(11, 22, 18, 6, 'H', empty);
+  // over the shoulders: the torso is drawn only where nothing is, so the hair stays in front of it
+  if (style === 'long') g.ellipse(20, 17, 11, 11, 'H', empty, [5, 27]).rect(10, 20, 4, 9, 'H', empty).rect(26, 20, 4, 9, 'H', empty);
+  if (style === 'locs') g.ellipse(20, 16, 11.5, 11, 'H', empty, [4, 26]).rect(10, 20, 4, 9, 'H', empty).rect(26, 20, 4, 9, 'H', empty);
 }
 
 /** The body: legs and shoes, the torso, the arms with a seam, hands and neck. */
@@ -162,9 +165,19 @@ function head(g, f) {
   }
 }
 
-/** Hair in front: the cap and the style's own fringe, sides or bun. */
+/** Hair in front: the cap and the style's own fringe, sides, curls, locs or bun. */
 function hairFront(g, style) {
   if (style === 'headscarf') return;
+  if (style === 'bald') {
+    // a fringe of hair round the sides and the back, the crown bare
+    g.rect(11, 11, 2, 6, 'H', only('S', '.')).rect(27, 11, 2, 6, 'H', only('S', '.'));
+    g.rect(12, 10, 1, 1, 'H', only('S', '.')).rect(27, 10, 1, 1, 'H', only('S', '.'));
+    return;
+  }
+  if (style === 'buzz') {
+    g.ellipse(20, 14, 9, 8.5, 'h', only('S', '.'), [5, 9]);
+    return;
+  }
   // the cap over the top of the head
   g.ellipse(20, 14, 9.5, 9, 'H', only('S', '.'), [4, 10]);
   if (style === 'bun') g.ellipse(20, 4, 4, 3.5, 'H', empty).rect(16, 5, 8, 1, 'h', only('H'));
@@ -176,12 +189,56 @@ function hairFront(g, style) {
   if (style === 'bob') {
     g.rect(12, 11, 16, 1, 'H', only('S')).rect(11, 12, 3, 9, 'H', only('S', '.')).rect(26, 12, 3, 9, 'H', only('S', '.'));
   }
+  if (style === 'long') {
+    // swept from a parting on the left, falling past the ears on both sides
+    g.rect(12, 11, 10, 1, 'H', only('S')).rect(12, 12, 5, 1, 'H', only('S')).rect(12, 13, 2, 1, 'H', only('S'));
+    g.rect(11, 12, 2, 12, 'H', only('S', '.')).rect(27, 12, 2, 12, 'H', only('S', '.'));
+    g.rect(26, 11, 3, 1, 'H', only('S'));
+  }
+  if (style === 'locs') {
+    // locs tied back with a band; a few fall forward by the ears
+    g.rect(12, 11, 16, 1, 'H', only('S')).rect(11, 12, 2, 13, 'H', only('S', '.')).rect(27, 12, 2, 13, 'H', only('S', '.'));
+    g.rect(13, 8, 14, 1, 'A', only('H'));
+  }
+  if (style === 'curls') {
+    // a round mop: bumps round the crown and the sides, a fringe of curls over the forehead
+    for (const [x, y] of [[11.5, 9], [13.5, 5.5], [17.5, 3.5], [22.5, 3.5], [26.5, 5.5], [28.5, 9], [11, 13], [29, 13]]) g.ellipse(x, y, 2.6, 2.6, 'H', only('S', '.'));
+    for (const [x, y] of [[14, 11.5], [18.5, 11], [23, 11], [26.5, 11.5]]) g.ellipse(x, y, 2.2, 1.6, 'H', only('S'));
+  }
 }
 
-/** Eyes and mouth (after the hair, so a fringe never covers them). */
-function face(g) {
+/** Facial hair, over the skin and under the mouth. */
+function facial(g, style) {
+  if (style === 'beard') {
+    g.ellipse(20, 19, 8, 5.5, 'H', only('S', 's'), [18, 25]);
+    g.rect(12, 16, 2, 3, 'H', only('S', 's')).rect(26, 16, 2, 3, 'H', only('S', 's'));
+    g.rect(18, 20, 4, 1, 'S');
+  }
+  if (style === 'moustache') g.rect(17, 19, 6, 1, 'H', only('S', 's')).rect(17, 20, 1, 1, 'H', only('S', 's')).rect(22, 20, 1, 1, 'H', only('S', 's'));
+}
+
+/** Brows: a look that says something. */
+const BROWS = {
+  // level, calm
+  calm: [[15, 13, 3], [22, 13, 3]],
+  // the inner ends lower: stern, or trying to look it
+  stern: [[15, 12, 2], [17, 13, 1], [22, 13, 1], [23, 12, 2]],
+  // the inner ends higher: warm
+  warm: [[15, 13, 2], [17, 12, 1], [22, 12, 1], [23, 13, 2]],
+  // one up, one level: not convinced
+  doubt: [[15, 13, 3], [22, 12, 3]],
+};
+
+/** Eyes with a glint, brows and the mouth (after the hair, so a fringe never covers them). */
+function face(g, f) {
+  for (const [x, y, w] of BROWS[f.brows ?? 'calm']) g.rect(x, y, w, 1, 'B');
   g.rect(15, 15, 2, 3, 'E').rect(23, 15, 2, 3, 'E');
-  g.rect(19, 20, 2, 1, 's');
+  g.put(15, 15, 'W').put(23, 15, 'W');
+  const mouth = f.mouth ?? 'flat';
+  if (mouth === 'flat') g.rect(19, 20, 2, 1, 'M');
+  if (mouth === 'smile') g.rect(18, 21, 4, 1, 'M').put(17, 20, 'M').put(22, 20, 'M');
+  if (mouth === 'grin') g.rect(18, 20, 4, 2, 'M').rect(18, 20, 4, 1, 'W');
+  if (mouth === 'smirk') g.rect(18, 21, 3, 1, 'M').put(21, 20, 'M');
 }
 
 /** A front figure: a look and the props drawn after the body (a pager, a laptop, glasses). */
@@ -191,9 +248,10 @@ function front(f) {
   body(g, f);
   head(g, f);
   hairFront(g, f.hair);
+  facial(g, f.face);
   // light from the left: the shade first, then the face and the props over it
   for (const [a, b] of [['S', 's'], ['H', 'h'], ['C', 'c'], ['P', 'p'], ['F', 'f']]) g.shadeRight(a, b, 0.2);
-  face(g);
+  face(g, f);
   for (const p of f.props ?? []) p(g);
   g.outline();
   const img = image(FRONT_W, FRONT_H);
@@ -202,8 +260,8 @@ function front(f) {
 }
 
 const look = (skin, hair, top, bottom, shoes, extra = {}) => ({
-  S: P[skin[0]], s: P[skin[1]], E: P[skin[2] ?? 'ink'],
-  H: P[hair[0]], h: P[hair[1]],
+  S: P[skin[0]], s: P[skin[1]], E: P.ink, M: P[skin[1]],
+  H: P[hair[0]], h: P[hair[1]], B: P[hair[2] ?? hair[1]],
   C: P[top[0]], c: P[top[1]], A: P[top[2] ?? top[0]],
   P: P[bottom[0]], p: P[bottom[1]],
   F: P[shoes[0]], f: P[shoes[1]],
@@ -211,7 +269,8 @@ const look = (skin, hair, top, bottom, shoes, extra = {}) => ({
   ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [k, P[v]])),
 });
 
-// props
+// ---- props: what a figure wears over its top or holds
+
 const lanyard = (g) => {
   for (let i = 0; i < 6; i++) {
     g.put(17 + Math.floor(i / 2), 25 + i, 'A');
@@ -222,34 +281,126 @@ const lanyard = (g) => {
 const sweaterBand = (g) => g.rect(7, 34, 26, 1, 'A', only('C', 'c'));
 const pager = (g) => g.rect(31, 34, 5, 6, 'K').rect(32, 35, 3, 2, 'G');
 const blazer = (g) => {
-  // a shirt in a V, lapels in the jacket's shade, and a button
-  for (let i = 0; i < 6; i++) g.rect(19 - Math.floor(i / 2), 25 + i, 2 + 2 * Math.floor(i / 2), 1, 'I', only('C', 'c'));
-  for (let i = 0; i < 6; i++) g.put(18 - Math.floor(i / 2), 25 + i, 'c', only('C')).put(21 + Math.floor(i / 2), 25 + i, 'c', only('C'));
+  // a shirt in a V that narrows down to the button, lapels in the jacket's shade beside it
+  for (let i = 0; i < 6; i++) {
+    const w = 6 - 2 * Math.floor(i / 2);
+    g.rect(20 - w / 2, 25 + i, w, 1, 'I', only('C', 'c'));
+    g.put(19 - w / 2, 25 + i, 'c', only('C')).put(20 + w / 2, 25 + i, 'c', only('C'));
+  }
   g.put(20, 33, 'K');
 };
 const laptop = (g) => g.rect(2, 31, 9, 7, 'L').rect(3, 32, 7, 5, 'Y').rect(2, 38, 9, 1, 'K');
 const cardigan = (g) => g.rect(19, 25, 2, 13, 'I', only('C', 'c')).put(18, 28, 'A').put(18, 32, 'A');
-const glasses = (g) => {
-  // thin frames round each eye and a bridge; the lenses stay see-through, the eyes smaller behind them
+/** Thin frames round each eye and a bridge; the lenses see-through, the eyes smaller behind them. */
+const glasses = (frame = 'K') => (g) => {
   for (const x of [13, 21]) {
-    g.rect(x + 1, 15, 4, 3, 'S').rect(x, 14, 6, 1, 'K').rect(x, 18, 6, 1, 'K').rect(x, 14, 1, 5, 'K').rect(x + 5, 14, 1, 5, 'K');
+    g.rect(x + 1, 15, 4, 3, 'S').rect(x, 14, 6, 1, frame).rect(x, 18, 6, 1, frame).rect(x, 14, 1, 5, frame).rect(x + 5, 14, 1, 5, frame);
   }
-  g.rect(15, 16, 2, 2, 'E').rect(23, 16, 2, 2, 'E');
-  g.rect(19, 15, 2, 1, 'K');
+  g.rect(15, 16, 2, 2, 'E').rect(23, 16, 2, 2, 'E').put(15, 16, 'W').put(23, 16, 'W');
+  g.rect(19, 15, 2, 1, frame);
 };
 const marker = (g) => g.rect(31, 32, 2, 6, 'W').rect(31, 30, 2, 2, 'R');
 const tablet = (g) => g.rect(29, 31, 7, 9, 'K').rect(30, 32, 5, 7, 'Y');
+/** A hood lying round the neck and two drawstrings; a pocket across the front. */
+const hoodie = (g) => {
+  g.rect(15, 24, 10, 2, 'c', only('C', 'c', 's')).rect(16, 23, 8, 1, 'c', only('s', '.'));
+  g.rect(18, 26, 1, 4, 'A').rect(22, 26, 1, 4, 'A');
+  g.rect(14, 33, 12, 1, 'c', only('C')).rect(14, 33, 1, 4, 'c', only('C')).rect(25, 33, 1, 4, 'c', only('C'));
+};
+/** A zipped fleece: a stand-up collar and the zip down the middle. */
+const fleece = (g) => {
+  g.rect(16, 23, 8, 2, 'C', only('s', '.', 'C')).rect(16, 23, 1, 2, 'c').rect(23, 23, 1, 2, 'c');
+  g.rect(20, 23, 1, 15, 'A', only('C', 'c'));
+};
+/** Shirt sleeves rolled to the elbow: bare forearms, a cuff; a paper collar at the neck. */
+const rolledSleeves = (g) => {
+  g.rect(7, 33, 3, 4, 'S').rect(30, 33, 3, 4, 's').rect(7, 33, 3, 1, 'c').rect(30, 33, 3, 1, 'c');
+  g.put(17, 25, 'W').put(18, 25, 'W').put(18, 26, 'W').put(22, 25, 'W').put(21, 25, 'W').put(21, 26, 'W');
+};
+/** Arms folded over the chest: the hanging arms go, two forearms cross the torso, a hand at each end. */
+const armsFolded = (g) => {
+  g.rect(7, 31, 4, 9, '.').rect(29, 31, 4, 9, '.');
+  g.rect(9, 31, 22, 5, 'C').rect(9, 35, 22, 1, 'c').rect(10, 30, 20, 1, 'O');
+  g.rect(20, 31, 1, 5, 'O');
+  g.rect(9, 32, 2, 3, 'S').rect(29, 32, 2, 3, 's');
+};
+/** A laptop held open towards the player, two cursors in one document. */
+const openLaptop = (g) => {
+  g.rect(7, 37, 3, 2, '.').rect(30, 37, 3, 2, '.');
+  g.rect(11, 29, 18, 11, 'L').rect(12, 30, 16, 8, 'Y');
+  for (const [y, w] of [[31, 10], [33, 13], [35, 8]]) g.rect(13, y, w, 1, 'T');
+  g.rect(19, 32, 1, 3, 'G').rect(24, 34, 1, 3, 'R');
+  g.rect(10, 40, 20, 1, 'K').rect(10, 39, 20, 1, 'L');
+  g.rect(9, 34, 2, 3, 'S').rect(29, 34, 2, 3, 's');
+};
+/** A traffic cone in one hand: the paved road. */
+const cone = (g) => {
+  for (let i = 0; i < 7; i++) g.rect(33 - Math.floor(i / 2), 31 + i, 1 + 2 * Math.floor(i / 2), 1, 'N');
+  g.rect(31, 35, 5, 1, 'W');
+  g.rect(29, 38, 9, 2, 'N');
+};
+/** A phone held up, a tick on its screen: the payment went through, once. */
+const phone = (g) => {
+  g.rect(31, 30, 5, 8, 'K').rect(32, 31, 3, 5, 'Y');
+  g.put(32, 33, 'G').put(33, 34, 'G').put(34, 33, 'G').put(34, 32, 'G');
+};
+/** A mug of coffee with a curl of steam. */
+const mug = (g) => {
+  g.rect(31, 33, 5, 5, 'U').rect(36, 34, 1, 3, 'U').rect(31, 33, 5, 1, 'u');
+  g.put(33, 31, 'W').put(34, 30, 'W').put(33, 29, 'W');
+};
+/** A small router in one hand: two aerials, a row of lights. */
+const router = (g) => {
+  g.rect(29, 34, 9, 5, 'L').rect(29, 38, 9, 1, 'l');
+  g.rect(30, 30, 1, 4, 'K').rect(36, 30, 1, 4, 'K');
+  for (const x of [31, 33, 35]) g.put(x, 36, 'N');
+};
+/** A sheet of notes held up, written in short lines. */
+const notes = (g) => {
+  g.rect(29, 29, 7, 9, 'W');
+  for (const [y, w] of [[31, 4], [33, 5], [35, 3]]) g.rect(30, y, w, 1, 'T');
+};
+/** A rolled-up design under the arm: a paper tube, its end showing the roll. */
+const roll = (g) => {
+  g.rect(2, 31, 11, 4, 'W').rect(2, 34, 11, 1, 'D');
+  g.rect(2, 31, 2, 4, 'D').put(2, 32, 'T').put(3, 33, 'T');
+};
+/** A belt over the trousers' waist. */
+const belt = (g) => g.rect(13, 37, 14, 1, 'Z').rect(19, 37, 2, 1, 'G');
 
-/** The four opponents of the first towns, dressed as their overworld sprites are (draw-art.mjs DRESSED). */
+/** Every opponent on the battle scene, dressed as its walking figure is (draw-art.mjs DRESSED and CHARACTERS,
+ *  or the tinted placeholder's colour from npc.yaml), with a look of its own. The test (tests/battle/stage.test.ts)
+ *  fails when a giver of a turn-based battle has none. */
 export const FRONTS = {
   // Junior Village's Ops Leader: grey bun, a night-blue sweater with a gold band, the lanyard, her pager
-  hanneke: { hair: 'bun', bottom: 'trousers', props: [sweaterBand, lanyard, pager], colours: look(['wood', 'bark'], ['grey', 'slate'], ['night', 'ink', 'gold'], ['bark', 'shadow'], ['ink', 'ink'], { G: 'phosphor' }) },
+  hanneke: { hair: 'bun', bottom: 'trousers', brows: 'calm', mouth: 'smirk', props: [sweaterBand, lanyard, pager], colours: look(['wood', 'bark'], ['grey', 'slate'], ['night', 'ink', 'gold'], ['bark', 'shadow'], ['ink', 'ink'], { G: 'phosphor' }) },
   // Medior City's Delivery Leader: a ponytail, a clay blazer over a paper shirt, the laptop under her arm
-  marloes: { hair: 'ponytail', bottom: 'trousers', props: [blazer, laptop], colours: look(['tan', 'tanShade'], ['bark', 'shadow'], ['clay', 'brick'], ['ink', 'shadow'], ['bark', 'shadow'], { I: 'paper', L: 'grey', Y: 'sky' }) },
+  marloes: { hair: 'ponytail', bottom: 'trousers', brows: 'stern', mouth: 'flat', props: [blazer, laptop], colours: look(['tan', 'tanShade'], ['bark', 'shadow'], ['clay', 'brick'], ['ink', 'shadow'], ['bark', 'shadow'], { I: 'paper', L: 'grey', Y: 'sky' }) },
   // the staff engineer of the rate-limiter interview: a blond bob, glasses, a lilac cardigan, a marker
-  ingrid: { hair: 'bob', bottom: 'trousers', props: [cardigan, glasses, marker], colours: look(['porcelain', 'porcelainShade'], ['gold', 'sand'], ['lilac', 'plum', 'gold'], ['slate', 'shadow'], ['bark', 'shadow'], { I: 'paper', R: 'clay' }) },
+  ingrid: { hair: 'bob', bottom: 'trousers', brows: 'calm', mouth: 'smile', props: [cardigan, glasses(), marker], colours: look(['porcelain', 'porcelainShade'], ['gold', 'sand', 'wood'], ['lilac', 'plum', 'gold'], ['slate', 'shadow'], ['bark', 'shadow'], { I: 'paper', R: 'clay' }) },
   // the architect of the ticket-booking interview: a headscarf, a blue blazer, a tablet with the seat map
-  noor: { hair: 'headscarf', bottom: 'skirt', props: [blazer, tablet], colours: look(['deep', 'deepShade', 'mist'], ['water', 'night'], ['sky', 'water'], ['night', 'ink'], ['ink', 'ink'], { I: 'paper', Y: 'phosphor' }) },
+  noor: { hair: 'headscarf', bottom: 'skirt', brows: 'calm', mouth: 'flat', props: [blazer, tablet], colours: look(['deep', 'deepShade'], ['water', 'night', 'ink'], ['sky', 'water'], ['night', 'ink'], ['ink', 'ink'], { I: 'paper', Y: 'phosphor' }) },
+  // the staff engineer of the collaborative-editor interview (tint grass): curls, a grass cardigan, the laptop
+  // he opens with two cursors in one document
+  joris: { hair: 'curls', bottom: 'trousers', brows: 'warm', mouth: 'grin', props: [cardigan, openLaptop], colours: look(['orange', 'clay'], ['bark', 'shadow'], ['grass', 'forest', 'gold'], ['shadow', 'ink'], ['ink', 'ink'], { I: 'paper', L: 'grey', Y: 'screen', T: 'phosphor', G: 'gold', R: 'clay' }) },
+  // the platform engineer of the golden path (tint forest): short black hair, a forest hoodie, a road cone
+  kim: { hair: 'short', bottom: 'trousers', brows: 'calm', mouth: 'smile', props: [hoodie, cone], colours: look(['porcelain', 'porcelainShade'], ['ink', 'shadow', 'ink'], ['forest', 'deepGreen', 'paper'], ['shadow', 'ink'], ['ink', 'ink'], { N: 'orange' }) },
+  // Lieke, the medior you mentor (drip-dressed): long clay hair, a plum blazer, a short skirt, her design rolled
+  // under her arm, one brow up: "It's fine. Tell me why it isn't."
+  lieke: { hair: 'long', bottom: 'skirt', brows: 'doubt', mouth: 'smirk', props: [blazer, roll], colours: look(['tan', 'tanShade'], ['clay', 'brick'], ['plum', 'ink', 'gold'], ['night', 'ink'], ['ink', 'ink'], { I: 'gold', D: 'sand', T: 'wood' }) },
+  // Ravi, the backend developer (draw-art.mjs CHARACTERS): short dark hair, light glasses, a sky top, sand
+  // trousers, his notes, trying to look stern
+  ravi: { hair: 'short', bottom: 'trousers', brows: 'stern', mouth: 'flat', props: [glasses('Q'), belt, notes], colours: look(['wood', 'bark'], ['shadow', 'ink', 'ink'], ['sky', 'water', 'ice'], ['sand', 'wood'], ['bark', 'bark'], { Q: 'ice', T: 'slate', Z: 'bark', G: 'grey' }) },
+  // Kees, Rackwerf's head of infrastructure (tint water): bald with a grey beard, a zipped fleece, arms folded
+  kees: { hair: 'bald', face: 'beard', bottom: 'trousers', brows: 'stern', mouth: 'flat', props: [fleece, armsFolded], colours: look(['sand', 'wood'], ['grey', 'slate', 'slate'], ['water', 'night', 'grey'], ['shadow', 'ink'], ['ink', 'ink']) },
+  // Anouk, Stuiverstroom's head of engineering (tint forest): locs tied back, a forest blazer, a phone with the
+  // payment's tick
+  anouk: { hair: 'locs', bottom: 'trousers', brows: 'warm', mouth: 'smile', props: [blazer, phone], colours: look(['deep', 'deepShade'], ['ink', 'shadow', 'ink'], ['forest', 'deepGreen', 'gold'], ['shadow', 'ink'], ['ink', 'ink'], { I: 'paper', Y: 'paper', G: 'grass' }) },
+  // Hugo, the principal engineer at his whiteboard (tint water): grey hair and a moustache, a water shirt with
+  // its sleeves rolled up, a mug of coffee
+  hugo: { hair: 'short', face: 'moustache', bottom: 'trousers', brows: 'warm', mouth: 'smile', props: [rolledSleeves, mug], colours: look(['tan', 'tanShade'], ['mist', 'grey', 'grey'], ['water', 'night'], ['shadow', 'ink'], ['bark', 'shadow'], { U: 'paper', u: 'clay' }) },
+  // Selin, the network engineer (tint plum): long dark hair, a plum sweater, a small router in her hand
+  selin: { hair: 'long', bottom: 'trousers', brows: 'doubt', mouth: 'flat', props: [sweaterBand, router], colours: look(['wood', 'bark'], ['ink', 'shadow', 'ink'], ['plum', 'ink', 'lilac'], ['shadow', 'ink'], ['ink', 'ink'], { L: 'grey', l: 'slate', N: 'phosphor' }) },
 };
 
 // ---- the player's back (48 x 40), in drip's key colours, one layer at a time
@@ -297,7 +448,8 @@ function backHair(g, shape) {
     case 'curls':
       g.ellipse(24, 14, 12.5, 12, 'H', undefined, [2, 24]);
       for (const [x, y] of [[13, 9], [16, 5], [21, 3], [27, 3], [32, 5], [35, 9], [12, 15], [36, 15], [14, 21], [34, 21], [19, 24], [24, 25], [29, 24]]) g.ellipse(x, y, 2.5, 2.5, 'H');
-      for (const [x, y] of [[18, 10], [26, 8], [30, 14], [21, 17], [27, 20]]) g.rect(x, y, 2, 1, 'h');
+      // a few curls' edges in the shade: small hooks, not strokes
+      for (const [x, y] of [[17, 9], [25, 7], [29, 13], [20, 16], [26, 19], [16, 20]]) g.put(x, y, 'h').put(x + 1, y + 1, 'h').put(x + 2, y + 1, 'h');
       break;
     case 'long':
     case 'locs':
@@ -346,7 +498,8 @@ function backLayer(layer, shape) {
   if (layer === 'top') backTop(g, shape);
   if (layer === 'hair') backHair(g, shape);
   if (layer === 'accessory') backAccessory(g, shape);
-  for (const [a, b] of [['S', 's'], ['H', 'h'], ['C', 'c']]) g.shadeRight(a, b);
+  // light from the left as on the front figures; the hair's shade narrower, so a head is not split in two
+  for (const [a, b, frac] of [['S', 's', 0.25], ['H', 'h', 0.15], ['C', 'c', 0.25]]) g.shadeRight(a, b, frac);
   g.outline();
   return g;
 }
