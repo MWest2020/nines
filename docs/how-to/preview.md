@@ -9,7 +9,7 @@ mail is his go for this one public surface: a preview build on its own Cloudflar
 | ------- | ------- | ------- | ------------- |
 | observatory | `nines-observatory-preview` | https://nines-observatory-preview.pages.dev/ | `observatory`, `mentorHints` (since 10 Dec 2026) |
 | statustower | `nines-statustower-preview` | https://nines-statustower-preview.pages.dev/ | `observatory`, `statustower` (the tower is reached through Observatory Hill), `mentorHints` (since 10 Dec 2026) |
-| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints`, `mobileTerminal` (since 11 Dec 2026: the terminal on a phone, for Mark to try; ARCHITECTURE.md, The terminal on a phone), `newGameIntro` (since 12 Dec 2026: the new-game intro, for Mark to try, and on in production too since his go of the same day, #144; a new game wakes up at home, and its front door opens onto Junior Village's main street, a short walk from the barrier; DESIGN.md, The new-game intro), `certQuest` (since 14 Dec 2026: the expired certificate in Junior Village's server room, rack JV-A2, for Mark to try; off in production; DESIGN.md, The expired certificate), `worldMap` (since 14 Dec 2026: Uplink Road and Hanneke's Tech Leader fight, east of the library lane, for Mark to play; off in production; docs/explanation/world-map.md; the hedge at the lane's end is a flagged door, so it asks for the password too; since 15 Dec 2026 its fights and every interview play on the battle scene, DESIGN.md, The battle scene), `codeActivation` and `webShop` (since 15 Dec 2026, Mark's "1. ok. 2. ok." on #50 and #82: the gate screen's "Support Nines, €1" opens Stripe's **test-mode** Payment Link, and a code is counted once per browser at our issuer; off in production. This build checks codes against the issuer's **test** key, `PREVIEW_UNLOCK_TEST_KEY_HINTS` in `~/.config/nines/preview.env`, so no code from a test payment ever opens worldofnines.com, and a real code does not open the preview; see "Trying the web shop" below) (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
+| hints | `nines-hints-preview` | https://nines-hints-preview.pages.dev/ | `observatory`, `mentorHints`, `mobileTerminal` (since 11 Dec 2026: the terminal on a phone, for Mark to try; ARCHITECTURE.md, The terminal on a phone), `newGameIntro` (since 12 Dec 2026: the new-game intro, for Mark to try, and on in production too since his go of the same day, #144; a new game wakes up at home, and its front door opens onto Junior Village's main street, a short walk from the barrier; DESIGN.md, The new-game intro), `certQuest` (since 14 Dec 2026: the expired certificate in Junior Village's server room, rack JV-A2, for Mark to try; off in production; DESIGN.md, The expired certificate), `worldMap` (since 14 Dec 2026: Uplink Road and Hanneke's Tech Leader fight, east of the library lane, for Mark to play; off in production; docs/explanation/world-map.md; the hedge at the lane's end is a flagged door, so it asks for the password too; since 15 Dec 2026 its fights and every interview play on the battle scene, DESIGN.md, The battle scene, since 16 Dec 2026 in front of a backdrop of their own, and a fight opens straight from the link: A fight from the address, below), `codeActivation` and `webShop` (since 15 Dec 2026, Mark's "1. ok. 2. ok." on #50 and #82: the gate screen's "Support Nines, €1" opens Stripe's **test-mode** Payment Link, and a code is counted once per browser at our issuer; off in production. This build checks codes against the issuer's **test** key, `PREVIEW_UNLOCK_TEST_KEY_HINTS` in `~/.config/nines/preview.env`, so no code from a test payment ever opens worldofnines.com, and a real code does not open the preview; see "Trying the web shop" below) (the mentor hint; the Worker answers this origin only, and the game asks it only once the barrier is open: docs/how-to/mentor-hints-worker.md). `observatory` because the barrier is the door to Observatory Hill: without that flag the door is a wall and the password can never be typed (10 Dec 2026; `vite.config.ts` now refuses such a build, `tools/preview/barrier.ts`) |
 
 The two are separate on purpose: the link Mark sends to Grafana Labs has no trace of the status tower
 (its build has `statustower` off, so check-dist refuses the name), and the one for Better Stack's demo
@@ -54,6 +54,39 @@ secret.
 
 Steps 4 and 5 need the issuer's Nines settings in the cluster (internetnl-cli#29; the homelab pull request with
 the steps). Until then the claim page is not there, and the count gets no answer, so the unlock simply stays.
+
+## A fight from the address (hints preview)
+
+Mark, 16 Dec 2026: "Ik ga het graag testen/spelen. [...] Kun je mij een directe preview geven naar 1 gevecht?" A
+preview build with the world map opens a fight straight from the link, with `?battle=` and the opponent's name (or
+the quest's id):
+
+| Fight | Link |
+| ----- | ---- |
+| Hanneke, Junior Village's Ops Leader (the relay hut) | https://nines-hints-preview.pages.dev/?battle=hanneke |
+| Marloes, Medior City's Delivery Leader (the release hall) | https://nines-hints-preview.pages.dev/?battle=marloes |
+| Ingrid, the rate-limiter interview | https://nines-hints-preview.pages.dev/?battle=ingrid |
+| Noor, the ticket-booking interview | https://nines-hints-preview.pages.dev/?battle=noor |
+| Selin, the VPC review (above the clouds) | https://nines-hints-preview.pages.dev/?battle=selin |
+| Kim, the golden path (the harbour) | https://nines-hints-preview.pages.dev/?battle=kim |
+| Joris, Lieke, Ravi, Kees, Anouk, Hugo | `?battle=joris`, `?battle=lieke`, `?battle=ravi`, `?battle=kees`, `?battle=anouk`, `?battle=hugo` |
+| The road's short battles | `?battle=tijs`, `?battle=saar` and the rest of the road (DESIGN.md, The battle scene) |
+
+`&backdrop=ops|delivery|cloud|deploy|road|city` shows a fight in front of another backdrop, to try one out
+(`?battle=hanneke&backdrop=cloud`). A name no fight has opens the ordinary game.
+
+- **The password comes first.** On a device that has not given the barrier's word yet, the link opens the barrier's
+  password screen before anything else; the right word opens the fight (and is remembered, as at the barrier), Close
+  or a wrong word plays the ordinary game. The link never walks round the password.
+- **A test save, in memory only.** The fight is played on a save made for it ("a little way into the game": the
+  intro done, the fight's own requirements done, every town's road walked, some XP, € 150, five AI tokens, two
+  coffees in the backpack, the quest taken on, standing next to the opponent). It lives in memory: the device's own
+  save is neither read nor written, a reload starts the fight fresh, and the game after the fight (the world around
+  the opponent) is the test save's too. A line at the start says so.
+- **Preview builds only.** `BATTLE_LINKS` is true only in a build with `NINES_PREVIEW` and the world map
+  (`vite.config.ts`), which never goes into `dist/`: the website and the apps carry none of it, and
+  `tools/check-dist.mjs` refuses its chunk without `--battle-links` (only `deploy.sh` with worldMap and CI's
+  world-map copy pass it). The observatory's and the status tower's previews have no world map, so no links.
 
 ## What production gets: nothing of this
 

@@ -17,7 +17,10 @@ tools/check-dist.mjs, unless WORLDMAP_BUILD names a build already made (CI's). T
      figure of its own (tools/art/battle.mjs), never the walking figure scaled up;
   6. a phone in portrait: a typed round fits, and the line is typed and sent from the soft keyboard's Enter;
      Hanneke's fight on the battle scene in portrait: the lines, the menu, the cards and Send on screen;
-  7. production (dist/, the flag off): the same step east stays in the village, and dist/ names none of it.
+  7. a fight from the address (a preview build only; docs/how-to/preview.md): ?battle=marloes opens her fight on a
+     test save in memory, in front of the release hall, and the device's own save is not touched; ?backdrop= tries
+     another backdrop; a name no fight has plays the ordinary game;
+  8. production (dist/, the flag off): the same step east stays in the village, and dist/ names none of it.
 
 No request leaves the page's origin. By hand, under the memory cap from AGENTS.md (after npm run build):
 
@@ -60,7 +63,8 @@ def check(cond: bool, what: str) -> None:
 
 def build() -> None:
     env = {k: v for k, v in os.environ.items() if not k.startswith("NINES_")}
-    subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env={**env, "NINES_RELEASE": "worldMap"}, check=True)
+    # a preview build (NINES_PREVIEW), as CI's: it opens a fight from the address
+    subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env={**env, "NINES_RELEASE": "worldMap", "NINES_PREVIEW": "worldMap"}, check=True)
 
 
 def save_json(map_id: str, x: int, y: int, facing: str, quests: dict | None = None, **extra) -> str:
@@ -491,6 +495,34 @@ def phone_scene(browser, origin: str) -> None:
     page.context.close()
 
 
+def battle_link(browser, origin: str) -> None:
+    """A fight straight from the address: a test save in memory, the device's own save untouched."""
+    own = save_json("junior-village", 19, 15, "down", VILLAGE)
+    for query, backdrop in (("?battle=marloes", "delivery"), ("?battle=selin&backdrop=deploy", "deploy"), ("?battle=hanneke", "ops")):
+        ctx = browser.new_context(locale="en-US", viewport={"width": 1280, "height": 800})
+        ctx.add_init_script(f"try {{ if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(own)}); sessionStorage.setItem('seeded', '1'); }} }} catch (e) {{}}")
+        ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith("http://127.0.0.1:") and not r.url.startswith(("data:", "blob:")) else None)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: ERRORS.append(str(e)))
+        try:
+            page.goto(origin + BASE + query)
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=10000)
+            page.wait_for_timeout(1200)
+            check(page.locator(f".nbs-arena[data-backdrop='{backdrop}']").count() == 1, f"{query}: the fight opens at once, in front of the {backdrop} backdrop")
+            check(page.locator(".nbs-bd-blink, .nbs-bd-drift").count() >= 1, f"{query}: the backdrop has a layer that moves")
+            page.screenshot(path=str(SHOTS / f"30-link-{backdrop}.png"))
+            check(page.evaluate("localStorage.getItem('nines.save')") == own, f"{query}: the device's own save is not touched")
+        finally:
+            ctx.close()
+    page = open_game(browser, origin, own)
+    try:
+        page.goto(origin + BASE + "?battle=nobody")
+        page.wait_for_timeout(2500)
+        check(page.locator(".nb-battle").count() == 0 and game(page)["player"]["map"] == "junior-village", "?battle= with a name no fight has: the ordinary game")
+    finally:
+        page.context.close()
+
+
 def production(browser, origin: str) -> None:
     village = Grid("junior-village")
     # the arrival spawn is flagged; its tile is the same in every build
@@ -511,7 +543,7 @@ def main() -> int:
     SHOTS.mkdir(parents=True, exist_ok=True)
     if not os.environ.get("WORLDMAP_BUILD"):
         build()
-    subprocess.run(["node", "tools/check-dist.mjs", str(OUT), "--release=worldMap"], cwd=ROOT, check=True)
+    subprocess.run(["node", "tools/check-dist.mjs", str(OUT), "--release=worldMap", "--battle-links"], cwd=ROOT, check=True)
     assert json.loads((ROOT / "src" / "core" / "flags.json").read_text())["worldMap"] is False
     subprocess.run(["node", "tools/check-dist.mjs", str(DIST)], cwd=ROOT, check=True)
     with sync_playwright() as pw:
@@ -526,6 +558,7 @@ def main() -> int:
         figures(browser, origin)
         phone(browser, origin)
         phone_scene(browser, origin)
+        battle_link(browser, origin)
         httpd.shutdown()
         httpd, origin = serve_preview(DIST)
         production(browser, origin)

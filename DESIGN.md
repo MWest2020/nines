@@ -1465,7 +1465,8 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
 (`src/game/battle/stage/`, ARCHITECTURE.md, The battle scene).
 
 - **The scene.** A backdrop by kind: a server room for a leader (racks with blinking lights, a raised floor), an
-  office for an interview (a whiteboard on the wall, a wooden floor). The opponent stands at the upper right on an
+  office for an interview (a whiteboard on the wall, a wooden floor), unless the fight names a theme of its own
+  (Backdrops, below). The opponent stands at the upper right on an
   oval platform, seen from the front: every opponent has its own figure (40 × 48, drawn by `tools/art/battle.mjs`
   in the manner of the 16 px figures, dressed as they are in the world, a tinted placeholder in its tint, with a look
   and a thing in hand of its own: Joris's laptop with two cursors, Kim's road cone, Kees's folded arms), and a test
@@ -1508,6 +1509,20 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
   message box, menu and panel on the right.
 - **Never**, as everywhere: the franchise's figures, fonts, rounded white boxes, cursor triangle, its menu words,
   "HP", "fainted", "used ...!", "It's super effective", its sounds; and the war room stays for every other battle.
+- **Backdrops** (Mark, 16 Dec 2026: "Liefst ook iets op de achtergrond bij de tech-lead-gevechten... iets wat erbij
+  past. Cloud bijv. wolkjes; mochten we ooit een ArgoCD-tech-lead vechten dan dat logo. Iets."). A fight may name a
+  theme in its battle.yaml (`backdrop`), drawn as our own pixel art by `tools/art/backdrop.mjs`: a 192 × 96 picture
+  that repeats sideways at a whole multiple of its pixels, with a layer of lights that blink and one that drifts.
+  **ops**, the relay hut's server room (racks with blinking lights, a cable tray, small windows on the night road;
+  Hanneke); **delivery**, the release hall (pipes along the ceiling, a pipeline board of four stages with lamps, a
+  belt that carries crates; Marloes); **cloud**, above the clouds (sky, clouds that drift, a sea of cloud tops; for a
+  cloud town's leader, and Selin's network review until then); **deploy**, a release town's harbour at dusk (a
+  crane, containers, a flag with our own sync-arrows emblem; for a future DevOps leader, and Kim's golden path until
+  then); **road** and **city** for the short battles on the road and in town. A real product's logo or mascot (a
+  GitOps tool's, say) is never drawn or copied: it is someone's trademark, and would need its owner's written OK
+  first, as the Grafana logo has (AGENTS.md rule 2's exception); a theme says it with a symbol of our own instead.
+  A new leader's theme is a function in that script, an id in the schema, a row per file in ASSETS.md and one line in
+  the fight's battle.yaml. With `prefers-reduced-motion` nothing blinks or drifts.
 
 ```
 ┌─ Tech Leader · Hanneke ─────────────────── Turn 2 · Round 2/8  ♪  Log  ✕ ─┐
