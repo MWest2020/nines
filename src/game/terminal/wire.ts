@@ -10,10 +10,11 @@ import { duckLine } from '../ui/duck';
 import type { GameApi } from '../api';
 import { saveNow } from '../autosave';
 import { openTerminal, type TerminalOverlay } from './TerminalOverlay';
-import { MENTOR_HINTS } from '../../core/flags';
+import { BATTLE_LINKS, MENTOR_HINTS } from '../../core/flags';
 import { inApp } from '../paygate';
 import { MENTOR_ATTRIBUTION } from '../hints/attribution';
 import { barrierShut } from '../previewgate';
+import { inLinkVisit } from '../linkvisit';
 
 type MentorHostAsk = { quest: string; hint: string; level: number; screen: readonly string[]; alive: () => boolean };
 
@@ -22,6 +23,8 @@ type MentorHostAsk = { quest: string; hint: string; level: number; screen: reado
 const mentorHint = MENTOR_HINTS ? (api: GameApi, ask: MentorHostAsk): Promise<{ text: string; note: string } | null> => {
   // a preview with a password (docs/how-to/preview.md): no mentor until the barrier has been opened
   if (barrierShut()) return Promise.resolve(null);
+  // a fight from the address (a preview only): its test save's AI tokens never pay for a model call
+  if (BATTLE_LINKS && inLinkVisit()) return Promise.resolve(null);
   const lang = api.store.game.locale === 'nl' ? 'nl' : 'en';
   // the import sits behind the build-time constant itself, so a build without the flag has no chunk
   return (MENTOR_HINTS ? import('../hints/mentor') : Promise.reject(new Error('no mentor hints in this build')))

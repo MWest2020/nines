@@ -12,9 +12,16 @@
 // requirements done, every career town's road walked, some XP, money, AI tokens and two coffees in the backpack,
 // the fight's quest taken on, and the player standing next to the opponent. Nothing here is in a build without
 // the link (BATTLE_LINKS, src/core/flags.ts; the module is only imported behind it).
+//
+// No password (Mark, 16 Dec 2026: "For now, just leave the passwords. Tech leaders are not a secret."): a link opens
+// its fight on any device. What the preview's barrier keeps stays behind it: a test save never stands the player
+// past the barrier while it is shut on this device (beforeBarrier), and src/game/battlelink.ts keeps the mentor hint
+// and the save's transfer out of a fight from the address.
 
 import type { BattleSpec, ContentBundle, QuestEntry } from '../content/types';
-import { canEnter, type Facing, isNpcSlot, objectNamed, OPPOSITE, readMap, STEP } from '../world/grid';
+import { own } from '../rules/own';
+import { canEnter, type Facing, facingOf, isNpcSlot, objectNamed, openMaps, OPPOSITE, readMap, STEP, type WorldMap, type WorldObject } from '../world/grid';
+import { townOpen } from './game';
 import type { GameState } from './save';
 
 /** The address's parameters: ?battle=<npc or quest id>[&backdrop=<backdrop id>]. */
@@ -105,20 +112,50 @@ export const TEST_MONEY = 150;
 export const TEST_TOKENS = 5;
 export const TEST_COFFEE = 2;
 
+/** The spawn point in front of the preview's barrier, where a new preview game starts while the barrier is shut
+ *  (src/game/BootScene.ts; tools/preview/barrier.ts). */
+export const GATE_POINT = 'preview-gate';
+/** How near that spawn point the barrier's doors stand, in tiles (tools/preview/barrier.ts NEAR, the same rule). */
+const BARRIER_NEAR = 4;
+
+/** Is this door the preview's barrier: a release door (not one with barrier: none) right by the spawn point
+ *  preview-gate? The same doors as tools/preview/barrier.ts barrierFlags (tests/battle/backdrop.test.ts checks). */
+export function isBarrierDoor(w: WorldMap, o: WorldObject): boolean {
+  if (o.type !== 'door' || own(o.props, 'release') === undefined || own(o.props, 'barrier') === 'none') return false;
+  const gate = objectNamed(w, GATE_POINT);
+  return gate !== undefined && Math.abs(gate.x - o.x) + Math.abs(gate.y - o.y) <= BARRIER_NEAR;
+}
+
+/**
+ * Where the player of a test save stands while the preview's barrier is shut on this device: where the test save
+ * says, unless that map is reachable only past the barrier (Stella in the observatory); then in front of the
+ * barrier, where a new preview game starts, or else at a new game's start. The fight opens all the same.
+ */
+export function beforeBarrier(content: Pick<ContentBundle, 'quests' | 'maps' | 'roadmap'>, game: GameState, start: GameState['player']): GameState['player'] {
+  const worlds = content.maps.map((m) => readMap(m.id, m.map));
+  const reach = openMaps(worlds, (town) => townOpen(game, content, town), isBarrierDoor);
+  if (reach.has(game.player.map)) return game.player;
+  for (const w of worlds) {
+    const gate = objectNamed(w, GATE_POINT);
+    if (gate && reach.has(w.id)) return { map: w.id, x: gate.x, y: gate.y, facing: facingOf(gate.props, 'up') };
+  }
+  return start;
+}
+
 /**
  * The test save for a fight from the address, from a new game: a player a little way into the game who has
- * taken on this fight. Pure; the caller keeps it in memory only.
+ * taken on this fight. With `barrierShut` (a preview whose password this device has not given) the player never
+ * stands past the barrier (beforeBarrier). Pure; the caller keeps it in memory only.
  */
-export function testSave(content: Pick<ContentBundle, 'quests' | 'maps' | 'roadmap' | 'npcs'>, base: GameState, quest: QuestEntry): GameState {
+export function testSave(content: Pick<ContentBundle, 'quests' | 'maps' | 'roadmap' | 'npcs'>, base: GameState, quest: QuestEntry, opts: { barrierShut?: boolean } = {}): GameState {
   const quests: GameState['quests'] = { ...base.quests };
   for (const r of requirements(content, quest.id)) quests[r] = 'done';
   quests[quest.id] = 'active';
   const npc = content.npcs.find((n) => n.id === quest.quest.giver);
-  const player = standBeside(content, quest, npc?.spawn?.facing) ?? base.player;
+  const beside = standBeside(content, quest, npc?.spawn?.facing) ?? base.player;
   const towns = content.roadmap.towns;
-  const town = towns.find((t) => t.map === player.map)?.id;
   const branch = quest.quest.branch;
-  return {
+  const game: GameState = {
     ...base,
     quests,
     // the intro is behind us, and a game that has moved on (ticks) starts where the save stands (BootScene)
@@ -126,13 +163,15 @@ export function testSave(content: Pick<ContentBundle, 'quests' | 'maps' | 'roadm
     ticks: Math.max(1, base.ticks),
     // every career town's road walked, so the world around the fight is open (core/game.ts roadOpen)
     visited: [...new Set([...base.visited, ...towns.filter((t) => t.from === undefined).map((t) => t.id)])],
-    lastTown: town ?? base.lastTown,
+    lastTown: base.lastTown,
     // no supporter gate in a try-out
     earlyPlayer: true,
     xp: { ...base.xp, [branch]: (base.xp[branch] ?? 0) + TEST_XP },
     money: Math.max(base.money, TEST_MONEY),
     tokens: Math.max(base.tokens, TEST_TOKENS),
     bag: { ...base.bag, coffee: Math.max(base.bag['coffee'] ?? 0, TEST_COFFEE) },
-    player,
+    player: beside,
   };
+  const player = opts.barrierShut ? beforeBarrier(content, game, base.player) : beside;
+  return { ...game, player, lastTown: towns.find((t) => t.map === player.map)?.id ?? base.lastTown };
 }

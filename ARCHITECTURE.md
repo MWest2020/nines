@@ -2377,11 +2377,15 @@ the genre's layout, our own figures and frames. Three parts, none of them in a b
   holds the schema, the script, the files and the scene to the same list.
 - **A fight from the address** (preview builds only; docs/how-to/preview.md): `?battle=<npc or quest>[&backdrop=<id>]`.
   `BATTLE_LINKS` (`__NINES_BATTLE_LINKS__`, true only with `NINES_PREVIEW` and the world map, so never in `dist/`)
-  lets `src/main.ts` load `src/game/battlelink.ts` with a top-level `import()` before the game starts: the preview's
-  password first when it has one, then a new game on a memory storage (the device's save is neither read nor
-  written) turned into a test save by `src/core/battlelink.ts testSave` (pure: the fight's requirements done, the
-  quest active, the towns walked, XP, money, tokens, two coffees, the player next to the opponent), and the fight
-  opens on the first map's entry. `tools/check-dist.mjs` refuses its chunk and mark without `--battle-links`, which
+  lets `src/main.ts` load `src/game/battlelink.ts` with a top-level `import()` before the game starts: no password
+  (Mark, 16 Dec 2026: "For now, just leave the passwords. Tech leaders are not a secret."), a new game on a memory
+  storage (the device's save is neither read nor written) turned into a test save by `src/core/battlelink.ts
+  testSave` (pure: the fight's requirements done, the quest active, the towns walked, XP, money, tokens, two coffees,
+  the player next to the opponent), and the fight opens on the first map's entry. What the preview's password keeps
+  stays kept: while the barrier is shut on the device, `beforeBarrier` never stands the player past it (an opponent
+  behind it is fought from in front of it, the spawn point `preview-gate`), and `src/game/linkvisit.ts` keeps the
+  mentor hint (a paid model call; the game's own hint instead) and the save's transfer (the test save's early-player
+  pass) out of the whole visit. `tools/check-dist.mjs` refuses its chunk and mark without `--battle-links`, which
   only `tools/preview/deploy.sh` (a preview with worldMap) and CI's world-map copy pass.
 
 `open.ts` loads the module with `import()` behind `BATTLE_STAGE` (`__NINES_WORLD_MAP__`, defined by
