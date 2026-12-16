@@ -384,7 +384,8 @@ def medior(browser, origin: str) -> None:
 
 
 def scene_battles() -> list[tuple[str, str]]:
-    """Every battle the scene plays (a Tech Leader's fight, an interview, or one with its own turns) and its giver."""
+    """Every battle the scene plays in this build (a Tech Leader's fight, an interview, or one with its own turns
+    block) and its giver: quests behind another release flag than worldMap are not in the build."""
     import re
 
     out = []
@@ -393,10 +394,16 @@ def scene_battles() -> list[tuple[str, str]]:
         if not spec.exists():
             continue
         text = spec.read_text()
-        if not re.search(r"^(kind: (design|leader)|turns:)", text, re.M):
+        if not re.search(r"^(kind:\s*[\"']?(design|leader)[\"']?\s*(#.*)?$|turns:\s*(#.*)?$)", text, re.M):
             continue
-        giver = re.search(r"^giver: *(\S+)", (q / "quest.yaml").read_text(), re.M)
-        out.append((q.name, giver.group(1) if giver else ""))
+        quest = (q / "quest.yaml").read_text()
+        release = re.search(r"^release:\s*(\S+)", quest, re.M)
+        if release and release.group(1) != "worldMap":
+            continue
+        qid = re.search(r"^id:\s*(\S+)", quest, re.M)
+        giver = re.search(r"^giver:\s*(\S+)", quest, re.M)
+        check(qid is not None and giver is not None, f"{q.name}: an id and a giver")
+        out.append((qid.group(1), giver.group(1)))
     return out
 
 
@@ -406,14 +413,18 @@ def figures(browser, origin: str) -> None:
     check(len(battles) >= 12, f"{len(battles)} battles play on the scene")
     for n, (quest, npc) in enumerate(battles):
         page = open_game(browser, origin, save_json("junior-village", 19, 15, "down", VILLAGE))
-        page.evaluate(f"void ninesOpen('battle', {json.dumps(quest)})")
-        page.wait_for_selector(".nbs-arena", timeout=8000)
-        page.wait_for_timeout(1200)
-        front = page.locator(".nbs-arena .nbs-fig-foe img.nbs-front")
-        check(front.count() == 1 and page.locator(".nbs-arena .nbs-walker").count() == 0, f"{quest}: {npc} in a front figure of their own")
-        check(page.evaluate("document.querySelector('.nbs-front').naturalWidth") == 40, f"{quest}: the figure is 40 px wide, scaled by whole pixels")
-        page.screenshot(path=str(SHOTS / f"20-figure-{n:02d}-{npc}.png"))
-        page.context.close()
+        try:
+            page.evaluate(f"void ninesOpen('battle', {json.dumps(quest)})")
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe img.nbs-front", timeout=8000)
+            front = page.locator(".nbs-arena .nbs-fig-foe img.nbs-front")
+            check(front.count() == 1 and page.locator(".nbs-arena .nbs-walker").count() == 0, f"{quest}: {npc} in a front figure of their own")
+            front.evaluate("img => img.decode()")
+            size = front.evaluate("img => [img.naturalWidth, img.naturalHeight, img.getBoundingClientRect().height]")
+            check(size[:2] == [40, 48] and size[2] >= 96, f"{quest}: the figure is 40 x 48, shown at least twice its size ({size[2]:.0f} px tall)")
+            page.wait_for_timeout(900)
+            page.screenshot(path=str(SHOTS / f"20-figure-{n:02d}-{npc}.png"))
+        finally:
+            page.context.close()
 
 
 def phone(browser, origin: str) -> None:

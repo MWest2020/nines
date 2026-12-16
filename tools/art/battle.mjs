@@ -174,10 +174,6 @@ function hairFront(g, style) {
     g.rect(12, 10, 1, 1, 'H', only('S', '.')).rect(27, 10, 1, 1, 'H', only('S', '.'));
     return;
   }
-  if (style === 'buzz') {
-    g.ellipse(20, 14, 9, 8.5, 'h', only('S', '.'), [5, 9]);
-    return;
-  }
   // the cap over the top of the head
   g.ellipse(20, 14, 9.5, 9, 'H', only('S', '.'), [4, 10]);
   if (style === 'bun') g.ellipse(20, 4, 4, 3.5, 'H', empty).rect(16, 5, 8, 1, 'h', only('H'));
@@ -236,7 +232,8 @@ function face(g, f) {
   g.put(15, 15, 'W').put(23, 15, 'W');
   const mouth = f.mouth ?? 'flat';
   if (mouth === 'flat') g.rect(19, 20, 2, 1, 'M');
-  if (mouth === 'smile') g.rect(18, 21, 4, 1, 'M').put(17, 20, 'M').put(22, 20, 'M');
+  // the corners only on bare skin, so a moustache keeps its ends
+  if (mouth === 'smile') g.rect(18, 21, 4, 1, 'M').put(17, 20, 'M', only('S', 's')).put(22, 20, 'M', only('S', 's'));
   if (mouth === 'grin') g.rect(18, 20, 4, 2, 'M').rect(18, 20, 4, 1, 'W');
   if (mouth === 'smirk') g.rect(18, 21, 3, 1, 'M').put(21, 20, 'M');
 }
@@ -317,12 +314,14 @@ const rolledSleeves = (g) => {
   g.rect(7, 33, 3, 4, 'S').rect(30, 33, 3, 4, 's').rect(7, 33, 3, 1, 'c').rect(30, 33, 3, 1, 'c');
   g.put(17, 25, 'W').put(18, 25, 'W').put(18, 26, 'W').put(22, 25, 'W').put(21, 25, 'W').put(21, 26, 'W');
 };
-/** Arms folded over the chest: the hanging arms go, two forearms cross the torso, a hand at each end. */
+/** Arms folded over the chest: the hanging arms go, the upper arms end at rounded elbows, two forearms cross the
+ *  torso (the left one over the right), the left hand resting on the right arm; shaded like the rest. */
 const armsFolded = (g) => {
-  g.rect(7, 31, 4, 9, '.').rect(29, 31, 4, 9, '.');
-  g.rect(9, 31, 22, 5, 'C').rect(9, 35, 22, 1, 'c').rect(10, 30, 20, 1, 'O');
-  g.rect(20, 31, 1, 5, 'O');
-  g.rect(9, 32, 2, 3, 'S').rect(29, 32, 2, 3, 's');
+  g.rect(7, 30, 3, 10, '.').rect(30, 30, 3, 10, '.').rect(10, 30, 1, 7, '.').rect(29, 30, 1, 7, '.');
+  g.ellipse(10, 33, 2.5, 3, 'C').ellipse(30, 33, 2.5, 3, 'c');
+  g.rect(10, 31, 20, 5, 'C').rect(10, 35, 20, 1, 'c').rect(26, 31, 4, 4, 'c');
+  g.rect(11, 30, 18, 1, 'O').rect(20, 31, 1, 5, 'O');
+  g.rect(24, 32, 3, 2, 'S').rect(27, 32, 1, 2, 's');
 };
 /** A laptop held open towards the player, two cursors in one document. */
 const openLaptop = (g) => {
@@ -382,7 +381,7 @@ export const FRONTS = {
   noor: { hair: 'headscarf', bottom: 'skirt', brows: 'calm', mouth: 'flat', props: [blazer, tablet], colours: look(['deep', 'deepShade'], ['water', 'night', 'ink'], ['sky', 'water'], ['night', 'ink'], ['ink', 'ink'], { I: 'paper', Y: 'phosphor' }) },
   // the staff engineer of the collaborative-editor interview (tint grass): curls, a grass cardigan, the laptop
   // he opens with two cursors in one document
-  joris: { hair: 'curls', bottom: 'trousers', brows: 'warm', mouth: 'grin', props: [cardigan, openLaptop], colours: look(['orange', 'clay'], ['bark', 'shadow'], ['grass', 'forest', 'gold'], ['shadow', 'ink'], ['ink', 'ink'], { I: 'paper', L: 'grey', Y: 'screen', T: 'phosphor', G: 'gold', R: 'clay' }) },
+  joris: { hair: 'curls', bottom: 'trousers', brows: 'warm', mouth: 'grin', props: [cardigan, openLaptop], colours: look(['sand', 'wood'], ['bark', 'shadow'], ['grass', 'forest', 'gold'], ['shadow', 'ink'], ['ink', 'ink'], { I: 'paper', L: 'grey', Y: 'screen', T: 'phosphor', G: 'gold', R: 'clay' }) },
   // the platform engineer of the golden path (tint forest): short black hair, a forest hoodie, a road cone
   kim: { hair: 'short', bottom: 'trousers', brows: 'calm', mouth: 'smile', props: [hoodie, cone], colours: look(['porcelain', 'porcelainShade'], ['ink', 'shadow', 'ink'], ['forest', 'deepGreen', 'paper'], ['shadow', 'ink'], ['ink', 'ink'], { N: 'orange' }) },
   // Lieke, the medior you mentor (drip-dressed): long clay hair, a plum blazer, a short skirt, her design rolled

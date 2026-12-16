@@ -205,7 +205,13 @@ describe('every opponent on the battle scene has a front figure', () => {
   const bundle = contentWith(Object.keys(FLAGS));
   const givers = [...new Set(bundle.quests.filter((q) => q.battle && T.isTurnBased(q.battle)).map((q) => q.quest.giver))].sort();
   const stage = readFileSync(join(ROOT, 'src/game/battle/stage/StageBattle.ts'), 'utf8');
-  const shown = /const FRONTS: [^=]+= \{([^}]*)\}/.exec(stage)?.[1]?.split(',').map((x) => x.trim()).filter(Boolean) ?? [];
+  const match = /const FRONTS(?:\s*:[^=]+)?\s*=\s*\{([^}]*)\}/.exec(stage);
+  const shown = (match?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+
+  it("reads the scene's FRONTS, and it holds exactly the opponents", () => {
+    expect(match).not.toBeNull();
+    expect([...shown].sort()).toEqual(givers);
+  });
 
   it('finds the opponents: the Tech Leaders and the interviewers', () => {
     expect(givers).toEqual(expect.arrayContaining(['hanneke', 'marloes', 'ingrid', 'noor', 'joris', 'kees']));
