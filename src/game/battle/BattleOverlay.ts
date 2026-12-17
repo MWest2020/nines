@@ -1249,12 +1249,8 @@ export class BattleOverlay {
     };
     // in a grid of cards (the battle scene's two columns) Up and Down move a row, Left and Right a card;
     // in one column every arrow moves a card, as before
-    const cols = Math.max(1, Math.min(this.cardColumns(card), cards.length));
-    const n = cards.length;
-    if (e.key === 'ArrowRight') go(i + 1);
-    else if (e.key === 'ArrowLeft') go(i - 1);
-    else if (e.key === 'ArrowDown') go(i + cols < n ? i + cols : i % cols);
-    else if (e.key === 'ArrowUp') go(i - cols >= 0 ? i - cols : i % cols + cols * Math.floor((n - 1 - (i % cols)) / cols));
+    const step = S.gridStep(e.key, i, cards.length, this.cardColumns(card));
+    if (step !== null) go(step);
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(cards.length - 1);
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {

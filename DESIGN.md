@@ -1489,7 +1489,9 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
   after a miss, a coffee, a haiku's three lines, a phase line. A bar drains (or fills) as its line comes up,
   never before. The question itself is not a line: it waits in the box beside the menu, and over the cards.
   Nothing generic follows it (Mark, 16 Dec 2026, on "Your move. What do you do?": "Moet weg. Overbodig, is wat
-  elke AI zegt"): the scenario's own question is the prompt, in the box and in the live region alike.
+  elke AI zegt"): the scenario's own question is the prompt, in the box and in the live region alike, and a fight on
+  the scene ends its question on something to answer ("How do you get it merged?"), never a bare "What do you do?"
+  or "What now?" (a unit test checks every battle behind `worldMap`).
 - **The menu** beside the message box: Answer · Backpack (n) · Walk away, one under the other (in a row on a
   phone in portrait), arrows and Tab move, Enter picks. Answer and Backpack open the panel where the message box
   was: the question, then the cards or the `$` prompt, or the backpack, with Back and Send as in the war room.

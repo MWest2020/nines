@@ -523,17 +523,20 @@
 
 /* the moves two by two (Mark, 16 Dec 2026: "Moves niet onder elkaar, maar 2×2"): a pick list's cards in two
    columns of equal width, read left to right, row by row; a long line wraps inside its card. An order list keeps
-   its one column: its steps are a sequence top to bottom. */
+   its one column: its steps are a sequence top to bottom. A wrapping flex row, not a grid: Chrome sized a grid
+   row from a card's text before it wrapped at the card's final width, so a fifth line ran out of the card. */
 .nbs .nbs-panel div.nb-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   gap: 6px;
-  align-content: start;
 }
 
 .nbs .nbs-panel div.nb-cards .nb-card {
-  margin: 0;
+  flex: 0 0 calc(50% - 3px);
+  width: auto;
   min-width: 0;
+  margin: 0;
 }
 
 /* a small phone: a little less padding, so a half-width card keeps room for its words */

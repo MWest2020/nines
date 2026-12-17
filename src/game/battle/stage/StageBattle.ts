@@ -810,13 +810,14 @@ class StageBattle extends BattleOverlay {
     return false;
   }
 
-  /** The cards stand two by two on the scene (Mark, 16 Dec 2026); the grid's own column count, so a narrow
-   *  layout that falls back to one column moves the keyboard as one column too. */
+  /** The cards stand two by two on the scene (Mark, 16 Dec 2026): as many columns as cards stand in the first
+   *  row, read from the layout, so a layout that falls back to one column moves the keyboard as one column too. */
   protected override cardColumns(card: HTMLElement): number {
-    const list = card.parentElement;
-    if (!list) return 1;
-    const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
-    return cols > 0 ? cols : 1;
+    const cards = card.parentElement ? [...card.parentElement.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.classList.contains('nb-card')) : [];
+    const top = cards[0]?.offsetTop;
+    if (top === undefined) return 1;
+    const cols = cards.filter((c) => Math.abs(c.offsetTop - top) < 2).length;
+    return Math.max(1, cols);
   }
 
   // the base's effects: the scene plays its own with the lines

@@ -60,7 +60,7 @@ port.prompt.1: "\"Er luistert al iets op poort 8080, en het is niet van ons. Wel
 port.why: "ss -tlnp: t voor TCP, l voor luisterend, n voor nummers in plaats van namen, p voor het proces. Met sudo zie je ook processen van andere gebruikers."
 port.fair_why: "Half goed: dat laat zien dat er iets op 8080 luistert, maar niet welk proces. Voeg -p toe, en sudo, voor de naam en de PID."
 nightly.prompt.1: "\"Elke nacht om 03:00 loopt de schijf van web-01 vol en ligt de site plat.\""
-nightly.prompt.2: "\"Om 09:00 heeft iemand hem met de hand opgeruimd. Weer. Wat doe jij?\""
+nightly.prompt.2: "\"Om 09:00 heeft iemand hem met de hand opgeruimd. Weer. Hoe maak je er voorgoed een eind aan?\""
 nightly.rotate.text: "Uitzoeken wat er om 03:00 schrijft en het log rotatie en een limiet geven"
 nightly.rotate.why: "Precies. Pak de oorzaak aan: een job die zonder limiet schrijft. logrotate, of de eigen instelling van de app, houdt een paar gecomprimeerde dagen en gooit de rest weg."
 nightly.hand.text: "Elke ochtend met de hand blijven opruimen; het werkt"
