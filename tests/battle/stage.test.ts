@@ -170,17 +170,60 @@ describe('the message box, more', () => {
   });
 });
 
-describe("the scene's own fights ask their own question", () => {
-  it('a battle behind worldMap ends its question on something to answer, never a bare "What do you do?" or "What now?"', () => {
-    const generic = /(what do you do|what now|your move|wat doe je|wat doe jij|wat nu|jouw zet)[.?!]?["”]?$/i;
+describe('every fight asks its own question (Mark, 16 and 17 Dec 2026: "opvul hoeft niet. Ook niet voor de doelgroep")', () => {
+  it('a battle, live or behind a flag, ends its question on something to answer, never a bare "What do you do?", "What now?" or "Your move?"', () => {
+    const generic =
+      /(what do you do( first| now)?|what will you do|what now|now what|your move|your approach|what do we do first|what's your first move|wat doe je( eerst| nu| als eerste)?|wat doe jij|wat doen we eerst|wat ga je doen|wat nu|en nu|jouw zet|jouw aanpak)[.?!]?["”]?$/i;
     const dir = join(ROOT, 'content', 'quests');
-    const flagged = readdirSync(dir).filter((q) => existsSync(join(dir, q, 'battle.yaml')) && /^release:\s*worldMap\b/m.test(readFileSync(join(dir, q, 'quest.yaml'), 'utf8')));
-    expect(flagged.length).toBeGreaterThan(5);
-    for (const q of flagged) {
+    const battles = readdirSync(dir).filter((q) => existsSync(join(dir, q, 'battle.yaml')));
+    expect(battles.length).toBeGreaterThan(40);
+    for (const q of battles) {
       for (const lang of ['en', 'nl']) {
         const strings = parse(readFileSync(join(dir, q, 'locales', `${lang}.yaml`), 'utf8')) as Record<string, string>;
         for (const [k, v] of Object.entries(strings)) if (/\.prompt\.\d+$/.test(k)) expect(v.trim(), `${q} ${lang} ${k}`).not.toMatch(generic);
       }
+    }
+  });
+});
+
+describe('2-3 lines, then the fight (Mark, 17 Dec 2026: "2-3 dialogue, battle, let\'s go")', () => {
+  const bundle = contentWith(Object.keys(FLAGS));
+  const battles = bundle.quests.filter((q) => q.battle !== undefined);
+  /** The lines the scene tells before the first question or the first turn, without the rule (said only once). */
+  const opening = (id: string, spec: BattleSpec, practice: boolean, rule?: string): string[] => {
+    const s = S.openScreen(compileBattle(id, spec, { practice }), { turns: T.turnRulesOf(id, spec), bag: {} });
+    const until = s.transcript.findIndex((e) => e.kind === 'turn' || e.kind === 'attack' || e.kind === 'attacker');
+    const { rule: _unused, ...rest } = NAMES;
+    const names: G.StageNames = { ...rest, ...(rule ? { rule } : {}) };
+    return G.stageMessages(s.transcript.slice(0, until < 0 ? undefined : until), { foe: 0, me: 0 }, names).map((m) => m.text);
+  };
+
+  it('every battle has at most three intro lines in its content', () => {
+    expect(battles.length).toBeGreaterThan(40);
+    for (const q of battles) expect(q.battle!.intro.length, q.id).toBeLessThanOrEqual(3);
+  });
+
+  it('every battle opens with at most three lines before the fight, the long version too', () => {
+    for (const q of battles) {
+      for (const practice of [false, true]) {
+        const said = opening(q.id, q.battle!, practice);
+        expect(said.length, `${q.id}${practice ? ' (long version)' : ''}: ${said.join(' | ')}`).toBeLessThanOrEqual(3);
+        expect(said.join(' '), q.id).not.toMatch(/ui\.battle\.(long_version|pass_rule|leader\.rule)/);
+      }
+    }
+  });
+
+  it('the rule is a line only when the game asks for it: the first fight of its kind', () => {
+    expect(opening('q', LEADER, false, 'RULE')).toContain('RULE');
+    expect(opening('q', LEADER, false)).not.toContain('RULE');
+  });
+
+  it('no battle string explains the rules again every time: no forgiven misses, no "try again", no "uses your move" in the backpack\'s title', () => {
+    const meta = /forgiven|veroorloven|try again|probeer het opnieuw|nothing is lost|je verliest niets|only this fight starts over|alleen dit gevecht begint|your next miss|je volgende misser|fresh order|nieuwe volgorde|uses your move|kost je zet/i;
+    for (const lang of ['en', 'nl']) {
+      const strings = parse(readFileSync(join(ROOT, 'content', 'locales', `${lang}.yaml`), 'utf8')) as Record<string, string>;
+      const battle = Object.entries(strings).filter(([k]) => k.startsWith('ui.battle.') && !k.startsWith('ui.battle.item.') && k !== 'ui.battle.retry'); // a button's label, not a line
+      for (const [k, v] of battle) expect(v, `${lang} ${k}`).not.toMatch(meta);
     }
   });
 });
