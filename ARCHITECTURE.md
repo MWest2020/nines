@@ -661,8 +661,9 @@ battle was won only when Pressure reached 0, which in a battle whose stakes add 
 (`mainRounds`) and played in the long version: `compileBattle(id, spec, {practice: true})` keeps
 every round in its place and grows both meters by the share the extra rounds add to the stakes
 (and costs), so the long version balances like the short one. `open.ts` fights the long version
-when the quest is done (a replay pays nothing anyway) and the transcript says so
-(`ui.battle.long_version`). The main rounds of the trimmed battles add up to 120 (6 x 20).
+when the quest is done (a replay pays nothing anyway); since 17 Dec 2026 the opening no longer announces it (Mark:
+"2-3 dialogue, battle, let's go"): the round count shows the extra rounds and the end says the win pays nothing
+(`ui.battle.no_reward`). The main rounds of the trimmed battles add up to 120 (6 x 20).
 
 **Explanations, every time.** Every option, step and range has a `why` (locale key, both
 languages, enforced by the schema and the validator). After each answer the engine returns the
