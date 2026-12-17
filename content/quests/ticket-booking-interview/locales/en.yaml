@@ -83,7 +83,7 @@ confirm.capture.why: "Only once the tickets exist do you take the money. If the 
 confirm.mail.text: "Send the tickets by e-mail"
 confirm.mail.why: "Last. An e-mail cannot be taken back, so it goes out once everything it promises is true. Send it from a queue, so a mail outage cannot fail the booking."
 late.prompt.1: "\"It happens anyway: a payment method without separate authorisation, and the webhook says it succeeded 40 seconds after the hold expired. The seat already belongs to someone else.\""
-late.prompt.2: "\"What now?\""
+late.prompt.2: "\"How does your system handle that case?\""
 late.refund.text: "The seat stays with the second buyer. Refund the first or offer a comparable seat, and tell them at once."
 late.refund.why: "Best. The invariant wins: the second buyer's claim is valid and stays. A refund is cheap next to two people at one seat at the door. Offering a comparable seat keeps the sale, and the alert matters: a rising rate means holds are too short or payments too slow."
 late.first.text: "Give the seat to the first buyer: they paid, while the second may only hold it, so the first payment has the stronger claim."

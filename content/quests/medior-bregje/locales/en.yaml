@@ -11,7 +11,7 @@ opponent.encounter: "Bregje moves her bag off the bench. \"Got a minute? It's ab
 move.blame: "git blame"
 move.blame.line: "She runs git blame on the line. It's her own, from last Tuesday."
 move.nit: "Review comment"
-move.nit.line: "\"nit: and why not a rebase?\" she reads from her phone. Your next miss costs more."
+move.nit.line: "\"nit: and why not a rebase?\" she reads from her phone."
 move.stash: "Stash"
 move.stash.line: "She stashes her doubts, for now, and takes a sip of cold coffee."
 conflict.prompt.1: "\"git pull says CONFLICT in prices.yaml. Two of us changed the same line. How do you settle it?\""

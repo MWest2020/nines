@@ -272,7 +272,9 @@ def hanneke_lost(browser, origin: str) -> None:
         page.wait_for_timeout(80)
     check(page.locator(".nbs-live").inner_text() != first, "Enter goes on to the next line, and the live region says it")
     lines(page)
-    check("Two misses are forgiven" in (page.locator(".nb-log").text_content() or ""), "the knock-out rule is said at the start")
+    # her fight is the save's first Tech Leader fight: the knock-out rule is said, once, and nothing about misses
+    said = page.locator(".nb-log").text_content() or ""
+    check("down to 0 before your Confidence runs out" in said and "forgiven" not in said, "the knock-out rule is said at the start of a first leader fight")
     check(page.locator(".nb-actions-row [data-action]").evaluate_all("els => els.map(e => e.dataset.action)") == ["answer", "backpack", "walk-away"], "a turn: Answer, Backpack, Walk away")
     check(page.evaluate("document.activeElement.dataset.action") == "answer", "the menu has the keyboard: Answer first")
     page.screenshot(path=str(SHOTS / "03-hanneke-opens.png"))
@@ -379,6 +381,9 @@ def medior(browser, origin: str) -> None:
     page = open_game(browser, origin, save_json("medior-city", x, y, facing, {**done, "rate-limiter-interview": "done"}, lastTown="medior", visited=["junior", "medior"]))
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Tech Leader · Marloes"), "Marloes's fight opens")
+    # Hanneke is beaten in this save: a second leader fight does not say the knock-out rule again (Mark, 17 Dec 2026)
+    lines(page)
+    check("down to 0" not in (page.locator(".nb-log").text_content() or ""), "Marloes, the second leader: no rule line")
     page.screenshot(path=str(SHOTS / "14-marloes-opens.png"))
     rounds = fight(page, True, {3: "before:15-marloes-order.png", 5: "after:16-marloes-command.png"})
     check(rounds <= 8, f"Marloes is knocked out after {rounds} answers")
@@ -538,6 +543,22 @@ def battle_link(browser, origin: str) -> None:
         page.context.close()
 
 
+# the most a panel may leave empty under its last row (Send and Back, a margin and the plate's own padding)
+DEAD_SPACE = 32
+PANEL_GAP = """() => {
+  const b = document.querySelector('.nbs-bottom');
+  if (!b) return null;
+  const box = b.getBoundingClientRect();
+  let last = box.top;
+  for (const e of b.querySelectorAll('button, .nb-card, .nbs-question, p, li, input')) {
+    const r = e.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    last = Math.max(last, Math.min(r.bottom, box.bottom));
+  }
+  return { gap: Math.round(box.bottom - last), panel: Math.round(box.height), scene: Math.round(document.querySelector('.nbs-arena').getBoundingClientRect().height) };
+}"""
+
+
 def moves_grid(browser, origin: str) -> None:
     """Mark's mail of 16 Dec 2026 on the scene: no generic prompt after the question, the moves two by two, the
     figures' outline a pixel thicker; on a small phone and on a laptop alike."""
@@ -554,8 +575,12 @@ def moves_grid(browser, origin: str) -> None:
         try:
             page.goto(origin + BASE + f"?battle={fight}")
             page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=20000)
-            lines(page)
+            told = lines(page)
             page.wait_for_selector(".nbs-menu")
+            # 2-3 lines, then the fight (Mark, 17 Dec 2026): a link's test save has fought before, so no rule, no misses
+            said = page.locator(".nb-log").text_content() or ""
+            check(re.search(r"down to 0|forgiven|To pass", said) is None, f"{name}: the rule is not said again: {' '.join(said.split())[:160]}")
+            check(told <= 4, f"{name}: a short opening ({told} taps on Next)")
             box = page.locator(".nbs-msg-text").inner_text()
             check(asked in box, f"{name}: the scenario's question waits in the message box")
             check(re.search(r"your move|what do you do", box, re.I) is None, f"{name}: no generic prompt after it: {' '.join(box.split())[:90]}")
@@ -608,6 +633,10 @@ def moves_grid(browser, origin: str) -> None:
             port = page.locator(".nb-answer").bounding_box()
             check(last is not None and port is not None and last["y"] >= port["y"] - 1 and last["y"] + last["height"] <= send["y"] + 1, f"{name}: the second row scrolls into view, whole, above Send: {last}")
             cards.nth(0).scroll_into_view_if_needed()
+            # Mark, 17 Dec 2026: "the answer has a large black useless space": the panel is as tall as the question,
+            # the moves and Send, and the scene keeps the rest; no empty band under Send, or the window is full
+            gap = page.evaluate(PANEL_GAP)
+            check(gap is not None and gap["gap"] <= DEAD_SPACE, f"{name}: no empty area under the moves (at most {DEAD_SPACE} px): {gap}")
             page.screenshot(path=str(SHOTS / f"41-moves-{fight}-{size}-cards.png"))
             ids = cards.evaluate_all("els => els.map(e => e.dataset.id)")
             cards.nth(0).focus()

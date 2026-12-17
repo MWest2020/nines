@@ -197,8 +197,8 @@ predictable on a phone.)
 The mentor hint (release flag `mentorHints`) stays terminal-only.
 
 **Losing: to the café.** Mark's answer 4: "be transferred to the local cafe and have someone say it happens to
-the best or something". The end screen says what you keep (everything: money, quests, items, badges, tokens)
-and what you lose (this fight: the leader is back at full Resolve). Its only button is **Head back**; there is
+the best or something". The end screen's only button is **Head back** (since 17 Dec 2026 it no longer lists what you keep: the café's
+line says nothing is taken, and the player finds the rest out; DESIGN.md, 2–3 lines, then the fight); there is
 no "Try again" on the spot. A line says you end up in the last town's café with a cup in your hands, the world
 fades, and you stand in the café of the last town you walked into (`lastTown`, section 5; `cafe` per town in
 content/roadmap.yaml: Café Localhost in Junior Village, the Byte Bakery in Medior City, Kernel Koffie in

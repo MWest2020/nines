@@ -24,7 +24,7 @@ lead.manager.text: "Wachten tot de engineering manager erbij is en laat die bepa
 lead.manager.why: "Zwak. Elke minuut wachten zijn mislukte bestellingen. Wie dienst heeft leidt, tot iemand het gesprek bewust overneemt."
 mitigate.attack: "De foutratio klimt naar 16%."
 mitigate.prompt.1: "Het dashboard: de 5xx-ratio steeg om 02:09 van 0,3% naar 16%, alleen op de canary-pods van checkout 1.42.0. De oude 1.41.0-pods zijn in orde."
-mitigate.prompt.2: "Stella: \"Wat doen we eerst?\""
+mitigate.prompt.2: "Stella: \"Hoe kunnen klanten weer betalen?\""
 mitigate.rollback.text: "Checkout nu terugdraaien naar 1.41.0; uitzoeken waarom 1.42.0 faalt als de klanten veilig zijn."
 mitigate.rollback.why: "Beste. De data wijst naar één wijziging en een versie die werkt is één stap weg. Eerst de schade stoppen, dan begrijpen: de oorzaak kan wachten, mislukte bestellingen niet."
 mitigate.scale.text: "Meer 1.41.0-pods starten, zodat de canary een kleiner deel van het verkeer krijgt."

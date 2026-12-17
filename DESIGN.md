@@ -1390,7 +1390,7 @@ own plates, never HP; out of confidence, never fainting. Since M2 a leader gives
   it counts, half-right lines count half), with a right line shown after a miss. At half Resolve she opens her
   runbook: "Fine. Production questions." Hints cost a token, as everywhere.
 - **Losing** ("Out of confidence", or out of questions with her still standing) has no Try again: the end
-  screen says what you keep (everything) and its button is **Head back**; a line says you end up in the last
+  screen's button is **Head back** (it no longer lists what you keep since 17 Dec 2026; the café says nothing is taken); a line says you end up in the last
   town's café with a cup in your hands, the world fades into Café Localhost (the Byte Bakery in Medior City),
   and Dewi (Lotte) says it happens to the best of us. No money is taken (Mark's answer 4).
 - **Winning** pays (€300, 40 XP), lights a Career Trail stone, gives the **Village Operator** badge (its own seal,
@@ -1483,7 +1483,7 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
   The player's name is the intro's (Nines unless they typed another).
 - **The message box** along the bottom types each line out (a terminal cursor while it types) and waits: a tap,
   Enter, Space or **Next** shows the rest of a line at once, then the next one. A line is one thing that happens:
-  the opening line, the rule, "Hanneke is quicker.", the opponent's move with its name in gold over what it says
+  the opening line, the rule (only in the player's first fight of its kind), "Hanneke is quicker.", the opponent's move with its name in gold over what it says
   ("Hanneke: Pager / Her pager buzzes on the table..."), "Nines's Confidence: −8", "Nines is Rattled now.", the
   grade and the damage ("✓ Spot on · Critical hit! / Hanneke's Resolve: −20"), each explanation, a right command
   after a miss, a coffee, a haiku's three lines, a phase line. A bar drains (or fills) as its line comes up,
@@ -1491,11 +1491,26 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
   Nothing generic follows it (Mark, 16 Dec 2026, on "Your move. What do you do?": "Moet weg. Overbodig, is wat
   elke AI zegt"): the scenario's own question is the prompt, in the box and in the live region alike, and a fight on
   the scene ends its question on something to answer ("How do you get it merged?"), never a bare "What do you do?"
-  or "What now?" (a unit test checks every battle behind `worldMap`).
+  or "What now?" (a unit test checks every battle, live or behind a flag; since 17 Dec 2026 the live battles too, Mark:
+  "opvul hoeft niet. Ook niet voor de doelgroep").
 - **The menu** beside the message box: Answer · Backpack (n) · Walk away, one under the other (in a row on a
   phone in portrait), arrows and Tab move, Enter picks. Answer and Backpack open the panel where the message box
   was: the question, then the cards or the `$` prompt, or the backpack, with Back and Send as in the war room.
   Send plays the turn out as lines, then the menu comes back.
+- **2–3 lines, then the fight** (Mark, 17 Dec 2026: "you don't need to state a miss is allowed etc, a player should
+  find out themselves a bit here, not spoonfeed with every battle. 2-3 dialogue, battle, let's go"). A fight opens with
+  at most three lines: the fight's own intro and its opening line. The rule (the pass mark, a Tech Leader's
+  knock-out) is said only in the player's first fight of its kind, on its first try, without the misses it forgives; the long
+  version is not announced (the round count shows it, the end says it pays nothing); the end screen says no "nothing is
+  lost, try again" and no "practice again for a fresh order"; the backpack's title is only its name (each item says
+  what it does); a move's line is what the opponent says or does, not the rule it changes ("Your next miss costs more"
+  is gone: the box shows Rattled). A unit test counts every battle's
+  opening and refuses those words in `ui.battle.*`.
+- **The panel is as tall as what it holds** (Mark, 17 Dec 2026: "the answer has a large black useless space, needs to
+  adjust"). With the moves, the prompt or the backpack up, the panel under the scene is the question, the cards and
+  Back · Send, no taller; the scene keeps the rest of the window, on a phone and a laptop alike. Only a window too short
+  for the panel scrolls it (the scene never shrinks below a strip); the end and the log, which are long, still take
+  two thirds. The world-map smoke measures the empty band under Send at 360 × 640 and 1280 × 800.
 - **The moves two by two** (Mark, 16 Dec 2026: "Moves niet onder elkaar, maar 2×2, snap je?"; AGENTS.md rule 1).
   On the scene a pick round's cards stand in two columns of equal width, on a phone too: read left to right, row
   by row, which is also the Tab order; Left and Right move a card, Up and Down a row; a long line wraps inside its
@@ -1519,7 +1534,7 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
   with a label, a level and the numbers; the transcript of the war room is still there, one button away (**Log**
   in the header, Escape or the button again goes back); the keyboard never leaves the scene's controls.
 - **Phones.** Portrait: the scene on top, the message box and the menu (three buttons in a row) under it; with the
-  panel up the scene shrinks to a strip and the boxes lose their labels. Landscape: the scene on the left, the
+  panel up the scene keeps what the panel leaves (at least a strip) and the boxes lose their labels. Landscape: the scene on the left, the
   message box, menu and panel on the right.
 - **Never**, as everywhere: the franchise's figures, fonts, rounded white boxes, cursor triangle, its menu words,
   "HP", "fainted", "used ...!", "It's super effective", its sounds; and the war room stays for every other battle.
@@ -2299,7 +2314,8 @@ figures, frames and words; The battle scene, above.)
 - **Passing (Mark, 3 Dec 2026: "quests mogen gehaald worden met 80 confidence score of hoger").**
   After the last question a battle is won when Confidence is at **80%** of full or above; a badge
   exam at **75%** (`PASS_MARK` in `src/core/pass.ts`). The player's plate shows Confidence in
-  percent with a tick at the pass mark, the transcript says the rule when the fight starts, and the
+  percent with a tick at the pass mark, the transcript says the rule when the player's first fight of its kind starts
+  (only then: Mark, 17 Dec 2026, "a player should find out themselves a bit here, not spoonfeed with every battle"), and the
   end screen says the score beside it: "Passed: 95% (needed: 80%)", "Niet gehaald: 70% (nodig:
   80%)". The opponent's meter need not reach 0.
 - **Answers.** Cards that span the width under the transcript, picked by tap or click and

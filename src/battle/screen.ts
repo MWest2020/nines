@@ -199,8 +199,8 @@ function begin(b: CompiledBattle, quest: string, state: BattleState, turns: Turn
     ...(first !== undefined ? [{ kind: 'announce' as const, text: questKey(quest, first) }] : []),
     { kind: 'encounter' as const },
     ...rest.map((k) => ({ kind: 'narration' as const, text: questKey(quest, k) })),
-    // the long version, after a win: say so, and that it pays nothing (#58)
-    ...(b.practice ? [{ kind: 'narration' as const, text: 'ui.battle.long_version' }] : []),
+    // the long version after a win is not announced: the round count shows it, and the end says it pays nothing (#58;
+    // Mark, 17 Dec 2026: "2-3 dialogue, battle, let's go")
   ];
   const screen: Screen = { battle: b, quest, state, phase: 'answer', view, selection: freshSelection(view), transcript, debrief: [], last: null, turns };
   if (turns) return startTurn({ ...screen, turns: { ...turns, ts: T.startTurns() } }, true);

@@ -11,7 +11,7 @@ opponent.encounter: "Bregje haalt haar tas van het bankje. \"Heb je een minuutje
 move.blame: "git blame"
 move.blame.line: "Ze draait git blame op de regel. Het is haar eigen regel, van vorige dinsdag."
 move.nit: "Reviewopmerking"
-move.nit.line: "\"nit: en waarom geen rebase?\" leest ze voor van haar telefoon. Je volgende misser kost meer."
+move.nit.line: "\"nit: en waarom geen rebase?\" leest ze voor van haar telefoon."
 move.stash: "Stash"
 move.stash.line: "Ze stasht haar twijfels, voorlopig, en neemt een slok koude koffie."
 conflict.prompt.1: "\"git pull zegt CONFLICT in prices.yaml. We hebben allebei dezelfde regel veranderd. Hoe los je het op?\""

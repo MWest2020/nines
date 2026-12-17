@@ -24,7 +24,7 @@ lead.manager.text: "Wait for the engineering manager to join and decide who lead
 lead.manager.why: "Weak. Every minute waiting is checkouts failing. The on-call person leads until someone else takes over the call on purpose."
 mitigate.attack: "The error ratio climbs to 16%."
 mitigate.prompt.1: "The dashboard: the 5xx ratio rose from 0.3% to 16% at 02:09, only on the canary pods of checkout 1.42.0. The old 1.41.0 pods are fine."
-mitigate.prompt.2: "Stella: \"What do we do first?\""
+mitigate.prompt.2: "Stella: \"How do we get customers paying again?\""
 mitigate.rollback.text: "Roll checkout back to 1.41.0 now; find out why 1.42.0 fails after customers are safe."
 mitigate.rollback.why: "Best. The data points at one change and a known-good version is one step away. Mitigate first, understand second: the root cause can wait, failed orders cannot."
 mitigate.scale.text: "Add more pods of 1.41.0 so the canary takes a smaller share of the traffic."
