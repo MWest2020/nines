@@ -220,20 +220,21 @@ describe('2-3 lines, then the fight (Mark, 17 Dec 2026: "2-3 dialogue, battle, l
   });
 
   it('no battle string explains the rules again every time: no forgiven misses, no "try again", no "uses your move" in the backpack\'s title', () => {
-    const meta = /forgiven|veroorloven|try again|probeer het opnieuw|nothing is lost|je verliest niets|only this fight starts over|alleen dit gevecht begint|your next miss|je volgende misser|fresh order|nieuwe volgorde|uses your move|kost je zet/i;
+    const meta = /forgive|let slide|vergeef|laat ik gaan|veroorloven|try again|probeer het opnieuw|nothing is lost|je verliest niets|only this fight starts over|alleen dit gevecht begint|your next miss|je volgende misser|fresh order|nieuwe volgorde|uses your move|kost je zet/i;
     for (const lang of ['en', 'nl']) {
       const strings = parse(readFileSync(join(ROOT, 'content', 'locales', `${lang}.yaml`), 'utf8')) as Record<string, string>;
       const battle = Object.entries(strings).filter(([k]) => k.startsWith('ui.battle.') && !k.startsWith('ui.battle.item.') && k !== 'ui.battle.retry'); // a button's label, not a line
       for (const [k, v] of battle) expect(v, `${lang} ${k}`).not.toMatch(meta);
     }
-    // an opponent's moves in each fight's own locale say what happens, not the rule it changes
+    // an opponent's moves and offer lines in each fight's own locale say what happens, not the rule it changes
     const dir = join(ROOT, 'content', 'quests');
     let moves = 0;
     for (const q of readdirSync(dir).filter((x) => existsSync(join(dir, x, 'battle.yaml')))) {
       for (const lang of ['en', 'nl']) {
         const strings = parse(readFileSync(join(dir, q, 'locales', `${lang}.yaml`), 'utf8')) as Record<string, string>;
         for (const [k, v] of Object.entries(strings)) {
-          if (!/^move\.[^.]+\.line$/.test(k)) continue;
+          // the moves, and what the giver says before the fight
+          if (!/^move\.[^.]+\.line$|^offer\.\d+$/.test(k)) continue;
           moves++;
           expect(v, `${q} ${lang} ${k}`).not.toMatch(meta);
         }
