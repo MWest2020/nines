@@ -203,6 +203,16 @@
 .nbs-fig {
   position: relative;
   line-height: 0;
+  /* the figures' ink outline one pixel thicker (Mark, 16 Dec 2026: "Outline 1 pixel dikker van de characters"):
+     one more pixel of ink all round the silhouette, a pixel of the figure's own scale (whole screen pixels,
+     --kf and --km), so it stays crisp; the drawn outline inside it is unchanged */
+  --k: var(--kf);
+  filter: drop-shadow(calc(1px * var(--k)) 0 0 var(--ink)) drop-shadow(calc(-1px * var(--k)) 0 0 var(--ink))
+    drop-shadow(0 calc(1px * var(--k)) 0 var(--ink)) drop-shadow(0 calc(-1px * var(--k)) 0 var(--ink));
+}
+
+.nbs-fig-me {
+  --k: var(--km);
 }
 
 .nbs-fig img,
@@ -433,12 +443,6 @@
   white-space: pre-wrap;
 }
 
-.nbs-prompt {
-  display: inline-block;
-  margin-top: 6px;
-  color: var(--gold);
-}
-
 .nbs-question-who {
   display: block;
   color: var(--mist);
@@ -515,6 +519,29 @@
   flex: 1 1 auto;
   overflow-y: auto;
   border-top: 0;
+}
+
+/* the moves two by two (Mark, 16 Dec 2026: "Moves niet onder elkaar, maar 2×2"): a pick list's cards in two
+   columns of equal width, read left to right, row by row; a long line wraps inside its card. An order list keeps
+   its one column: its steps are a sequence top to bottom. */
+.nbs .nbs-panel div.nb-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+}
+
+.nbs .nbs-panel div.nb-cards .nb-card {
+  margin: 0;
+  min-width: 0;
+}
+
+/* a small phone: a little less padding, so a half-width card keeps room for its words */
+@media (max-width: 420px) {
+  .nbs .nbs-panel div.nb-cards .nb-card {
+    gap: 6px;
+    padding: 8px 8px 8px 6px;
+  }
 }
 
 .nbs-question {

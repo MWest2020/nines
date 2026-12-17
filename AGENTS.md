@@ -3,7 +3,7 @@
 Read this, then ARCHITECTURE.md and DESIGN.md, before changing anything. These rules come
 from Mark's brief (26 Nov 2026, rule 3 revised 27 Nov 2026, two scoped exceptions to rule 1 on
 30 Nov 2026, scoped exceptions to rules 2 and 3 on 8 Dec 2026, a scoped exception to rule 3 on 10 Dec
-2026, a third and a fourth scoped exception to rule 1 and one to rule 3 on 15 Dec 2026); a reviewer blocks a pull request
+2026, a third and a fourth scoped exception to rule 1 and one to rule 3 on 15 Dec 2026, a fifth to rule 1 on 16 Dec 2026); a reviewer blocks a pull request
 that breaks one.
 
 ## Hard constraints
@@ -66,6 +66,11 @@ that breaks one.
    of its text. Every other battle keeps the war room, and with the flag off the scene is not in the build. On the
    scene the turn layer's row of (b) becomes that menu beside the message box, a level shows in each box and
    three short jingles of our own play: those three points of (b) and of DESIGN.md's Never list give way here.
+   **Scoped exception (Mark, 16 Dec 2026, his mail on the battle scene):** "Moves niet onder elkaar, maar 2×2, snap
+   je?" On the battle scene (release flag `worldMap`) a pick round's answer cards, the moves, stand two by two
+   instead of one under the other. That is all that comes back: the menu stays our three items Answer · Backpack ·
+   Walk away beside the message box, never a two-by-two box of menu words; the cards keep our own frames, words and
+   move labels; an order round and the war room keep one column (DESIGN.md, The battle scene).
 2. **Every asset is recorded.** A row in ASSETS.md (path, source, author, licence) in the same
    commit that adds the file. `npm test` fails on an unlisted binary outside `content/`. A
    quest sprite records its source and licence in its `npc.yaml` (licence `CC0-1.0`).

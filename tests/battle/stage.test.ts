@@ -150,6 +150,22 @@ describe('the message box, more', () => {
       for (const [k, v] of scene) expect(`${k}: ${v}`).not.toMatch(/faint|flauw|\bHP\b|effective|effectief|\bused\b|gebruikt/i);
     }
   });
+
+  it('adds no generic prompt after the question, in any language (Mark, 16 Dec 2026: "Moet weg. Overbodig")', () => {
+    // a prompt on its own ("Your move.", "What do you do?"), not the words in a sentence ("a coffee uses your move")
+    const filler = /(^|[.!?]\s+|")(your move\b|what do you do\?|what will you do\?|what now\?|jouw zet\b|wat doe je\?|wat ga je doen\?|wat nu\?)/i;
+    for (const lang of ['en', 'nl']) {
+      for (const file of [join(ROOT, 'content', 'locales', `${lang}.yaml`), join(ROOT, 'content', 'locales', 'release', 'worldMap', `${lang}.yaml`)]) {
+        const strings = parse(readFileSync(file, 'utf8')) as Record<string, string>;
+        const battle = Object.entries(strings).filter(([k]) => k.startsWith('ui.battle.'));
+        expect(battle.length).toBeGreaterThan(10);
+        for (const [k, v] of battle) expect(v, k).not.toMatch(filler);
+      }
+    }
+    const stage = readFileSync(join(ROOT, 'src', 'game', 'battle', 'stage', 'StageBattle.ts'), 'utf8');
+    expect(stage).not.toContain('ui.battle.turn.pick');
+    expect(stage).not.toContain('nbs-prompt');
+  });
 });
 
 describe('levels on the boxes', () => {

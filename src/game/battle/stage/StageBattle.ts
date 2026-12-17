@@ -438,7 +438,8 @@ class StageBattle extends BattleOverlay {
     if (key === this.announced) return;
     this.announced = key;
     const q = G.questionOf(s.transcript, s.view.round.id, this.t);
-    this.live.replaceChildren(el('span', undefined, [this.o.speaker, q, this.t('ui.battle.turn.pick')].filter(Boolean).join(' ')));
+    // the question alone: no generic "your move" line after it (Mark, 16 Dec 2026: "Moet weg. Overbodig")
+    this.live.replaceChildren(el('span', undefined, [this.o.speaker, q].filter(Boolean).join(' ')));
   }
 
   /** A tap, Enter or Space: show the rest of the line, or the next line. */
@@ -710,7 +711,7 @@ class StageBattle extends BattleOverlay {
     const { t, s } = this;
     const box = el('div', 'nbs-menu nb-actions-row');
     box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', t('ui.battle.turn.pick'));
+    box.setAttribute('aria-label', t('ui.battle.turn.actions'));
     const item = (action: string, label: string, run: () => void) => {
       const b = el('button', 'nbs-menu-item', label);
       b.type = 'button';
@@ -761,7 +762,7 @@ class StageBattle extends BattleOverlay {
       // the question waits in the message box while the menu is open
       this.stopTyping();
       const q = s.view ? G.questionOf(s.transcript, s.view.round.id, this.t) : '';
-      this.msgText.replaceChildren(...(q ? [el('span', 'nbs-question-who', this.o.speaker), el('span', 'nbs-q', q), el('br')] : []), el('span', 'nbs-prompt', this.t('ui.battle.turn.pick')));
+      this.msgText.replaceChildren(...(q ? [el('span', 'nbs-question-who', this.o.speaker), el('span', 'nbs-q', q)] : []));
       this.msg.classList.remove('nbs-typing');
     }
   }
@@ -807,6 +808,15 @@ class StageBattle extends BattleOverlay {
       return true;
     }
     return false;
+  }
+
+  /** The cards stand two by two on the scene (Mark, 16 Dec 2026); the grid's own column count, so a narrow
+   *  layout that falls back to one column moves the keyboard as one column too. */
+  protected override cardColumns(card: HTMLElement): number {
+    const list = card.parentElement;
+    if (!list) return 1;
+    const cols = getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
+    return cols > 0 ? cols : 1;
   }
 
   // the base's effects: the scene plays its own with the lines

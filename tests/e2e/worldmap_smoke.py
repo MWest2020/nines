@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -506,7 +507,8 @@ def battle_link(browser, origin: str) -> None:
         page.on("pageerror", lambda e: ERRORS.append(str(e)))
         try:
             page.goto(origin + BASE + query)
-            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=10000)
+            # 20 s: a loaded CI runner once took longer than 10 s to open the fight
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=20000)
             page.wait_for_timeout(1200)
             check(page.locator(f".nbs-arena[data-backdrop='{backdrop}']").count() == 1, f"{query}: the fight opens at once, in front of the {backdrop} backdrop")
             check(page.locator(".nbs-bd-blink, .nbs-bd-drift").count() >= 1, f"{query}: the backdrop has a layer that moves")
@@ -521,6 +523,65 @@ def battle_link(browser, origin: str) -> None:
         check(page.locator(".nb-battle").count() == 0 and game(page)["player"]["map"] == "junior-village", "?battle= with a name no fight has: the ordinary game")
     finally:
         page.context.close()
+
+
+def moves_grid(browser, origin: str) -> None:
+    """Mark's mail of 16 Dec 2026 on the scene: no generic prompt after the question, the moves two by two, the
+    figures' outline a pixel thicker; on a small phone and on a laptop alike."""
+    for name, vp, mobile in (("phone", {"width": 360, "height": 640}, True), ("desktop", {"width": 1280, "height": 800}, False)):
+        extra = {"is_mobile": True, "has_touch": True, "device_scale_factor": 2} if mobile else {}
+        ctx = browser.new_context(locale="en-US", viewport=vp, **extra)
+        ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith("http://127.0.0.1:") and not r.url.startswith(("data:", "blob:")) else None)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: ERRORS.append(str(e)))
+        page.emulate_media(reduced_motion="reduce")
+        try:
+            page.goto(origin + BASE + "?battle=hanneke")
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=20000)
+            lines(page)
+            page.wait_for_selector(".nbs-menu")
+            box = page.locator(".nbs-msg-text").inner_text()
+            check("look first?" in box, f"{name}: the scenario's question waits in the message box")
+            check(re.search(r"your move|what do you do", box, re.I) is None, f"{name}: no generic prompt after it: {' '.join(box.split())[:90]}")
+            live = page.locator(".nbs-live").inner_text()
+            check(re.search(r"your move|what do you do", live, re.I) is None, f"{name}: nor in the live region")
+            for who in ("foe", "me"):
+                f = page.locator(f".nbs-fig-{who}").evaluate("e => getComputedStyle(e).filter")
+                check(f.count("drop-shadow") == 4, f"{name}: the {who} figure has its outline a pixel thicker")
+            k = page.locator(".nbs-arena").evaluate("e => getComputedStyle(e).getPropertyValue('--kf')")
+            off = page.locator(".nbs-fig-foe").evaluate("e => getComputedStyle(e).filter")
+            check(f"{int(k)}px 0px 0px" in off, f"{name}: one pixel of the figure's own scale ({k} px): {off[:60]}")
+            page.screenshot(path=str(SHOTS / f"40-moves-{name}-menu.png"))
+            page.locator("[data-action='answer']").click()
+            page.wait_for_selector(".nb-answer .nb-card")
+            page.wait_for_timeout(200)
+            cards = page.locator(".nb-answer div.nb-cards .nb-card")
+            n = cards.count()
+            check(n == 4, f"{name}: four moves")
+            b = [cards.nth(i).bounding_box() for i in range(n)]
+            check(abs(b[0]["y"] - b[1]["y"]) < 1 and abs(b[2]["y"] - b[3]["y"]) < 1 and b[2]["y"] > b[0]["y"], f"{name}: two by two, two rows")
+            check(abs(b[0]["x"] - b[2]["x"]) < 1 and b[1]["x"] > b[0]["x"] + b[0]["width"] - 1, f"{name}: two columns")
+            for i, c in enumerate(b):
+                check(c["x"] >= 0 and c["x"] + c["width"] <= vp["width"], f"{name}: move {i + 1} within the screen's width")
+            wide = cards.evaluate_all("els => els.filter(e => e.scrollWidth > e.clientWidth + 1).length")
+            check(wide == 0, f"{name}: no card's text runs out of it")
+            check(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"{name}: no sideways scroll")
+            send = page.locator("[data-action='send']").bounding_box()
+            check(send is not None and send["y"] + send["height"] <= vp["height"] and send["x"] + send["width"] <= vp["width"], f"{name}: Send is on screen: {send}")
+            check(b[0]["y"] + b[0]["height"] <= send["y"], f"{name}: the first row of moves is on screen above Send")
+            page.screenshot(path=str(SHOTS / f"41-moves-{name}-cards.png"))
+            ids = cards.evaluate_all("els => els.map(e => e.dataset.id)")
+            cards.nth(0).focus()
+            page.keyboard.press("ArrowRight")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[1], f"{name}: Right moves to the next move")
+            page.keyboard.press("ArrowDown")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[3], f"{name}: Down moves a row")
+            page.keyboard.press("ArrowLeft")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[2], f"{name}: Left moves back a move")
+            page.keyboard.press("ArrowUp")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[0], f"{name}: Up moves a row back")
+        finally:
+            ctx.close()
 
 
 def production(browser, origin: str) -> None:
@@ -559,6 +620,7 @@ def main() -> int:
         phone(browser, origin)
         phone_scene(browser, origin)
         battle_link(browser, origin)
+        moves_grid(browser, origin)
         httpd.shutdown()
         httpd, origin = serve_preview(DIST)
         production(browser, origin)

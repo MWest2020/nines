@@ -803,7 +803,7 @@ export class BattleOverlay {
     const { t, s } = this;
     const box = el('div', 'nb-actions-row');
     box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', t('ui.battle.turn.pick'));
+    box.setAttribute('aria-label', t('ui.battle.turn.actions'));
     const answer = this.button(t('ui.battle.turn.answer'), () => {
       this.set(S.choose(this.s, 'answer'));
       this.focusFirst();
@@ -819,7 +819,8 @@ export class BattleOverlay {
     away.dataset.action = 'walk-away';
     box.append(answer, pack, away);
     const wrap = el('div', 'nb-act');
-    wrap.append(el('p', 'nb-instr', t('ui.battle.turn.pick')), box);
+    // the question stands above; no generic "your move" line under it (Mark, 16 Dec 2026)
+    wrap.append(box);
     return wrap;
   }
 
@@ -1222,6 +1223,11 @@ export class BattleOverlay {
     items[nextIndex]!.focus();
   }
 
+  /** How many cards stand side by side: one here; the battle scene lays them out two by two. */
+  protected cardColumns(_card: HTMLElement): number {
+    return 1;
+  }
+
   protected cardKey(e: KeyboardEvent, card: HTMLElement): void {
     const cards = [...this.answer.querySelectorAll<HTMLElement>('.nb-card')];
     const i = cards.indexOf(card);
@@ -1241,8 +1247,14 @@ export class BattleOverlay {
       this.rove(c);
       c.focus();
     };
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') go(i + 1);
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') go(i - 1);
+    // in a grid of cards (the battle scene's two columns) Up and Down move a row, Left and Right a card;
+    // in one column every arrow moves a card, as before
+    const cols = Math.max(1, Math.min(this.cardColumns(card), cards.length));
+    const n = cards.length;
+    if (e.key === 'ArrowRight') go(i + 1);
+    else if (e.key === 'ArrowLeft') go(i - 1);
+    else if (e.key === 'ArrowDown') go(i + cols < n ? i + cols : i % cols);
+    else if (e.key === 'ArrowUp') go(i - cols >= 0 ? i - cols : i % cols + cols * Math.floor((n - 1 - (i % cols)) / cols));
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(cards.length - 1);
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
