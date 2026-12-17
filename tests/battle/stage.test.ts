@@ -2,7 +2,7 @@
 // transcript retold as lines that move the bars in order and end where the state is; the levels; the player's
 // back dressed in the outfit; and the art script's back sheet in the shapes and keys the game expects.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -149,6 +149,64 @@ describe('the message box, more', () => {
       expect(scene.length).toBeGreaterThan(20);
       for (const [k, v] of scene) expect(`${k}: ${v}`).not.toMatch(/faint|flauw|\bHP\b|effective|effectief|\bused\b|gebruikt/i);
     }
+  });
+
+  it('adds no generic prompt after the question, in any language (Mark, 16 Dec 2026: "Moet weg. Overbodig")', () => {
+    // a prompt on its own ("Your move.", "What do you do?"), not the words in a sentence ("a coffee uses your move")
+    const filler = /(^|[.!?]\s+|")(your move\b|what do you do\?|what will you do\?|what now\?|jouw zet\b|wat doe je\?|wat ga je doen\?|wat nu\?)/i;
+    for (const lang of ['en', 'nl']) {
+      for (const file of [join(ROOT, 'content', 'locales', `${lang}.yaml`), join(ROOT, 'content', 'locales', 'release', 'worldMap', `${lang}.yaml`)]) {
+        const strings = parse(readFileSync(file, 'utf8')) as Record<string, string>;
+        const battle = Object.entries(strings).filter(([k]) => k.startsWith('ui.battle.'));
+        expect(battle.length).toBeGreaterThan(10);
+        for (const [k, v] of battle) expect(v, k).not.toMatch(filler);
+      }
+    }
+    for (const file of ['stage/StageBattle.ts', 'BattleOverlay.ts']) {
+      const src = readFileSync(join(ROOT, 'src', 'game', 'battle', file), 'utf8');
+      expect(src, file).not.toContain('ui.battle.turn.pick');
+      expect(src, file).not.toContain('nbs-prompt');
+    }
+  });
+});
+
+describe("the scene's own fights ask their own question", () => {
+  it('a battle behind worldMap ends its question on something to answer, never a bare "What do you do?" or "What now?"', () => {
+    const generic = /(what do you do|what now|your move|wat doe je|wat doe jij|wat nu|jouw zet)[.?!]?["”]?$/i;
+    const dir = join(ROOT, 'content', 'quests');
+    const flagged = readdirSync(dir).filter((q) => existsSync(join(dir, q, 'battle.yaml')) && /^release:\s*worldMap\b/m.test(readFileSync(join(dir, q, 'quest.yaml'), 'utf8')));
+    expect(flagged.length).toBeGreaterThan(5);
+    for (const q of flagged) {
+      for (const lang of ['en', 'nl']) {
+        const strings = parse(readFileSync(join(dir, q, 'locales', `${lang}.yaml`), 'utf8')) as Record<string, string>;
+        for (const [k, v] of Object.entries(strings)) if (/\.prompt\.\d+$/.test(k)) expect(v.trim(), `${q} ${lang} ${k}`).not.toMatch(generic);
+      }
+    }
+  });
+});
+
+describe('the moves two by two (Mark, 16 Dec 2026: "Moves niet onder elkaar, maar 2×2")', () => {
+  const walk = (keys: string[], n: number, cols: number, from = 0) => keys.map((k) => (from = S.gridStep(k, from, n, cols)!));
+
+  it('four moves: Right and Left a card, Down and Up a row, each wrapping round', () => {
+    expect(walk(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'], 4, 2)).toEqual([1, 3, 2, 0]);
+    expect(walk(['ArrowUp', 'ArrowUp'], 4, 2)).toEqual([2, 0]);
+    expect(walk(['ArrowDown', 'ArrowDown'], 4, 2, 1)).toEqual([3, 1]);
+    expect(walk(['ArrowLeft', 'ArrowRight'], 4, 2)).toEqual([3, 0]);
+  });
+
+  it('an odd count: the lone last card is reached by its column and left the same way', () => {
+    expect(walk(['ArrowUp'], 3, 2)).toEqual([2]);
+    expect(walk(['ArrowUp'], 3, 2, 1)).toEqual([1]);
+    expect(walk(['ArrowDown', 'ArrowDown'], 5, 2, 1)).toEqual([3, 1]);
+    expect(walk(['ArrowDown', 'ArrowDown', 'ArrowDown'], 5, 2)).toEqual([2, 4, 0]);
+  });
+
+  it('one column (the war room) moves a card for every arrow, as before', () => {
+    expect(walk(['ArrowDown', 'ArrowRight', 'ArrowDown', 'ArrowDown'], 4, 1)).toEqual([1, 2, 3, 0]);
+    expect(walk(['ArrowUp', 'ArrowLeft'], 4, 1)).toEqual([3, 2]);
+    expect(S.gridStep('Enter', 0, 4, 2)).toBeNull();
+    expect(S.gridStep('ArrowDown', 0, 0, 2)).toBeNull();
   });
 });
 

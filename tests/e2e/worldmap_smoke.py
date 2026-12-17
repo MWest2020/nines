@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -506,12 +507,26 @@ def battle_link(browser, origin: str) -> None:
         page.on("pageerror", lambda e: ERRORS.append(str(e)))
         try:
             page.goto(origin + BASE + query)
-            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=10000)
+            # 20 s: a loaded CI runner once took longer than 10 s to open the fight
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=20000)
             page.wait_for_timeout(1200)
             check(page.locator(f".nbs-arena[data-backdrop='{backdrop}']").count() == 1, f"{query}: the fight opens at once, in front of the {backdrop} backdrop")
             check(page.locator(".nbs-bd-blink, .nbs-bd-drift").count() >= 1, f"{query}: the backdrop has a layer that moves")
             page.screenshot(path=str(SHOTS / f"30-link-{backdrop}.png"))
             check(page.evaluate("localStorage.getItem('nines.save')") == own, f"{query}: the device's own save is not touched")
+        finally:
+            ctx.close()
+    # a new test save each visit, with a seed of its own: the 3 AM page (a 1-in-5 roll on the first map) never takes
+    # the fight's place (it did, and the fight never opened: CI's one time-out here)
+    for n in range(8):
+        ctx = browser.new_context(locale="en-US", viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: ERRORS.append(str(e)))
+        try:
+            page.goto(origin + BASE + "?battle=hanneke")
+            page.wait_for_selector(".nb-battle .nb-title", timeout=20000)
+            title = page.locator(".nb-battle .nb-title").inner_text()
+            check(title.startswith("Tech Leader · Hanneke"), f"visit {n + 1}: the link's own fight opens, not another: {title}")
         finally:
             ctx.close()
     page = open_game(browser, origin, own)
@@ -521,6 +536,91 @@ def battle_link(browser, origin: str) -> None:
         check(page.locator(".nb-battle").count() == 0 and game(page)["player"]["map"] == "junior-village", "?battle= with a name no fight has: the ordinary game")
     finally:
         page.context.close()
+
+
+def moves_grid(browser, origin: str) -> None:
+    """Mark's mail of 16 Dec 2026 on the scene: no generic prompt after the question, the moves two by two, the
+    figures' outline a pixel thicker; on a small phone and on a laptop alike."""
+    sizes = (("phone", {"width": 360, "height": 640}, True), ("desktop", {"width": 1280, "height": 800}, False))
+    # Hanneke's first question, and Marloes's, whose moves are the longest (five lines in half a phone)
+    for (fight, asked), (size, vp, mobile) in [(f, z) for f in (("hanneke", "look first?"), ("marloes", "merge conflict")) for z in sizes]:
+        name = f"{fight} {size}"
+        extra = {"is_mobile": True, "has_touch": True, "device_scale_factor": 2} if mobile else {}
+        ctx = browser.new_context(locale="en-US", viewport=vp, **extra)
+        ctx.on("request", lambda r: OUTSIDE.append(r.url) if not r.url.startswith("http://127.0.0.1:") and not r.url.startswith(("data:", "blob:")) else None)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: ERRORS.append(str(e)))
+        page.emulate_media(reduced_motion="reduce")
+        try:
+            page.goto(origin + BASE + f"?battle={fight}")
+            page.wait_for_selector(".nbs-arena .nbs-fig-foe", timeout=20000)
+            lines(page)
+            page.wait_for_selector(".nbs-menu")
+            box = page.locator(".nbs-msg-text").inner_text()
+            check(asked in box, f"{name}: the scenario's question waits in the message box")
+            check(re.search(r"your move|what do you do", box, re.I) is None, f"{name}: no generic prompt after it: {' '.join(box.split())[:90]}")
+            live = page.locator(".nbs-live").inner_text()
+            check(asked in live and re.search(r"your move|what do you do", live, re.I) is None, f"{name}: the live region reads the question, and nothing after it")
+            for who, var in (("foe", "--kf"), ("me", "--km")):
+                k = page.locator(".nbs-arena").evaluate(f"e => getComputedStyle(e).getPropertyValue('{var}')")
+                f = page.locator(f".nbs-fig-{who}").evaluate("e => getComputedStyle(e).filter")
+                check(f.count("drop-shadow") == 4 and f"{int(k)}px 0px 0px" in f, f"{name}: the {who} figure's outline a pixel thicker, at its own scale ({k} px)")
+            page.screenshot(path=str(SHOTS / f"40-moves-{fight}-{size}-menu.png"))
+            page.locator("[data-action='answer']").click()
+            page.wait_for_selector(".nb-answer .nb-card")
+            page.evaluate("document.fonts.ready.then(() => 0)")
+            page.wait_for_timeout(300)
+            cards = page.locator(".nb-answer div.nb-cards .nb-card")
+            n = cards.count()
+            if n != 4:
+                raise AssertionError(f"{name}: four moves, not {n}")
+            b = [cards.nth(i).bounding_box() for i in range(n)]
+            if None in b:
+                raise AssertionError(f"{name}: every move has a box: {b}")
+            check(abs(b[0]["y"] - b[1]["y"]) < 1 and abs(b[2]["y"] - b[3]["y"]) < 1 and b[2]["y"] >= b[0]["y"] + b[0]["height"] - 1, f"{name}: two by two, two rows that do not overlap")
+            check(abs(b[0]["x"] - b[2]["x"]) < 1 and abs(b[1]["x"] - b[3]["x"]) < 1 and b[1]["x"] >= b[0]["x"] + b[0]["width"] - 1 and b[3]["x"] >= b[2]["x"] + b[2]["width"] - 1, f"{name}: two columns that do not overlap")
+            check(abs(b[0]["width"] - b[1]["width"]) < 1, f"{name}: the columns are as wide as each other")
+            for i, c in enumerate(b):
+                check(c["x"] >= 0 and c["x"] + c["width"] <= vp["width"], f"{name}: move {i + 1} within the screen's width")
+            # measured once the layout has settled (the font and the panel's last reflow)
+            over = (
+                "() => [...document.querySelectorAll('.nb-answer div.nb-cards .nb-card')].every(e => {"
+                " const c = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e.querySelector('.nb-card-text'));"
+                " const t = [...r.getClientRects()];"
+                " return e.scrollWidth <= e.clientWidth + 1 && t.every(x => x.left >= c.left && x.right <= c.right + 0.5 && x.bottom <= c.bottom + 0.5); })"
+            )
+            page.evaluate("document.fonts.ready.then(() => 0)")
+            try:
+                page.wait_for_function(over, timeout=3000)
+            except Exception:
+                pass
+            sizes = cards.evaluate_all("els => els.map(e => { const r = document.createRange(); r.selectNodeContents(e.querySelector('.nb-card-text')); return [e.scrollWidth, e.clientWidth, Math.round(e.getBoundingClientRect().bottom - Math.max(...[...r.getClientRects()].map(x => x.bottom)))]; })")
+            check(page.evaluate(over), f"{name}: no card's text runs out of it: {sizes}")
+            check(page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), f"{name}: no sideways scroll")
+            send = page.locator("[data-action='send']").bounding_box()
+            if send is None:
+                raise AssertionError(f"{name}: Send is there")
+            check(send["y"] + send["height"] <= vp["height"] and send["x"] + send["width"] <= vp["width"], f"{name}: Send is on screen: {send}")
+            check(b[0]["y"] + b[0]["height"] <= send["y"], f"{name}: the first row of moves is on screen above Send")
+            # the second row may need the panel's scroll on a small phone, never more than that
+            cards.nth(3).scroll_into_view_if_needed()
+            last = cards.nth(3).bounding_box()
+            port = page.locator(".nb-answer").bounding_box()
+            check(last is not None and port is not None and last["y"] >= port["y"] - 1 and last["y"] + last["height"] <= send["y"] + 1, f"{name}: the second row scrolls into view, whole, above Send: {last}")
+            cards.nth(0).scroll_into_view_if_needed()
+            page.screenshot(path=str(SHOTS / f"41-moves-{fight}-{size}-cards.png"))
+            ids = cards.evaluate_all("els => els.map(e => e.dataset.id)")
+            cards.nth(0).focus()
+            page.keyboard.press("ArrowRight")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[1], f"{name}: Right moves to the next move")
+            page.keyboard.press("ArrowDown")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[3], f"{name}: Down moves a row")
+            page.keyboard.press("ArrowLeft")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[2], f"{name}: Left moves back a move")
+            page.keyboard.press("ArrowUp")
+            check(page.evaluate("document.activeElement.dataset.id") == ids[0], f"{name}: Up moves a row back")
+        finally:
+            ctx.close()
 
 
 def production(browser, origin: str) -> None:
@@ -559,6 +659,7 @@ def main() -> int:
         phone(browser, origin)
         phone_scene(browser, origin)
         battle_link(browser, origin)
+        moves_grid(browser, origin)
         httpd.shutdown()
         httpd, origin = serve_preview(DIST)
         production(browser, origin)

@@ -26,7 +26,7 @@ loop.cluster.why: "Niet helemaal. Het cluster doet zijn werk: het herstart de co
 previous.prompt.1: "\"Hij herstart te snel om te vangen. De pod heet menu-board. Wat typ ik om de logs van de vorige run te zien, die van de crash?\""
 previous.why: "kubectl logs menu-board --previous (of -p) toont de logs van de vorige run van de container: die van de crash, niet die net gestart is."
 previous.fair_why: "Half goed: zonder --previous zie je de nieuwe run, die misschien nog niet bij de fout is. describe toont de herstarts en de laatste exitcode, niet wat de app zei."
-config.prompt.1: "\"In het log staat: MENU_URL is not set. Iemand heeft de config opgeruimd. Wat nu?\""
+config.prompt.1: "\"In het log staat: MENU_URL is not set. Iemand heeft de config opgeruimd. Waar zet je hem terug?\""
 config.deployment.text: "MENU_URL terugzetten in de env van de Deployment (of zijn ConfigMap) en hem laten uitrollen"
 config.deployment.why: "Precies. De Deployment maakt de pods, dus daar hoort de fix; elke nieuwe pod krijgt hem, en de wijziging staat op één plek die je kunt reviewen."
 config.image.text: "De URL in de image schrijven en die opnieuw bouwen"

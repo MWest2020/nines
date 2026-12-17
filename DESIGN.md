@@ -1438,7 +1438,6 @@ plays as before.
 │ TURN 2 · YOU ARE QUICKER                                                      │
 │ ▣ Hanneke  "Show me the last 50 lines nginx wrote to the journal."            │
 ├───────────────────────────────────────────────────────────────────────────────┤
-│ Your move. What do you do?                                                    │
 │ [      Answer      ] [    Backpack (2)    ] [     Walk away      ]            │
 ```
 
@@ -1489,10 +1488,22 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
   grade and the damage ("✓ Spot on · Critical hit! / Hanneke's Resolve: −20"), each explanation, a right command
   after a miss, a coffee, a haiku's three lines, a phase line. A bar drains (or fills) as its line comes up,
   never before. The question itself is not a line: it waits in the box beside the menu, and over the cards.
+  Nothing generic follows it (Mark, 16 Dec 2026, on "Your move. What do you do?": "Moet weg. Overbodig, is wat
+  elke AI zegt"): the scenario's own question is the prompt, in the box and in the live region alike, and a fight on
+  the scene ends its question on something to answer ("How do you get it merged?"), never a bare "What do you do?"
+  or "What now?" (a unit test checks every battle behind `worldMap`).
 - **The menu** beside the message box: Answer · Backpack (n) · Walk away, one under the other (in a row on a
   phone in portrait), arrows and Tab move, Enter picks. Answer and Backpack open the panel where the message box
   was: the question, then the cards or the `$` prompt, or the backpack, with Back and Send as in the war room.
   Send plays the turn out as lines, then the menu comes back.
+- **The moves two by two** (Mark, 16 Dec 2026: "Moves niet onder elkaar, maar 2×2, snap je?"; AGENTS.md rule 1).
+  On the scene a pick round's cards stand in two columns of equal width, on a phone too: read left to right, row
+  by row, which is also the Tab order; Left and Right move a card, Up and Down a row; a long line wraps inside its
+  card, never out of it. An order round keeps its one column (its steps are a sequence), and the menu keeps its
+  three items. The war room keeps its cards in one column.
+- **The figures' outline** is one pixel thicker than the drawn one (Mark, 16 Dec 2026: "Outline 1 pixel dikker van
+  de characters"): one more pixel of ink round the silhouette, a pixel of the figure's own whole-pixel scale, so
+  it stays crisp at every size; the lines inside a figure are as drawn. The 16 px figures in the world keep theirs.
 - **The end.** A win: "Hanneke has no answer left. Handed over!", the opponent sinks and fades on its platform, the
   kind's stamp over it, the win jingle. A loss: "Nines runs out of confidence." (or the pass mark's line, or the
   leader still standing), the player's back sinks, the loss jingle. Then the end screen in the panel: the verdict,
@@ -1538,7 +1549,7 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
 ├────────────────────────────────────────────┴───────────────┬────────────┤
 │ Hanneke                                                    │  Answer    │
 │ "Show me the last 50 lines nginx wrote to the journal."    │  Backpack  │
-│ Your move. What do you do?                                 │  Walk away │
+│                                                            │  Walk away │
 └────────────────────────────────────────────────────────────┴────────────┘
 ```
 

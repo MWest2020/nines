@@ -60,7 +60,7 @@ port.prompt.1: "\"Something is already listening on port 8080, and it isn't ours
 port.why: "ss -tlnp: t for TCP, l for listening, n for numbers instead of names, p for the process. With sudo you see other users' processes too."
 port.fair_why: "Half right: that shows something listens on 8080, but not which process. Add -p, and sudo, to see its name and PID."
 nightly.prompt.1: "\"Every night at 03:00 the disk on web-01 fills up and the site goes down.\""
-nightly.prompt.2: "\"By 09:00 someone has cleaned it by hand. Again. What do you do?\""
+nightly.prompt.2: "\"By 09:00 someone has cleaned it by hand. Again. How do you stop it for good?\""
 nightly.rotate.text: "Find what writes at 03:00 and give its log a rotation and a limit"
 nightly.rotate.why: "Spot on. Fix the cause: a job that writes without limits. logrotate, or the app's own setting, keeps a few compressed days and drops the rest."
 nightly.hand.text: "Keep cleaning it by hand each morning; it works"

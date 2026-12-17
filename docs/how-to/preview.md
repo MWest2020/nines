@@ -87,6 +87,9 @@ the quest's id):
   coffees in the backpack, the quest taken on, standing next to the opponent). It lives in memory: the device's own
   save is neither read nor written, a reload starts the fight fresh, and the game after the fight (the world around
   the opponent) is the test save's too. A line at the start says so.
+- **Only the link's fight.** The 3 AM pager (night-pager, a 1-in-5 roll on entering a map once the village's first
+  quests are done, which the test save has) stays quiet for the whole visit: it used to go off on the first map and
+  take the fight's place, so the link's fight never opened (the world-map smoke's one time-out in CI, 16 Dec 2026).
 - **Preview builds only.** `BATTLE_LINKS` is true only in a build with `NINES_PREVIEW` and the world map
   (`vite.config.ts`), which never goes into `dist/`: the website and the apps carry none of it, and
   `tools/check-dist.mjs` refuses its chunk without `--battle-links` (only `deploy.sh` with worldMap and CI's
