@@ -18,7 +18,7 @@ undo.manual.why: "Half goed. Veilig voor de geschiedenis, maar met de hand mis j
 undo.reclone.text: "De repository verwijderen en een schone kopie pushen"
 undo.reclone.why: "Niet helemaal. Je verliest de geschiedenis, open pull requests en ieders middag."
 secret.prompt.1: "\"Tien minuten geleden heb je een API-sleutel naar een publieke repository gepusht.\""
-secret.prompt.2: "\"Wat doe je eerst?\""
+secret.prompt.2: "\"Wat is je eerste stap met die sleutel?\""
 secret.revoke.text: "Trek de sleutel in, maak een nieuwe, ruim dan op"
 secret.revoke.why: "Precies. Bots scannen publieke repositories binnen minuten. Eenmaal gepusht, ga ervan uit dat hij gekopieerd is: alleen intrekken maakt hem onschadelijk."
 secret.rewrite.text: "De geschiedenis herschrijven om hem te verwijderen en force-pushen"

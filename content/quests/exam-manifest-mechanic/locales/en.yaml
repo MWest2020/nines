@@ -49,7 +49,7 @@ secret.configmap.why: "Not quite. ConfigMaps are for settings; Secrets can be lo
 secret.image.text: "Baked into the image"
 secret.image.why: "Not quite. Everyone who can pull the image has the password, and changing it means a new build."
 env.prompt.1: "\"You changed a value in the ConfigMap that the app reads as environment variables. Nothing changed.\""
-env.prompt.2: "\"Why, and what now?\""
+env.prompt.2: "\"Why not, and how do the Pods get the new value?\""
 env.wait.text: "The kubelet reloads ConfigMaps into running containers every minute or so; wait for it"
 env.wait.why: "Not quite. Environment variables are fixed when the container starts."
 env.rollout.text: "Env is read at start: roll out new Pods"
