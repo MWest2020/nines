@@ -12,6 +12,7 @@ import { perfectAnswer, worstAnswer } from '../../src/battle/score';
 import * as S from '../../src/battle/screen';
 import * as G from '../../src/battle/stage';
 import * as T from '../../src/battle/turns';
+import { firstOfItsKind } from '../../src/battle/triggers';
 import { DEFAULT_OUTFIT, KEYS, outfitSpec, SHAPES } from '../../src/core/drip';
 import { PALETTE } from '../../src/core/palette';
 import * as art from '../../tools/art/battle.mjs';
@@ -225,6 +226,32 @@ describe('2-3 lines, then the fight (Mark, 17 Dec 2026: "2-3 dialogue, battle, l
       const battle = Object.entries(strings).filter(([k]) => k.startsWith('ui.battle.') && !k.startsWith('ui.battle.item.') && k !== 'ui.battle.retry'); // a button's label, not a line
       for (const [k, v] of battle) expect(v, `${lang} ${k}`).not.toMatch(meta);
     }
+    // an opponent's moves in each fight's own locale say what happens, not the rule it changes
+    const dir = join(ROOT, 'content', 'quests');
+    let moves = 0;
+    for (const q of readdirSync(dir).filter((x) => existsSync(join(dir, x, 'battle.yaml')))) {
+      for (const lang of ['en', 'nl']) {
+        const strings = parse(readFileSync(join(dir, q, 'locales', `${lang}.yaml`), 'utf8')) as Record<string, string>;
+        for (const [k, v] of Object.entries(strings)) {
+          if (!/^move\.[^.]+\.line$/.test(k)) continue;
+          moves++;
+          expect(v, `${q} ${lang} ${k}`).not.toMatch(meta);
+        }
+      }
+    }
+    expect(moves).toBeGreaterThan(10);
+  });
+
+  it('the rule is said in the first fight of its kind only: a won leader fight silences the knock-out rule, not the pass mark', () => {
+    const leader = battles.find((q) => q.id === 'uplink-leader')!;
+    const marloes = battles.find((q) => q.id === 'medior-leader')!;
+    const interview = battles.find((q) => q.id === 'rate-limiter-interview')!;
+    const done = (ids: string[]) => (id: string) => (ids.includes(id) ? 'done' : 'active');
+    expect(firstOfItsKind(bundle.quests, done([]), marloes)).toBe(true);
+    expect(firstOfItsKind(bundle.quests, done(['uplink-leader']), marloes)).toBe(false);
+    expect(firstOfItsKind(bundle.quests, done(['uplink-leader']), interview)).toBe(true);
+    expect(firstOfItsKind(bundle.quests, done(['rate-limiter-interview']), interview)).toBe(false);
+    expect(firstOfItsKind(bundle.quests, done(['rate-limiter-interview']), leader)).toBe(true);
   });
 });
 

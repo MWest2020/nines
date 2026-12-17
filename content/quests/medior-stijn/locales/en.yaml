@@ -11,7 +11,7 @@ opponent.encounter: "Stijn leans out of the hatch. \"Quick one, between two orde
 move.order: "Order up!"
 move.order.line: "\"Two fries, one with everything!\" He turns away for a second."
 move.rush: "Lunch rush"
-move.rush.line: "A queue forms behind you, all looking at their watches. Your next miss costs more."
+move.rush.line: "A queue forms behind you, all looking at their watches."
 move.fries: "Fresh batch"
 move.fries.line: "The fryer hisses. The whole boulevard smells of fries."
 loop.prompt.1: "\"The menu board's pod says CrashLoopBackOff. My customers see yesterday's prices. First step?\""

@@ -1390,7 +1390,7 @@ own plates, never HP; out of confidence, never fainting. Since M2 a leader gives
   it counts, half-right lines count half), with a right line shown after a miss. At half Resolve she opens her
   runbook: "Fine. Production questions." Hints cost a token, as everywhere.
 - **Losing** ("Out of confidence", or out of questions with her still standing) has no Try again: the end
-  screen says what you keep (everything) and its button is **Head back**; a line says you end up in the last
+  screen's button is **Head back** (it no longer lists what you keep since 17 Dec 2026; the café says nothing is taken); a line says you end up in the last
   town's café with a cup in your hands, the world fades into Café Localhost (the Byte Bakery in Medior City),
   and Dewi (Lotte) says it happens to the best of us. No money is taken (Mark's answer 4).
 - **Winning** pays (€300, 40 XP), lights a Career Trail stone, gives the **Village Operator** badge (its own seal,
@@ -1491,18 +1491,20 @@ backpack, the hints, the end screen and the debrief are the ones above; only the
   Nothing generic follows it (Mark, 16 Dec 2026, on "Your move. What do you do?": "Moet weg. Overbodig, is wat
   elke AI zegt"): the scenario's own question is the prompt, in the box and in the live region alike, and a fight on
   the scene ends its question on something to answer ("How do you get it merged?"), never a bare "What do you do?"
-  or "What now?" (a unit test checks every battle behind `worldMap`).
+  or "What now?" (a unit test checks every battle, live or behind a flag; since 17 Dec 2026 the live battles too, Mark:
+  "opvul hoeft niet. Ook niet voor de doelgroep").
 - **The menu** beside the message box: Answer · Backpack (n) · Walk away, one under the other (in a row on a
   phone in portrait), arrows and Tab move, Enter picks. Answer and Backpack open the panel where the message box
   was: the question, then the cards or the `$` prompt, or the backpack, with Back and Send as in the war room.
   Send plays the turn out as lines, then the menu comes back.
 - **2–3 lines, then the fight** (Mark, 17 Dec 2026: "you don't need to state a miss is allowed etc, a player should
   find out themselves a bit here, not spoonfeed with every battle. 2-3 dialogue, battle, let's go"). A fight opens with
-  at most three lines: the fight's own intro (at most two) and its opening line. The rule (the pass mark, a Tech
-  Leader's knock-out) is said only in the player's first fight of its kind, without the misses it forgives; the long
+  at most three lines: the fight's own intro and its opening line. The rule (the pass mark, a Tech Leader's
+  knock-out) is said only in the player's first fight of its kind, on its first try, without the misses it forgives; the long
   version is not announced (the round count shows it, the end says it pays nothing); the end screen says no "nothing is
   lost, try again" and no "practice again for a fresh order"; the backpack's title is only its name (each item says
-  what it does); a move's line is what the opponent says, not the rule it changes. A unit test counts every battle's
+  what it does); a move's line is what the opponent says or does, not the rule it changes ("Your next miss costs more"
+  is gone: the box shows Rattled). A unit test counts every battle's
   opening and refuses those words in `ui.battle.*`.
 - **The panel is as tall as what it holds** (Mark, 17 Dec 2026: "the answer has a large black useless space, needs to
   adjust"). With the moves, the prompt or the backpack up, the panel under the scene is the question, the cards and

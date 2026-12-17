@@ -11,7 +11,7 @@ opponent.encounter: "Wout waves you over without moving the tripod. \"Quick one 
 move.tripod: "Tripod shuffle"
 move.tripod.line: "He moves the tripod ten centimetres and checks the level twice."
 move.curveball: "Curveball"
-move.curveball.line: "\"And if it's the battery and not the script?\" Your next miss costs more."
+move.curveball.line: "\"And if it's the battery and not the script?\""
 move.coords: "Coordinates"
 move.coords.line: "He reads out a row of coordinates to nobody in particular."
 night.prompt.1: "\"My upload script works when I type ./upload.sh. From cron, at 02:00, nothing happens. Where do I look first?\""

@@ -19,7 +19,7 @@ disk.rmrestart.why: "Half right. Space comes back, but you restart prod and lose
 disk.reboot.text: "Reboot the server: it clears the temporary files and the disk usage starts fresh"
 disk.reboot.why: "Not quite. Downtime for everyone, and the log is still 30 GB after the reboot."
 force.prompt.1: "\"Someone force-pushed main. Three of yesterday's commits are gone from it.\""
-force.prompt.2: "\"Are those three commits lost?\""
+force.prompt.2: "\"How do you get main whole again?\""
 force.reflog.text: "Recover them from a clone's reflog"
 force.reflog.why: "Spot on. Commits are not gone while some clone still has them; the reflog remembers where branches pointed."
 force.rewrite.text: "Rewrite them from memory"

@@ -14,7 +14,7 @@ phase.1: "Marloes opens the release calendar. \"Friday, quarter to five. Now we 
 move.deadline: "Deadline"
 move.deadline.line: "\"The release train leaves at five. With your fix or without it.\""
 move.curveball: "Curveball"
-move.curveball.line: "\"And when the registry is down?\" Your next miss costs more."
+move.curveball.line: "\"And when the registry is down?\""
 move.hotfix: "Hotfix Friday"
 move.hotfix.line: "\"Can you just hotfix it tonight? It's only one line.\""
 move.freeze: "Change freeze"

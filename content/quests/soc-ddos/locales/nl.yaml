@@ -41,7 +41,7 @@ shift.cache.why: "Half goed. Helpt voor pagina's die te cachen zijn; willekeurig
 shift.dns.text: "Verhuis de winkel naar een nieuwe domeinnaam."
 shift.dns.why: "Zwak. Klanten vinden je niet meer; de aanvaller wel."
 after.attack: "03:30. Het verkeer is weer normaal. Hanna: \"Klaar?\""
-after.prompt.1: "Wat zeg je tegen Hanna?"
+after.prompt.1: "Hoe sluit je de aanval van vannacht af?"
 after.review.text: "Laat de bescherming aan, schrijf nu de tijdlijn, en spreek drempels en een draaiboek af voor de volgende keer."
 after.review.why: "Beste. Aanvallen komen terug; herinneringen vervagen in de eerste uren het snelst."
 after.remove.text: "Haal nu alle regels weg en zet de scrubbing terug in de normale modus: het verkeer is weer rustig, en de regels gaan misschien echte klanten blokkeren."

@@ -41,7 +41,7 @@ shift.cache.why: "Half right. Helps for pages that can be cached; random URLs an
 shift.dns.text: "Move the shop to a new domain name."
 shift.dns.why: "Weak. Customers can't find you; the attacker can."
 after.attack: "03:30. Traffic is back to normal. Hanna: \"Done?\""
-after.prompt.1: "What do you tell Hanna?"
+after.prompt.1: "How do you close tonight's attack?"
 after.review.text: "Keep the protections on, write the timeline now, and agree thresholds and a runbook for next time."
 after.review.why: "Best. Attacks come back; memories fade fastest in the first hours."
 after.remove.text: "Remove every rule now and put the scrubbing back in normal mode: the traffic is quiet again, and the rules might start blocking real customers."

@@ -31,7 +31,7 @@ plan.hunt.why: "Aanvallers hadden het vaak al vóór het advies. De jacht kijkt 
 plan.report.text: "Schrijf het incidentrapport: tijdlijn, blootstelling, wat er is gedaan, wat nog openstaat."
 plan.report.why: "Als laatste, maar uit aantekeningen die je de hele tijd bijhield."
 hit.attack: "Logs: proxy edge-04 kreeg gisteren het verzoek van de exploit, vóór het advies."
-hit.prompt.1: "Hoe behandel je edge-04?"
+hit.prompt.1: "Wat betekent dat voor edge-04?"
 hit.contain.text: "Behandel edge-04 als gecompromitteerd: isoleer hem, bewaar schijf en geheugen voor onderzoek, vervang elk geheim dat hij had, verbreed de jacht."
 hit.contain.why: "Beste. Patchen sluit de deur; het haalt niemand weg die al binnen is. Geheimen op die host moet je als gestolen beschouwen."
 hit.patch.text: "Patch hem net als de rest; gepatcht is veilig."

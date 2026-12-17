@@ -14,7 +14,7 @@ phase.1: "Marloes opent de releasekalender. \"Vrijdag, kwart voor vijf. Nu hebbe
 move.deadline: "Deadline"
 move.deadline.line: "\"De releasetrein vertrekt om vijf uur. Met jouw fix of zonder.\""
 move.curveball: "Strikvraag"
-move.curveball.line: "\"En als de registry plat ligt?\" Je volgende misser kost meer."
+move.curveball.line: "\"En als de registry plat ligt?\""
 move.hotfix: "Hotfixvrijdag"
 move.hotfix.line: "\"Kun je het vanavond niet even hotfixen? Het is maar één regel.\""
 move.freeze: "Codefreeze"

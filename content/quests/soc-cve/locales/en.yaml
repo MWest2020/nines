@@ -31,7 +31,7 @@ plan.hunt.why: "Attackers often had it before the advisory. The hunt looks back.
 plan.report.text: "Write the incident report: timeline, exposure, what was done, what is still open."
 plan.report.why: "Last, but from notes kept all along."
 hit.attack: "Logs: proxy edge-04 got the exploit's request yesterday, before the advisory."
-hit.prompt.1: "How do you treat edge-04?"
+hit.prompt.1: "What does that mean for edge-04?"
 hit.contain.text: "Treat edge-04 as compromised: isolate it, keep its disk and memory for forensics, rotate every secret it held, widen the hunt."
 hit.contain.why: "Best. Patching closes the door; it doesn't remove anyone already inside. Secrets on that host must be assumed stolen."
 hit.patch.text: "Patch it like the others; patched is safe."

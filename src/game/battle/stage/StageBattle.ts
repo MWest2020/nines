@@ -367,7 +367,7 @@ class StageBattle extends BattleOverlay {
       you: this.o.you,
       meter: this.hpLabel(),
       encounter: this.encounter(),
-      ...(this.ruleLine() ? { rule: this.ruleLine()! } : {}),
+      ...(this.ruleLine(s) ? { rule: this.ruleLine(s)! } : {}),
     };
   }
 

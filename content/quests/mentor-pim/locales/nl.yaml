@@ -10,7 +10,7 @@ intro.2: "Pims test slaagt op de laptop en faalt in CI, één op de vijf keer. \
 opponent.meter: "Vast"
 opponent.encounter: "Pim schuift een laptop over tafel. \"Heb je even? Ik zit al sinds de lunch vast.\""
 start.attack: "\"Kun jij het niet gewoon fixen?\""
-start.prompt.1: "Hoe antwoord je Pim?"
+start.prompt.1: "Hoe reageer je op Pim?"
 start.ask.text: "Vraag Pim je mee te nemen in wat Pim probeerde en wat er volgens Pim gebeurt."
 start.ask.why: "Beste. Je ziet waar Pim staat, en hardop uitleggen vindt de bug vaak al vanzelf."
 start.fix.text: "Neem het toetsenbord over en fix het; dat gaat sneller."

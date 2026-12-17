@@ -381,6 +381,9 @@ def medior(browser, origin: str) -> None:
     page = open_game(browser, origin, save_json("medior-city", x, y, facing, {**done, "rate-limiter-interview": "done"}, lastTown="medior", visited=["junior", "medior"]))
     talk_until_battle(page)
     check(page.locator(".nb-title").inner_text().startswith("Tech Leader · Marloes"), "Marloes's fight opens")
+    # Hanneke is beaten in this save: a second leader fight does not say the knock-out rule again (Mark, 17 Dec 2026)
+    lines(page)
+    check("down to 0" not in (page.locator(".nb-log").text_content() or ""), "Marloes, the second leader: no rule line")
     page.screenshot(path=str(SHOTS / "14-marloes-opens.png"))
     rounds = fight(page, True, {3: "before:15-marloes-order.png", 5: "after:16-marloes-command.png"})
     check(rounds <= 8, f"Marloes is knocked out after {rounds} answers")
@@ -577,7 +580,7 @@ def moves_grid(browser, origin: str) -> None:
             # 2-3 lines, then the fight (Mark, 17 Dec 2026): a link's test save has fought before, so no rule, no misses
             said = page.locator(".nb-log").text_content() or ""
             check(re.search(r"down to 0|forgiven|To pass", said) is None, f"{name}: the rule is not said again: {' '.join(said.split())[:160]}")
-            check(told <= 12, f"{name}: a short opening ({told} taps on Next)")
+            check(told <= 4, f"{name}: a short opening ({told} taps on Next)")
             box = page.locator(".nbs-msg-text").inner_text()
             check(asked in box, f"{name}: the scenario's question waits in the message box")
             check(re.search(r"your move|what do you do", box, re.I) is None, f"{name}: no generic prompt after it: {' '.join(box.split())[:90]}")

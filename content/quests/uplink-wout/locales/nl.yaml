@@ -11,7 +11,7 @@ opponent.encounter: "Wout wenkt je zonder het statief te verzetten. \"Snelle vra
 move.tripod: "Statiefschuifelen"
 move.tripod.line: "Hij verzet het statief tien centimeter en controleert de waterpas twee keer."
 move.curveball: "Strikvraag"
-move.curveball.line: "\"En als het de accu is en niet het script?\" Je volgende misser kost meer."
+move.curveball.line: "\"En als het de accu is en niet het script?\""
 move.coords: "Coördinaten"
 move.coords.line: "Hij leest een rij coördinaten voor, aan niemand in het bijzonder."
 night.prompt.1: "\"Mijn uploadscript werkt als ik ./upload.sh typ. Vanuit cron, om 02:00, gebeurt er niets. Waar kijk ik eerst?\""

@@ -11,7 +11,7 @@ opponent.encounter: "Mirthe is pulled your way by four dogs. \"Quick one? They w
 move.lead: "Tug on the lead"
 move.lead.line: "Four dogs pull four ways. Mirthe stays where she is, just."
 move.bark: "Biscuit barks"
-move.bark.line: "Biscuit barks at a pigeon, right next to you. Your next miss costs more."
+move.bark.line: "Biscuit barks at a pigeon, right next to you."
 move.treat: "Treat"
 move.treat.line: "She hands out four treats without looking. The dogs sit. For now."
 blank.prompt.1: "\"The pets page shows a blank white page since this morning. Where do I look first?\""

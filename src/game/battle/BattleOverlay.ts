@@ -829,10 +829,11 @@ export class BattleOverlay {
     return wrap;
   }
 
-  /** The rule of the fight, translated, or null when it is not said (OverlayOptions.explainRule). */
-  protected ruleLine(): string | null {
-    if (this.opts.explainRule === false) return null;
-    return S.hasPassMark(this.s) ? this.t('ui.battle.pass_rule', { need: this.s.battle.need }) : this.t('ui.battle.leader.rule', { name: this.foeName(), meter: this.hpLabel() });
+  /** The rule of the fight, translated, or null when it is not said: not asked for (OverlayOptions.explainRule), or
+   *  a second try (Try again, Practice again, or a fight closed and opened again), which has heard it already. */
+  protected ruleLine(s: S.Screen = this.s): string | null {
+    if (this.opts.explainRule === false || s.state.attempt > 0) return null;
+    return S.hasPassMark(s) ? this.t('ui.battle.pass_rule', { need: s.battle.need }) : this.t('ui.battle.leader.rule', { name: this.foeName(), meter: this.hpLabel() });
   }
 
   /** The backpack: coffee (carried) and the haiku hint (an AI token), each with what it does and costs. */

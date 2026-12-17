@@ -19,7 +19,7 @@ disk.rmrestart.why: "Half goed. De ruimte komt terug, maar je herstart productie
 disk.reboot.text: "Herstart de server: dat ruimt de tijdelijke bestanden op en het schijfgebruik begint opnieuw"
 disk.reboot.why: "Niet helemaal. Iedereen plat, en het log is na de reboot nog steeds 30 GB."
 force.prompt.1: "\"Iemand heeft main geforce-pusht. Drie commits van gisteren zijn eruit verdwenen.\""
-force.prompt.2: "\"Zijn die drie commits kwijt?\""
+force.prompt.2: "\"Hoe krijg je main weer heel?\""
 force.reflog.text: "Haal ze terug uit de reflog van een clone"
 force.reflog.why: "Precies. Commits zijn niet weg zolang een clone ze nog heeft; de reflog onthoudt waar branches stonden."
 force.rewrite.text: "Ze uit het hoofd opnieuw schrijven"
