@@ -568,7 +568,8 @@ def moves_grid(browser, origin: str) -> None:
             page.screenshot(path=str(SHOTS / f"40-moves-{fight}-{size}-menu.png"))
             page.locator("[data-action='answer']").click()
             page.wait_for_selector(".nb-answer .nb-card")
-            page.wait_for_timeout(200)
+            page.evaluate("document.fonts.ready.then(() => 0)")
+            page.wait_for_timeout(300)
             cards = page.locator(".nb-answer div.nb-cards .nb-card")
             n = cards.count()
             if n != 4:
@@ -604,7 +605,8 @@ def moves_grid(browser, origin: str) -> None:
             # the second row may need the panel's scroll on a small phone, never more than that
             cards.nth(3).scroll_into_view_if_needed()
             last = cards.nth(3).bounding_box()
-            check(last is not None and last["y"] >= 0 and last["y"] + last["height"] <= send["y"] + 1, f"{name}: the second row scrolls into view above Send: {last}")
+            port = page.locator(".nb-answer").bounding_box()
+            check(last is not None and port is not None and last["y"] >= port["y"] - 1 and last["y"] + last["height"] <= send["y"] + 1, f"{name}: the second row scrolls into view, whole, above Send: {last}")
             cards.nth(0).scroll_into_view_if_needed()
             page.screenshot(path=str(SHOTS / f"41-moves-{fight}-{size}-cards.png"))
             ids = cards.evaluate_all("els => els.map(e => e.dataset.id)")

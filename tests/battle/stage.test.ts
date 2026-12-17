@@ -172,7 +172,7 @@ describe('the message box, more', () => {
 
 describe("the scene's own fights ask their own question", () => {
   it('a battle behind worldMap ends its question on something to answer, never a bare "What do you do?" or "What now?"', () => {
-    const generic = /(what do you do|what now|your move|wat doe je|wat doe jij|wat nu|jouw zet)\??["”]?$/i;
+    const generic = /(what do you do|what now|your move|wat doe je|wat doe jij|wat nu|jouw zet)[.?!]?["”]?$/i;
     const dir = join(ROOT, 'content', 'quests');
     const flagged = readdirSync(dir).filter((q) => existsSync(join(dir, q, 'battle.yaml')) && /^release:\s*worldMap\b/m.test(readFileSync(join(dir, q, 'quest.yaml'), 'utf8')));
     expect(flagged.length).toBeGreaterThan(5);
