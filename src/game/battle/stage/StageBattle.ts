@@ -367,7 +367,7 @@ class StageBattle extends BattleOverlay {
       you: this.o.you,
       meter: this.hpLabel(),
       encounter: this.encounter(),
-      rule: S.hasPassMark(s) ? this.t('ui.battle.pass_rule', { need: s.battle.need }) : this.t('ui.battle.leader.rule', { name: this.foeName(), meter: this.hpLabel() }),
+      ...(this.ruleLine() ? { rule: this.ruleLine()! } : {}),
     };
   }
 

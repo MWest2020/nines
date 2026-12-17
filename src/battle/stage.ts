@@ -39,9 +39,11 @@ export interface StageNames {
   foe: string;
   you: string;
   meter: string;
-  /** the opening line and the rule of the fight (pass mark or knock-out), translated */
+  /** the opening line, translated */
   encounter: string;
-  rule: string;
+  /** the rule of the fight (pass mark or knock-out), translated: said only in the player's first fight of its kind
+   *  (Mark, 17 Dec 2026: "a player should find out themselves a bit here, not spoonfeed with every battle") */
+  rule?: string;
 }
 
 /** The meters as the scene shows them: they follow the lines, not the state. */
@@ -75,7 +77,7 @@ export function stageMessages(entries: readonly Entry[], from: Shown, n: StageNa
         break;
       case 'encounter':
         out.push({ text: n.encounter });
-        out.push({ text: n.rule });
+        if (n.rule) out.push({ text: n.rule });
         break;
       case 'narration':
         out.push({ text: t(e.text) });
