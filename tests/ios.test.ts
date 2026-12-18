@@ -242,7 +242,7 @@ describe('the App Store page (store/app-store.md, tools/store/app_store.py)', ()
   const md = read('store', 'app-store.md');
   const sections = new Map<string, string>();
   const parts = md.split(/^## (.+)$/m);
-  for (let i = 1; i < parts.length; i += 2) sections.set(parts[i].trim(), parts[i + 1].trim());
+  for (let i = 1; i < parts.length; i += 2) sections.set(parts[i]!.trim(), parts[i + 1]!.trim());
   const fields = (loc: string) => Object.fromEntries([...sections.get(loc)!.matchAll(/^- ([A-Za-z ]+): (.+)$/gm)].map((m) => [m[1], m[2]]));
   const limits: Record<string, number> = { Name: 30, Subtitle: 30, Keywords: 100, 'Promotional text': 170, 'Purchase name': 30, 'Purchase description': 45 };
 
