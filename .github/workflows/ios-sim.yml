@@ -45,6 +45,8 @@ jobs:
       - run: npm ci --prefix worker/hints
       - run: npm run build
       - name: Seed a save in front of the rack (CI only)
+        env:
+          NINES_CI_SEED: '1'
         run: node ios/KeyboardCheck/seed.mjs dist
       - run: npx cap sync ios
       - name: Build the app for the simulator (unsigned)
@@ -52,18 +54,22 @@ jobs:
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build 2>&1 \
             | tee "$RUNNER_TEMP/build.log" | grep -E '^(\*\*|error)' || true
+          grep -q '\*\* BUILD SUCCEEDED \*\*' "$RUNNER_TEMP/build.log" || { tail -80 "$RUNNER_TEMP/build.log"; exit 1; }
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
-          test -f "$app/public/ci-seed.js" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          test -f "$app/public/ci-seed.js"
           echo "APP=$app" >> "$GITHUB_ENV"
       - name: Boot an iPhone simulator, software keyboard on
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
-          phones = [d for d in devs if d["name"].startswith("iPhone") and "Pro Max" not in d["name"] and "Plus" not in d["name"]]
-          print(sorted(phones, key=lambda d: d["name"])[-1]["udid"])')
+          import json, re, sys
+          # the newest iOS runtime; in it a plain numbered iPhone (iPhone 17), else any iPhone
+          rts = {rt: ds for rt, ds in json.load(sys.stdin)["devices"].items() if ".iOS-" in rt and ds}
+          ver = lambda rt: tuple(int(x) for x in re.findall(r"\d+", rt.split(".iOS-")[1]))
+          phones = [d for d in rts[max(rts, key=ver)] if d["name"].startswith("iPhone")]
+          num = lambda d: int((re.fullmatch(r"iPhone (\d+)", d["name"]) or [0, 0])[1])
+          print(max(phones, key=lambda d: (num(d), d["name"]))["udid"])')
           xcrun simctl list devices | grep "$udid"
           # the software keyboard, as on a phone: no Mac keyboard attached to the simulator
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false

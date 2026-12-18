@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+if (process.env.NINES_CI_SEED !== '1') throw new Error('seed.mjs is for the ios-sim workflow only (NINES_CI_SEED=1): a seeded dist/ must never ship');
 const dist = process.argv[2] ?? 'dist';
 const game = {
   locale: 'en', money: 430, xp: { linux: 60 }, quests: { 'service-down': 'done' }, items: [], flags: {},

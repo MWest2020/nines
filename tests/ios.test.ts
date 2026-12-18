@@ -113,6 +113,8 @@ describe('the ios-sim workflow (the keyboard on a simulator)', () => {
     expect(read('.github', 'workflows', 'ios.yml')).not.toContain('seed.mjs');
     expect(read('.github', 'workflows', 'ci.yml')).not.toContain('seed.mjs');
     expect(seed).toContain("map: 'server-room', x: 4, y: 4");
+    expect(seed).toContain("process.env.NINES_CI_SEED !== '1'");
+    expect(read('.github', 'workflows', 'ios.yml')).toContain('test ! -e "$app/public/ci-seed.js"');
   });
 });
 

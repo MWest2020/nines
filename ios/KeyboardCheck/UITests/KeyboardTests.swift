@@ -24,6 +24,8 @@ final class KeyboardTests: XCTestCase {
     }
 
     private var keyboard: XCUIElement { app.keyboards.firstMatch }
+    /// A real software keyboard, not only the bar iOS shows above a Mac keyboard.
+    private var fullKeyboard: Bool { keyboard.exists && keyboard.frame.height >= 150 && keyboard.keys.count > 10 }
     private var input: XCUIElement { app.textFields["Command line"] }
 
     /// Start the game in `orientation` and tap "Use or talk" in front of the rack.
@@ -41,10 +43,9 @@ final class KeyboardTests: XCTestCase {
 
     /// The command line sits above the keyboard and can be tapped.
     private func checkPromptVisible(_ tag: String) {
-        guard keyboard.exists, input.exists else {
-            note("\(tag): prompt check skipped (keyboard \(keyboard.exists), input \(input.exists))")
-            return
-        }
+        XCTAssertTrue(fullKeyboard, "\(tag): a full software keyboard is up")
+        XCTAssertTrue(input.exists, "\(tag): the command line exists")
+        guard keyboard.exists, input.exists else { return }
         let i = input.frame, k = keyboard.frame
         let above = i.maxY <= k.minY + 1 && i.minY >= 0
         note("\(tag): command line \(i.debugDescription), keyboard \(k.debugDescription), above the keyboard: \(above), hittable: \(input.isHittable)")
@@ -62,7 +63,9 @@ final class KeyboardTests: XCTestCase {
         input.typeText("\n")
         sleep(1)
         let out = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", expect, expect))
-        note("\(tag): output with \"\(expect)\" found in the accessibility tree: \(out.count > 0) (else see the screenshot)")
+        note("\(tag): output with \"\(expect)\" found in the accessibility tree: \(out.count > 0)")
+        XCTAssertGreaterThan(out.count, 0, "\(tag): the command's output shows")
+        XCTAssertEqual((input.value as? String) ?? "", "", "\(tag): Return ran the command and emptied the field")
         note("\(tag): keyboard still up after Return: \(keyboard.exists), field now \"\((input.value as? String) ?? "")\"")
         shot("\(tag)-after-return")
     }
@@ -83,7 +86,7 @@ final class KeyboardTests: XCTestCase {
             let tapped = keyboard.waitForExistence(timeout: 5)
             note("a: keyboard after a tap on the command line: \(tapped)")
         }
-        XCTAssertTrue(keyboard.exists, "a: a keyboard to type with")
+        XCTAssertTrue(fullKeyboard, "a: a keyboard to type with")
         shot("a-4-keyboard")
         checkPromptVisible("a landscape")
         type("echo hello", expect: "hello", "a landscape")
@@ -98,6 +101,8 @@ final class KeyboardTests: XCTestCase {
             input.tap()
             note("a: upright, keyboard after a tap: \(keyboard.waitForExistence(timeout: 5))")
         }
+        XCTAssertTrue(input.exists, "a: upright, the command line exists")
+        XCTAssertTrue(keyboard.exists, "a: upright, a keyboard to type with")
         if keyboard.exists {
             checkPromptVisible("a portrait")
             type("pwd", expect: "/home", "a portrait")
@@ -108,6 +113,14 @@ final class KeyboardTests: XCTestCase {
     /// The usual case afterwards: the phone already sideways, the rotate card asked before.
     func test2AlreadySideways() {
         openTerminal(.landscapeLeft, "b")
+        // the machine from the first test was kept: the terminal asks "Carry on" or "Start over" first
+        let carry = app.buttons["Carry on"]
+        if carry.waitForExistence(timeout: 3) {
+            note("b: the kept machine asks first (Carry on / Start over); keyboard up while it asks: \(keyboard.exists)")
+            carry.tap()
+            sleep(1)
+            shot("b-2b-carried-on")
+        }
         let auto = keyboard.waitForExistence(timeout: 4)
         note("b: keyboard opened by itself on Use, phone sideways: \(auto)")
         XCTAssertTrue(input.waitForExistence(timeout: 10), "b: the command line exists")
@@ -115,7 +128,7 @@ final class KeyboardTests: XCTestCase {
             input.tap()
             note("b: keyboard after a tap on the command line: \(keyboard.waitForExistence(timeout: 5))")
         }
-        XCTAssertTrue(keyboard.exists, "b: a keyboard to type with")
+        XCTAssertTrue(fullKeyboard, "b: a keyboard to type with")
         shot("b-3-keyboard")
         checkPromptVisible("b landscape")
         type("df -h", expect: "sdb1", "b landscape")
