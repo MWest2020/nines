@@ -139,8 +139,10 @@ describe('the shell', () => {
 });
 
 describe('the purchase in the iOS app', () => {
-  it('is off until the App Store product exists: then the iOS app has no store and never the web code', () => {
-    expect(IOS_PURCHASE).toBe(false);
+  it('is on (the App Store product exists since 18 Dec 2026); off, the iOS app has no store and never the web code', () => {
+    expect(IOS_PURCHASE).toBe(true);
+    expect(billingFor(true, true, 'ios').store).toBe('appstore');
+    expect(billingFor(true, true, 'ios').kind).not.toBe('code');
     expect(billingFor(true, true, 'ios', false).kind).toBe('none');
     expect(billingFor(true, true, 'ios', false).kind).not.toBe('code');
     // one adapter per store: an Android adapter made first is never handed to the iOS app
@@ -235,3 +237,42 @@ describe("the website's way of paying never reaches an app (#50, #82)", () => {
   });
 });
 
+
+describe('the App Store page (store/app-store.md, tools/store/app_store.py)', () => {
+  const md = read('store', 'app-store.md');
+  const sections = new Map<string, string>();
+  const parts = md.split(/^## (.+)$/m);
+  for (let i = 1; i < parts.length; i += 2) sections.set(parts[i].trim(), parts[i + 1].trim());
+  const fields = (loc: string) => Object.fromEntries([...sections.get(loc)!.matchAll(/^- ([A-Za-z ]+): (.+)$/gm)].map((m) => [m[1], m[2]]));
+  const limits: Record<string, number> = { Name: 30, Subtitle: 30, Keywords: 100, 'Promotional text': 170, 'Purchase name': 30, 'Purchase description': 45 };
+
+  for (const loc of ['en-US', 'nl-NL']) {
+    it(`${loc}: every field within Apple's limits, a description that names no other store`, () => {
+      const f = fields(loc);
+      for (const [k, n] of Object.entries(limits)) {
+        expect(f[k], k).toBeTruthy();
+        expect(f[k].length, k).toBeLessThanOrEqual(n);
+      }
+      expect(f.Keywords).not.toMatch(/, /);
+      const d = sections.get(`${loc} description`)!;
+      expect(d.length).toBeGreaterThan(500);
+      expect(d.length).toBeLessThanOrEqual(4000);
+      expect(d).not.toMatch(/Google|Android|Play Store|€|EUR|\bcode\b/);
+    });
+  }
+
+  it('review notes say how to reach the purchase and Restore, and what the camera is for', () => {
+    const notes = sections.get('Review notes')!;
+    expect(notes).toContain('No account and no login');
+    expect(notes).toContain('Supporter unlock');
+    expect(notes).toContain('Restore purchase');
+    expect(notes).toContain('Scan QR codes');
+  });
+
+  it('the script sells the same product the game asks the store for, and points at pages the site builds', () => {
+    const py = read('tools', 'store', 'app_store.py');
+    expect(py).toContain('PRODUCT = "supporter_unlock"');
+    expect(py).toContain('BUNDLE = "work.westerweel.nines"');
+    for (const path of ['/support/', '/nl/hulp/', '/privacy/', '/nl/privacy/']) expect(py).toContain(`"${path}"`);
+  });
+});
