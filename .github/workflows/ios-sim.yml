@@ -1,0 +1,99 @@
+# Typing in the terminal on an iOS simulator (docs/how-to/ios.md, "The keyboard on a simulator"; issue #98).
+# Builds the iOS app unsigned for the simulator, with a CI-only save in front of the disk-full rack
+# (ios/KeyboardCheck/seed.mjs), installs it on a booted iPhone simulator and runs a UI test that taps "Use or
+# talk", turns the phone, types into the terminal and checks that the command line stays above the
+# keyboard (ios/KeyboardCheck). No secrets, no signing, no environment, nothing uploaded anywhere but this
+# run's artifact with the screenshots. A simulator's software keyboard is not a real iPhone's: Mark's
+# TestFlight check stays the proof.
+name: ios-sim
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'src/game/terminal/**'
+      - 'src/game/native*.ts'
+      - 'src/game/touch/**'
+      - 'capacitor.config.ts'
+      - '.github/workflows/ios-sim.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ios-sim-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FASTLANE_OPT_OUT_USAGE: '1'
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+jobs:
+  keyboard:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Xcode (the newest stable one on the runner)
+        run: |
+          xc=$(ls -d /Applications/Xcode_[0-9]*.app | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -1)
+          sudo xcode-select -s "$xc/Contents/Developer"
+          xcodebuild -version
+      - run: npm ci
+      - run: npm ci --prefix worker/hints
+      - run: npm run build
+      - name: Seed a save in front of the rack (CI only)
+        run: node ios/KeyboardCheck/seed.mjs dist
+      - run: npx cap sync ios
+      - name: Build the app for the simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build \
+            | tee "$RUNNER_TEMP/build.log" | grep -E '^(\*\*|error)' || true
+          app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          test -f "$app/public/ci-seed.js" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          echo "APP=$app" >> "$GITHUB_ENV"
+      - name: Boot an iPhone simulator, software keyboard on
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+          phones = [d for d in devs if d["name"].startswith("iPhone") and "Pro Max" not in d["name"] and "Plus" not in d["name"]]
+          print(sorted(phones, key=lambda d: d["name"])[-1]["udid"])')
+          xcrun simctl list devices | grep "$udid"
+          # the software keyboard, as on a phone: no Mac keyboard attached to the simulator
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$APP"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          echo "Simulator: $(xcrun simctl list devices | grep "$udid" | sed 's/^ *//')" >> "$GITHUB_STEP_SUMMARY"
+      - name: The UI test
+        run: |
+          brew install xcodegen
+          cd ios/KeyboardCheck
+          xcodegen generate
+          set -o pipefail
+          xcodebuild test -project KeyboardCheck.xcodeproj -scheme KeyboardUITests \
+            -destination "id=$UDID" -resultBundlePath "$RUNNER_TEMP/keyboard.xcresult" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/test.log" | grep -E 'KEYBOARD-CHECK|error|failed|passed|\*\*' || true
+          { echo '### Findings'; echo '```'; grep -o 'KEYBOARD-CHECK: .*' "$RUNNER_TEMP/test.log" | sort -u; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -q '\*\* TEST SUCCEEDED \*\*' "$RUNNER_TEMP/test.log"
+      - name: Screenshots out of the result bundle
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          [ -d "$RUNNER_TEMP/keyboard.xcresult" ] && xcrun xcresulttool export attachments \
+            --path "$RUNNER_TEMP/keyboard.xcresult" --output-path "$RUNNER_TEMP/shots" || true
+          cp "$RUNNER_TEMP/test.log" "$RUNNER_TEMP/shots/" 2>/dev/null || true
+          ls "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-keyboard-shots
+          path: ${{ runner.temp }}/shots
+          retention-days: 14

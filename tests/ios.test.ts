@@ -96,6 +96,26 @@ describe('the ios workflow', () => {
   });
 });
 
+describe('the ios-sim workflow (the keyboard on a simulator)', () => {
+  const wf = read('.github', 'workflows', 'ios-sim.yml');
+  const seed = read('ios', 'KeyboardCheck', 'seed.mjs');
+
+  it('needs no secrets, no environment and no signing, and uploads only its screenshots', () => {
+    expect(wf).not.toMatch(/secrets\.|environment:|IOS_DIST|ASC_|fastlane |altool|upload_to/);
+    expect(wf).toContain('CODE_SIGNING_ALLOWED=NO');
+    expect(wf).toContain('iphonesimulator');
+    expect(wf).toMatch(/permissions:\n {2}contents: read/);
+    for (const m of wf.matchAll(/uses: (\S+)/g)) expect(m[1]).toMatch(/@[0-9a-f]{40}$/);
+  });
+
+  it('seeds only the copy of dist/ it builds for the simulator, never a build that ships', () => {
+    expect(wf).toContain('node ios/KeyboardCheck/seed.mjs dist');
+    expect(read('.github', 'workflows', 'ios.yml')).not.toContain('seed.mjs');
+    expect(read('.github', 'workflows', 'ci.yml')).not.toContain('seed.mjs');
+    expect(seed).toContain("map: 'server-room', x: 4, y: 4");
+  });
+});
+
 describe('the shell', () => {
   it('knows the iOS app, the Android app and the website apart', () => {
     expect(nativePlatform({})).toBeNull();
