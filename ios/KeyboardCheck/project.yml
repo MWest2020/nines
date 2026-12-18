@@ -1,0 +1,37 @@
+# The keyboard check on an iOS simulator (docs/how-to/ios.md, "The keyboard on a simulator"; issue #98).
+# Generated into an Xcode project by XcodeGen in .github/workflows/ios-sim.yml only; never part of the app.
+# Host is an empty app that the UI-test runner needs as its target; the test itself drives Nines, which the
+# workflow installs on the simulator first, by its bundle ID.
+name: KeyboardCheck
+options:
+  bundleIdPrefix: work.westerweel.ci
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_REQUIRED: "NO"
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources: [Host]
+    info:
+      path: Host/Info.plist
+      properties:
+        UILaunchScreen: {}
+  KeyboardUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Host
+schemes:
+  KeyboardUITests:
+    build:
+      targets:
+        Host: all
+        KeyboardUITests: [test]
+    test:
+      targets: [KeyboardUITests]

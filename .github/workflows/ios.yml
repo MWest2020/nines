@@ -156,6 +156,8 @@ jobs:
           test -f "$app/embedded.mobileprovision"
           test -f "$app/public/index.html"
           test -f "$app/public/version.json"
+          # the keyboard check's CI-only save (ios-sim.yml) never ships
+          test ! -e "$app/public/ci-seed.js"
       # the gems install without any secret in the environment
       - name: fastlane
         if: github.event_name == 'push' || inputs.upload
