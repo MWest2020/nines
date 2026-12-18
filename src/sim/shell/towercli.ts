@@ -58,7 +58,7 @@ type Help = { usage: string; about: string; subs?: [string, string][]; flags?: [
 const HELP: Record<string, Help> = {
   monitor: {
     usage: `${B} monitor <subcommand> [flags]`,
-    about: 'Uptime monitors: each checks an address from several regions every few seconds.',
+    about: 'Uptime monitors: each checks an address from several regions, as often as every 30 seconds.',
     subs: [
       ['list', 'every monitor with its status, last check and response'],
       ['get <id>', 'one monitor: its address, status and last checks per region'],

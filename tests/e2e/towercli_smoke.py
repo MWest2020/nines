@@ -81,9 +81,10 @@ SHORT = {
 
 def build() -> str:
     env = {k: v for k, v in os.environ.items() if not k.startswith("NINES_")}
-    env.update({"NINES_RELEASE": "observatory,statustower", "NINES_PREVIEW": "statustower", "NINES_PREVIEW_PASSWORD": WORD})
+    # with mentorHints, as the deployed preview (tools/preview/deploy.sh): Uma's info screen names Claude Code
+    env.update({"NINES_RELEASE": "observatory,statustower,mentorHints", "NINES_PREVIEW": "statustower", "NINES_PREVIEW_PASSWORD": WORD})
     subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=env, check=True)
-    subprocess.run(["node", "tools/check-dist.mjs", str(OUT), "--release=observatory,statustower", "--preview-gate"], cwd=ROOT, check=True)
+    subprocess.run(["node", "tools/check-dist.mjs", str(OUT), "--release=observatory,statustower,mentorHints", "--preview-gate"], cwd=ROOT, check=True)
     return BASE
 
 

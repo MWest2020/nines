@@ -2,14 +2,16 @@
 # (src/core/flags.ts). Better Stack has not approved any use of its name yet (REVIEW-betterstack.md): the
 # name appears as plain text only, never as a logo, never with a claim of partnership or approval
 # (tests/content/brand.test.ts).
+# The sign texts are Better Stack's own copy (Klara's mail of 16 Dec 2026), word for word.
 sign.statustower.label: "Better Stack Status Tower"
-sign.statustower.text: "The Better Stack Status Tower. Simulated uptime monitors, logs, on-call incidents and a status page, for practice. Uma, the keeper, is inside."
+sign.statustower.text: "The Better Stack Status Tower. Infrastructure for software builders and their agents: practice monitors, logs, on-call and status pages here. Uma, the keeper, is inside."
 sign.tower-ridge.signpost: "Tower Ridge. East: the status tower. West: back to Observatory Hill."
 sign.statustower.board: "The uptime board: one row of dots per monitor, one dot per check. Green, green, green... and one row that just turned red."
 sign.statustower.screen-page: "A screen shows the public status page, the one customers read. Right now it says: All systems operational. Is that true?"
 sign.statustower.screen-pager: "The pager on the wall. When a monitor fails, it rings whoever is on call. Tonight, that is you."
 sign.statustower.screen-heartbeat: "A heartbeat line: a job checks in every few minutes. When the check-ins stop, that silence is the alert."
 sign.statustower.window: "Through the window you can see the whole village. Every lit window is someone's server, and every server is someone's pager."
+sign.statustower.stairs: "Upstairs: Cloud. Enterprise-grade Dell hardware for your servers, Kubernetes and managed databases, all drivable by you or your agent. Coming soon."
 tester.place.statustower: "Go to: Tower Ridge"
 tester.feature.st-red-light: "Practice run: Red light"
 tester.feature.st-needle: "Practice run: Needle in the logs"

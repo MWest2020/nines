@@ -25,15 +25,27 @@ That attribution is our own proposal. Please change it to the wording you prefer
   free first town: in the released game no purchase, login or password would be needed to get there.
   The ridge sits next to the Grafana® Observatory, a building made the same way for Grafana Labs'
   review. With the flag off, the trail east of the hill ends at a shut barrier with no name on it.
+- **Your copy.** Since Klara's mail of 16 December 2026 the plate's sign, Uma's info screen and a new sign by
+  the stairs use Better Stack's own wording, word for word in English; the Dutch is our translation of it
+  (product and command names untranslated). The sign outside reads: "The Better Stack Status Tower.
+  Infrastructure for software builders and their agents: practice monitors, logs, on-call and status pages
+  here. Uma, the keeper, is inside." The attribution is unchanged until you OK wording about a partnership.
 - **The building.** A slim tower with a green status light on top and a band of screens, on a wide
   base. It is our own pixel art in the game's palette and recreates no mark. The plate reads "Better
   Stack Status Tower", in the game's own font, the same height and frame as every other plate. We use
   that name in both English and Dutch.
-- **Uma, the keeper.** Talking to her opens her info screen: what the tower is, what uptime
-  monitoring, log search, on-call and status pages are, and the attribution. It has text only, with no
-  logo and no link.
-- **The command line.** The tower's terminals have a simulated `betterstack` command, named and shaped
-  after your command-line tool as its public documentation describes it: `betterstack monitor list`,
+- **Uma, the keeper.** Talking to her opens her info screen, in six paragraphs of your copy: what Better
+  Stack is (infrastructure for software builders and their agents), headless observability (SQL over logs,
+  metrics, traces, errors and website events, from Claude Code, Codex or OpenCode; try `betterstack
+  console`), uptime monitors (from several places around the world, as often as every 30 seconds), on-call
+  and status reports, the `betterstack` command, and that everything in the game is simulated; then the
+  attribution. It has text only, with no logo and no link. The screen scrolls, on a phone held upright too.
+- **The stairs.** In the hall's back corner, stairs go up to a floor that is not open. The sign in front
+  of them reads: "Upstairs: Cloud. Enterprise-grade Dell hardware for your servers, Kubernetes and managed
+  databases, all drivable by you or your agent. Coming soon." It does not name Better Stack. The stairs and
+  the sign are our own pixel art.
+- **The command line.** The tower's terminals have a simulated `betterstack` command, named after and
+  inspired by your command-line tool as its public documentation describes it: `betterstack monitor list`,
   `betterstack incident acknowledge <id>`, `betterstack tail <source> -f`, `betterstack console <source>`
   with a small SQL subset, `betterstack status-report create`, `--help` everywhere and `--json` on lists.
   It is our own code and our own words, it talks to no account and no server, and it says so in its
@@ -74,6 +86,8 @@ Taken from the preview build by `tests/e2e/statustower_smoke.py`, in a browser a
 | Tower Ridge, where the preview's tower part starts | The plate, read in the game's dialogue box |
 | ![Inside: the uptime board, the screens and the desks](docs/review/statustower/en-03-inside.png) | ![Uma, the keeper](docs/review/statustower/en-04-keeper.png) |
 | Inside the tower | Uma's first line; her info screen opens after it |
+| ![The stairs and their sign](docs/review/statustower/en-12-stairs.png) | |
+| The stairs up, and their sign | |
 | ![The info screen](docs/review/statustower/en-05-info.png) | ![The info screen's end: the attribution](docs/review/statustower/en-06-info-end.png) |
 | The info screen: text only | Its end, with the attribution |
 | ![The credits, with the attribution](docs/review/statustower/en-07-credits.png) | ![Het infoscherm in het Nederlands](docs/review/statustower/nl-05-info.png) |
@@ -95,7 +109,7 @@ Stack", with a space. So the rules below are our own, and they hold until you gi
 | --- | --- | --- |
 | **No logo, nothing that looks like one.** | The plate is text in the game's font. The tower is our own drawing. No file of Better Stack's is in the repository or the game. | `tests/content/brand.test.ts`: no brand folder or file anywhere, and no logo or link on Uma's info screen. |
 | **The name as you write it, plain.** | "Better Stack": never "BetterStack", lower case, possessive, hyphenated, compounded, or with ® or ™. | The same test, on every string behind the flag, in English and Dutch. |
-| **Only where it is needed.** | Six strings name the company: the plate (also drawn in the plate's pixels), the plate's sign text, and Uma's info screen (its title, two paragraphs and the attribution). The credits show that same title and attribution. The quests and the simulated tools name only the command `betterstack`, in lower case as it is typed, never the company. | The same test lists exactly those strings, and allows the command's name only in the tower's own content. |
+| **Only where it is needed.** | Seven strings name the company: the plate (also drawn in the plate's pixels), the plate's sign text, and Uma's info screen (its title, three paragraphs and the attribution). The stairs' sign does not. The credits show that same title and attribution. The quests and the simulated tools name only the command `betterstack`, in lower case as it is typed, never the company. | The same test lists exactly those strings, and allows the command's name only in the tower's own content. |
 | **No claim of partnership, sponsorship or approval.** | The texts say the tools are simulated, and the attribution says we are not affiliated. | The test refuses sponsor, partner, official, endorsed, affiliated, certified, approved, authorized, powered by and the Dutch words, except inside the attribution's own denial. |
 | **No link.** | The game links to nothing of yours. | The content validator and `tools/check-dist.mjs` allow no outbound link for this flag. |
 | **Nothing in a build with the flag off.** | The released game, the website and the app ship no trace of the tower. | `tools/check-dist.mjs` fails a build with the flag off that contains "Better Stack" anywhere, or the tower's image. It fails the Grafana preview the same way. CI runs it on every change. |
