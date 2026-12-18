@@ -114,6 +114,26 @@ To check on the iPhone (Mark, or whoever has one): open the terminal of Femke's 
 `echo "hello world"`, `ls --all` and `cd ...`; open `vim`, type `i`, a line with quotes, Esc, `:wq`;
 turn the phone sideways and back with the keyboard up. Anything off goes into #98 with a screenshot.
 
+## The keyboard on a simulator
+
+The workflow [`ios-sim`](../../.github/workflows/ios-sim.yml) checks typing in the terminal on an iPhone
+simulator, without a phone and without any secret: on every pull request that touches `ios/`, the
+terminal, the touch controls, the shell or `capacitor.config.ts`, and by hand (Actions › ios-sim).
+
+1. It builds the game, then writes a CI-only save into that copy of `dist/` (`ios/KeyboardCheck/seed.mjs`:
+   the player in the server room, in front of the disk-full rack). No build that ships has it.
+2. It builds the app for the simulator, unsigned, boots an iPhone simulator with its software keyboard
+   (no Mac keyboard attached) and installs the app.
+3. A UI test (`ios/KeyboardCheck`, an Xcode project made by XcodeGen on the runner) starts Nines, taps
+   **Use or talk**, and: (a) upright, the rotate card; then sideways; (b) a second start already sideways.
+   Each time it notes whether the keyboard opened by itself, taps the command line if not, types a command
+   and Return, and checks that the command line is above the keyboard and can be tapped; then upright again.
+4. The findings (lines `KEYBOARD-CHECK: ...`) go into the job summary, the screenshots into the run's
+   artifact `ios-keyboard-shots`.
+
+A simulator's keyboard is not a real iPhone's: no thumbs, no autocorrect learnt over time, no third-party
+keyboards. The TestFlight check below stays the proof.
+
 ## The App Store purchase
 
 - Buying goes through the App Store only (App Review Guideline 3.1.1). The iOS app sells the supporter
