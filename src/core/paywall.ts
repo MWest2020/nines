@@ -21,9 +21,10 @@
 //   introPrice    the price is an introductory one, for now: the gate screen says so next to the
 //                 price (whichever price it shows). Set it to false when the price changes for good.
 //   iosPurchase   the iOS app sells the unlock through the App Store (#98, docs/how-to/ios.md): the
-//                 same product id, a Non-Consumable in App Store Connect. Off until that product
-//                 exists there; off, the iOS app has no store at all (the gate says buying is not
-//                 available in this version) and it must not go to App Review like that.
+//                 same product id, a Non-Consumable in App Store Connect (made on 18 Dec 2026 with
+//                 tools/store/app_store.py, on for the first App Review). Off, the iOS app has no
+//                 store at all (the gate says buying is not available in this version) and it must
+//                 not go to App Review like that.
 // A build may override both for a test build only: NINES_PAYGATE=on|off and NINES_PAYGATE_ANNOUNCE=
 // on|off (vite.config.ts turns them into the constants below). Production builds never set them.
 //

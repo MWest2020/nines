@@ -5,5 +5,5 @@
   "price": "€1",
   "introPrice": true,
   "productId": "supporter_unlock",
-  "iosPurchase": false
+  "iosPurchase": true
 }
