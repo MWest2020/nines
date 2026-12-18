@@ -197,8 +197,8 @@ predictable on a phone.)
 The mentor hint (release flag `mentorHints`) stays terminal-only.
 
 **Losing: to the café.** Mark's answer 4: "be transferred to the local cafe and have someone say it happens to
-the best or something". The end screen says what you keep (everything: money, quests, items, badges, tokens)
-and what you lose (this fight: the leader is back at full Resolve). Its only button is **Head back**; there is
+the best or something". The end screen's only button is **Head back** (since 17 Dec 2026 it no longer lists what you keep: the café's
+line says nothing is taken, and the player finds the rest out; DESIGN.md, 2–3 lines, then the fight); there is
 no "Try again" on the spot. A line says you end up in the last town's café with a cup in your hands, the world
 fades, and you stand in the café of the last town you walked into (`lastTown`, section 5; `cafe` per town in
 content/roadmap.yaml: Café Localhost in Junior Village, the Byte Bakery in Medior City, Kernel Koffie in
@@ -307,7 +307,7 @@ asks only what their town teaches.
 | | What | Done when |
 | - | ---- | --------- |
 | **M1** | One road out of Junior Village with two encounters; Hanneke's leader battle (cards and typed commands, damage, phases, knock-out, retreat, title); the `worldMap` flag | in the hints preview, Mark has played it |
-| **M2** | Uplink Road reaches Medior City; Hanneke is its gate, after three village quests; Ingrid's interview moves into Medior City; Medior's Delivery Leader (Marloes, the Release Captain badge); Petra's choice suggests a branch town; the turn layer (actions, moves, statuses, speed, coffee, the haiku hint) for leaders and interviews; leaders give badges; a lost leader fight ends in the café; save format 14 (`lastTown`, `visited`, `bag`) | built behind `worldMap` (PR of 15 Dec 2026): the road from home to Medior City is walkable, both leaders are fair turn by turn by the validator, an old save loses nothing (tests/core/worldmap.test.ts). Not in it: the main street's road still leads straight to Medior City (behind the same gate), and from the city back west is the main street, not Uplink Road; the taxi to visited towns only |
+| **M2** | Uplink Road reaches Medior City; Hanneke is its gate, after three village quests; Ingrid's interview moves into Medior City; Medior's Delivery Leader (Marloes, the Release Captain badge); Petra's choice suggests a branch town; the turn layer (actions, moves, statuses, speed, coffee, the haiku hint) for leaders and interviews; leaders give badges; a lost leader fight ends in the café; save format 14 (`lastTown`, `visited`, `bag`) | built behind `worldMap` (PR of 15 Dec 2026): the road from home to Medior City is walkable, both leaders are fair turn by turn by the validator, an old save loses nothing (tests/core/worldmap.test.ts). Not in it: the taxi to visited towns only. Since 16 Dec 2026 (Mark: "I saw not connected roads") the roads are one network: the village's main street and its library lane both lead onto Uplink Road, Medior City's west end leads back onto it (doors marked `unless: worldMap` keep the old ways for a build without the flag), every pavement runs on to the map's edge, and `tests/world/roads.test.ts` checks that every way off an edge has a road on both sides and a way back beside where it arrives |
 | **M3** | The first branch town and its road, with its leader: Mark picks which (default: Wolkenrand, Cloud, because the Cloud branch has the most content to move); Kraakwijk gets its leader | a player of that path can walk there, win and come back |
 | **M4** | The other branch towns, one pull request series each, in Mark's order | each as M3 |
 | **M5** | Senior Metropolis opens with a branch leader's title; a town-map screen in the menu (our own art: the sketch above, towns lit once visited); Datadelta | the world is one map you can walk end to end |

@@ -11,7 +11,7 @@ opponent.encounter: "Nienke laat haar verrekijker zakken. \"Snelle vraag? Zachtj
 move.binoculars: "Verrekijker"
 move.binoculars.line: "Ze kijkt door haar verrekijker naar de nestkast, dan naar jou, dan weer naar de kast."
 move.hush: "Sst!"
-move.hush.line: "\"Sst! Ze landt.\" Je raakt de draad kwijt. Je volgende misser kost meer."
+move.hush.line: "\"Sst! Ze landt.\" Je raakt de draad kwijt."
 move.tally: "Turven"
 move.tally.line: "Ze zet een streepje in haar notitieboekje. Roodborst: zeven."
 boot.prompt.1: "\"De cameraservice werkt zodra ik hem start. Na elke stroomstoring staat hij weer uit. Hoe kan dat?\""

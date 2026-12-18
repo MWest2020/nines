@@ -11,7 +11,7 @@ opponent.encounter: "Vier honden trekken Mirthe jouw kant op. \"Snelle vraag? Ze
 move.lead: "Ruk aan de riem"
 move.lead.line: "Vier honden trekken vier kanten op. Mirthe blijft staan, net."
 move.bark: "Koekje blaft"
-move.bark.line: "Koekje blaft naar een duif, vlak naast je. Je volgende misser kost meer."
+move.bark.line: "Koekje blaft naar een duif, vlak naast je."
 move.treat: "Snoepje"
 move.treat.line: "Ze deelt vier snoepjes uit zonder te kijken. De honden zitten. Voorlopig."
 blank.prompt.1: "\"De dierenpagina laat sinds vanochtend een lege witte pagina zien. Waar kijk ik eerst?\""

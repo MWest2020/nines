@@ -11,6 +11,7 @@ import type { GameState } from '../core/save';
 import { gateWon } from '../core/game';
 import { compile, type Env, test } from '../rules/expr';
 import { PROGRESS_FACTS } from '../rules/registries';
+import { isLeader } from './engine';
 import { roll } from './seed';
 
 /** Does a pager battle go off on this tick? Only while its quest is not done yet. */
@@ -33,4 +34,12 @@ export function townNotBuilt(trigger: BattleTrigger | undefined, maps: readonly 
   if (trigger?.kind !== 'gate') return null;
   const town = trigger.town;
   return maps.some((m) => m.id === town || m.id.startsWith(`${town}-`)) ? null : town;
+}
+
+/** The player's first fight of this kind: no battle with the same rule (a pass mark, or a Tech Leader's knock-out) won
+ *  yet. Only then does the fight say its rule at the start (Mark, 17 Dec 2026: "a player should find out themselves a
+ *  bit here, not spoonfeed with every battle"). */
+export function firstOfItsKind(quests: readonly QuestEntry[], state: (id: string) => string, entry: QuestEntry): boolean {
+  const leader = entry.battle !== undefined && isLeader(entry.battle);
+  return !quests.some((q) => q.battle !== undefined && isLeader(q.battle) === leader && state(q.id) === 'done');
 }

@@ -18,6 +18,6 @@ giver: hanneke
 start: {map: uplink-road, object: npc-3}
 reward: {money: 300, xp: 40}
 dialogue:
-  offer: [offer.1, offer.2, offer.3]
+  offer: [offer.1, offer.2]
   active: [active.1]
   done: [done.1, done.2]

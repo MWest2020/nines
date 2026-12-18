@@ -484,6 +484,11 @@
        "name": "to_point",
        "type": "string",
        "value": "medior-road-exit"
+      },
+      {
+       "name": "unless",
+       "type": "string",
+       "value": "worldMap"
       }
      ],
      "rotation": 0,
@@ -508,6 +513,11 @@
        "name": "to_point",
        "type": "string",
        "value": "medior-road-exit"
+      },
+      {
+       "name": "unless",
+       "type": "string",
+       "value": "worldMap"
       }
      ],
      "rotation": 0,
@@ -1358,6 +1368,74 @@
      "width": 0,
      "x": 232,
      "y": 472
+    },
+    {
+     "height": 0,
+     "id": 59,
+     "name": "back-to-uplink-1",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "uplink-road"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "medior-road"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "worldMap"
+      },
+      {
+       "name": "barrier",
+       "type": "string",
+       "value": "none"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 8,
+     "y": 232
+    },
+    {
+     "height": 0,
+     "id": 60,
+     "name": "back-to-uplink-2",
+     "point": true,
+     "properties": [
+      {
+       "name": "to_map",
+       "type": "string",
+       "value": "uplink-road"
+      },
+      {
+       "name": "to_point",
+       "type": "string",
+       "value": "medior-road"
+      },
+      {
+       "name": "release",
+       "type": "string",
+       "value": "worldMap"
+      },
+      {
+       "name": "barrier",
+       "type": "string",
+       "value": "none"
+      }
+     ],
+     "rotation": 0,
+     "type": "door",
+     "visible": true,
+     "width": 0,
+     "x": 8,
+     "y": 248
     }
    ],
    "opacity": 1,
@@ -1368,7 +1446,7 @@
   }
  ],
  "nextlayerid": 7,
- "nextobjectid": 59,
+ "nextobjectid": 61,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.10.2",

@@ -8,11 +8,12 @@
 import type Phaser from 'phaser';
 import { compileBattle } from '../../battle/engine';
 import { turnRulesOf } from '../../battle/turns';
-import { BATTLE_STAGE, WORLD_MAP } from '../../core/flags';
+import { BATTLE_LINKS, BATTLE_STAGE, WORLD_MAP } from '../../core/flags';
+import { inLinkVisit } from '../linkvisit';
 import { outfitSpec } from '../../core/drip';
 import { playerName } from '../../core/intro';
 import { attemptsAfter, openScreen, retreatOf } from '../../battle/screen';
-import { townNotBuilt } from '../../battle/triggers';
+import { firstOfItsKind, townNotBuilt } from '../../battle/triggers';
 import { type QuestEntry, questKey } from '../../content/types';
 import type { Reward } from '../../core/game';
 import { findNpc } from '../../core/talk';
@@ -171,6 +172,8 @@ export async function openBattle(game: Phaser.Game, api: GameApi, questId: strin
       wild: api.store.content.wild,
       // the player's own sheet is composed from their outfit, so the portrait wears it too
       myPortrait: headOf(game, PLAYER_KEY),
+      // a fight from the address plays on a save "a little way into the game": its player has fought before
+      explainRule: opts.tester !== true && !(BATTLE_LINKS && inLinkVisit()) && firstOfItsKind(api.store.content.quests, (id) => api.store.questState(id), entry),
       // a leader beaten before (the quest is done) is practice: a loss never sends anyone back
       retreat: opts.tester !== true && api.store.questState(entry.id) !== 'done',
       hints: opts.tester

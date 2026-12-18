@@ -159,6 +159,20 @@ export function instructionOf(view: RoundView): { key: string; params?: Record<s
 }
 
 /** The locale key of a card's text. */
+/** Where an arrow key goes in a list of `n` cards laid out in `cols` columns, row by row (the battle scene's
+ *  moves two by two; one column in the war room): Left and Right one card, Up and Down one row, each wrapping
+ *  round. Null for another key. */
+export function gridStep(key: string, i: number, n: number, cols: number): number | null {
+  if (n <= 0) return null;
+  const c = Math.max(1, Math.min(cols, n));
+  if (key === 'ArrowRight') return (i + 1) % n;
+  if (key === 'ArrowLeft') return (i - 1 + n) % n;
+  // down from the last row: the top of the column; up from the top row: the column's last card
+  if (key === 'ArrowDown') return i + c < n ? i + c : i % c;
+  if (key === 'ArrowUp') return i - c >= 0 ? i - c : (i % c) + c * Math.floor((n - 1 - (i % c)) / c);
+  return null;
+}
+
 export function cardText(round: BattleRound, id: string): string {
   if (round.type === 'command') return id;
   const card = round.type === 'order' ? round.items.find((i) => i.id === id) : round.options.find((o) => o.id === id);
@@ -185,8 +199,8 @@ function begin(b: CompiledBattle, quest: string, state: BattleState, turns: Turn
     ...(first !== undefined ? [{ kind: 'announce' as const, text: questKey(quest, first) }] : []),
     { kind: 'encounter' as const },
     ...rest.map((k) => ({ kind: 'narration' as const, text: questKey(quest, k) })),
-    // the long version, after a win: say so, and that it pays nothing (#58)
-    ...(b.practice ? [{ kind: 'narration' as const, text: 'ui.battle.long_version' }] : []),
+    // the long version after a win is not announced: the round count shows it, and the end says it pays nothing (#58;
+    // Mark, 17 Dec 2026: "2-3 dialogue, battle, let's go")
   ];
   const screen: Screen = { battle: b, quest, state, phase: 'answer', view, selection: freshSelection(view), transcript, debrief: [], last: null, turns };
   if (turns) return startTurn({ ...screen, turns: { ...turns, ts: T.startTurns() } }, true);

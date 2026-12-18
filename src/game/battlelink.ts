@@ -3,9 +3,11 @@
 // build-time constant): src/main.ts asks it before the game starts, so the website and the apps carry none of it
 // (tools/check-dist.mjs refuses its mark without --battle-links).
 //
-// The order: the address names a fight; in a preview with a password, the barrier's screen asks for it first
-// (the link never walks round the password: a wrong word or Close plays the ordinary game); then the game runs on
-// a test save in memory, never on the device's own save, and the fight opens as soon as the world shows.
+// The order: the address names a fight; the game runs on a test save in memory, never on the device's own save,
+// and the fight opens as soon as the world shows. No password (Mark, 16 Dec 2026: "For now, just leave the
+// passwords. Tech leaders are not a secret."): what the preview's password keeps stays kept. The barrier stays shut
+// on a device that has not given the word, and the test save never stands the player past it (core/battlelink.ts
+// beforeBarrier); the mentor hint and the save's transfer stay out of the whole visit (src/game/linkvisit.ts).
 
 import Phaser from 'phaser';
 import { battleQuest, parseBattleLink, testSave } from '../core/battlelink';
@@ -15,7 +17,8 @@ import type { GameState } from '../core/save';
 import { getGameApi } from './api';
 import type { HudScene } from './ui/HudScene';
 import { openBattle } from './battle/open';
-import { askPassword, barrierShut, PREVIEW_GATE } from './previewgate';
+import { startLinkVisit } from './linkvisit';
+import { barrierShut, PREVIEW_GATE } from './previewgate';
 import { WORLD_EVENTS } from './world/events';
 
 /** The line at the start, in the code on purpose (as the password screen's, src/game/ui/PreviewGateOverlay.ts): content/
@@ -36,21 +39,20 @@ export interface BattleLink {
 }
 
 /**
- * The fight the address asks for, with its test save in memory; null for an ordinary start: no ?battle, a name
- * no fight has, or a preview password not given.
+ * The fight the address asks for, with its test save in memory; null for an ordinary start: no ?battle, or a name
+ * no fight has.
  */
 export async function readBattleLink(content: ContentBundle, search: string, locale: LocaleId, seed: number): Promise<BattleLink | null> {
   const ask = parseBattleLink(search);
   if (!ask) return null;
   const quest = battleQuest(content, ask.battle);
   if (!quest) return null;
-  if (PREVIEW_GATE && barrierShut()) {
-    await askPassword(locale);
-    if (barrierShut()) return null;
-  }
   // a new game on a storage of its own: the device's save is neither read nor written
   const { game, slot } = openSave(memoryStorage(), locale, seed);
-  return { quest: quest.id, ...(ask.backdrop ? { backdrop: ask.backdrop } : {}), game: testSave(content, game, quest), slot };
+  const test = testSave(content, game, quest, { barrierShut: PREVIEW_GATE && barrierShut() });
+  // from here on the visit is the link's (a failure above plays the ordinary game, mentor and transfer as ever)
+  startLinkVisit();
+  return { quest: quest.id, ...(ask.backdrop ? { backdrop: ask.backdrop } : {}), game: test, slot };
 }
 
 /** Open the fight once the world shows its first map; a line first says it is a test save. */

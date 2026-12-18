@@ -76,14 +76,20 @@ the quest's id):
 `&backdrop=ops|delivery|cloud|deploy|road|city` shows a fight in front of another backdrop, to try one out
 (`?battle=hanneke&backdrop=cloud`). A name no fight has opens the ordinary game.
 
-- **The password comes first.** On a device that has not given the barrier's word yet, the link opens the barrier's
-  password screen before anything else; the right word opens the fight (and is remembered, as at the barrier), Close
-  or a wrong word plays the ordinary game. The link never walks round the password.
+- **No password** (Mark, 16 Dec 2026: "For now, just leave the passwords. Tech leaders are not a secret."). A link
+  opens its fight on any device, also one that never gave the barrier's word. What the word keeps stays kept: on such
+  a device the barrier stays shut (walking into it still asks), a fight whose opponent stands past it (Stella in the
+  observatory) is fought from in front of it, and for the whole visit the terminal gives the game's own hint, never the
+  mentor's (no model call is paid with the test save's tokens), and Transfer progress refuses (the test save's
+  early-player pass never goes to another game). Until 16 Dec 2026 the link asked for the word first; that is gone.
 - **A test save, in memory only.** The fight is played on a save made for it ("a little way into the game": the
   intro done, the fight's own requirements done, every town's road walked, some XP, € 150, five AI tokens, two
   coffees in the backpack, the quest taken on, standing next to the opponent). It lives in memory: the device's own
   save is neither read nor written, a reload starts the fight fresh, and the game after the fight (the world around
   the opponent) is the test save's too. A line at the start says so.
+- **Only the link's fight.** The 3 AM pager (night-pager, a 1-in-5 roll on entering a map once the village's first
+  quests are done, which the test save has) stays quiet for the whole visit: it used to go off on the first map and
+  take the fight's place, so the link's fight never opened (the world-map smoke's one time-out in CI, 16 Dec 2026).
 - **Preview builds only.** `BATTLE_LINKS` is true only in a build with `NINES_PREVIEW` and the world map
   (`vite.config.ts`), which never goes into `dist/`: the website and the apps carry none of it, and
   `tools/check-dist.mjs` refuses its chunk without `--battle-links` (only `deploy.sh` with worldMap and CI's

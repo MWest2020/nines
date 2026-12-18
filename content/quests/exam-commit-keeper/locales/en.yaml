@@ -18,7 +18,7 @@ undo.manual.why: "Half right. Safe for history, but by hand you may miss a line;
 undo.reclone.text: "Delete the repository and push a clean copy"
 undo.reclone.why: "Not quite. You lose history, open pull requests and everyone's afternoon."
 secret.prompt.1: "\"Ten minutes ago you pushed an API key to a public repository.\""
-secret.prompt.2: "\"What do you do first?\""
+secret.prompt.2: "\"What is your first step with that key?\""
 secret.revoke.text: "Revoke the key, make a new one, then clean up"
 secret.revoke.why: "Spot on. Bots scan public repositories within minutes. Once pushed, assume it is copied: only revoking makes it harmless."
 secret.rewrite.text: "Rewrite history to remove it and force-push"

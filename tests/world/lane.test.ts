@@ -47,6 +47,8 @@ describe('Loopback Lane, flag off', () => {
     // at the library lane's end onto Uplink Road (release flag worldMap), shut while their own flags are off
     const shut = objects(before)
       .filter((o) => (o[4] as { name: string; value: string }[]).some((p) => p.name === 'release' && (p.value === 'observatory' || p.value === 'worldMap') && o[1] === 'door'))
+      // (not a twin of a door marked `unless` on the same tile, the main street's way onto Uplink Road: that door stays)
+      .filter((o) => !objects(before).some((x) => x !== o && x[2] === o[2] && x[3] === o[3] && (x[4] as { name: string }[]).some((p) => p.name === 'unless')))
       .map((o) => Math.floor((o[3] as number) / 16) * before.width + Math.floor((o[2] as number) / 16));
     expect(shut.length).toBe(4);
     const [now, was] = [tiles(loaded), tiles(before)];

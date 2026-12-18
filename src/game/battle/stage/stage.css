@@ -203,6 +203,16 @@
 .nbs-fig {
   position: relative;
   line-height: 0;
+  /* the figures' ink outline one pixel thicker (Mark, 16 Dec 2026: "Outline 1 pixel dikker van de characters"):
+     one more pixel of ink all round the silhouette, a pixel of the figure's own scale (whole screen pixels,
+     --kf and --km), so it stays crisp; the drawn outline inside it is unchanged */
+  --k: var(--kf);
+  filter: drop-shadow(calc(1px * var(--k)) 0 0 var(--ink)) drop-shadow(calc(-1px * var(--k)) 0 0 var(--ink))
+    drop-shadow(0 calc(1px * var(--k)) 0 var(--ink)) drop-shadow(0 calc(-1px * var(--k)) 0 var(--ink));
+}
+
+.nbs-fig-me {
+  --k: var(--km);
 }
 
 .nbs-fig img,
@@ -433,12 +443,6 @@
   white-space: pre-wrap;
 }
 
-.nbs-prompt {
-  display: inline-block;
-  margin-top: 6px;
-  color: var(--gold);
-}
-
 .nbs-question-who {
   display: block;
   color: var(--mist);
@@ -512,9 +516,38 @@
 
 .nbs .nbs-panel .nb-answer {
   max-height: none;
-  flex: 1 1 auto;
+  /* as tall as the question, the moves and Send, no taller (Mark, 17 Dec 2026: "the answer has a large black
+     useless space"); it scrolls only when the window is too short for them */
+  flex: 0 1 auto;
   overflow-y: auto;
   border-top: 0;
+}
+
+/* the moves two by two (Mark, 16 Dec 2026: "Moves niet onder elkaar, maar 2×2"): a pick list's cards in two
+   columns of equal width, read left to right, row by row; a long line wraps inside its card. An order list keeps
+   its one column: its steps are a sequence top to bottom. A wrapping flex row, not a grid: Chrome sized a grid
+   row from a card's text before it wrapped at the card's final width, so a fifth line ran out of the card. */
+.nbs .nbs-panel div.nb-cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+}
+
+.nbs .nbs-panel div.nb-cards .nb-card {
+  /* a little slack under half, then grow: a fractional width never pushes the second card onto a line of its own */
+  flex: 1 1 calc(50% - 4px);
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* a small phone: a little less padding, so a half-width card keeps room for its words */
+@media (max-width: 420px) {
+  .nbs .nbs-panel div.nb-cards .nb-card {
+    gap: 6px;
+    padding: 8px 8px 8px 6px;
+  }
 }
 
 .nbs-question {
@@ -529,14 +562,26 @@
   white-space: pre-wrap;
 }
 
-/* with the panel up, the scene steps back and the bottom gets the room */
-.nbs[data-stage='panel'] .nbs-arena,
+/* the panel (the moves, the prompt, the backpack) is as tall as what it holds, and the scene keeps the rest: no
+   empty plate under Send (Mark, 17 Dec 2026). A row of minmax(0, auto) lets the bottom shrink below its content in a
+   short window, where the answer scrolls instead; the scene never shrinks below a strip. */
+.nbs[data-stage='panel'] .nbs-arena {
+  flex: 1 1 0;
+  min-height: 150px;
+}
+
+.nbs[data-stage='panel'] .nbs-bottom {
+  flex: 0 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, auto);
+}
+
+/* the end and the log are long (the debrief, the transcript): the scene steps back and the bottom gets the room */
 .nbs[data-stage='end'] .nbs-arena,
 .nbs[data-stage='log'] .nbs-arena {
   flex: 0 0 34%;
 }
 
-.nbs[data-stage='panel'] .nbs-bottom,
 .nbs[data-stage='end'] .nbs-bottom,
 .nbs[data-stage='log'] .nbs-bottom {
   flex: 1 1 66%;
@@ -768,7 +813,11 @@
   .nbs-menu-item:focus-visible {
     border-bottom-color: var(--gold);
   }
-  .nbs[data-stage='panel'] .nbs-arena,
+  .nbs[data-stage='panel'] .nbs-arena {
+    flex: 1 1 0;
+    /* the strip keeps both figures in view; a long question and four long moves scroll the panel instead */
+    min-height: 150px;
+  }
   .nbs[data-stage='end'] .nbs-arena,
   .nbs[data-stage='log'] .nbs-arena {
     flex: 0 0 26%;

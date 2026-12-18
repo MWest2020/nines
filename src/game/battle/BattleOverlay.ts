@@ -61,6 +61,10 @@ export interface OverlayOptions {
   /** AI tokens: an unlocked hint shows its price and is revealed once paid. Without a gate,
    *  hints show at once. */
   hints?: HintGate;
+  /** false: the rule of the fight (the pass mark, or a Tech Leader's knock-out) is not said at the start. The game
+   *  says it only in the player's first fight of its kind (Mark, 17 Dec 2026: "a player should find out themselves a
+   *  bit here, not spoonfeed with every battle"); the pass mark stays on the meters all the same. */
+  explainRule?: boolean;
   /** false: a lost Tech Leader fight ends like any other (the test route's practice), with no way back to town */
   retreat?: boolean;
   /** A try ended: record it. Returns lines (translated) to show under the verdict. */
@@ -291,10 +295,11 @@ export class BattleOverlay {
         case 'encounter':
           // read by screen readers, and shown where the war room has no caption (landscape phones)
           this.log.append(el('p', 'nb-enc-line', this.encounter()));
-          // what wins: the pass mark, said once at the start of every try; a Tech Leader's knock-out rule
-          this.log.append(
-            el('p', 'nb-narr nb-pass-rule', S.hasPassMark(this.s) ? t('ui.battle.pass_rule', { need: this.s.battle.need }) : t('ui.battle.leader.rule', { name: this.foeName(), meter: this.hpLabel() })),
-          );
+          // what wins (the pass mark, a Tech Leader's knock-out rule): only in the first fight of its kind
+          {
+            const rule = this.ruleLine();
+            if (rule) this.log.append(el('p', 'nb-narr nb-pass-rule', rule));
+          }
           break;
         case 'narration':
           this.log.append(el('p', 'nb-narr', t(e.text)));
@@ -803,7 +808,7 @@ export class BattleOverlay {
     const { t, s } = this;
     const box = el('div', 'nb-actions-row');
     box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', t('ui.battle.turn.pick'));
+    box.setAttribute('aria-label', t('ui.battle.turn.actions'));
     const answer = this.button(t('ui.battle.turn.answer'), () => {
       this.set(S.choose(this.s, 'answer'));
       this.focusFirst();
@@ -819,8 +824,16 @@ export class BattleOverlay {
     away.dataset.action = 'walk-away';
     box.append(answer, pack, away);
     const wrap = el('div', 'nb-act');
-    wrap.append(el('p', 'nb-instr', t('ui.battle.turn.pick')), box);
+    // the question stands above; no generic "your move" line under it (Mark, 16 Dec 2026)
+    wrap.append(box);
     return wrap;
+  }
+
+  /** The rule of the fight, translated, or null when it is not said: not asked for (OverlayOptions.explainRule), or
+   *  a second try (Try again, Practice again, or a fight closed and opened again), which has heard it already. */
+  protected ruleLine(s: S.Screen = this.s): string | null {
+    if (this.opts.explainRule === false || s.state.attempt > 0) return null;
+    return S.hasPassMark(s) ? this.t('ui.battle.pass_rule', { need: s.battle.need }) : this.t('ui.battle.leader.rule', { name: this.foeName(), meter: this.hpLabel() });
   }
 
   /** The backpack: coffee (carried) and the haiku hint (an AI token), each with what it does and costs. */
@@ -1114,7 +1127,6 @@ export class BattleOverlay {
     const outro = won ? s.battle.spec.outro.won : s.battle.spec.outro.lost;
     for (const k of outro) box.append(el('p', undefined, t(questKey(s.quest, k))));
     for (const line of this.lines) box.append(el('p', 'nb-reward', line));
-    if (won) box.append(el('p', 'nb-practice', t('ui.battle.practice_note')));
     const actions = el('div', 'nb-actions');
     // a lost Tech Leader fight: no try on the spot, the way back to the last town (the game moves the
     // player there once the overlay closes; docs/explanation/world-map.md, Losing)
@@ -1130,8 +1142,8 @@ export class BattleOverlay {
     again.dataset.action = retreat ? 'retreat' : 'retry';
     const close = this.button(t('ui.close'), () => this.close(), won);
     close.dataset.action = 'close';
+    // a lost leader fight: Head back, and the café says the rest (nothing is taken); no reassurance here as well
     if (retreat) {
-      box.append(el('p', 'nb-retreat', t('ui.battle.leader.keep')));
       actions.append(again);
     } else actions.append(again, close);
     box.append(actions);
@@ -1222,6 +1234,11 @@ export class BattleOverlay {
     items[nextIndex]!.focus();
   }
 
+  /** How many cards stand side by side: one here; the battle scene lays them out two by two. */
+  protected cardColumns(_card: HTMLElement): number {
+    return 1;
+  }
+
   protected cardKey(e: KeyboardEvent, card: HTMLElement): void {
     const cards = [...this.answer.querySelectorAll<HTMLElement>('.nb-card')];
     const i = cards.indexOf(card);
@@ -1241,8 +1258,10 @@ export class BattleOverlay {
       this.rove(c);
       c.focus();
     };
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') go(i + 1);
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') go(i - 1);
+    // in a grid of cards (the battle scene's two columns) Up and Down move a row, Left and Right a card;
+    // in one column every arrow moves a card, as before
+    const step = S.gridStep(e.key, i, cards.length, this.cardColumns(card));
+    if (step !== null) go(step);
     else if (e.key === 'Home') go(0);
     else if (e.key === 'End') go(cards.length - 1);
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {

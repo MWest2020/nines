@@ -49,7 +49,7 @@ secret.configmap.why: "Niet helemaal. ConfigMaps zijn voor instellingen; Secrets
 secret.image.text: "In de image gebakken"
 secret.image.why: "Niet helemaal. Iedereen die de image kan ophalen heeft het wachtwoord, en wijzigen vraagt een nieuwe build."
 env.prompt.1: "\"Je veranderde een waarde in de ConfigMap die de app als omgevingsvariabelen leest. Er veranderde niets.\""
-env.prompt.2: "\"Waarom, en wat nu?\""
+env.prompt.2: "\"Waarom niet, en hoe krijgen de Pods de nieuwe waarde?\""
 env.wait.text: "De kubelet laadt ConfigMaps ongeveer elke minuut opnieuw in draaiende containers; wacht erop"
 env.wait.why: "Niet helemaal. Omgevingsvariabelen liggen vast als de container start."
 env.rollout.text: "Env wordt bij het starten gelezen: rol nieuwe Pods uit"

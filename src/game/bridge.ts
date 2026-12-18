@@ -17,9 +17,10 @@
 
 import Phaser from 'phaser';
 import { questKey } from '../content/types';
-import { NEW_GAME_INTRO, WORLD_MAP } from '../core/flags';
+import { BATTLE_LINKS, NEW_GAME_INTRO, WORLD_MAP } from '../core/flags';
 import type { DialogueLine, GameApi } from './api';
 import { battleOpen, gateLater, openBattle, type Retreat } from './battle/open';
+import { inLinkVisit } from './linkvisit';
 import { openQuestTerminal } from './terminal/wire';
 import { destinations, fareFor, lineOf, LINES, TAXI_LINE } from '../core/taxi';
 import { type EnterEvent, type PaygateEvent, type TalkEvent, type UseEvent, WORLD_EVENTS } from './world/events';
@@ -188,7 +189,9 @@ export function bridgeWorld(game: Phaser.Game, api: GameApi): void {
     const pager = api.enterMap({ map: e.map, x: e.x, y: e.y, facing: e.facing });
     // not over another overlay or a dialogue (the save notice at boot, say): the page is missed
     // nor in the new-game intro, before the morning talk at home (core/intro.ts)
-    if (!pager || battleOpen() || api.isBusy() || (NEW_GAME_INTRO && api.store.game.intro === 'home')) return;
+    // nor in a fight from the address (a preview build only): its test save would let the 3 AM page go off on the
+    // first map, one visit in five, and the page would take the fight's place (the link's fight never opened)
+    if (!pager || battleOpen() || api.isBusy() || (NEW_GAME_INTRO && api.store.game.intro === 'home') || (BATTLE_LINKS && inLinkVisit())) return;
     // The 3 AM page: the quest starts now, and the battle opens over the world.
     api.startQuest(pager);
     void openBattle(game, api, pager).catch(() => undefined);

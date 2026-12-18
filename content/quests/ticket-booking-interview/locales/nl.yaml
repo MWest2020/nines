@@ -83,7 +83,7 @@ confirm.capture.why: "Pas als de tickets bestaan, neem je het geld. Mislukte de 
 confirm.mail.text: "Mail de tickets"
 confirm.mail.why: "Als laatste. Een mail kun je niet terugnemen, dus die gaat pas weg als alles wat hij belooft waar is. Verstuur hem via een wachtrij, zodat een mailstoring de boeking niet laat mislukken."
 late.prompt.1: "\"Het gebeurt toch: een betaalmethode zonder aparte autorisatie, en de webhook meldt dat de betaling 40 seconden na het verlopen van de reservering gelukt is. De stoel is al van iemand anders.\""
-late.prompt.2: "\"Wat nu?\""
+late.prompt.2: "\"Hoe vangt je systeem dat geval op?\""
 late.refund.text: "De stoel blijft van de tweede koper. Betaal de eerste terug of bied een vergelijkbare stoel aan, en laat het direct weten."
 late.refund.why: "Goed. De invariant wint: de claim van de tweede koper is geldig en blijft staan. Terugbetalen is goedkoop vergeleken met twee mensen op één stoel bij de ingang. Een vergelijkbare stoel aanbieden houdt de verkoop, en het alarm is belangrijk: een stijgend aantal betekent dat reserveringen te kort zijn of betalingen te traag."
 late.first.text: "Geef de stoel aan de eerste koper: die heeft betaald, terwijl de tweede hem misschien alleen gereserveerd heeft, dus de eerste betaling weegt zwaarder."
