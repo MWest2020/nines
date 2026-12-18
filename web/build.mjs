@@ -240,6 +240,7 @@ function footer(locale) {
         <ul class="foot-links">
           <li><a href="${REPO}">${c.footer.source}</a></li>
           <li><a href="${ROUTES.privacy[locale]}">${c.footer.privacy}</a></li>
+          <li><a href="${ROUTES.support[locale]}">${c.footer.support}</a></li>
           <li><a href="mailto:${CONTACT}">${c.footer.contact}</a></li>
         </ul>
         <p class="foot-copy">${c.footer.copyright}</p>
@@ -461,6 +462,30 @@ function privacyPage(locale, assets) {
     </main>${footer(locale)}`;
 }
 
+/** Help: how to reach us, the unlock and Restore purchase, moving progress (the App Store's support URL). */
+function supportPage(locale, assets) {
+  const c = COPY[locale].support;
+  const other = locale === 'en' ? 'nl' : 'en';
+  return `${head({ locale, page: 'support', title: `${c.title} · Nines`, description: c.description, path: ROUTES.support[locale], assets })}${header(locale, 'support')}
+    <main id="main" class="doc">
+      <div class="doc-head"><div class="wrap wrap-narrow"><h1 class="h-pixel">${c.title}</h1><p class="lead">${c.lead}</p></div></div>
+      <div class="wrap wrap-narrow doc-body">
+        <div class="contact">
+          <h2 class="h-pixel">${c.contactTitle}</h2>
+          <p>E-mail: <a href="mailto:${CONTACT}">${CONTACT}</a></p>
+          <p>${c.issuesText} <a href="${REPO}/issues">github.com/MWest2020/nines/issues</a></p>
+        </div>
+        <h2 class="h-pixel">${c.bugTitle}</h2>
+        <p>${c.bugText}</p>
+        <h2 class="h-pixel">${c.unlockTitle}</h2>
+        ${c.unlockText.map((s) => `<p>${s}</p>`).join('\n        ')}
+        <h2 class="h-pixel">${c.transferTitle}</h2>
+        <p>${c.transferText}</p>
+        <p class="other-lang"><a href="${ROUTES.support[other]}" hreflang="${other}" lang="${other}">${c.other}</a></p>
+      </div>
+    </main>${footer(locale)}`;
+}
+
 function notFoundPage(assets) {
   const en = COPY.en.notFound;
   const nl = COPY.nl.notFound;
@@ -565,6 +590,7 @@ export function build({ out = join(ROOT, 'dist-site'), game = true, paywall = PA
     o.write(page('contribute'), contributePage(l, assets));
     o.write(page('organisations'), organisationsPage(l, assets));
     o.write(page('privacy'), privacyPage(l, assets));
+    o.write(page('support'), supportPage(l, assets));
   }
   o.write('/404.html', notFoundPage(assets));
 
@@ -589,7 +615,7 @@ export function build({ out = join(ROOT, 'dist-site'), game = true, paywall = PA
       '/assets/*',
       '  Cache-Control: public, max-age=31536000, immutable',
       // the website pages need no device features; the game under /play/ sets its own rules
-      ...['/', '/nl/*', '/contribute/*', '/for-organisations/*', '/privacy/*', '/404.html'].flatMap((p) => [p, '  Permissions-Policy: camera=(), microphone=(), geolocation=()']),
+      ...['/', '/nl/*', '/contribute/*', '/for-organisations/*', '/privacy/*', '/support/*', '/404.html'].flatMap((p) => [p, '  Permissions-Policy: camera=(), microphone=(), geolocation=()']),
       '/play/sw.js',
       '  Cache-Control: no-cache',
       '',

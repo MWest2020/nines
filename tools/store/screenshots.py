@@ -24,6 +24,15 @@ It writes store/screenshots/<locale>/01-village.png ... 08-metropolis.png:
   7. Medior City's boulevard;
   8. Senior Metropolis: the financial quarter, with Stuiverstroom and the Conflict Marker bar.
 
+With --app-store it makes the App Store's sets instead (store/app-store.md; tools/store/app_store.py
+uploads them): the same eight scenes at Apple's required sizes, an iPhone 6.9" (430 x 932 CSS px at 3x:
+1290 x 2796, the terminal 2796 x 1290) and an iPad 13" (1032 x 1376 at 2x: 2064 x 2752, the terminal
+2752 x 2064), into store/app-store/<locale>/{iphone,ipad}/, and the in-app purchase's review screenshot,
+store/app-store/iap-review.png: the gate screen as the iPhone app shows it (the page gets a stand-in for
+the iOS shell and the App Store's plugin, with the App Store's price), from the menu's Supporter unlock.
+
+  ... python -u tools/store/screenshots.py --app-store [en|nl]
+
 It fails on any request that leaves the origin and on any page error.
 """
 
@@ -46,6 +55,29 @@ from smoke import BASE, DIST, run, serve  # noqa: E402
 OUT = ROOT / "store" / "screenshots"
 SIZE = (1080, 1920)
 LANDSCAPE = (SIZE[1], SIZE[0])
+APP_STORE = ROOT / "store" / "app-store"
+# Apple's required sizes (App Store Connect, screenshot specifications): the pixels, and the pixel ratio
+APPLE = {"iphone": ((1290, 2796), 3), "ipad": ((2064, 2752), 2)}
+# The iOS shell and cordova-plugin-purchase, stood in for on the page (only for iap-review.png): what
+# src/game/native.ts and src/game/billing-native.ts read, with the App Store's Dutch price
+IOS_SHELL = """
+window.Capacitor = { getPlatform: () => 'ios', Plugins: { Keyboard: { setAccessoryBarVisible: () => Promise.resolve() } } };
+(() => {
+  const when = { approved: () => when, finished: () => when, receiptUpdated: () => when };
+  const product = { pricing: { price: '€0,99' }, getOffer: () => ({ id: 'supporter_unlock' }) };
+  window.CdvPurchase = {
+    Platform: { GOOGLE_PLAY: 'android-playstore', APPLE_APPSTORE: 'ios-appstore' },
+    ProductType: { NON_CONSUMABLE: 'non consumable' },
+    ErrorCode: { PAYMENT_CANCELLED: 6777006 },
+    LogLevel: { WARNING: 1 },
+    store: {
+      verbosity: 0, minTimeBetweenUpdates: 0,
+      register() {}, when: () => when, initialize: () => Promise.resolve([]), update: () => Promise.resolve(),
+      get: () => product, owned: () => false, order: () => Promise.resolve(undefined), restorePurchases: () => Promise.resolve(undefined),
+    },
+  };
+})();
+"""
 
 JUNIOR_DONE = {
     "disk-full": "done", "service-down": "done", "broken-pipeline": "done", "its-always-dns": "done",
@@ -64,21 +96,24 @@ def save(locale: str, player: dict, quests: dict, **extra) -> str:
 
 
 class Shooter:
-    def __init__(self, browser, origin: str, device: dict, locale: str):
+    def __init__(self, browser, origin: str, device: dict, locale: str, out: Path | None = None, size: tuple[int, int] = SIZE, ratio: int = 3):
         self.browser, self.origin, self.device, self.locale = browser, origin, device, locale
+        self.size, self.ratio = size, ratio
         self.outside: list[str] = []
         self.errors: list[str] = []
-        self.out = OUT / locale
+        self.out = out or OUT / locale
         self.out.mkdir(parents=True, exist_ok=True)
         self.files: list[Path] = []
 
-    def open(self, save_json: str, landscape: bool = False) -> Page:
+    def open(self, save_json: str, landscape: bool = False, init: str = "") -> Page:
         device = self.device
         if landscape:
-            w, h = LANDSCAPE[0] // 3, LANDSCAPE[1] // 3
+            w, h = self.size[1] // self.ratio, self.size[0] // self.ratio
             device = {**device, "viewport": {"width": w, "height": h}, "screen": {"width": w, "height": h}}
         ctx = self.browser.new_context(**device)
         ctx.add_init_script(f"localStorage.setItem('nines.save', {json.dumps(save_json)});")
+        if init:
+            ctx.add_init_script(init)
         page = ctx.new_page()
         page.on("request", lambda r: None if r.url.startswith((self.origin, "data:", "blob:")) else self.outside.append(r.url))
         page.on("pageerror", lambda e: self.errors.append(str(e)))
@@ -105,7 +140,9 @@ def open_rack(s: Shooter) -> Page:
     """The disk-full terminal on a phone held sideways (the phone's terminal: about 80 columns)."""
     page = s.open(save(s.locale, {"map": "server-room", "x": 4, "y": 4, "facing": "up"}, {"service-down": "done"}), landscape=True)
     page.keyboard.press("Enter")  # the rack in front: rack-web-01, the disk-full quest
-    page.locator(".nt-overlay.nt-phone").wait_for(state="visible", timeout=5000)
+    # a phone's terminal (src/game/terminal/phone.ts isPhone: the short side under 500 CSS px); an iPad's is the full one
+    phone = min(s.size) // s.ratio < 500
+    page.locator(".nt-overlay.nt-phone" if phone else ".nt-overlay").wait_for(state="visible", timeout=5000)
     page.wait_for_timeout(300)
     return page
 
@@ -175,6 +212,20 @@ def metropolis(s: Shooter) -> None:
     s.shot(page, "08-metropolis.png")
 
 
+def iap_review(s: Shooter) -> None:
+    """The gate screen in the iPhone app, as a player meets it walking into the gate to Medior City
+    (the menu's Supporter unlock opens the same screen): Buy with the App Store's price, and Restore purchase."""
+    quests = {**JUNIOR_DONE, "rate-limiter-interview": "done"}
+    page = s.open(save(s.locale, {"map": "junior-village", "x": 38, "y": 15, "facing": "right"}, quests, earlyPlayer=False), init=IOS_SHELL)
+    page.keyboard.down("ArrowRight")
+    page.wait_for_timeout(150)
+    page.keyboard.up("ArrowRight")
+    page.locator(".pg-root").wait_for(state="visible", timeout=5000)
+    page.locator(".pg-buy").wait_for(state="visible", timeout=10000)
+    page.wait_for_timeout(600)
+    s.shot(page, "iap-review.png")
+
+
 def png_size(path: Path) -> tuple[int, int]:
     data = path.read_bytes()
     return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
@@ -183,30 +234,39 @@ def png_size(path: Path) -> tuple[int, int]:
 def main() -> None:
     if not (DIST / "index.html").exists():
         sys.exit("dist/ is missing: run npm run build first")
-    locales = sys.argv[1:] or ["en", "nl"]
+    args = sys.argv[1:]
+    apple = "--app-store" in args
+    locales = [a for a in args if not a.startswith("--")] or ["en", "nl"]
     httpd, origin = serve()
     try:
         with sync_playwright() as p:
             exe = os.environ.get("CHROME")  # as in the smoke tests: a browser other than Playwright's own
             browser = p.chromium.launch(**({"executable_path": exe} if exe else {}), args=["--disable-gpu"])
+            sets = [(kind, APP_STORE / "{locale}" / kind, size, ratio) for kind, (size, ratio) in APPLE.items()] if apple else [("play", OUT / "{locale}", SIZE, 3)]
             for locale in locales:
-                print(f"screenshots: {locale}")
-                device = {
-                    **p.devices["Pixel 7"],
-                    "viewport": {"width": SIZE[0] // 3, "height": SIZE[1] // 3},
-                    "screen": {"width": SIZE[0] // 3, "height": SIZE[1] // 3},
-                    "device_scale_factor": 3,
-                    "locale": "nl-NL" if locale == "nl" else "en-US",
-                }
-                s = Shooter(browser, origin, device, locale)
-                for scene in (village, terminal, terminal_wide, battle, trail, coach, city, metropolis):
-                    scene(s)
-                for f in s.files:
-                    want = LANDSCAPE if "terminal" in f.name else SIZE
-                    if png_size(f) != want:
-                        raise AssertionError(f"{f} is {png_size(f)}, not {want}")
-                if s.outside or s.errors:
-                    raise AssertionError(f"requests outside the origin: {s.outside}; page errors: {s.errors}")
+                for kind, out, size, ratio in sets:
+                    print(f"screenshots: {locale} {kind}")
+                    device = {
+                        **p.devices["Pixel 7"],
+                        "viewport": {"width": size[0] // ratio, "height": size[1] // ratio},
+                        "screen": {"width": size[0] // ratio, "height": size[1] // ratio},
+                        "device_scale_factor": ratio,
+                        "locale": "nl-NL" if locale == "nl" else "en-US",
+                    }
+                    s = Shooter(browser, origin, device, locale, Path(str(out).format(locale=locale)), size, ratio)
+                    s.out.mkdir(parents=True, exist_ok=True)
+                    for scene in (village, terminal, terminal_wide, battle, trail, coach, city, metropolis):
+                        scene(s)
+                    # the purchase's review screenshot: one, from the English iPhone
+                    if kind == "iphone" and locale == "en":
+                        s.out = APP_STORE
+                        iap_review(s)
+                    for f in s.files:
+                        want = (size[1], size[0]) if "terminal" in f.name else size
+                        if png_size(f) != want:
+                            raise AssertionError(f"{f} is {png_size(f)}, not {want}")
+                    if s.outside or s.errors:
+                        raise AssertionError(f"requests outside the origin: {s.outside}; page errors: {s.errors}")
             browser.close()
     finally:
         httpd.shutdown()

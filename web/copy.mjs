@@ -11,6 +11,8 @@ export const ROUTES = {
   contribute: { en: '/contribute/', nl: '/nl/bijdragen/' },
   organisations: { en: '/for-organisations/', nl: '/nl/voor-organisaties/' },
   privacy: { en: '/privacy/', nl: '/nl/privacy/' },
+  // the App Store's support URL (store/app-store.md), and anyone else's help page
+  support: { en: '/support/', nl: '/nl/hulp/' },
 };
 
 export const PLAY = '/play/';
@@ -29,6 +31,7 @@ export const COPY = {
       line: 'Nines is built in the open. Code under PolyForm Noncommercial 1.0.0; quests and art CC0.',
       source: 'Source on GitHub',
       privacy: 'Privacy',
+      support: 'Support',
       contact: 'Contact',
       copyright: '© 2026 <a href="https://westerweel.work">westerweel.work</a>',
     },
@@ -195,6 +198,24 @@ export const COPY = {
       description: 'What Nines, the game and this website, does with your data.',
       other: 'Deze pagina in het Nederlands',
     },
+    support: {
+      title: 'Support',
+      description: 'Help with Nines: how to reach us, the supporter unlock and Restore purchase, and moving your progress to another device.',
+      lead: 'Something not working, or a question about the game? Mail us or open an issue. A person reads it, usually within a few days.',
+      contactTitle: 'Reach us',
+      issuesText: 'Or open an issue on GitHub:',
+      bugTitle: 'A bug',
+      bugText: 'Tell us the device and the version (at the top right of the menu), where in the game you were, what you did or typed, and what happened. A screenshot helps.',
+      unlockTitle: 'The supporter unlock',
+      unlockText: [
+        'Junior Village, the Career Trail and the terminal are free. The rest of the world opens with a one-time supporter unlock: no subscription, no ads.',
+        'In the iPhone and iPad app you buy it through the App Store, in the Android app through Google Play. On a new device, or after reinstalling: open the menu, tap <em>Supporter unlock</em>, then <em>Restore purchase</em>. The store gives it back to the same Apple Account or Google account.',
+        'A refund goes through the store you bought it in: Apple’s Report a Problem page, or your order history in Google Play.',
+      ],
+      transferTitle: 'Moving your progress',
+      transferText: 'Your progress is saved on your device only: there is no account. To take it to another device, open the menu and tap <em>Transfer progress</em>: it makes a file, QR codes or a code to copy, and the other device reads it. The camera is used only to scan those QR codes. Deleting the app deletes the progress on that device.',
+      other: 'Deze pagina in het Nederlands',
+    },
     notFound: {
       title: 'Not found',
       text: 'bash: cd: /this-page: No such file or directory',
@@ -212,6 +233,7 @@ export const COPY = {
       line: 'Aan Nines wordt in het openbaar gewerkt. Code onder PolyForm Noncommercial 1.0.0; quests en art CC0.',
       source: 'Broncode op GitHub',
       privacy: 'Privacy',
+      support: 'Hulp',
       contact: 'Contact',
       copyright: '© 2026 <a href="https://westerweel.work">westerweel.work</a>',
     },
@@ -376,6 +398,24 @@ export const COPY = {
     privacy: {
       title: 'Privacy',
       description: 'Wat Nines, het spel en deze website, met je gegevens doet.',
+      other: 'This page in English',
+    },
+    support: {
+      title: 'Hulp',
+      description: 'Hulp bij Nines: hoe je ons bereikt, de supporter-unlock en Aankoop herstellen, en je voortgang naar een ander toestel.',
+      lead: 'Werkt er iets niet, of heb je een vraag over het spel? Mail ons of maak een issue aan. Een mens leest het, meestal binnen een paar dagen.',
+      contactTitle: 'Bereik ons',
+      issuesText: 'Of maak een issue aan op GitHub:',
+      bugTitle: 'Een bug',
+      bugText: 'Vertel ons het toestel en de versie (rechtsboven in het menu), waar je in het spel was, wat je deed of typte, en wat er gebeurde. Een screenshot helpt.',
+      unlockTitle: 'De supporter-unlock',
+      unlockText: [
+        'Junior Village, het loopbaanpad en de terminal zijn gratis. De rest van de wereld gaat open met een eenmalige supporter-unlock: geen abonnement, geen advertenties.',
+        'In de iPhone- en iPad-app koop je hem via de App Store, in de Android-app via Google Play. Op een nieuw toestel, of na opnieuw installeren: open het menu, tik op <em>Supporter-unlock</em> en dan op <em>Aankoop herstellen</em>. De winkel geeft hem terug aan hetzelfde Apple-account of Google-account.',
+        'Geld terug gaat via de winkel waar je hem kocht: de pagina Een probleem melden van Apple, of je bestelgeschiedenis in Google Play.',
+      ],
+      transferTitle: 'Je voortgang naar een ander toestel',
+      transferText: 'Je voortgang staat alleen op je toestel: er is geen account. Om hem mee te nemen, open je het menu en tik je op <em>Voortgang overzetten</em>: dat maakt een bestand, QR-codes of een code om te kopiëren, en het andere toestel leest die. De camera wordt alleen gebruikt om die QR-codes te scannen. De app verwijderen wist de voortgang op dat toestel.',
       other: 'This page in English',
     },
     notFound: {
