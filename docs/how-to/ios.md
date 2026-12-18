@@ -3,7 +3,8 @@
 Issue [#98](https://github.com/MWest2020/nines/issues/98). There is no Mac: the iOS app is built,
 signed and uploaded by the GitHub Actions workflow [`ios`](../../.github/workflows/ios.yml) on a
 macOS runner, the way Bazibo does it. Nothing reaches App Review or external testers from that
-workflow: a store submission waits for Mark's word, the same rule as for Google Play.
+workflow: a store submission waits for Mark's word, the same rule as for Google Play. Mark gave it for
+version 1.0 on 18 Dec 2026 ("kun je zo verder en ook voor nines?"): `tools/store/app_store.py submit`.
 
 ## What is set up (15 Dec 2026)
 
@@ -14,7 +15,8 @@ workflow: a store submission waits for Mark's word, the same rule as for Google 
 | App Store Connect app | "Nines: a terminal-powered RPG", id `6847529410`, SKU `nines-ios`, primary language English (U.S.) |
 | Certificate | Apple Distribution: Mark Westerweel (id `KP395V3XTH`, until 2 Dec 2027), the team's one, shared with Bazibo |
 | Profile | "Nines App Store", App Store distribution (id `3G4R7T2UTU`, until 2 Dec 2027), made through the API on 15 Dec 2026 |
-| In-app purchase | not yet: Mark makes it ([below](#mark-the-in-app-purchase)); until then `iosPurchase` is `false` |
+| In-app purchase | `supporter_unlock`, Non-Consumable, € 0,99, made over the API on 18 Dec 2026 (`tools/store/app_store.py iap`); `iosPurchase` is `true` |
+| App Store page | texts, categories, age rating, screenshots: [store/app-store.md](../../store/app-store.md), set by `tools/store/app_store.py` |
 
 The certificate, its key, the API key and the profile live on the agents' host in `~/.config/apple/`
 (0600; the profile is `nines_appstore.mobileprovision`). They are never committed and never printed.
@@ -129,14 +131,16 @@ turn the phone sideways and back with the keyboard up. Anything off goes into #9
   only `'appstore'` (a refund, through Restore), the Android app only `'play'`. An unlock that comes in
   through Transfer progress (`'play'` or a web code) keeps working (Guideline 3.1.3(b): the same item
   is for sale in the app). A game built before #98 does not know `'appstore'` and drops it.
-- It is switched off until the product exists: `"iosPurchase": false` in `src/core/paywall.json`.
-  Then the iOS app has no store at all (the gate says buying is not available in this version); fine
-  for TestFlight, never for App Review. After Mark's steps below: set it to `true` in a pull request,
-  build, and buy it in TestFlight (a TestFlight build buys in Apple's sandbox, free, with the
-  tester's own Apple Account): buy, close the app fully and open it again, then delete and reinstall
-  it and use **Restore purchase**.
+- `"iosPurchase": true` in `src/core/paywall.json` since the product exists (18 Dec 2026). Off, the iOS
+  app has no store at all (the gate says buying is not available in this version): never for App Review.
+  To try it in TestFlight (a TestFlight build buys in Apple's sandbox, free, with the tester's own Apple
+  Account): buy, close the app fully and open it again, then delete and reinstall it and use **Restore
+  purchase**.
 
-### Mark: the in-app purchase
+### The in-app purchase, by hand
+
+`tools/store/app_store.py iap` made the product on 18 Dec 2026 with the API: these are the same steps in
+App Store Connect, for when the API cannot be used.
 
 1. Open https://appstoreconnect.apple.com and click **Apps**, then **Nines: a terminal-powered RPG**.
 2. In the left column, under **Monetization**, click **In-App Purchases**.
@@ -157,8 +161,6 @@ turn the phone sideways and back with the keyboard up. Anything off goes into #9
     (on the iPhone: walk to the Medior gate, take a screenshot) and type in Review Notes:
     `One-time supporter unlock: every town after Junior Village. Junior Village, the Career Trail and the terminal stay free.`
 11. Click **Save** (top right). The status should read **Ready to Submit**.
-12. Reply `nines iap aangemaakt`. An agent then turns `iosPurchase` on and builds a TestFlight version
-    to buy it in the sandbox.
 
 Apple reviews a first in-app purchase only together with an app version: it goes in with the first
 version Mark sends to review.
@@ -173,13 +175,29 @@ version Mark sends to review.
 - App Privacy in App Store Connect: **Data Not Collected** (to fill in before the first review).
 - `tests/ios.test.ts` checks the project, the config, the workflow and the purchase rules.
 
+## The App Store page
+
+Everything in [store/app-store.md](../../store/app-store.md) goes in with the API, the same key as above
+(`uv run -q --with 'pyjwt[crypto]==2.10.1' --with requests==2.34.2 python -I tools/store/app_store.py <step>`):
+
+- `check`: the app, the version, the purchase and the builds as they are.
+- `app`: free, every territory, Games › Role Playing and Simulation, content rights, the age rating.
+- `texts`: name, subtitle, description, keywords, promotional text and the URLs, in en-US and nl-NL; the
+  review contact (copied from Bazibo's, never printed) and the review notes.
+- `iap`: the purchase's names, price, territories, review note and `store/app-store/iap-review.png`.
+- `shots`: `store/app-store/<lang>/{iphone,ipad}/*.png`, made by
+  `tools/store/screenshots.py --app-store` from the real game (docstring there).
+- `build N`: attach build N (once Apple says VALID) to version 1.0; `submit`: version 1.0 with the
+  purchase to App Review.
+
+App Privacy has no API: Mark answers it once in App Store Connect › App Privacy: **"No, we do not collect
+data from this app"** (store/app-store.md says why that is true).
+
 ## Not yet (#98)
 
 - Typing has not been tried on a real iPhone; the first TestFlight build is for that.
 - Export progress saves a file through Android's own screen (`MainActivity`); in the iOS app that
   download is untried. The QR codes and the code as text work without it.
-- The App Store listing (texts NL/EN from PLAY_STORE.md, age rating, screenshots iPhone 6.9" and
-  iPad 13", App Privacy) and the privacy page naming the iOS app come before a review.
 
 ## Renewing
 
