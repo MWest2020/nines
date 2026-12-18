@@ -27,12 +27,12 @@
   <body>
     <main>
       <h1>Nines: privacy</h1>
-      <p class="updated">Last updated 12 December 2026 · Bijgewerkt 12 december 2026</p>
+      <p class="updated">Last updated 18 December 2026 · Bijgewerkt 18 december 2026</p>
       <nav><a href="#en">English</a> · <a href="#nl">Nederlands</a></nav>
 
       <section id="en" lang="en">
         <h2>Privacy (English)</h2>
-        <p>Nines is a game you play in your browser or as an Android app. This page says what it does with your data. In short: nothing leaves your device unless you move it yourself.</p>
+        <p>Nines is a game you play in your browser, as an Android app or as an app for iPhone and iPad. This page says what it does with your data. In short: nothing leaves your device unless you move it yourself.</p>
 
         <h3>What the game collects</h3>
         <p>Nothing. Nines has no account and no login. It does not collect, send or share any personal data, and there is no server of ours that receives anything.</p>
@@ -69,6 +69,7 @@
           <li>The new-game intro asks your name, whether you are a boy or a girl (or rather not say) and your age. The answers go into the same save, on your device, to name you, pick your starting look and decide who waits downstairs (your mom under 18 or if you would rather not say, from 18 a wife or a husband). They are never sent anywhere, and nothing in the game that goes online reads them. Replay the intro from the menu to change them.</li>
 <!-- /release:newGameIntro -->
           <li>Android: the app turns backup off, so the save is not copied to a Google cloud backup or to a new phone. Uninstalling the app, or clearing its storage in Android's settings, deletes it.</li>
+          <li>iPhone and iPad: the save is kept in the app's own storage. Like the data of any app, it is part of your device's own backup (iCloud or a computer) if you have that turned on; Apple handles that backup, we never see it. Deleting the app deletes the save.</li>
           <li>Browser: clearing the site data for the game's address deletes it.</li>
         </ul>
 
@@ -76,13 +77,14 @@
         <ul>
           <li>Transfer progress, in the menu, turns your save into a file (<code>.nines</code>), QR codes or a code you can copy. It only goes where you take it: you save the file, show the codes to your other device, or paste the code yourself. The game sends nothing, and no server of ours is involved.</li>
           <li>The file or code holds your game progress only (money, quests, items, karma, settings). Anyone who gets it can load that progress, so share it as you would share a save file.</li>
-          <li>The camera (web version and Android app): the camera is used only while the scan screen is open, and only to read the QR codes. The camera images are read on your device and are not stored or sent anywhere; the game keeps only the progress code it reads from them. The game asks for the camera only when you open "Scan QR codes": your browser asks for your permission first, and the Android app shows Android's own permission question while the camera is not yet allowed.</li>
-          <li>You can say no. Without the camera you can still open a <code>.nines</code> file, pick a picture of the QR codes (such as a screenshot), or paste the code. In the Android app you can change your answer at any time in Android's settings (Apps, Nines, Permissions).</li>
+          <li>The camera (web version and the apps): the camera is used only while the scan screen is open, and only to read the QR codes. The camera images are read on your device and are not stored or sent anywhere; the game keeps only the progress code it reads from them. The game asks for the camera only when you open "Scan QR codes": your browser asks for your permission first, the Android app shows Android's own permission question while the camera is not yet allowed, and the iPhone and iPad app shows iOS's own question the first time.</li>
+          <li>You can say no. Without the camera you can still open a <code>.nines</code> file, pick a picture of the QR codes (such as a screenshot), or paste the code. In the Android app you can change your answer at any time in Android's settings (Apps, Nines, Permissions); on an iPhone or iPad in Settings, Nines, Camera.</li>
           <li>Importing replaces the progress on the receiving device after you confirm it; the old progress is kept as a backup on that device (in the browser it can be restored by hand; the Android app has no way to restore it yet).</li>
         </ul>
         <h3>Network, analytics and ads</h3>
         <ul>
           <li>The Android app asks for two Android permissions: the camera, for scanning QR codes as described above, and Google Play's billing permission, so it can offer the supporter unlock through Google Play (below). (Its manifest also has an internal entry that the AndroidX library declares for its own use, and Android's "view network connections", which Google Play's billing library brings: it lets that library see whether the phone is online, nothing more.) It does not have Android's internet permission, so it cannot connect to the internet, and no camera image can leave the device through the app; the game runs from files inside the app.</li>
+          <li>The iPhone and iPad app runs the game from files inside the app and loads nothing from the internet: its only connection is the App Store's own purchase screen, which Apple runs (below). It asks for one permission, the camera, for scanning QR codes as described above. It has no tracking and does not ask to track you.</li>
           <li>The web version loads its own files from the site it is served from and nothing else. It keeps a copy of them in your browser so it can run offline. The website around it, worldofnines.com, also loads only its own files: no fonts, scripts or images from elsewhere, and it sets no cookies of its own.</li>
           <li>There are no analytics, no ads, no tracking and no third-party code that collects data in the game at the moment. (The Android app is built on open-source libraries, listed under Open source licences in the menu; none of them sends anything.) If an online feature is ever added, it will be off until you turn it on, and this page will be updated before it ships.</li>
         </ul>
@@ -92,6 +94,8 @@
           <li>The website worldofnines.com is hosted on Cloudflare Pages, and the game is also published on GitHub Pages (mwest2020.github.io/nines). Like any web host, Cloudflare and GitHub receive the usual request data (such as your IP address) when your browser loads a page; see their own privacy statements.</li>
           <li>If you install the app from Google Play, Google handles your Play account and the download under Google's privacy policy. The developer only sees Google's aggregate statistics in Play Console, such as install counts, and crash reports that Google collects from people who chose to share them with app developers.</li>
           <li>The supporter unlock in the Android app is bought in Google Play's own purchase screen: Google sells it and handles the payment under Google's privacy policy. The app asks the Google Play app on your phone whether your Google account owns the unlock, and writes only that answer into your save. There is no server of ours in between; we never see your payment details. Google shows the developer each order in Play Console, as it does for every purchase on Google Play.</li>
+          <li>If you install the app on an iPhone or iPad from the App Store, Apple handles your Apple Account and the download under Apple's privacy policy. The developer only sees Apple's aggregate statistics in App Store Connect, such as install counts, and crash reports from people who chose to share them with app developers.</li>
+          <li>The supporter unlock in the iPhone and iPad app is bought in the App Store's own purchase screen: Apple sells it and handles the payment under Apple's privacy policy. The app asks the App Store on your device (StoreKit) whether your Apple Account owns the unlock, and writes only that answer into your save. There is no server of ours in between; we never see your payment details.</li>
         </ul>
 
         <h3>Children</h3>
@@ -103,7 +107,7 @@
 
       <section id="nl" lang="nl">
         <h2>Privacy (Nederlands)</h2>
-        <p>Nines is een spel dat je in je browser speelt of als Android-app. Deze pagina zegt wat het met je gegevens doet. Kort gezegd: er gaat niets van je toestel af, tenzij je het zelf verplaatst.</p>
+        <p>Nines is een spel dat je in je browser speelt, als Android-app of als app voor iPhone en iPad. Deze pagina zegt wat het met je gegevens doet. Kort gezegd: er gaat niets van je toestel af, tenzij je het zelf verplaatst.</p>
 
         <h3>Wat het spel verzamelt</h3>
         <p>Niets. Nines heeft geen account en geen login. Het verzamelt, verstuurt en deelt geen persoonsgegevens, en er is geen server van ons die iets ontvangt.</p>
@@ -140,6 +144,7 @@
           <li>De intro van een nieuw spel vraagt je naam, of je een jongen of een meisje bent (of dat liever niet zegt) en je leeftijd. De antwoorden gaan in hetzelfde opgeslagen spel, op je toestel: voor je naam, je eerste uiterlijk en wie er beneden wacht (je moeder onder de 18 of als je het liever niet zegt, vanaf 18 je vrouw of je man). Ze worden nergens heen gestuurd, en niets in het spel dat online gaat leest ze. Speel de intro opnieuw vanuit het menu om ze te veranderen.</li>
 <!-- /release:newGameIntro -->
           <li>Android: de app zet back-ups uit, dus je spel wordt niet naar een Google-cloudback-up of een nieuwe telefoon gekopieerd. De app verwijderen, of de opslag van de app wissen in de Android-instellingen, wist het.</li>
+          <li>iPhone en iPad: je spel staat in de eigen opslag van de app. Zoals de gegevens van elke app hoort het bij de eigen back-up van je toestel (iCloud of een computer), als je die aan hebt staan; Apple regelt die back-up, wij zien hem nooit. De app verwijderen wist je spel.</li>
           <li>Browser: de sitegegevens van het adres van het spel wissen, wist het.</li>
         </ul>
 
@@ -147,13 +152,14 @@
         <ul>
           <li>Voortgang overzetten, in het menu, maakt van je opgeslagen spel een bestand (<code>.nines</code>), QR-codes of een code die je kunt kopiëren. Het gaat alleen waar jij het heen brengt: je slaat het bestand op, laat de codes aan je andere toestel zien, of plakt de code zelf. Het spel verstuurt niets, en er komt geen server van ons aan te pas.</li>
           <li>Het bestand of de code bevat alleen je spelvoortgang (geld, quests, spullen, karma, instellingen). Wie het krijgt, kan die voortgang laden; deel het dus zoals je een opgeslagen spel zou delen.</li>
-          <li>De camera (webversie en Android-app): de camera wordt alleen gebruikt zolang het scanscherm open is, en alleen om de QR-codes te lezen. De camerabeelden worden op je toestel gelezen en nergens bewaard of heen gestuurd; het spel houdt alleen de voortgangscode over die het eruit leest. Het spel vraagt pas om de camera als je "QR-codes scannen" opent: je browser vraagt eerst je toestemming, en de Android-app stelt de toestemmingsvraag van Android zelf zolang de camera nog niet is toegestaan.</li>
-          <li>Je mag nee zeggen. Zonder camera kun je nog steeds een <code>.nines</code>-bestand openen, een afbeelding van de QR-codes kiezen (bijvoorbeeld een screenshot), of de code plakken. In de Android-app kun je je antwoord altijd wijzigen in de Android-instellingen (Apps, Nines, Rechten).</li>
+          <li>De camera (webversie en de apps): de camera wordt alleen gebruikt zolang het scanscherm open is, en alleen om de QR-codes te lezen. De camerabeelden worden op je toestel gelezen en nergens bewaard of heen gestuurd; het spel houdt alleen de voortgangscode over die het eruit leest. Het spel vraagt pas om de camera als je "QR-codes scannen" opent: je browser vraagt eerst je toestemming, de Android-app stelt de toestemmingsvraag van Android zelf zolang de camera nog niet is toegestaan, en de app voor iPhone en iPad stelt de eerste keer de vraag van iOS zelf.</li>
+          <li>Je mag nee zeggen. Zonder camera kun je nog steeds een <code>.nines</code>-bestand openen, een afbeelding van de QR-codes kiezen (bijvoorbeeld een screenshot), of de code plakken. In de Android-app kun je je antwoord altijd wijzigen in de Android-instellingen (Apps, Nines, Rechten); op een iPhone of iPad in Instellingen, Nines, Camera.</li>
           <li>Importeren vervangt de voortgang op het ontvangende toestel nadat je het bevestigt; de oude voortgang blijft als back-up op dat toestel bewaard (in de browser is die met de hand terug te zetten; de Android-app kan dat nog niet).</li>
         </ul>
         <h3>Netwerk, analytics en advertenties</h3>
         <ul>
           <li>De Android-app vraagt twee Android-machtigingen: de camera, om QR-codes te scannen zoals hierboven staat, en de betaalmachtiging van Google Play, zodat hij de supporter-unlock via Google Play kan aanbieden (hieronder). (Zijn manifest heeft daarnaast een interne machtiging die de AndroidX-bibliotheek voor eigen gebruik vastlegt, en Androids "netwerkverbindingen bekijken", die de betaalbibliotheek van Google Play meebrengt: daarmee ziet die bibliotheek of de telefoon online is, meer niet.) Hij heeft de internetmachtiging van Android niet, dus hij kan geen verbinding met internet maken, en geen camerabeeld kan via de app van het toestel af; het spel draait vanaf bestanden in de app.</li>
+          <li>De app voor iPhone en iPad draait het spel vanaf bestanden in de app en laadt niets van internet: zijn enige verbinding is het eigen aankoopscherm van de App Store, dat Apple regelt (hieronder). Hij vraagt één toestemming, de camera, om QR-codes te scannen zoals hierboven staat. Hij heeft geen tracking en vraagt niet om je te volgen.</li>
           <li>De webversie laadt alleen zijn eigen bestanden van de site waar hij staat, verder niets. Hij bewaart een kopie daarvan in je browser, zodat hij ook offline werkt. De website eromheen, worldofnines.com, laadt ook alleen zijn eigen bestanden: geen lettertypen, scripts of afbeeldingen van elders, en hij zet zelf geen cookies.</li>
           <li>Er zitten op dit moment geen analytics, geen advertenties, geen tracking en geen code van derden die gegevens verzamelt in het spel. (De Android-app is gebouwd op opensourcebibliotheken, te zien onder Opensourcelicenties in het menu; geen daarvan verstuurt iets.) Komt er ooit een onlinefunctie bij, dan staat die uit tot jij hem aanzet, en wordt deze pagina bijgewerkt voordat hij uitkomt.</li>
         </ul>
@@ -163,6 +169,8 @@
           <li>De website worldofnines.com staat op Cloudflare Pages, en het spel staat ook op GitHub Pages (mwest2020.github.io/nines). Zoals elke webhost ontvangen Cloudflare en GitHub de gebruikelijke verzoekgegevens (zoals je IP-adres) als je browser een pagina laadt; zie hun eigen privacyverklaringen.</li>
           <li>Installeer je de app via Google Play, dan verwerkt Google je Play-account en de download onder het privacybeleid van Google. De ontwikkelaar ziet alleen de totaalcijfers van Google in Play Console, zoals het aantal installaties, en crashrapporten die Google verzamelt van mensen die ervoor kozen die met ontwikkelaars te delen.</li>
           <li>De supporter-unlock in de Android-app koop je in het eigen aankoopscherm van Google Play: Google verkoopt hem en verwerkt de betaling onder het privacybeleid van Google. De app vraagt de Google Play-app op je telefoon of je Google-account de unlock heeft, en schrijft alleen dat antwoord in je save. Er zit geen server van ons tussen; je betaalgegevens zien wij nooit. Google laat de ontwikkelaar elke bestelling zien in Play Console, zoals bij elke aankoop via Google Play.</li>
+          <li>Installeer je de app op een iPhone of iPad via de App Store, dan verwerkt Apple je Apple-account en de download onder het privacybeleid van Apple. De ontwikkelaar ziet alleen de totaalcijfers van Apple in App Store Connect, zoals het aantal installaties, en crashrapporten van mensen die ervoor kozen die met ontwikkelaars te delen.</li>
+          <li>De supporter-unlock in de app voor iPhone en iPad koop je in het eigen aankoopscherm van de App Store: Apple verkoopt hem en verwerkt de betaling onder het privacybeleid van Apple. De app vraagt de App Store op je toestel (StoreKit) of je Apple-account de unlock heeft, en schrijft alleen dat antwoord in je save. Er zit geen server van ons tussen; je betaalgegevens zien wij nooit.</li>
         </ul>
 
         <h3>Kinderen</h3>
