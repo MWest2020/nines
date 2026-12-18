@@ -5,7 +5,7 @@ everything here through the App Store Connect API; App Privacy is the one part t
 The descriptions are the Google Play ones (PLAY_STORE.md, Listing) without what belongs to another store:
 never anything about Google Play, Android or a price outside the App Store here (guideline 2.3.10).
 Limits: name and subtitle 30, keywords 100 (comma-separated), promotional text 170, purchase name 30,
-purchase description 45, description 4000. `tests/store-docs.test.ts` checks them.
+purchase description 45, description 4000. `tests/ios.test.ts` checks them.
 
 App Store Connect app `6847529410`, bundle ID `work.westerweel.nines`, SKU `nines-ios`, primary language
 English (U.S.), Dutch as the second language. Version 1.0.
@@ -52,7 +52,7 @@ Between incidents come the conversations: a system-design interview at the white
 • Karma: a fixer behind the office pays well for shady jobs. The consequences are yours
 • Or go independent: skip the procedures, get paid more, get billed for the damage
 • Play in English or Dutch
-• Made for your iPhone too: turn it sideways and the terminal fills the screen, about 80 columns wide. Scroll with a finger, pinch to resize the text, double-tap a suggested command to run it
+• Made for the iPhone: turn it sideways and the terminal fills the screen, about 80 columns wide. Scroll with a finger, pinch to resize the text, double-tap a suggested command to run it
 • Touch controls for the map, portrait and landscape, and full keyboard support on an iPad with a keyboard
 
 Free to download. Junior Village is free; the rest of the world opens with a one-time supporter unlock, an in-app purchase. No subscription, no ads, no account.
@@ -81,7 +81,7 @@ Tussen de storingen door komen de gesprekken: een system-design-interview aan he
 • Karma: een fixer achter het kantoor betaalt goed voor schimmige klusjes. De gevolgen zijn voor jou
 • Of word zzp'er: sla de procedures over, verdien meer, betaal zelf de schade
 • Speel in het Nederlands of het Engels
-• Ook gemaakt voor je iPhone: houd hem dwars en de terminal vult het scherm, zo'n 80 kolommen breed. Scroll met je vinger, knijp om de letters groter of kleiner te maken, tik twee keer op een voorgestelde opdracht om hem uit te voeren
+• Gemaakt voor de iPhone: houd hem dwars en de terminal vult het scherm, zo'n 80 kolommen breed. Scroll met je vinger, knijp om de letters groter of kleiner te maken, tik twee keer op een voorgestelde opdracht om hem uit te voeren
 • Aanraakbediening voor de kaart, staand en liggend, en volledige toetsenbordbediening op een iPad met toetsenbord
 
 Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met een eenmalige supporter-unlock, een in-app-aankoop. Geen abonnement, geen advertenties, geen account.
@@ -116,10 +116,10 @@ Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met 
 
 No account and no login: every part of the game works without one.
 
-Nines is a top-down pixel-art RPG about working in IT. The player types commands into a simulated terminal (nothing runs on the device or on a server: every machine is a small model inside the game). A new game opens with a short intro (a name, a look and an age, kept on the device only), then the player wakes up on Loopback Lane and walks into Junior Village. The first quest (Femke, in Junior Village) sends the player to the server room: stand in front of a rack and tap the round "use" button to open its terminal; the iPhone's keyboard comes up for typing.
+Nines is a top-down pixel-art RPG about working in IT. The player types commands into a simulated terminal (nothing runs on the device or on a server: every machine is a small model inside the game). A new game opens with a short intro that asks a name, a look and an age for the story (who waits downstairs at home); any answer works, and the answers stay on the device, in the save, then the player wakes up on Loopback Lane and walks into Junior Village. The first quest (Femke, in Junior Village) sends the player to the server room: stand in front of a rack and tap the round "use" button to open its terminal; the iPhone's keyboard comes up for typing.
 
 The in-app purchase: one Non-Consumable, "supporter_unlock" (Supporter unlock). Junior Village, the Career Trail and the terminal are free; the unlock opens every town after Junior Village. To reach it at once: open the menu (three bars, top right) and tap "Supporter unlock". The screen shows "Buy for <price>" with the App Store's price and "Restore purchase" under it. The same screen opens when the player walks into the gate to Medior City without the unlock.
 
-The camera is used only in menu > Transfer progress > Scan QR codes, to read the QR codes that another device shows of a saved game. Frames are read on the device and never stored or sent. Saying no is fine: the player can paste a code or pick a picture instead.
+The camera is used only in menu > Transfer progress > Scan QR codes, to read the QR codes that another device shows of a saved game. Frames are read on the device and never stored or sent. Saying no is fine: the player can open a .nines save file, pick a picture of the codes, or paste the saved game as text instead. These are saved games, not purchase codes: the iOS app has no code field and no way to buy outside the App Store.
 
 The game follows the device language (English or Dutch); menu > Language switches it. Nothing is sent from the app to our servers: progress stays on the device.

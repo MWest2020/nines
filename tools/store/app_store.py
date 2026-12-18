@@ -363,11 +363,11 @@ def step_submit(aid, v):
     else:
         print("iap", PRODUCT, iap["attributes"]["state"])
     open_ = [s for s in get("/v1/reviewSubmissions", **{"filter[app]": aid, "filter[platform]": "IOS"})["data"]
-             if s["attributes"]["state"] in ("READY_FOR_REVIEW", "UNRESOLVED_ISSUES")]
+             if s["attributes"]["state"] == "READY_FOR_REVIEW"]
     sub = open_[0] if open_ else post("/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
                                                                         "relationships": {"app": rel("apps", aid)}}})["data"]
-    items = get(f"/v1/reviewSubmissions/{sub['id']}/items")["data"]
-    if not items:
+    items = get(f"/v1/reviewSubmissions/{sub['id']}/items", **{"include": "appStoreVersion"})["data"]
+    if not any((i.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id") == v["id"] for i in items):
         post("/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": rel("reviewSubmissions", sub["id"]), "appStoreVersion": rel("appStoreVersions", v["id"])}}})
     r = patch(f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})

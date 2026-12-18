@@ -140,7 +140,9 @@ def open_rack(s: Shooter) -> Page:
     """The disk-full terminal on a phone held sideways (the phone's terminal: about 80 columns)."""
     page = s.open(save(s.locale, {"map": "server-room", "x": 4, "y": 4, "facing": "up"}, {"service-down": "done"}), landscape=True)
     page.keyboard.press("Enter")  # the rack in front: rack-web-01, the disk-full quest
-    page.locator(".nt-overlay.nt-phone").wait_for(state="visible", timeout=5000)
+    # a phone's terminal (src/game/terminal/phone.ts isPhone: the short side under 500 CSS px); an iPad's is the full one
+    phone = min(s.size) // s.ratio < 500
+    page.locator(".nt-overlay.nt-phone" if phone else ".nt-overlay").wait_for(state="visible", timeout=5000)
     page.wait_for_timeout(300)
     return page
 
