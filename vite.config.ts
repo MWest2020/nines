@@ -193,7 +193,8 @@ export default defineConfig({
     pool: 'threads',
     maxWorkers: 2,
     // the content validator tests load the whole content folder several times each; on a busy
-    // machine that passes 5 seconds
-    testTimeout: 20000,
+    // machine that passes 5 seconds, and on the macOS runner of ios.yml some take 15 to 24 seconds
+    // (run 50908023072, 21 Dec 2026)
+    testTimeout: 60000,
   },
 });
