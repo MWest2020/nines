@@ -16,8 +16,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     # main took 13-14.5 minutes with eight browser smoke runs, then near 25 with eleven, then 34 on
-    # 12 Dec 2026 (#142 was cut off twice at 35 in the doors suite, no step failing); 45 leaves room
-    timeout-minutes: 45
+    # 12 Dec 2026 (#142 was cut off twice at 35 in the doors suite, no step failing); 41-43 on
+    # 18 Dec 2026, and #184 was cut off at 45 in the supporter-gate smoke, no step failing; 60 leaves room
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
