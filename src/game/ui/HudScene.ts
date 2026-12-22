@@ -23,7 +23,7 @@ import { pixelText } from './pixelfont';
 import { PAD_EVENTS } from '../touch/pad';
 import { controlsSetting, cycleControlsSetting } from '../touch/settings';
 import { phoneTerminal, rotateTip, toggleRotateTip } from '../terminal/device';
-import { MENTOR_HINTS, NEW_GAME_INTRO } from '../../core/flags';
+import { MENTOR_HINTS, NEW_GAME_INTRO, SAVE_SLOTS } from '../../core/flags';
 import { inApp } from '../paygate';
 import { cycleMentor, MENTOR_MENU, mentorSetting } from '../hints/setting';
 import { BAND, C, CANVAS, dimmer, hex, panel, VIEW } from './theme';
@@ -268,6 +268,8 @@ export class HudScene extends Phaser.Scene {
       [t('ui.credits.title'), () => this.fromMenu(() => this.ui.openCredits())],
       [t('ui.licenses.title'), () => this.fromMenu(() => this.ui.openDoc('licenses'))],
       [t('ui.privacy.title'), () => this.fromMenu(() => this.ui.openDoc('privacy'))],
+      // the saved games (release flag saveSlots; ARCHITECTURE.md, Saves, Saved games): only a build with the flag
+      ...(SAVE_SLOTS ? [[t('ui.saves.title'), () => this.fromMenu(() => this.ui.openSaves())] as [string, () => void]] : []),
       // ARCHITECTURE.md, Saves, Moving progress: a file, QR codes or text; no server
       [t('ui.transfer.title'), () => this.fromMenu(() => this.ui.openTransfer())],
       // the supporter unlock (core/paywall.ts): only while the gate is on

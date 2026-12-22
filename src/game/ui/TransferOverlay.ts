@@ -15,6 +15,7 @@
 
 import type { LocaleId } from '../../content/types';
 import type { Translate } from '../../core/i18n';
+import type { ReplaceResult } from '../../core/persist';
 import type { GameState } from '../../core/save';
 import {
   createCollector,
@@ -109,8 +110,27 @@ function fileName(): string {
   return `nines-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.nines`;
 }
 
+/** What is sent and what an import replaces: the game being played (the store and its slot), or, from the
+ *  saved games' screen (release flag saveSlots), another slot's game, named in the title. */
+export interface TransferTarget {
+  readonly game: GameState;
+  /** write the newest state first, so the backup an import makes is complete */
+  save(): boolean;
+  replace(game: GameState): ReplaceResult;
+  /** shown after the title: which slot */
+  readonly title?: string;
+}
+
+const storeTarget = (store: GameStore): TransferTarget => ({
+  get game() {
+    return store.game;
+  },
+  save: () => store.save(),
+  replace: (game) => store.slot.replace(game),
+});
+
 /** Show the transfer screen; resolves when the player closes it (button, Escape or Android back). */
-export function openTransfer(store: GameStore, t: Translate): Promise<void> {
+export function openTransfer(store: GameStore, t: Translate, target: TransferTarget = storeTarget(store)): Promise<void> {
   return new Promise((resolve) => {
     const before = document.activeElement;
     const locale: LocaleId = store.game.locale;
@@ -122,7 +142,7 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
     root.setAttribute('aria-labelledby', 'nx-title');
     const win = el('div', 'nx-window');
     const head = el('header', 'nx-head');
-    const title = el('h2', 'nx-title', t('ui.transfer.title'));
+    const title = el('h2', 'nx-title', target.title ? `${t('ui.transfer.title')} · ${target.title}` : t('ui.transfer.title'));
     title.id = 'nx-title';
     const close = btn('nx-close', t('ui.close'), () => done());
     head.append(title, close);
@@ -289,7 +309,7 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
     async function exportFile(): Promise<void> {
       say(msg, '');
       try {
-        const code = `${await encodeCode(store.game)}\n`;
+        const code = `${await encodeCode(target.game)}\n`;
         const name = fileName();
         const a = document.createElement('a');
         a.download = name;
@@ -352,7 +372,7 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
     async function showQr(): Promise<void> {
       say(msg, '');
       try {
-        parts = await encodeParts(store.game);
+        parts = await encodeParts(target.game);
       } catch (e) {
         say(msg, refusal(e), true);
         return;
@@ -371,7 +391,7 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
       say(msg, '');
       let code: string;
       try {
-        code = await encodeCode(store.game);
+        code = await encodeCode(target.game);
       } catch (e) {
         say(msg, refusal(e), true);
         return;
@@ -627,10 +647,10 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
         el('p', 'nx-hint', t('ui.transfer.got')),
         el('p', 'nx-summary nx-incoming', describe(imported.game)),
       );
-      if (hasProgress(store.game)) {
+      if (hasProgress(target.game)) {
         confirmView.append(
           el('p', 'nx-hint', t('ui.transfer.here')),
-          el('p', 'nx-summary nx-current', describe(store.game)),
+          el('p', 'nx-summary nx-current', describe(target.game)),
           el('p', 'nx-warn', t('ui.transfer.replace_warn')),
         );
       }
@@ -645,8 +665,8 @@ export function openTransfer(store: GameStore, t: Translate): Promise<void> {
     function apply(imported: Imported): void {
       const result = confirmView.querySelector<HTMLElement>('.nx-msg')!;
       // what is stored is the newest state of this game first, so the backup is complete
-      store.save();
-      const r = store.slot.replace(imported.game);
+      target.save();
+      const r = target.replace(imported.game);
       if (!r.ok) {
         say(result, t(r.reason === 'newer' ? 'ui.transfer.err.newer_here' : 'ui.transfer.err.storage'), true);
         return;

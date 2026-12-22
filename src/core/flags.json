@@ -9,5 +9,6 @@
   "certQuest": false,
   "worldMap": false,
   "codeActivation": false,
-  "webShop": false
+  "webShop": false,
+  "saveSlots": false
 }

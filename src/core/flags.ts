@@ -130,6 +130,18 @@
 // (WEBSHOP_LINK): the Stripe test-mode link in a preview, the live one in a production build, which refuses to
 // build with the flag on and no live link. With the flag off a build carries neither (tools/check-dist.mjs).
 //
+// saveSlots (Mark, 22 Dec 2026: "Nines savegames"; ARCHITECTURE.md, Saves, Saved games; DESIGN.md, Saved games):
+// off in production. Three named slots (nines.saves.1 to .3) and an index beside them instead of the one save,
+// and a menu screen "Saved games" (continue, a new game in an empty slot, rename, delete, transfer per slot, and
+// the backups the game keeps restored into a slot). The one save moves into slot 1 at the first start, as it
+// is, and nines.save stays: slot 1 is written there too, so a build without slots (an older one, or this one
+// with the flag off again) plays slot 1 (src/core/slots.ts). A build-time constant (SAVE_SLOTS, vite.config.ts
+// defines __NINES_SAVE_SLOTS__): on with NINES_RELEASE=saveSlots (a preview) and on a dev server (`npx vite`),
+// off in every other build, which then carries none of its code or texts (tools/check-dist.mjs). No cloud save:
+// that waits on Mark's privacy decision (cloudSave). To roll back: leave it off (every slot stays stored; the
+// game plays slot 1 through nines.save). To drop it: delete the flag, src/core/slots.ts, src/game/saves/,
+// src/game/ui/SavesOverlay.ts, saves.css, content/locales/release/saveSlots and the code that names SAVE_SLOTS.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -204,6 +216,17 @@ declare const __NINES_WEB_SHOP__: boolean | undefined;
 declare const __NINES_WEBSHOP_LINK__: string | undefined;
 export const WEB_SHOP: boolean = typeof __NINES_WEB_SHOP__ === 'boolean' ? __NINES_WEB_SHOP__ : false;
 export const WEBSHOP_LINK: string = WEB_SHOP && typeof __NINES_WEBSHOP_LINK__ === 'string' ? __NINES_WEBSHOP_LINK__ : '';
+
+/** Are the saved games (three slots and their screen; release flag saveSlots) in this build? A build-time
+ *  constant (vite.config.ts defines __NINES_SAVE_SLOTS__), so a build without them carries none of their code. */
+declare const __NINES_SAVE_SLOTS__: boolean | undefined;
+export const SAVE_SLOTS: boolean = typeof __NINES_SAVE_SLOTS__ === 'boolean' ? __NINES_SAVE_SLOTS__ : false;
+
+/** Whether a build with these release flags turned on has the saved games (for vite.config.ts); a dev server
+ *  has them too (`serve`). */
+export function saveSlotsOn(release: readonly string[], serve = false): boolean {
+  return flags.saveSlots === true || release.includes('saveSlots') || serve;
+}
 
 /** Whether a build with these release flags turned on counts web codes (for vite.config.ts). */
 export function codeActivationOn(release: readonly string[]): boolean {

@@ -31,7 +31,7 @@ import { LibraryScene } from './LibraryScene';
 import { ArcadeScene } from './ArcadeScene';
 import { CtfScene } from './CtfScene';
 import { openTransfer } from './TransferOverlay';
-import { BATTLE_LINKS } from '../../core/flags';
+import { BATTLE_LINKS, SAVE_SLOTS } from '../../core/flags';
 import { inLinkVisit } from '../linkvisit';
 import { openPaygate } from './PaygateOverlay';
 import { billingFor, inApp } from '../paygate';
@@ -240,6 +240,25 @@ export class GameUi implements GameApi {
     const release = this.hold();
     try {
       await openTransfer(this.store, this.t);
+    } finally {
+      release();
+    }
+  }
+
+  /** The saved games (release flag saveSlots; SavesOverlay.ts): only a build with the flag has the row in the
+   *  menu and the screen's chunk. Transfer for one slot closes the screen and opens Transfer progress on it. */
+  async openSaves(): Promise<void> {
+    if (!SAVE_SLOTS) return;
+    const release = this.hold();
+    try {
+      const book = (await import('../saves/open')).saveBook();
+      if (!book) {
+        (await this.hud()).toast(this.t('ui.saves.unavailable'));
+        return;
+      }
+      const { openSaves } = await import('./SavesOverlay');
+      const next = await openSaves(this.store, this.t, book);
+      if (next) await openTransfer(this.store, this.t, next);
     } finally {
       release();
     }

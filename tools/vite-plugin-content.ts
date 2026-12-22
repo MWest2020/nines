@@ -12,13 +12,18 @@ import { loadContent } from './content/load';
 const VIRTUAL_ID = 'virtual:nines-content';
 const RESOLVED_ID = '\0' + VIRTUAL_ID;
 
-/** `release`: release flags this build turns on (NINES_RELEASE, vite.config.ts) on top of src/core/flags.json. */
-export function ninesContent(release: readonly string[] = []): Plugin {
+/** `release`: release flags this build turns on (NINES_RELEASE, vite.config.ts) on top of src/core/flags.json;
+ *  `serve`: flags a dev server (`npx vite`) turns on as well (saveSlots: on in dev, src/core/flags.ts). */
+export function ninesContent(release: readonly string[] = [], serve: readonly string[] = []): Plugin {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   const contentDir = join(root, 'content');
   const schemaDir = join(root, 'schemas');
+  let on: readonly string[] = release;
   return {
     name: 'nines-content',
+    config(_config, env) {
+      if (env.command === 'serve') on = [...new Set([...release, ...serve])];
+    },
     resolveId(id) {
       return id === VIRTUAL_ID ? RESOLVED_ID : null;
     },
@@ -30,7 +35,7 @@ export function ninesContent(release: readonly string[] = []): Plugin {
         const p = join(contentDir, f);
         if (statSync(p).isFile()) this.addWatchFile(p);
       }
-      const { bundle, errors, sprites, tilesets, brand } = loadContent(contentDir, schemaDir, { root, release: releaseFlags(release) });
+      const { bundle, errors, sprites, tilesets, brand } = loadContent(contentDir, schemaDir, { root, release: releaseFlags(on) });
       if (!bundle) {
         this.error(`content is invalid:\n  ${errors.join('\n  ')}`);
       }

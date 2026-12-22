@@ -76,6 +76,9 @@ export interface GameApi {
   /** Transfer progress: the save to another device as a file, QR codes or text, and back
    *  (TransferOverlay.ts). An import reloads the page. */
   openTransfer(): Promise<void>;
+  /** The saved games (release flag saveSlots; SavesOverlay.ts): continue, a new game, rename, delete, transfer
+   *  per slot, and the backups restored into a slot. Continuing another slot reloads the page. */
+  openSaves(): Promise<void>;
   /** The supporter gate's screen (PaygateOverlay.ts): what the unlock gives and the way in. Only
    *  ever opened while the gate is on (core/paywall.ts). */
   openPaygate(): Promise<void>;
