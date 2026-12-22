@@ -3,7 +3,7 @@
 
 import { type KeyValueStorage, memoryStorage } from '../core/persist';
 
-export function browserStorage(): KeyValueStorage {
+export function browserStorage(): KeyValueStorage & Pick<Storage, 'removeItem'> {
   try {
     const ls = globalThis.localStorage;
     const probe = 'nines.probe';

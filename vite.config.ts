@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { battleLinksOn, certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
+import { battleLinksOn, certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, saveSlotsOn, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
 import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
@@ -101,6 +101,18 @@ if (previewPassword !== '') checkBarrier(readMaps(resolve(import.meta.dirname, '
 // only, never dist/ (testBuildGuard refuses NINES_PREVIEW there), so the website and the apps carry none of it
 const battleLinks = battleLinksOn(release, preview);
 
+// The saved games (release flag saveSlots, src/core/flags.ts): a build-time constant, so a build without them
+// carries none of their code (src/game/saves/ and the screen are loaded with import() behind it; tools/check-dist.mjs
+// checks). On with NINES_RELEASE=saveSlots and on a dev server (`npx vite`; never under vitest, whose tests call
+// src/core/slots.ts directly), off in every other build. Their texts (content/locales/release/saveSlots) follow.
+const saveSlotsDefine = (): Plugin => ({
+  name: 'nines-save-slots',
+  config(_config, env) {
+    const on = saveSlotsOn(release, env.command === 'serve' && !process.env['VITEST']);
+    return { define: { __NINES_SAVE_SLOTS__: JSON.stringify(on) } };
+  },
+});
+
 // The version the menu shows (src/core/version.ts): package.json's version (the Android
 // versionName), the Play version code for an app build (NINES_VERSION_CODE, the N of Gradle's
 // -PninesVersionCode) and the commit. dist/version.json carries the same, so a signed Android build
@@ -174,7 +186,7 @@ export default defineConfig({
     __NINES_WEB_SHOP__: JSON.stringify(webShop),
     __NINES_WEBSHOP_LINK__: JSON.stringify(shopLink),
   },
-  plugins: [testBuildGuard(), testRouteDefine(), networkCsp(), versionFile(), ninesContent(release), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro, codeActivation, webShop }), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), saveSlotsDefine(), networkCsp(), versionFile(), ninesContent(release, process.env['VITEST'] ? [] : ['saveSlots']), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro, codeActivation, webShop }), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

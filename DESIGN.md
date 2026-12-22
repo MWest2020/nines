@@ -767,6 +767,27 @@ opt-in).
 the server is finished and that a cloud save is something you switch on yourself. The pull request that
 ships the opt-in cloud save switches it on and redraws the site and its sign (a finished building).
 
+### Saved games (behind a release flag)
+
+Mark, 22 Dec 2026: "Nines savegames". Behind the release flag `saveSlots` (off in production; ARCHITECTURE.md,
+Saves, Saved games). The menu gets "Saved games" ("Opgeslagen spellen"), just above Transfer progress: a window
+over the dimmed world in the look of Transfer progress, with the terminal's touch (slot numbers as `#1`, a
+`> ` mark on the focused button, a keys line `Arrows choose · Enter pick · Esc back` on a keyboard device).
+
+- **Three slots**, each a card: its number, its name (the player's, or "Game 2" / "Spel 2"), a gold
+  "playing now" tag on the one being played, the last town, the XP and the quests done, and when it was last
+  played in the player's language. Buttons of at least 48 px: Continue, Rename, Transfer and Delete; an empty
+  slot has New game and Transfer (an import into it). The slot being played has no Delete, and says why.
+- **Every step that throws something away asks first**, in one sentence with Yes and Cancel (Cancel has the
+  focus): Delete ("Nines keeps no copy of a deleted game"), New game (the game being played stays in its slot),
+  Restore (and, when the chosen slot is not empty, that its game is kept under Backups first).
+- **Backups**: under the slots, the copies the game already kept (a game an import or a restore replaced, a
+  save that could not be read), each with what it holds and Restore, which asks for a slot (its three buttons
+  say what each holds now) and then confirms. A copy this version cannot read is shown with its size and
+  stays kept. Our own words throughout; nothing here names a cloud, an account or a server.
+- **Keys**: the arrows move through the buttons in reading order, Enter or Space picks, Escape goes one step
+  back (from the list it closes), like the game's menu; the Android back button the same. A tap works the same.
+
 ### Talking across a counter
 
 Mark, 30 Nov 2026 (#58): "We should be able to speak to people from before the counter, not have

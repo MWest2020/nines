@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import content from 'virtual:nines-content';
-import { BATTLE_LINKS, NEW_GAME_INTRO } from './core/flags';
+import { BATTLE_LINKS, NEW_GAME_INTRO, SAVE_SLOTS } from './core/flags';
 import { defaultLocale } from './core/i18n';
 import { needsIntro } from './core/intro';
 import { openSave } from './core/persist';
@@ -40,7 +40,12 @@ const locale = defaultLocale(navigator.languages ?? [navigator.language]);
 // Any failure here (the chunk not loading, a storage that throws) plays the ordinary game.
 const linkModule = BATTLE_LINKS ? await import('./game/battlelink').catch(() => null) : null;
 const link = linkModule ? await linkModule.readBattleLink(content, location.search, locale, newSeed()).catch(() => null) : null;
-const { game: opened, slot } = link ?? openSave(browserStorage(), locale, newSeed());
+// The saved games (release flag saveSlots; src/core/slots.ts): three slots, the one save moved into slot 1 at the
+// first start. A build-time constant: a build without the flag carries none of it. When the slots cannot be used
+// in this run (storage full during the move, a chunk that does not load), the game opens nines.save as before.
+const slotsModule = SAVE_SLOTS && !link ? await import('./game/saves/open').catch(() => null) : null;
+const slotted = slotsModule ? slotsModule.openSaveSlots(browserStorage(), locale, newSeed()) : null;
+const { game: opened, slot } = link ?? slotted ?? openSave(browserStorage(), locale, newSeed());
 // The browser checks that play from Junior Village (tests/e2e) start a new game past the new-game intro:
 // with localStorage nines.debug = 1 and nines.debug.intro = skip, like the switch above. No player sets
 // these; every other new game sees the intro (release flag newGameIntro). tests/e2e/intro_smoke.py
@@ -97,6 +102,8 @@ new Phaser.Game({
             if (what === 'wardrobe') return api.openWardrobe();
             if (what === 'badges') return api.openBadges();
             if (what === 'transfer') return api.openTransfer();
+            // the saved games (release flag saveSlots; tests/e2e/saves_smoke.py); nothing in a build without them
+            if (what === 'saves') return api.openSaves();
             if (what === 'doc') return api.openDoc(arg === 'privacy' ? 'privacy' : 'licenses');
             // the new-game intro again, as the menu's "Replay the intro" (only a build with the flag)
             if (what === 'intro' && NEW_GAME_INTRO) return import('./game/intro/intro').then((m) => m.replayIntro(game, api));

@@ -56,6 +56,9 @@ const RELEASE_ONLY = {
   // the website's buy button (issue #82): Stripe's Payment Link host and the button's class; the link itself
   // (tools/webshop/links.json) is the one outbound link it may ship, opened by the player's tap
   webShop: { names: /buy\.stripe\.com|pg-shop|web_shop_|web_buy_shop|\bStripe\b/, files: 'tools/webshop/links.json', links: Object.values(JSON.parse(readFileSync(join(ROOT, 'tools', 'webshop', 'links.json'), 'utf8'))).filter((l) => l !== '') },
+  // the saved games (src/core/flags.ts saveSlots): the slots' storage keys, the screen's module and styles (their
+  // nsv- class names) and its texts; nines.save, its backups and Transfer progress ship in every build
+  saveSlots: { names: /nines\.saves\.|SavesOverlay|\bnsv-|ui\.saves\.|Opgeslagen spellen|Saved games/, files: 'src/game/ui/saves.css', links: [] },
 };
 // The network features' requests (AGENTS.md rule 3's scoped exceptions): per flag that is on, exactly one
 // fetch call in all of dist/, in the chunk that carries its endpoint, which appears there once; the CSP in
