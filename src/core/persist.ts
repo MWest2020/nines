@@ -11,9 +11,9 @@ import { BACKUP_PREFIX, type GameState, IMPORT_BACKUP_PREFIX, IMPORT_MARK_KEY, l
 export type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** A storage in memory: the fallback when localStorage is not available, and the test fake. */
-export function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & { data: Map<string, string> } {
+export function memoryStorage(initial: Record<string, string> = {}): KeyValueStorage & Pick<Storage, 'removeItem'> & { data: Map<string, string> } {
   const data = new Map(Object.entries(initial));
-  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, String(v)) };
+  return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, String(v)), removeItem: (k) => void data.delete(k) };
 }
 
 /**
