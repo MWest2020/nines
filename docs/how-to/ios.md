@@ -210,12 +210,21 @@ Everything in [store/app-store.md](../../store/app-store.md) goes in with the AP
 - `build N`: attach build N (once Apple says VALID) to version 1.0; `submit`: version 1.0 with the
   purchase to App Review.
 
+The first Non-Consumable cannot go to App Review through the API: Apple answers
+`FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`. So for version 1.0 `submit` is not used: on 22 Dec 2026
+everything else was set over the API and build 1.0 (2.1) attached; adding the version to a draft submission
+was accepted (no blocking errors) and then taken out again, so the version page keeps its own buttons. Mark
+then, in App Store Connect › Apps › Nines › iOS App 1.0: answers App Privacy (below), under **In-App
+Purchases and Subscriptions** clicks **Select In-App Purchases or Subscriptions**, ticks `supporter_unlock`,
+**Done**, **Save**, then **Add for Review** and **Submit to App Review**. From the second purchase or version
+on, `submit` works.
+
 App Privacy has no API: Mark answers it once in App Store Connect › App Privacy: **"No, we do not collect
 data from this app"** (store/app-store.md says why that is true).
 
 ## Not yet (#98)
 
-- Typing has not been tried on a real iPhone; the first TestFlight build is for that.
+- Typing has not been tried on a real iPhone; the first TestFlight build, 1.0 (2.1) of 22 Dec 2026, is for that.
 - Export progress saves a file through Android's own screen (`MainActivity`); in the iOS app that
   download is untried. The QR codes and the code as text work without it.
 
