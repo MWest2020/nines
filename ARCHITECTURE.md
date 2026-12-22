@@ -1502,8 +1502,8 @@ the QR codes, or pasted text. The player carries the code over themselves; the g
   game cannot save over the import before the page reloads with it. Every slot checks that mark
   before it writes: a second tab of the game, opened before the import, stops saving (the menu
   says so) instead of writing its old state over the import. The backup can be restored by hand on
-  the web (devtools); in the Android app it is out of the player's reach (a restore button would
-  be a later addition). Backups are a few kilobytes each and are not pruned. A device whose save is from a newer version refuses the import
+  the web (devtools); in the Android app it is out of the player's reach, until the saved games
+  (below, release flag `saveSlots`) show every backup with a Restore button. Backups are a few kilobytes each and are not pruned. A device whose save is from a newer version refuses the import
   (that save is kept); a storage failure writes nothing.
 - **Platforms.** Web and Android app alike: the camera (`getUserMedia`, video only) only while the
   scan view is open, asked for only when the player opens it, stopped when it closes or the page is
@@ -1515,6 +1515,51 @@ the QR codes, or pasted text. The player carries the code over themselves; the g
   pointing at Android's settings for a "no", with the routes that need no camera right under it: a
   picture of the codes, a `.nines` file, a pasted code. The app also saves files through Android's
   own save-as screen.
+
+### Saved games (release flag saveSlots)
+
+Mark, 22 Dec 2026: "Nines savegames". Behind the release flag `saveSlots` (`src/core/flags.json`, off in
+production; on with `NINES_RELEASE=saveSlots` and on a dev server), three named slots replace the one save, and
+the menu's "Saved games" ("Opgeslagen spellen", `src/game/ui/SavesOverlay.ts`) shows them. No cloud save: that
+waits on Mark's privacy decision (`cloudSave`).
+
+- **Storage** (`src/core/slots.ts`, pure: the storage and the clock are passed in). `nines.saves.1`, `.2` and
+  `.3` each hold a save document exactly like `nines.save` (`serialize`, migrated on load like any save).
+  `nines.saves.index` is `{format: "nines-saves", version: 1, active, mirror, slots, rev}`: per slot the name
+  the player gave (at most 24 characters, control characters dropped), the last town, all XP together and when
+  it was last written; which slot plays; the fingerprint (length and FNV-1a) of what the slots last wrote to
+  `nines.save`; and a revision per slot. The slots are the truth and the index a cache: an index that is not
+  JSON or not ours is rebuilt from the slots (only the names are lost); one of a newer index version leaves the
+  slots alone and the game plays `nines.save` as before.
+- **The move, lossless and idempotent.** At the first start with slots, the text of `nines.save` is copied
+  into `nines.saves.1` as it is, then the index is written, last. Storage that refuses either step (full,
+  blocked) leaves everything as it was, the game plays `nines.save` this time (`core/persist.ts openSave`) and
+  the move runs again at the next start; a move that runs again changes nothing. An unreadable save is kept
+  once as `nines.save.unreadable.<n>` (an identical copy is never made twice) and slot 1 starts empty; a newer
+  version's save moves as it is and stays read-only. Nothing ever removes `nines.save` or a backup.
+- **Downgrade safety: slot 1 is mirrored.** Every write of slot 1 writes `nines.save` too (never over a newer
+  version's save), so an older build, or this one with the flag off again, plays slot 1. When the slots find
+  `nines.save` changed since they last wrote it (its fingerprint is not the mirror's), a build without slots
+  played on: its game goes into slot 1 and what slot 1 held is kept as `nines.save.before-import.<n>` first;
+  an unreadable one is kept as `nines.save.unreadable.<n>`. Slots 2 and 3 are not seen by such a build and
+  not touched by it.
+- **The autosave writes the slot being played** (`SaveBook.write`, behind the store's `SaveSlot`): the slot,
+  then slot 1's mirror, then its line in the index. Before it writes it checks the slot's revision: a slot
+  deleted, restored or imported into from another tab has a new one, and the tab that played it stops writing
+  (the menu says so) instead of saving its old game over it.
+- **The screen.** Continue (another slot: the running game is saved, the index says the slot plays, the page
+  restarts), New game in an empty slot (after a confirmation; the new-game intro as for any new game), Rename,
+  Delete (after a confirmation; never the slot being played) and Transfer per slot: Transfer progress
+  (`TransferOverlay.ts`, unchanged codec) on that slot's game, and an import goes into that slot and plays it
+  next. The backups (`nines.save.before-import.<n>` and `nines.save.unreadable.<n>`) are listed with what they
+  hold; a readable one is restored into a slot the player picks, after a confirmation: the slot's own game is
+  kept as the next `nines.save.before-import.<n>` first, the backup stays where it is, and the page restarts
+  with that slot. One that this version cannot read is shown and kept. Keys as in the game's menu: the
+  arrows, Enter, Escape (and Android's back).
+- **What it does not do.** No cloud save, no sync between devices (Transfer progress stays the way); a
+  terminal kept for a quest (`nines.terminal.<quest>`) belongs to the save whose seed it carries, so it starts
+  fresh when another slot opens that quest; no limit on backups (they are a few kilobytes each). With the flag
+  off a build carries none of the code, styles or texts (`tools/check-dist.mjs`).
 
 ### The supporter gate
 
