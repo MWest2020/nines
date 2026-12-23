@@ -144,14 +144,16 @@
 // src/game/ui/SavesOverlay.ts, saves.css, content/locales/release/saveSlots and the code that names SAVE_SLOTS.
 //
 // menuGroups (Mark's mail of 23 Dec 2026: "Hamburger menu wordt onoverzichtelijk. moeten we wat mee doen. kun je er
-// naar kijken? nu gewoon teveel opties."; DESIGN.md, The menu): off in production, until Mark decides. The menu's
+// naar kijken? nu gewoon teveel opties."; DESIGN.md, The menu): on in production since Mark's mail of 23 Dec 2026
+// on the hints preview ("ja! veel beter. thx. live"): worldofnines.com/play from that merge, the Android and iOS apps
+// with their next store build. The menu's
 // first page keeps what a player reaches for while playing (Resume, Career Trail, Badges, Wardrobe, Saved games,
 // Settings, Help & info, and the supporter unlock until it is bought), and the rest moves one step down into Settings and
 // Help & info, pages with a Back row; Escape, B and Android's back go one page up (src/game/ui/menu.ts). A
-// build-time constant (MENU_GROUPS, vite.config.ts defines __NINES_MENU_GROUPS__): on with
-// NINES_RELEASE=menuGroups (the hints preview) and on a dev server (`npx vite`), off in every other build, which
-// then carries none of its texts (content/locales/release/menuGroups; tools/check-dist.mjs). To roll back: leave it
-// off. To keep it: set it true here. To drop it: delete the flag, groupedRows in menu.ts, the locale folder and
+// build-time constant (MENU_GROUPS, vite.config.ts defines __NINES_MENU_GROUPS__): on while flags.json has it
+// true, with NINES_RELEASE=menuGroups (the hints preview) and on a dev server (`npx vite`); a build with it off
+// carries none of its texts (content/locales/release/menuGroups; tools/check-dist.mjs) and draws the flat list of
+// before through the same code. To roll back: set it false here (nothing is stored by the menu). To drop it: delete the flag, groupedRows in menu.ts, the locale folder and
 // the code that names MENU_GROUPS.
 //
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the

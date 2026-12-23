@@ -154,7 +154,7 @@ def play(page: Page, shots: list[str]) -> None:
     page.locator(".nt-overlay").wait_for(state="detached", timeout=5000)
     page.wait_for_timeout(500)
     print("the Certificates tab")
-    open_menu_entry(page, 1)
+    open_menu_entry(page, "badges")
     page.wait_for_timeout(500)
     # the Certificates tab button sits left of Close at the end of the Medior row (view y 55, 13 high,
     # under the 12-pixel HUD band); its centre is found from the canvas size

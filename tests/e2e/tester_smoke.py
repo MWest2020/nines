@@ -33,14 +33,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, MENU_ROWS, ROOT, run, serve, tester_yaml, Handler, PAST_INTRO, menu_xy, version_xy  # noqa: E402
+from smoke import BASE, MENU_ROWS, ROOT, run, serve, tester_yaml, Handler, PAST_INTRO, menu_panel_box, menu_row_xy, version_xy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 OUT = ROOT / "test-results" / "dist-tester"
-# the version number on the menu's title row, in canvas pixels (240 wide), with the route off: the menu has
-# two columns since the supporter gate's row came in (2 Dec 2026); smoke.py menu_box has the layout
+# the version number on the menu's title row, in canvas pixels (240 wide), with the route off (smoke.py menu_box
+# has the layout: the grouped menu's first page, or the flat list in two columns)
 VERSION_AT = version_xy()
-# with the route on, the menu has one row more (Test route, before Close)
+# with the route on, the menu has one row more (Test route: the first page's last, or before Close)
 VERSION_AT_ROUTE = version_xy(MENU_ROWS + 1)
 
 
@@ -78,8 +78,9 @@ def hold(page: Page, x: float, y: float, ms: int) -> None:
 
 def menu_panel(page: Page) -> bytes:
     """The open menu's panel (opaque, so the world behind it never shows), as PNG bytes."""
-    x0, y0 = xy(page, 6, 25)
-    x1, y1 = xy(page, 234, 146)
+    bx0, by0, bx1, by1 = menu_panel_box()  # inside the panel only: the world beside a narrow menu moves
+    x0, y0 = xy(page, bx0, by0)
+    x1, y1 = xy(page, bx1, by1)
     return page.screenshot(clip={"x": x0, "y": y0, "width": x1 - x0, "height": y1 - y0})
 
 
@@ -111,9 +112,9 @@ def save(page: Page) -> dict:
 
 
 def route_row(page: Page) -> None:
-    """The menu with the route on: one row more than MENU_ROWS, in two columns; Test route is the row before
-    Close (smoke.py menu_xy)."""
-    page.mouse.click(*xy(page, *menu_xy(MENU_ROWS - 1, MENU_ROWS + 1)))
+    """The menu with the route on: one row more than MENU_ROWS; Test route is the first page's last row, or the
+    flat list's row before Close (smoke.py menu_row_xy)."""
+    page.mouse.click(*xy(page, *menu_row_xy("tester", tester=True)))
     page.wait_for_timeout(400)
 
 

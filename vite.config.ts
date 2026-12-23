@@ -109,7 +109,8 @@ const saveSlotsDefine = (): Plugin => ({
   name: 'nines-save-slots',
   config(_config, env) {
     const serve = env.command === 'serve' && !process.env['VITEST'];
-    // the grouped menu (release flag menuGroups, src/core/flags.ts) the same way: on in a preview and on a dev server
+    // the grouped menu (release flag menuGroups, src/core/flags.ts) the same way: on while flags.json has it true (since
+    // 23 Dec 2026, Mark: "ja! veel beter. thx. live"), in a preview and on a dev server
     return { define: { __NINES_SAVE_SLOTS__: JSON.stringify(saveSlotsOn(release, serve)), __NINES_MENU_GROUPS__: JSON.stringify(menuGroupsOn(release, serve)) } };
   },
 });
