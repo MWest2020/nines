@@ -58,6 +58,8 @@ const RELEASE_ONLY = {
   webShop: { names: /buy\.stripe\.com|pg-shop|web_shop_|web_buy_shop|\bStripe\b/, files: 'tools/webshop/links.json', links: Object.values(JSON.parse(readFileSync(join(ROOT, 'tools', 'webshop', 'links.json'), 'utf8'))).filter((l) => l !== '') },
   // the saved games (src/core/flags.ts saveSlots): the slots' storage keys, the screen's module and styles (their
   // nsv- class names) and its texts; nines.save, its backups and Transfer progress ship in every build
+  // the grouped menu (src/core/flags.ts menuGroups): its texts' keys; the menu's code ships in every build
+  menuGroups: { names: /ui\.menu_groups\./, files: [], links: [] },
   saveSlots: { names: /nines\.saves\.|SavesOverlay|\bnsv-|ui\.saves\.|Opgeslagen spellen|Saved games/, files: 'src/game/ui/saves.css', links: [] },
 };
 // The network features' requests (AGENTS.md rule 3's scoped exceptions): per flag that is on, exactly one

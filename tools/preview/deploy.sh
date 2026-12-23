@@ -36,9 +36,11 @@ case "$name" in
   # "1. ok. 2. ok." of 15 Dec 2026, #50 and #82), with Stripe's test mode: the shop opens the test-mode Payment
   # Link, and codes are checked against the issuer's test key (PREVIEW_UNLOCK_TEST_KEY_HINTS), never the real one;
   # production keeps both off (src/core/flags.json)
-  # saveSlots: three named slots and the Saved games screen (Mark, 22 Dec 2026: "Nines savegames"), for him to try;
+  # saveSlots: three named slots and the Saved games screen (Mark, 22 Dec 2026: "Nines savegames"), for him to try
+  # (on in production too since his "Nines saves aan." of 23 Dec 2026)
+  # menuGroups: the grouped menu (Mark's mail of 23 Dec 2026: "nu gewoon teveel opties"), for him to decide on;
   # production keeps it off (src/core/flags.json)
-  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest,worldMap,codeActivation,webShop,saveSlots; start=mentorHints ;;
+  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest,worldMap,codeActivation,webShop,saveSlots,menuGroups; start=mentorHints ;;
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 

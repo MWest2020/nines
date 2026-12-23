@@ -23,11 +23,12 @@ import { pixelText } from './pixelfont';
 import { PAD_EVENTS } from '../touch/pad';
 import { controlsSetting, cycleControlsSetting } from '../touch/settings';
 import { phoneTerminal, rotateTip, toggleRotateTip } from '../terminal/device';
-import { MENTOR_HINTS, NEW_GAME_INTRO, SAVE_SLOTS } from '../../core/flags';
+import { MENTOR_HINTS, MENU_GROUPS, NEW_GAME_INTRO, SAVE_SLOTS } from '../../core/flags';
 import { inApp } from '../paygate';
 import { cycleMentor, MENTOR_MENU, mentorSetting } from '../hints/setting';
 import { BAND, C, CANVAS, dimmer, hex, panel, VIEW } from './theme';
 import { type Button, button, freshKeys, keyboardNav, navigate } from './widgets';
+import { backFrom, flatRows, groupedRows, type MenuContext, type MenuPage, type MenuRow } from './menu';
 
 /** The new-game intro's module (src/game/intro/), only in a build with the release flag newGameIntro: decided
  *  at the top level, so the bundler leaves the import out of every other build (as terminal/wire.ts does). */
@@ -47,7 +48,7 @@ export class HudScene extends Phaser.Scene {
   private toasts: Phaser.GameObjects.Container[] = [];
   /** karma at the last redraw: a change is toasted with the meter's name */
   private karma = 0;
-  private menu: { layer: Phaser.GameObjects.Container; buttons: Button[]; focus: number; release: () => void } | null = null;
+  private menu: { layer: Phaser.GameObjects.Container; buttons: Button[]; focus: number; page: MenuPage; release: () => void } | null = null;
 
   constructor() {
     super({ key: 'hud', active: true });
@@ -205,9 +206,9 @@ export class HudScene extends Phaser.Scene {
       this.toast(t('ui.toast.path', { path: path ? t(path.title) : change.path }), C.gold);
       if (change.fee > 0) this.toast(t('ui.toast.money_lost', { amount: change.fee }), C.orange);
     } else if (change.kind === 'locale' && this.menu) {
-      const focus = this.menu.focus;
+      const { focus, page } = this.menu;
       this.closeMenu();
-      this.openMenu(focus);
+      this.openMenu(focus, page);
     }
   }
 
@@ -232,7 +233,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // ---- the menu: Career Trail, certificates, wardrobe, language, controls, the rotate tip (a phone), keys, work, credits, licences, privacy, transfer
+  // ---- the menu (src/game/ui/menu.ts): one list, or with the release flag menuGroups three short pages
 
   /** The menu button, in the bar or among the touch controls. */
   toggleMenu(): void {
@@ -240,62 +241,133 @@ export class HudScene extends Phaser.Scene {
     else if (!this.ui.isBusy()) this.openMenu(0);
   }
 
-  private openMenu(focus: number): void {
+  /** What decides the menu's rows on this build and device (src/game/ui/menu.ts). */
+  private menuContext(): MenuContext {
+    const game = this.ui.store.game;
+    return {
+      intro: NEW_GAME_INTRO,
+      phone: phoneTerminal(),
+      mentor: MENTOR_HINTS && !inApp(),
+      saveSlots: SAVE_SLOTS,
+      paywall: PAYWALL_ENABLED,
+      supporter: game.earlyPlayer || game.unlock !== null,
+      tester: this.testerIsOn(),
+    };
+  }
+
+  /** One row's label and what it does. */
+  private menuItem(row: MenuRow, page: MenuPage): [string, () => void] {
     const { store, t } = this.ui;
-    const release = this.ui.hold();
-    const w = 140;
-    const items: [string, () => void][] = [
-      [t('ui.roadmap.title'), () => this.fromMenu(() => this.ui.openTrail())],
+    const nl = store.game.locale === 'nl' ? 'nl' : 'en';
+    switch (row) {
+      case 'continue':
+        return [(MENU_GROUPS ? t('ui.menu_groups.continue') : ''), () => this.closeMenu()];
+      case 'trail':
+        return [t('ui.roadmap.title'), () => this.fromMenu(() => this.ui.openTrail())];
       // DESIGN.md, Certificates and the library: the earned seals, the rest as silhouettes
-      [t('ui.badges.title'), () => this.fromMenu(() => this.ui.openBadges())],
-      [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())],
+      case 'badges':
+        return [t('ui.badges.title'), () => this.fromMenu(() => this.ui.openBadges())];
+      case 'wardrobe':
+        return [t('ui.wardrobe.title'), () => this.fromMenu(() => this.ui.openWardrobe())];
       // the new-game intro again (release flag newGameIntro; src/game/intro/intro.ts): Tilde's board, the
       // bedroom, the talk downstairs. Only a build with the flag has this row and the module behind it
-      ...(NEW_GAME_INTRO ? [[t('intro.menu'), () => this.fromMenu(() => this.replayIntro())] as [string, () => void]] : []),
-      [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')],
-      [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)],
+      case 'intro':
+        return NEW_GAME_INTRO ? [t('intro.menu'), () => this.fromMenu(() => this.replayIntro())] : ['', () => undefined];
+      case 'language':
+        return [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')];
+      case 'controls':
+        return [t('ui.menu.option', { label: t('ui.controls'), value: t(`ui.controls.${controlsSetting()}`) }), () => this.refreshMenu(cycleControlsSetting)];
       // the terminal on a phone (release flag mobileTerminal): "Rotate your phone" asks once per device; Ask
       // shows it once more, Off never (src/game/terminal/device.ts)
-      ...(phoneTerminal() ? [[t('ui.menu.option', { label: t('ui.rotate_tip'), value: t(`ui.rotate_tip.${rotateTip()}`) }), () => this.refreshMenu(toggleRotateTip)] as [string, () => void]] : []),
+      case 'rotate':
+        return [t('ui.menu.option', { label: t('ui.rotate_tip'), value: t(`ui.rotate_tip.${rotateTip()}`) }), () => this.refreshMenu(toggleRotateTip)];
       // the mentor hint (release flag mentorHints; src/game/hints/setting.ts): on, off, or ask me first
-      ...(MENTOR_HINTS && !inApp()
-        ? [[t('ui.menu.option', { label: MENTOR_MENU[store.game.locale === 'nl' ? 'nl' : 'en'].label, value: MENTOR_MENU[store.game.locale === 'nl' ? 'nl' : 'en'][mentorSetting()] }), () => this.refreshMenu(cycleMentor)] as [string, () => void]]
-        : []),
+      // (each flagged row behind its build-time constant, as before, so a build without the flag carries none of
+      // it: tools/check-dist.mjs; with saveSlots or newGameIntro off again, their texts leave the build too)
+      case 'mentor':
+        return MENTOR_HINTS ? [t('ui.menu.option', { label: MENTOR_MENU[nl].label, value: MENTOR_MENU[nl][mentorSetting()] }), () => this.refreshMenu(cycleMentor)] : ['', () => undefined];
       // the keys and the touch buttons: A = Enter or Space, B = Escape or Backspace
-      [t('ui.menu.keys'), () => this.fromMenu(() => this.ui.showDialogue([{ speaker: 'ui.keys.title', text: 'ui.keys.text' }]))],
+      case 'keys':
+        return [t('ui.menu.keys'), () => this.fromMenu(() => this.ui.showDialogue([{ speaker: 'ui.keys.title', text: 'ui.keys.text' }]))];
       // DESIGN.md, Independent contractor: skip procedures, earn more, pay for damage
-      [t('ui.menu.option', { label: t('ui.work'), value: t(store.game.contractor ? 'ui.work.contractor' : 'ui.work.employee') }), () => this.refreshMenu(() => this.ui.setContractor(!store.game.contractor))],
-      [t('ui.credits.title'), () => this.fromMenu(() => this.ui.openCredits())],
-      [t('ui.licenses.title'), () => this.fromMenu(() => this.ui.openDoc('licenses'))],
-      [t('ui.privacy.title'), () => this.fromMenu(() => this.ui.openDoc('privacy'))],
+      case 'work':
+        return [t('ui.menu.option', { label: t('ui.work'), value: t(store.game.contractor ? 'ui.work.contractor' : 'ui.work.employee') }), () => this.refreshMenu(() => this.ui.setContractor(!store.game.contractor))];
+      case 'credits':
+        return [t('ui.credits.title'), () => this.fromMenu(() => this.ui.openCredits())];
+      case 'licenses':
+        return [t('ui.licenses.title'), () => this.fromMenu(() => this.ui.openDoc('licenses'))];
+      case 'privacy':
+        return [t('ui.privacy.title'), () => this.fromMenu(() => this.ui.openDoc('privacy'))];
       // the saved games (release flag saveSlots; ARCHITECTURE.md, Saves, Saved games): only a build with the flag
-      ...(SAVE_SLOTS ? [[t('ui.saves.title'), () => this.fromMenu(() => this.ui.openSaves())] as [string, () => void]] : []),
+      case 'saves':
+        return SAVE_SLOTS ? [t('ui.saves.title'), () => this.fromMenu(() => this.ui.openSaves())] : ['', () => undefined];
       // ARCHITECTURE.md, Saves, Moving progress: a file, QR codes or text; no server
-      [t('ui.transfer.title'), () => this.fromMenu(() => this.ui.openTransfer())],
+      case 'transfer':
+        return [t('ui.transfer.title'), () => this.fromMenu(() => this.ui.openTransfer())];
       // the supporter unlock (core/paywall.ts): only while the gate is on
-      ...(PAYWALL_ENABLED ? [[t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())] as [string, () => void]] : []),
+      case 'supporter':
+        return PAYWALL_ENABLED ? [t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())] : ['', () => undefined];
       // the hidden test route (src/core/tester.ts, docs/how-to/test-route.md): only while it is on
-      ...(this.testerIsOn() ? [[t('ui.tester.title'), () => this.fromMenu(() => this.openTester(0))] as [string, () => void]] : []),
-      [t('ui.close'), () => this.closeMenu()],
-    ];
+      case 'tester':
+        return [t('ui.tester.title'), () => this.fromMenu(() => this.openTester(0))];
+      // the grouped menu (release flag menuGroups): a group opens its page; Back goes one page up. Its texts are
+      // behind MENU_GROUPS, so a build without the flag carries none of their keys (tools/check-dist.mjs)
+      case 'settings':
+        return [(MENU_GROUPS ? t('ui.menu_groups.settings') : ''), () => this.openMenuPage('settings', 0)];
+      case 'help':
+        return [(MENU_GROUPS ? t('ui.menu_groups.help') : ''), () => this.openMenuPage('help', 0)];
+      case 'back':
+        return [`‹ ${(MENU_GROUPS ? t('ui.menu_groups.back') : '')}`, () => this.menuBack(page)];
+      case 'close':
+        return [t('ui.close'), () => this.closeMenu()];
+    }
+  }
+
+  /** Another page of the grouped menu, in place of this one. */
+  private openMenuPage(page: MenuPage, focus: number): void {
+    this.closeMenu();
+    this.openMenu(focus, page);
+  }
+
+  /** Back (Escape, B, Android's back, the Back row): one page up in the grouped menu, else the menu closes. */
+  private menuBack(page: MenuPage): void {
+    const up = MENU_GROUPS ? backFrom(page, this.menuContext()) : null;
+    if (up) this.openMenuPage(up.page, up.focus);
+    else this.closeMenu();
+  }
+
+  private openMenu(focus: number, page: MenuPage = 'main'): void {
+    const { store, t } = this.ui;
+    const release = this.ui.hold();
+    // the grouped menu (release flag menuGroups) is one column always, so it may be wider: room for the Dutch labels
+    const w = MENU_GROUPS ? 160 : 140;
+    const context = this.menuContext();
+    const rows = MENU_GROUPS ? groupedRows(page, context) : flatRows(context);
+    const items = rows.map((r) => this.menuItem(r, page));
+    // a group's page says where it is: "Menu › Settings"
+    const group = page === 'settings' ? (MENU_GROUPS ? t('ui.menu_groups.settings') : '') : page === 'help' ? (MENU_GROUPS ? t('ui.menu_groups.help') : '') : '';
+    const title = group === '' ? t('ui.menu.title') : `${t('ui.menu.title')} › ${group}`;
+    // on the grouped menu's first page, 4 px of air before Settings: the places to go above it, the rest below
+    const gapAt = MENU_GROUPS && page === 'main' ? rows.indexOf('settings') : -1;
+    const gap = gapAt > 0 ? 4 : 0;
     const note = store.slot.writable ? null : t('ui.save_off');
     // the rows fit the 172 px canvas, with the save note too: 15 px a row, fewer when there are
     // more rows, never under the buttons' 13 px. When one column no longer leaves room for the
     // title (twelve rows with the note, or thirteen with the supporter row), the menu gets two
     // columns, filled top to bottom, left column first.
-    const fits = (n: number) => CANVAS.height - 2 - n * 13 - (note ? 12 : 0) >= 14;
+    const fits = (n: number) => CANVAS.height - 2 - n * 13 - gap - (note ? 12 : 0) >= 14;
     const cols = fits(items.length) ? 1 : 2;
     const perCol = Math.ceil(items.length / cols);
     const colW = cols === 1 ? w - 16 : 104;
     const width = cols === 1 ? w : 2 * colW + 24;
     const x = (VIEW.width - width) / 2;
-    const row = Math.max(13, Math.min(15, Math.floor((CANVAS.height - 22 - (note ? 12 : 0)) / perCol)));
-    const top = Math.min(18, CANVAS.height - 2 - perCol * row - (note ? 12 : 0));
-    const h = top + 2 + perCol * row + (note ? 12 : 0);
+    const row = Math.max(13, Math.min(15, Math.floor((CANVAS.height - 22 - gap - (note ? 12 : 0)) / perCol)));
+    const top = Math.min(18, CANVAS.height - 2 - perCol * row - gap - (note ? 12 : 0));
+    const h = top + 2 + perCol * row + gap + (note ? 12 : 0);
     const y = Math.round((CANVAS.height - h) / 2);
-    const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, width, h, 13), pixelText(this, x + 6, y + 2, t('ui.menu.title'), C.paper)];
+    const objects: Phaser.GameObjects.GameObject[] = [dimmer(this, 0.5, CANVAS.height), panel(this, x, y, width, h, 13), pixelText(this, x + 6, y + 2, title, C.paper)];
     // the build, small and grey on the title row, right-aligned (src/core/version.ts): which build is installed
-    const version = ellipsize(VERSION_LABEL, width - 18 - measure(t('ui.menu.title')));
+    const version = ellipsize(VERSION_LABEL, width - 18 - measure(title));
     const versionText = pixelText(this, x + width - 6 - measure(version), y + 2, version, this.testerIsOn() ? C.lilac : C.grey);
     objects.push(versionText);
     // hold the version for a second: the test route on or off (src/core/tester.ts). A tap does
@@ -303,21 +375,34 @@ export class HudScene extends Phaser.Scene {
     if (TEST_ROUTE_BUILD) this.longPress(versionText, () => this.toggleTester());
     const buttons = items.map(([label, fn], i) => {
       const col = Math.floor(i / perCol);
-      const b = button(this, x + 8 + col * (colW + 8), y + top + (i % perCol) * row, ellipsize(label, colW - 10), fn, { w: colW });
+      const bx = x + 8 + col * (colW + 8);
+      const by = y + top + (i % perCol) * row + (gap > 0 && i >= gapAt ? gap : 0);
+      const opens = rows[i] === 'settings' || rows[i] === 'help';
+      const b = button(this, bx, by, ellipsize(label, colW - (opens ? 18 : 10)), fn, { w: colW });
       objects.push(...b.objects);
+      // a group's row says it opens a page: a chevron at its right end, as bright as the label
+      if (opens) objects.push(pixelText(this, bx + colW - 9, by + 2, '›', C.paper));
       return b;
     });
     if (note) objects.push(pixelText(this, x + 6, y + h - 12, ellipsize(note, width - 12), C.orange));
     const layer = this.add.container(0, 0, objects).setDepth(40);
     const offKeys = keyboardNav(this, {
-      move: (d) => this.menu && this.focusMenu(navigate(this.menu.buttons, this.menu.focus, d)),
+      move: (d) => {
+        if (!this.menu) return;
+        // the grouped menu: right opens the group in focus, left goes one page up (its rows have no left or right)
+        const at = rows[this.menu.focus];
+        if (MENU_GROUPS && d === 'right' && (at === 'settings' || at === 'help')) return this.menu.buttons[this.menu.focus]?.activate();
+        if (MENU_GROUPS && d === 'left' && page !== 'main') return this.menuBack(page);
+        this.focusMenu(navigate(this.menu.buttons, this.menu.focus, d));
+      },
       press: () => this.menu?.buttons[this.menu.focus]?.activate(),
-      back: () => this.closeMenu(),
+      back: () => this.menuBack(page),
     });
     this.menu = {
       layer,
       buttons,
       focus,
+      page,
       release: () => {
         offKeys();
         release();
@@ -344,9 +429,9 @@ export class HudScene extends Phaser.Scene {
   private refreshMenu(change: () => unknown): void {
     change();
     if (!this.menu) return;
-    const focus = this.menu.focus;
+    const { focus, page } = this.menu;
     this.closeMenu();
-    this.openMenu(focus);
+    this.openMenu(focus, page);
   }
 
   // ---- the test route (src/core/tester.ts, docs/how-to/test-route.md)

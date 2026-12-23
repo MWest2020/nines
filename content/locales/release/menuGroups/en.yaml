@@ -1,0 +1,6 @@
+# The grouped menu (release flag menuGroups; src/game/ui/menu.ts, DESIGN.md, The menu). Only a build with the
+# flag carries these (tools/check-dist.mjs).
+ui.menu_groups.continue: "Resume"
+ui.menu_groups.settings: "Settings"
+ui.menu_groups.help: "Help & info"
+ui.menu_groups.back: "Back"

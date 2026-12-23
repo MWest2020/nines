@@ -1689,6 +1689,19 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   on a Dutch server too. If Mark wants them translated, they move to `sh.*` keys.
 - `tests/guards.test.ts` checks that every key used in `src/` exists in both languages.
 
+### The grouped menu (release flag menuGroups)
+
+DESIGN.md, The menu, grouped, has what the player sees. `src/game/ui/menu.ts` is pure: `flatRows` is the menu of
+before (the flag off; the order HudScene had), `groupedRows(page)` the three pages, `backFrom` where Back goes;
+`HudScene.openMenu(focus, page)` draws the rows of a page and `menuItem` gives each its label and action, so the
+flat menu is the same code path. `MENU_GROUPS` is a build-time constant (`__NINES_MENU_GROUPS__`, vite.config.ts):
+off in `src/core/flags.json`, on with `NINES_RELEASE=menuGroups` and on a dev server. Its four texts live in
+`content/locales/release/menuGroups` and every use sits behind `MENU_GROUPS`, so a build without the flag carries
+none of their keys (`tools/check-dist.mjs` refuses `ui.menu_groups.`). Checks: `tests/game/menu.test.ts` (every
+combination of intro, phone, mentor, saved games, gate, supporter, test route: nothing lost, nothing twice, one
+column) and `tests/e2e/menu_groups_smoke.py` (local; a desktop and a phone: Resume closes, Settings changes a
+setting in place, Escape/B/Android back/the Back row/Left go one page up with the group in focus).
+
 ## The Phaser layer (MVP build)
 
 - **WorldScene**: a Tiled map with layers `ground`, `detail`, `props` (under the characters),

@@ -163,10 +163,10 @@ describe('strings live in locale files', () => {
     for (const c of HELP_ORDER) keys.add(`help.${c}`);
     // help.nano: nano is out of the help list (tests/content/no-nano.test.ts) but `help nano` still answers
     for (const k of ['help.intro', 'help.nano', 'sh.unterminated_quote', 'sh.empty_pipe', 'sh.outage']) keys.add(k);
-    // a key of a release flag's own locale (content/locales/release/<flag>, codeActivation, webShop, worldMap, saveSlots) counts
+    // a key of a release flag's own locale (content/locales/release/<flag>, codeActivation, webShop, worldMap, saveSlots, menuGroups) counts
     // as there when every file that uses it names that flag's build-time constant
     // (worldMap: the battle scene's keys, used only by its chunk, src/game/battle/stage/ and src/battle/stage.ts)
-    const releaseKeys: Record<string, string> = { codeActivation: 'CODE_ACTIVATION', webShop: 'WEB_SHOP', worldMap: 'BATTLE_STAGE', saveSlots: 'SAVE_SLOTS' };
+    const releaseKeys: Record<string, string> = { codeActivation: 'CODE_ACTIVATION', webShop: 'WEB_SHOP', worldMap: 'BATTLE_STAGE', saveSlots: 'SAVE_SLOTS', menuGroups: 'MENU_GROUPS' };
     const flagged = new Set<string>();
     for (const [flag, constant] of Object.entries(releaseKeys)) {
       const read = (l: string) => readFileSync(join(ROOT, 'content', 'locales', 'release', flag, `${l}.yaml`), 'utf8');
