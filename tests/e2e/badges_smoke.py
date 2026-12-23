@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from battle_smoke import card_ids, cont, order_by_keys, pick_by_click, press_until_overlay, send_by_keys  # noqa: E402
-from smoke import BASE, DIST, Grid, Player, serve, through_door, PAST_INTRO  # noqa: E402
+from smoke import BASE, DIST, Grid, Player, menu_keys, serve, through_door, PAST_INTRO  # noqa: E402
 from drip_smoke import check, game_save, panel_open, read_dialogue  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
@@ -87,14 +87,14 @@ def use(page: Page, p: Player, grid: Grid, name: str) -> None:
     page.wait_for_timeout(800)
 
 
-def open_menu_entry(page: Page, steps: int) -> None:
-    """The HUD's menu icon (top right of the band), then an entry by arrow steps."""
+def open_menu_entry(page: Page, entry: str) -> None:
+    """The HUD's menu icon (top right of the band), then an entry by name (smoke.py MENU, menu_keys)."""
     box = page.locator("canvas").bounding_box()
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    for _ in range(steps):
-        page.keyboard.press("ArrowDown")
+    for key in menu_keys(entry):
+        page.keyboard.press(key)
         page.wait_for_timeout(120)
     page.keyboard.press("Enter")
     page.wait_for_timeout(700)
@@ -156,7 +156,7 @@ def play(page: Page, prefix: str, dutch: bool, shots: list[str]) -> None:
     check(g["money"] == money + 150 and g["xp"].get("linux") == 30, f"€150 and 30 XP: {g['money']} {g['xp']}")
 
     print(f"{prefix}: the Badges screen")
-    open_menu_entry(page, 1)  # Career Trail, Badges
+    open_menu_entry(page, "badges")
     check(panel_open(page), "the menu's Badges entry opens the screen")
     shot(page, prefix, "badges.png", shots)
     page.keyboard.press("ArrowRight")  # the next badge: a silhouette with where to get it

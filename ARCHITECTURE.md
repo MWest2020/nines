@@ -1695,7 +1695,9 @@ DESIGN.md, The menu, grouped, has what the player sees. `src/game/ui/menu.ts` is
 before (the flag off; the order HudScene had), `groupedRows(page)` the three pages, `backFrom` where Back goes;
 `HudScene.openMenu(focus, page)` draws the rows of a page and `menuItem` gives each its label and action, so the
 flat menu is the same code path. `MENU_GROUPS` is a build-time constant (`__NINES_MENU_GROUPS__`, vite.config.ts):
-off in `src/core/flags.json`, on with `NINES_RELEASE=menuGroups` and on a dev server. Its four texts live in
+on in `src/core/flags.json` since Mark's mail of 23 Dec 2026 ("ja! veel beter. thx. live": the website from that
+merge, the apps with their next store build; to roll back, set it `false` there), on with `NINES_RELEASE=menuGroups`
+and on a dev server. Its four texts live in
 `content/locales/release/menuGroups` and every use sits behind `MENU_GROUPS`, so a build without the flag carries
 none of their keys (`tools/check-dist.mjs` refuses `ui.menu_groups.`). Checks: `tests/game/menu.test.ts` (every
 combination of intro, phone, mentor, saved games, gate, supporter, test route: nothing lost, nothing twice, one

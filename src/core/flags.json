@@ -11,5 +11,5 @@
   "codeActivation": false,
   "webShop": false,
   "saveSlots": true,
-  "menuGroups": false
+  "menuGroups": true
 }

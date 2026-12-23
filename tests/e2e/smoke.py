@@ -46,56 +46,92 @@ NPC_SLOT = re.compile(r"^(npc|cameo)-[0-9]+$|^gate-[a-z0-9-]+$")
 # switch src/main.ts reads (nines.debug = 1 and nines.debug.intro = skip; no player sets them).
 # tests/e2e/intro_smoke.py plays the intro itself and checks that the switch skips it.
 PAST_INTRO = "try { localStorage.setItem('nines.debug', '1'); localStorage.setItem('nines.debug.intro', 'skip'); } catch (e) {}"
-# The menu (src/game/ui/HudScene.ts openMenu) has "Replay the intro" as its fourth row in a build with the
-# intro, and "Saved games" just above Transfer progress in a build with the saved games (release flag
-# saveSlots, on in production since 23 Dec 2026), which every build has while src/core/flags.json has them on:
-# the rows after them move down, and the menu's two columns get a row more. MENU is the menu of dist/ on a
-# desktop: Career Trail, Badges, Wardrobe, (Replay the intro), Language, Controls, Keys, Work as, Credits, Open
-# source licences, Privacy, (Saved games), Transfer progress, Supporter unlock, Close. A phone adds Rotate tip
-# after Controls; the test route, Test route before Close. menu_keys(row) are the arrow keys from the first row.
+# The menu (src/game/ui/HudScene.ts openMenu, src/game/ui/menu.ts). With the release flag menuGroups (on in
+# production since Mark's "ja! veel beter. thx. live" of 23 Dec 2026) it is three short pages in one 160 px column:
+# the first page (MENU) is Resume (in focus when it opens), Career Trail, Badges, Wardrobe, Saved games (Transfer
+# progress in a build without them), 4 px of air, Settings ›, Help & info ›, Supporter unlock (a fresh game has not
+# bought it), and Test route while the route is on; PAGES has Settings (Language, Controls, Rotate tip on a phone,
+# Work as, Back) and Help & info (Keys, Replay the intro, Credits, Open source licences, Privacy, Back). Without the
+# flag MENU is the flat list of before, in two columns: Career Trail, Badges, Wardrobe, (Replay the intro),
+# Language, Controls, Keys, Work as, Credits, Open source licences, Privacy, (Saved games), Transfer progress,
+# Supporter unlock, Close (a phone adds Rotate tip after Controls; the test route, Test route before Close).
+# menu_keys(row) are the arrow keys from the first page's first row to `row` (into a group with ArrowRight);
+# menu_xy / menu_row_xy a point on a row of the first page; menu_escapes(row) how many Escapes close the menu again.
 FLAGS = json.loads((ROOT / "src" / "core" / "flags.json").read_text())
 INTRO_ROW = 1 if FLAGS.get("newGameIntro") is True else 0
 SAVES_ROW = 1 if FLAGS.get("saveSlots") is True else 0
-MENU = ["trail", "badges", "wardrobe", *(["intro"] if INTRO_ROW else []), "language", "controls", "keys", "work",
-        "credits", "licenses", "privacy", *(["saves"] if SAVES_ROW else []), "transfer", "supporter", "close"]
+GROUPS = FLAGS.get("menuGroups") is True
+if GROUPS:
+    MENU = ["continue", "trail", "badges", "wardrobe", "saves" if SAVES_ROW else "transfer", "settings", "help", "supporter"]
+    PAGES = {
+        "settings": ["language", "controls", "work", "back"],
+        "help": ["keys", *(["intro"] if INTRO_ROW else []), "credits", "licenses", "privacy", "back"],
+    }
+else:
+    MENU = ["trail", "badges", "wardrobe", *(["intro"] if INTRO_ROW else []), "language", "controls", "keys", "work",
+            "credits", "licenses", "privacy", *(["saves"] if SAVES_ROW else []), "transfer", "supporter", "close"]
+    PAGES = {}
 MENU_ROWS = len(MENU)
+# the test route's row: the last of the first page (grouped), or before Close (flat); the menu then has a row more
+TESTER_INDEX = MENU_ROWS if GROUPS else MENU_ROWS - 1
 
 
 def menu_box(rows: int) -> tuple[int, int, int, int, int, int]:
     """HudScene.openMenu's layout on the 240 x 172 canvas, without the save note: x, y, column width,
-    rows per column, row height and the first row's offset."""
-    fits = 172 - 2 - rows * 13 >= 14
+    rows per column, row height and the first row's offset (the grouped menu's first page: with its 4 px gap)."""
+    gap = 4 if GROUPS else 0
+    w = 160 if GROUPS else 140
+    fits = 172 - 2 - rows * 13 - gap >= 14
     cols = 1 if fits else 2
     per_col = -(-rows // cols)
-    col_w = 140 - 16 if cols == 1 else 104
-    width = 140 if cols == 1 else 2 * col_w + 24
+    col_w = w - 16 if cols == 1 else 104
+    width = w if cols == 1 else 2 * col_w + 24
     x = (240 - width) // 2
-    row = max(13, min(15, (172 - 22) // per_col))
-    top = min(18, 172 - 2 - per_col * row)
-    h = top + 2 + per_col * row
+    row = max(13, min(15, (172 - 22 - gap) // per_col))
+    top = min(18, 172 - 2 - per_col * row - gap)
+    h = top + 2 + per_col * row + gap
     y = int((172 - h) / 2 + 0.5)
     return x, y, col_w, per_col, row, top
 
 
 def menu_xy(index: int, rows: int = MENU_ROWS) -> tuple[int, int]:
-    """A point inside the menu's row `index` (0 = Career Trail), in canvas pixels."""
+    """A point inside the first page's row `index` (0 = Career Trail flat, Resume grouped), in canvas pixels."""
     x, y, col_w, per_col, row, top = menu_box(rows)
-    return x + 8 + (index // per_col) * (col_w + 8) + 30, y + top + (index % per_col) * row + 6
+    gap = 4 if GROUPS and index >= MENU.index("settings") else 0
+    return x + 8 + (index // per_col) * (col_w + 8) + 30, y + top + (index % per_col) * row + 6 + gap
+
+
+def menu_row_xy(row: str, tester: bool = False) -> tuple[int, int]:
+    """A point on a row of the first page by name ("tester" for the test route's row, which needs tester=True)."""
+    rows = MENU_ROWS + (1 if tester else 0)
+    return menu_xy(TESTER_INDEX if row == "tester" else MENU.index(row), rows)
 
 
 def menu_keys(row: str | int, rows: int = MENU_ROWS) -> list[str]:
-    """The arrow keys that move the menu's focus from its first row to `row` (a name of MENU or an index):
-    ArrowRight into the right column when the menu has two, then ArrowDown (src/game/ui/nav.ts)."""
+    """The arrow keys that move the menu's focus from its first row to `row` (a name of MENU or PAGES, or an index
+    of MENU). Flat: ArrowRight into the right column when the menu has two, then ArrowDown (src/game/ui/nav.ts).
+    Grouped: ArrowDown to the group's row, ArrowRight opens its page (focus on its first row), ArrowDown on it."""
+    if GROUPS:
+        if isinstance(row, str) and row not in MENU:
+            group = next(g for g, rs in PAGES.items() if row in rs)
+            return ["ArrowDown"] * MENU.index(group) + ["ArrowRight"] + ["ArrowDown"] * PAGES[group].index(row)
+        return ["ArrowDown"] * (MENU.index(row) if isinstance(row, str) else row)
     index = MENU.index(row) if isinstance(row, str) else row
     _, _, _, per_col, _, _ = menu_box(rows)
     col, down = divmod(index, per_col)
     return ["ArrowRight"] * col + ["ArrowDown"] * down
 
 
+def menu_escapes(row: str) -> int:
+    """Escapes that close the menu with `row` in focus: a grouped page goes up to the first page first."""
+    return 2 if GROUPS and row not in MENU else 1
+
+
 def version_xy(rows: int = MENU_ROWS) -> tuple[int, int]:
     """A point on the build's version, right-aligned on the menu's title row."""
-    x, y, _, _, _, _ = menu_box(rows)
-    return 200, y + 6
+    x, y, col_w, per_col, _, _ = menu_box(rows)
+    width = 2 * col_w + 24 if per_col < rows else col_w + 16
+    return min(200, x + width - 12), y + 6
 
 
 def tester_yaml() -> str:
@@ -854,8 +890,9 @@ def toggle_contractor(page: Page) -> None:
         page.wait_for_timeout(120)
     page.keyboard.press("Enter")
     page.wait_for_function("() => JSON.parse(localStorage.getItem('nines.save')).game.contractor === true", timeout=5000)
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(400)
+    for _ in range(menu_escapes("work")):
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(400)
     print("  menu: working as a contractor now")
 
 
@@ -1358,8 +1395,8 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
 
     # the menu button, the D-pad and the use button change the controls setting; back closes
     f.button(".tc-menu")
-    for _ in range(4 + INTRO_ROW):  # Career Trail, Badges, Wardrobe, (Replay the intro), Language, Controls
-        f.button(".tc-down")
+    for key in menu_keys("controls"):  # grouped: down to Settings, A opens it, down to Controls
+        f.button({"ArrowDown": ".tc-down", "ArrowRight": ".tc-use"}[key])
     f.button(".tc-use")
     assert page.evaluate("localStorage.getItem('nines.controls')") == "on"
     f.button(".tc-use")
@@ -1369,8 +1406,9 @@ def touch_portrait(browser, origin: str, device: dict, village: Grid, room: Grid
     page.wait_for_timeout(300)
     assert page.evaluate("localStorage.getItem('nines.controls')") == "auto"
     assert layout_info(page)["controls"], "auto shows them again on a touch screen"
-    f.button(".tc-back")
-    page.wait_for_timeout(300)
+    for _ in range(menu_escapes("controls")):  # grouped: back to the first page, then closed
+        f.button(".tc-back")
+        page.wait_for_timeout(300)
     # the menu is closed: the use button reaches the world again and opens the rack
     f.button(".tc-use")
     page.locator(".nt-overlay").wait_for(state="visible", timeout=5000)

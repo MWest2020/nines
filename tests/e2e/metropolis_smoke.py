@@ -141,7 +141,7 @@ def play(page: Page, prefix: str, dutch: bool, shots: list[str]) -> None:
     g = game_save(page)
     check(g["jobs"] == ["stuiverstroom"], f"hired: the job is in the save {g['jobs']}")
     check(g["quests"].get("stuiverstroom-interview") == "done" and g["money"] == money + 600, f"the interview is done and paid {g['money']}")
-    open_menu_entry(page, 1)  # Career Trail, Badges
+    open_menu_entry(page, "badges")
     check(panel_open(page), "the Badges screen opens")
     shot(page, prefix, "job-title.png", shots)
     page.keyboard.press("Escape")

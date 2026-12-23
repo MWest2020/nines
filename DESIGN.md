@@ -792,7 +792,7 @@ over the dimmed world in the look of Transfer progress, with the terminal's touc
 ### The menu, grouped (behind a release flag)
 
 Mark, 23 Dec 2026: "Hamburger menu wordt onoverzichtelijk. moeten we wat mee doen. kun je er naar kijken? nu gewoon
-teveel opties." Behind the release flag `menuGroups` (off in production until Mark decides; on in the hints preview
+teveel opties." Behind the release flag `menuGroups` (on in production since Mark's "ja! veel beter. thx. live" of 23 Dec 2026; on in the hints preview
 and on a dev server; `src/game/ui/menu.ts`). Today's menu is fifteen rows in two columns on a desktop (sixteen on a
 phone, seventeen in the preview); the grouped one opens on seven or eight, in one wider column (160 px):
 
