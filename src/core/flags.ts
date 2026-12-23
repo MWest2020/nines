@@ -131,15 +131,16 @@
 // build with the flag on and no live link. With the flag off a build carries neither (tools/check-dist.mjs).
 //
 // saveSlots (Mark, 22 Dec 2026: "Nines savegames"; ARCHITECTURE.md, Saves, Saved games; DESIGN.md, Saved games):
-// off in production. Three named slots (nines.saves.1 to .3) and an index beside them instead of the one save,
+// on in production since Mark's mail of 23 Dec 2026 ("Nines saves aan."): worldofnines.com/play from that merge,
+// the Android and iOS apps with their next store build. Three named slots (nines.saves.1 to .3) and an index beside them instead of the one save,
 // and a menu screen "Saved games" (continue, a new game in an empty slot, rename, delete, transfer per slot, and
 // the backups the game keeps restored into a slot). The one save moves into slot 1 at the first start, as it
 // is, and nines.save stays: slot 1 is written there too, so a build without slots (an older one, or this one
 // with the flag off again) plays slot 1 (src/core/slots.ts). A build-time constant (SAVE_SLOTS, vite.config.ts
-// defines __NINES_SAVE_SLOTS__): on with NINES_RELEASE=saveSlots (a preview) and on a dev server (`npx vite`),
-// off in every other build, which then carries none of its code or texts (tools/check-dist.mjs). No cloud save:
-// that waits on Mark's privacy decision (cloudSave). To roll back: leave it off (every slot stays stored; the
-// game plays slot 1 through nines.save). To drop it: delete the flag, src/core/slots.ts, src/game/saves/,
+// defines __NINES_SAVE_SLOTS__): on while flags.json has it true, with NINES_RELEASE=saveSlots (a preview) and on a
+// dev server (`npx vite`); a build with it off carries none of its code or texts (tools/check-dist.mjs). No cloud save:
+// that waits on Mark's privacy decision (cloudSave). To roll back: set it false here (every slot stays stored;
+// the game plays slot 1 through nines.save, and turning it on again finds the slots as they were). To drop it: delete the flag, src/core/slots.ts, src/game/saves/,
 // src/game/ui/SavesOverlay.ts, saves.css, content/locales/release/saveSlots and the code that names SAVE_SLOTS.
 //
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the

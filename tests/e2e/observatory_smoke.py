@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, INTRO_ROW, ROOT, Grid, Handler, Player, open_terminal, run, PAST_INTRO  # noqa: E402
+from smoke import BASE, ROOT, menu_keys, Grid, Handler, Player, open_terminal, run, PAST_INTRO  # noqa: E402
 from medior_smoke import inked, read_dialogue  # noqa: E402
 
 
@@ -160,10 +160,8 @@ def credits(page: Page) -> None:
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    page.keyboard.press("ArrowRight")
-    page.wait_for_timeout(120)
-    for _ in range(INTRO_ROW):  # Work as heads the right column with the intro's row; Credits is next
-        page.keyboard.press("ArrowDown")
+    for key in menu_keys("credits"):  # in the right column (smoke.py MENU)
+        page.keyboard.press(key)
         page.wait_for_timeout(120)
     page.keyboard.press("Enter")
     page.wait_for_timeout(600)
