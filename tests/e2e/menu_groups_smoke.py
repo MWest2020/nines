@@ -110,7 +110,7 @@ def run(phone: bool, browser) -> None:
     page.screenshot(path=str(SHOTS / f"after-main-{size}.png"))
     check(page.evaluate("() => window.ninesBack !== undefined"), f"{size}: window.ninesBack is there")
     press("Enter")
-    check(page.evaluate("() => window.ninesBack()") is False, f"{size}: Continue closed the menu (nothing open)")
+    check(page.evaluate("() => window.ninesBack()") is False, f"{size}: Resume closed the menu (nothing open)")
 
     # 2. Settings: Controls changes and the page stays; Escape back to the first page on Settings; Escape closes
     menu()
