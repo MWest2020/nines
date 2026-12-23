@@ -10,5 +10,5 @@
   "worldMap": false,
   "codeActivation": false,
   "webShop": false,
-  "saveSlots": false
+  "saveSlots": true
 }

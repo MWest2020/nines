@@ -103,8 +103,8 @@ const battleLinks = battleLinksOn(release, preview);
 
 // The saved games (release flag saveSlots, src/core/flags.ts): a build-time constant, so a build without them
 // carries none of their code (src/game/saves/ and the screen are loaded with import() behind it; tools/check-dist.mjs
-// checks). On with NINES_RELEASE=saveSlots and on a dev server (`npx vite`; never under vitest, whose tests call
-// src/core/slots.ts directly), off in every other build. Their texts (content/locales/release/saveSlots) follow.
+// checks). On while src/core/flags.json has it true (since 23 Dec 2026), with NINES_RELEASE=saveSlots and on a dev
+// server (`npx vite`; the serve switch never under vitest, whose tests call src/core/slots.ts directly). Their texts (content/locales/release/saveSlots) follow.
 const saveSlotsDefine = (): Plugin => ({
   name: 'nines-save-slots',
   config(_config, env) {

@@ -769,7 +769,8 @@ ships the opt-in cloud save switches it on and redraws the site and its sign (a 
 
 ### Saved games (behind a release flag)
 
-Mark, 22 Dec 2026: "Nines savegames". Behind the release flag `saveSlots` (off in production; ARCHITECTURE.md,
+Mark, 22 Dec 2026: "Nines savegames". Behind the release flag `saveSlots` (on in production since Mark's
+"Nines saves aan." of 23 Dec 2026; ARCHITECTURE.md,
 Saves, Saved games). The menu gets "Saved games" ("Opgeslagen spellen"), just above Transfer progress: a window
 over the dimmed world in the look of Transfer progress, with the terminal's touch (slot numbers as `#1`, a
 `> ` mark on the focused button, a keys line `Arrows choose · Enter pick · Esc back` on a keyboard device).

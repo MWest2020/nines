@@ -1518,8 +1518,9 @@ the QR codes, or pasted text. The player carries the code over themselves; the g
 
 ### Saved games (release flag saveSlots)
 
-Mark, 22 Dec 2026: "Nines savegames". Behind the release flag `saveSlots` (`src/core/flags.json`, off in
-production; on with `NINES_RELEASE=saveSlots` and on a dev server), three named slots replace the one save, and
+Mark, 22 Dec 2026: "Nines savegames". Behind the release flag `saveSlots` (`src/core/flags.json`, on in
+production since Mark's mail of 23 Dec 2026, "Nines saves aan.": the website from that merge, the apps with their
+next store build; to roll back, set it `false` there and nothing stored is lost), three named slots replace the one save, and
 the menu's "Saved games" ("Opgeslagen spellen", `src/game/ui/SavesOverlay.ts`) shows them. No cloud save: that
 waits on Mark's privacy decision (`cloudSave`).
 

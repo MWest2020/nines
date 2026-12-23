@@ -47,13 +47,18 @@ NPC_SLOT = re.compile(r"^(npc|cameo)-[0-9]+$|^gate-[a-z0-9-]+$")
 # tests/e2e/intro_smoke.py plays the intro itself and checks that the switch skips it.
 PAST_INTRO = "try { localStorage.setItem('nines.debug', '1'); localStorage.setItem('nines.debug.intro', 'skip'); } catch (e) {}"
 # The menu (src/game/ui/HudScene.ts openMenu) has "Replay the intro" as its fourth row in a build with the
-# intro, which every build has while src/core/flags.json has it on: the rows after it move one down, and the
-# menu's two columns get one row more. MENU_ROWS is the menu of dist/ on a desktop: Career Trail, Badges,
-# Wardrobe, (Replay the intro), Language, Controls, Keys, Work as, Credits, Open source licences, Privacy,
-# Transfer progress, Supporter unlock, Close. A phone adds Rotate tip after Controls; the test route, Test
-# route before Close.
-INTRO_ROW = 1 if json.loads((ROOT / "src" / "core" / "flags.json").read_text()).get("newGameIntro") is True else 0
-MENU_ROWS = 13 + INTRO_ROW
+# intro, and "Saved games" just above Transfer progress in a build with the saved games (release flag
+# saveSlots, on in production since 23 Dec 2026), which every build has while src/core/flags.json has them on:
+# the rows after them move down, and the menu's two columns get a row more. MENU is the menu of dist/ on a
+# desktop: Career Trail, Badges, Wardrobe, (Replay the intro), Language, Controls, Keys, Work as, Credits, Open
+# source licences, Privacy, (Saved games), Transfer progress, Supporter unlock, Close. A phone adds Rotate tip
+# after Controls; the test route, Test route before Close. menu_keys(row) are the arrow keys from the first row.
+FLAGS = json.loads((ROOT / "src" / "core" / "flags.json").read_text())
+INTRO_ROW = 1 if FLAGS.get("newGameIntro") is True else 0
+SAVES_ROW = 1 if FLAGS.get("saveSlots") is True else 0
+MENU = ["trail", "badges", "wardrobe", *(["intro"] if INTRO_ROW else []), "language", "controls", "keys", "work",
+        "credits", "licenses", "privacy", *(["saves"] if SAVES_ROW else []), "transfer", "supporter", "close"]
+MENU_ROWS = len(MENU)
 
 
 def menu_box(rows: int) -> tuple[int, int, int, int, int, int]:
@@ -76,6 +81,15 @@ def menu_xy(index: int, rows: int = MENU_ROWS) -> tuple[int, int]:
     """A point inside the menu's row `index` (0 = Career Trail), in canvas pixels."""
     x, y, col_w, per_col, row, top = menu_box(rows)
     return x + 8 + (index // per_col) * (col_w + 8) + 30, y + top + (index % per_col) * row + 6
+
+
+def menu_keys(row: str | int, rows: int = MENU_ROWS) -> list[str]:
+    """The arrow keys that move the menu's focus from its first row to `row` (a name of MENU or an index):
+    ArrowRight into the right column when the menu has two, then ArrowDown (src/game/ui/nav.ts)."""
+    index = MENU.index(row) if isinstance(row, str) else row
+    _, _, _, per_col, _, _ = menu_box(rows)
+    col, down = divmod(index, per_col)
+    return ["ArrowRight"] * col + ["ArrowDown"] * down
 
 
 def version_xy(rows: int = MENU_ROWS) -> tuple[int, int]:
@@ -835,13 +849,9 @@ def toggle_contractor(page: Page) -> None:
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    if INTRO_ROW:  # two columns of seven: Work as heads the right one
-        page.keyboard.press("ArrowRight")
+    for key in menu_keys("work"):
+        page.keyboard.press(key)
         page.wait_for_timeout(120)
-    else:
-        for _ in range(6):  # Career Trail, Badges, Wardrobe, Language, Controls, Keys, Work as
-            page.keyboard.press("ArrowDown")
-            page.wait_for_timeout(120)
     page.keyboard.press("Enter")
     page.wait_for_function("() => JSON.parse(localStorage.getItem('nines.save')).game.contractor === true", timeout=5000)
     page.keyboard.press("Escape")
@@ -853,15 +863,11 @@ def menu_documents(page: Page, shots: Path | None) -> None:
     """The menu's Open source licences and Privacy entries open the bundled pages in a frame (offline)."""
     box = page.locator("canvas").bounding_box()
     scale = box["width"] / 240
-    for steps, doc, expect in [(8, "licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), (9, "privacy", ["mark@westerweel.work", "Nothing."])]:
+    for doc, expect in [("licenses", ["androidx.appcompat:appcompat:", "Apache License", "phaser"]), ("privacy", ["mark@westerweel.work", "Nothing."])]:
         page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
         page.wait_for_timeout(400)
-        # two columns since the supporter gate's row (2 Dec 2026): Credits heads the right one, then Open
-        # source licences and Privacy; with the intro's row Work as heads it, one above Credits
-        page.keyboard.press("ArrowRight")
-        page.wait_for_timeout(120)
-        for _ in range(steps - 7 + INTRO_ROW):
-            page.keyboard.press("ArrowDown")
+        for key in menu_keys(doc):  # two columns since the supporter gate's row (2 Dec 2026)
+            page.keyboard.press(key)
             page.wait_for_timeout(120)
         page.keyboard.press("Enter")
         page.wait_for_selector(f".nd-doc[data-doc={doc}] iframe", timeout=5000)
