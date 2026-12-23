@@ -1,0 +1,6 @@
+# Het gegroepeerde menu (release flag menuGroups; src/game/ui/menu.ts, DESIGN.md, The menu). Alleen een build met
+# de flag heeft deze teksten (tools/check-dist.mjs).
+ui.menu_groups.continue: "Verder spelen"
+ui.menu_groups.settings: "Instellingen"
+ui.menu_groups.help: "Help & info"
+ui.menu_groups.back: "Terug"

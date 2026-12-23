@@ -143,6 +143,17 @@
 // the game plays slot 1 through nines.save, and turning it on again finds the slots as they were). To drop it: delete the flag, src/core/slots.ts, src/game/saves/,
 // src/game/ui/SavesOverlay.ts, saves.css, content/locales/release/saveSlots and the code that names SAVE_SLOTS.
 //
+// menuGroups (Mark's mail of 23 Dec 2026: "Hamburger menu wordt onoverzichtelijk. moeten we wat mee doen. kun je er
+// naar kijken? nu gewoon teveel opties."; DESIGN.md, The menu): off in production, until Mark decides. The menu's
+// first page keeps what a player reaches for while playing (Resume, Career Trail, Badges, Wardrobe, Saved games,
+// Settings, Help & info, and the supporter unlock until it is bought), and the rest moves one step down into Settings and
+// Help & info, pages with a Back row; Escape, B and Android's back go one page up (src/game/ui/menu.ts). A
+// build-time constant (MENU_GROUPS, vite.config.ts defines __NINES_MENU_GROUPS__): on with
+// NINES_RELEASE=menuGroups (the hints preview) and on a dev server (`npx vite`), off in every other build, which
+// then carries none of its texts (content/locales/release/menuGroups; tools/check-dist.mjs). To roll back: leave it
+// off. To keep it: set it true here. To drop it: delete the flag, groupedRows in menu.ts, the locale folder and
+// the code that names MENU_GROUPS.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -227,6 +238,17 @@ export const SAVE_SLOTS: boolean = typeof __NINES_SAVE_SLOTS__ === 'boolean' ? _
  *  has them too (`serve`). */
 export function saveSlotsOn(release: readonly string[], serve = false): boolean {
   return flags.saveSlots === true || release.includes('saveSlots') || serve;
+}
+
+/** Is the grouped menu (release flag menuGroups; src/game/ui/menu.ts) in this build? A build-time constant
+ *  (vite.config.ts defines __NINES_MENU_GROUPS__). */
+declare const __NINES_MENU_GROUPS__: boolean | undefined;
+export const MENU_GROUPS: boolean = typeof __NINES_MENU_GROUPS__ === 'boolean' ? __NINES_MENU_GROUPS__ : false;
+
+/** Whether a build with these release flags turned on has the grouped menu (for vite.config.ts); a dev server
+ *  has it too (`serve`). */
+export function menuGroupsOn(release: readonly string[], serve = false): boolean {
+  return flags.menuGroups === true || release.includes('menuGroups') || serve;
 }
 
 /** Whether a build with these release flags turned on counts web codes (for vite.config.ts). */

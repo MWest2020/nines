@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { battleLinksOn, certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, saveSlotsOn, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
+import { battleLinksOn, certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, saveSlotsOn, menuGroupsOn, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
 import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
@@ -108,8 +108,9 @@ const battleLinks = battleLinksOn(release, preview);
 const saveSlotsDefine = (): Plugin => ({
   name: 'nines-save-slots',
   config(_config, env) {
-    const on = saveSlotsOn(release, env.command === 'serve' && !process.env['VITEST']);
-    return { define: { __NINES_SAVE_SLOTS__: JSON.stringify(on) } };
+    const serve = env.command === 'serve' && !process.env['VITEST'];
+    // the grouped menu (release flag menuGroups, src/core/flags.ts) the same way: on in a preview and on a dev server
+    return { define: { __NINES_SAVE_SLOTS__: JSON.stringify(saveSlotsOn(release, serve)), __NINES_MENU_GROUPS__: JSON.stringify(menuGroupsOn(release, serve)) } };
   },
 });
 
@@ -186,7 +187,7 @@ export default defineConfig({
     __NINES_WEB_SHOP__: JSON.stringify(webShop),
     __NINES_WEBSHOP_LINK__: JSON.stringify(shopLink),
   },
-  plugins: [testBuildGuard(), testRouteDefine(), saveSlotsDefine(), networkCsp(), versionFile(), ninesContent(release, process.env['VITEST'] ? [] : ['saveSlots']), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro, codeActivation, webShop }), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), saveSlotsDefine(), networkCsp(), versionFile(), ninesContent(release, process.env['VITEST'] ? [] : ['saveSlots', 'menuGroups']), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro, codeActivation, webShop }), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

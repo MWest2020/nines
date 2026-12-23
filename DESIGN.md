@@ -789,6 +789,28 @@ over the dimmed world in the look of Transfer progress, with the terminal's touc
 - **Keys**: the arrows move through the buttons in reading order, Enter or Space picks, Escape goes one step
   back (from the list it closes), like the game's menu; the Android back button the same. A tap works the same.
 
+### The menu, grouped (behind a release flag)
+
+Mark, 23 Dec 2026: "Hamburger menu wordt onoverzichtelijk. moeten we wat mee doen. kun je er naar kijken? nu gewoon
+teveel opties." Behind the release flag `menuGroups` (off in production until Mark decides; on in the hints preview
+and on a dev server; `src/game/ui/menu.ts`). Today's menu is fifteen rows in two columns on a desktop (sixteen on a
+phone, seventeen in the preview); the grouped one opens on seven or eight, in one wider column (160 px):
+
+- **The first page**: Resume (in focus when the menu opens; it closes the menu), Career Trail, Badges, Wardrobe, Saved
+  games (Transfer progress in a build without them: the saved games have a Transfer per slot), then, after 4 px of
+  air, Settings › and Help & info ›, and Supporter unlock while this game has not passed the gate (afterwards the
+  row moves into Help & info). The test route's row comes last while it is on.
+- **Settings**: only switches that change in place: Language, Controls, the rotate tip (a phone), the mentor hint
+  (where it exists), Work as; then ‹ Back.
+- **Help & info**: Keys, Replay the intro, Credits, Open source licences, Privacy (and the supporter unlock once
+  passed); then ‹ Back.
+- A group's row carries a › at its right end, as bright as its label; its page's title says where it is
+  ("Menu › Settings"). Escape, B, Backspace, Android's back, the Back row and (on a keyboard) Left go one page up,
+  with the group's row in focus; Right on a group's row opens it. From the first page they close the menu, and
+  the menu button closes it from any page.
+- Labels in Dutch: Verder spelen, Instellingen, Help & info, Terug. Nothing is lost: every row of today's menu is
+  on one of the three pages (`tests/game/menu.test.ts` checks every combination); Close became Resume.
+
 ### Talking across a counter
 
 Mark, 30 Nov 2026 (#58): "We should be able to speak to people from before the counter, not have
