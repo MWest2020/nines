@@ -127,11 +127,22 @@ def menu_escapes(row: str) -> int:
     return 2 if GROUPS and row not in MENU else 1
 
 
+def menu_panel_box(rows: int = MENU_ROWS) -> tuple[int, int, int, int]:
+    """The inside of the menu's panel (canvas pixels: x0, y0, x1, y1), from its title row to its last row.
+    The flat list keeps the clip it always had."""
+    if not GROUPS:
+        return 6, 25, 234, 146
+    x, y, col_w, per_col, row, top = menu_box(rows)
+    return x + 2, y + 2, x + col_w + 14, y + top + per_col * row + 4
+
+
 def version_xy(rows: int = MENU_ROWS) -> tuple[int, int]:
     """A point on the build's version, right-aligned on the menu's title row."""
     x, y, col_w, per_col, _, _ = menu_box(rows)
     width = 2 * col_w + 24 if per_col < rows else col_w + 16
-    return min(200, x + width - 12), y + 6
+    # the grouped menu: its title row's upper pixels (measured: a hold 3 px below the panel's top edge lands on
+    # the version, 6 px below does not in the 160 px column)
+    return min(200, x + width - 12), y + (3 if GROUPS else 6)
 
 
 def tester_yaml() -> str:

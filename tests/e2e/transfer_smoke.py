@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
-from smoke import BASE, GROUPS, SAVES_ROW, serve, PAST_INTRO, menu_row_xy  # noqa: E402
+from smoke import BASE, GROUPS, SAVES_ROW, serve, PAST_INTRO, menu_keys, menu_row_xy  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -80,11 +80,17 @@ def open_transfer(page: Page) -> None:
     scale = box["width"] / 240
     page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
     page.wait_for_timeout(400)
-    via_saves = GROUPS and SAVES_ROW == 1
-    tx, ty = menu_row_xy("saves" if via_saves else "transfer")
-    page.mouse.click(box["x"] + tx * scale, box["y"] + ty * scale)
-    if via_saves:
+    if GROUPS and SAVES_ROW == 1:
+        # by the keys: the first page is a row shorter once this game passed the supporter gate, which
+        # moves every row (smoke.py menu_box); Saved games is the fifth row either way
+        for key in menu_keys("saves"):
+            page.keyboard.press(key)
+            page.wait_for_timeout(120)
+        page.keyboard.press("Enter")
         page.locator(".nsv-slot.nsv-playing .nsv-transfer").click(timeout=5000)
+    else:
+        tx, ty = menu_row_xy("transfer")
+        page.mouse.click(box["x"] + tx * scale, box["y"] + ty * scale)
     page.wait_for_selector(".nx-transfer .nx-view-home:not([hidden])", timeout=5000)
 
 
