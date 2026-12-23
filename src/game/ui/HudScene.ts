@@ -272,7 +272,7 @@ export class HudScene extends Phaser.Scene {
       // the new-game intro again (release flag newGameIntro; src/game/intro/intro.ts): Tilde's board, the
       // bedroom, the talk downstairs. Only a build with the flag has this row and the module behind it
       case 'intro':
-        return [t('intro.menu'), () => this.fromMenu(() => this.replayIntro())];
+        return NEW_GAME_INTRO ? [t('intro.menu'), () => this.fromMenu(() => this.replayIntro())] : ['', () => undefined];
       case 'language':
         return [t('ui.menu.option', { label: t('ui.language'), value: t(`ui.locale.${store.game.locale}`) }), () => this.ui.setLocale(store.game.locale === 'nl' ? 'en' : 'nl')];
       case 'controls':
@@ -282,7 +282,8 @@ export class HudScene extends Phaser.Scene {
       case 'rotate':
         return [t('ui.menu.option', { label: t('ui.rotate_tip'), value: t(`ui.rotate_tip.${rotateTip()}`) }), () => this.refreshMenu(toggleRotateTip)];
       // the mentor hint (release flag mentorHints; src/game/hints/setting.ts): on, off, or ask me first
-      // (behind MENTOR_HINTS, so a build without the flag carries none of the setting: tools/check-dist.mjs)
+      // (each flagged row behind its build-time constant, as before, so a build without the flag carries none of
+      // it: tools/check-dist.mjs; with saveSlots or newGameIntro off again, their texts leave the build too)
       case 'mentor':
         return MENTOR_HINTS ? [t('ui.menu.option', { label: MENTOR_MENU[nl].label, value: MENTOR_MENU[nl][mentorSetting()] }), () => this.refreshMenu(cycleMentor)] : ['', () => undefined];
       // the keys and the touch buttons: A = Enter or Space, B = Escape or Backspace
@@ -299,13 +300,13 @@ export class HudScene extends Phaser.Scene {
         return [t('ui.privacy.title'), () => this.fromMenu(() => this.ui.openDoc('privacy'))];
       // the saved games (release flag saveSlots; ARCHITECTURE.md, Saves, Saved games): only a build with the flag
       case 'saves':
-        return [t('ui.saves.title'), () => this.fromMenu(() => this.ui.openSaves())];
+        return SAVE_SLOTS ? [t('ui.saves.title'), () => this.fromMenu(() => this.ui.openSaves())] : ['', () => undefined];
       // ARCHITECTURE.md, Saves, Moving progress: a file, QR codes or text; no server
       case 'transfer':
         return [t('ui.transfer.title'), () => this.fromMenu(() => this.ui.openTransfer())];
       // the supporter unlock (core/paywall.ts): only while the gate is on
       case 'supporter':
-        return [t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())];
+        return PAYWALL_ENABLED ? [t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())] : ['', () => undefined];
       // the hidden test route (src/core/tester.ts, docs/how-to/test-route.md): only while it is on
       case 'tester':
         return [t('ui.tester.title'), () => this.fromMenu(() => this.openTester(0))];
