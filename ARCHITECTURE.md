@@ -1623,6 +1623,28 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   and when pasted into an open tab (`hashchange`), and removed from the address with
   `history.replaceState`, also while the gate is off; the fragment never reaches a server
   log). Web only: the app never takes a code from a link and never shows the field.
+- **A Bazibo code** (release flag `baziboCode`, off in production; Mark's mail of 29 Dec 2026: "Nines ook op
+  website en tussen bazibo unlock"). While the flag is on, the website's field and the `#unlock=` link also take
+  Bazibo's one-time unlock, the `BZB1.` code that already opens Bazibo and Cortibo: Bazibo's format unchanged
+  (the same 16-byte payload, product 1; Ed25519 over `bazibo-unlock-v1` || payload), checked offline against
+  Bazibo's public key `BAZIBO_PUBLIC_KEY` = `Dpnm6nFTwx1A-kFUf7IMoz4SVUF-O_biI-edjvzpP_4` (the same as Bazibo's and
+  Cortibo's), with its own revocation list `BAZIBO_REVOKED`, kept in step with Bazibo's `web/js/revoked.js` as
+  Cortibo keeps its copy. The keys, domain strings and lists of the two families never cross: a NINES1 id never
+  revokes a BZB1 code, a code signed over the other's domain or with the other's key is refused. Pasted bazibo.nl
+  mail links (`https://bazibo.nl/#unlock=BZB1.…`) work too. A redeemed BZB1 code is stored in `unlock` like a
+  NINES1 code and checked at every start. Nothing is sent: `countableCode` (`src/core/activation.ts`) counts only
+  NINES1 codes, so with `codeActivation` on a BZB1 code is still never posted to our issuer; no request, no CSP
+  entry. The gate screen says "Bought the full version of Bazibo? That code (it starts with BZB1.) opens Nines too"
+  (website only). bazibo.nl's older `?unlock=` link form is taken for a BZB1 code too. A build-time constant
+  (`BAZIBO_CODE`): a build without the flag carries neither Bazibo's key nor the flag's texts
+  (`tools/check-dist.mjs`) and takes a BZB1 code as no code. A BZB1 code already in a save is kept there, dormant:
+  `activeUnlock` (`src/core/unlock.ts`) says it opens nothing, and the gate (`hasUnlock`), the HUD, a new code and a
+  store's "owned" all ask it, so turning the flag off and on again loses no unlock (a NINES1 code or a store
+  purchase entered meanwhile takes the dormant code's place).
+  Never in an app: the Android and iOS apps have no code field (AGENTS.md rule 3); whether they should take a code
+  as Cortibo's Android app does is Mark's decision, not this flag's. What it is worth: Bazibo's issuer counts a
+  code's devices only where an app asks it to; Nines does not, so a shared BZB1 code opens Nines on any number of
+  browsers (web-honour level, as above).
 - **In the save.** A redeemed code or a Play purchase is written to `unlock` and saved at once; it
   moves with Transfer progress like the rest of the save. Nothing that touches `unlock` touches
   `earlyPlayer`: an unlock is never turned into an early player. At every start

@@ -12,6 +12,8 @@
 // Only an explicit "limit" (too many devices) or "revoked" takes the code out of the save. A player who never
 // comes online, or blocks the server, keeps the unlock: web-honour level, by design.
 
+import { parseCode, type ParsedCode } from './unlock';
+
 /** The device's random number: 128 bits, 32 hex characters, next to the save (never in it). */
 export const DEVICE_KEY = 'nines.device';
 /** Per code id: what this device knows ({ "<code id>": "activated" | "pending" | "retried" }). */
@@ -70,3 +72,15 @@ export function parseStates(raw: string | null): Record<string, ActivationState>
 
 /** The locale key a dropped code shows. */
 export const dropMessage = (answer: Answer): string => (answer === 'limit' ? 'ui.paygate.code_limit' : 'ui.paygate.code_revoked');
+
+/**
+ * The code in the save that this device may count at our issuer, parsed: only Nines' own NINES1 code. A Bazibo
+ * code (release flag baziboCode) is checked offline only and never sent, so the flag adds no request; 'play',
+ * 'appstore', null or anything else is not counted either.
+ */
+export function countableCode(unlock: string | null, bazibo?: boolean): (ParsedCode & { family: 'nines' }) | null {
+  if (unlock === null) return null;
+  const p = parseCode(unlock, bazibo);
+  if (!p.ok || p.code !== unlock || p.family !== 'nines') return null;
+  return p as ParsedCode & { family: 'nines' };
+}

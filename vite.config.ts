@@ -7,7 +7,7 @@ import { ninesContent } from './tools/vite-plugin-content';
 import { thirdPartyLicenses } from './tools/vite-plugin-licenses';
 import { sitePages } from './tools/vite-plugin-site';
 import { serviceWorker } from './tools/vite-plugin-sw';
-import { battleLinksOn, certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, saveSlotsOn, menuGroupsOn, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
+import { baziboCodeOn, battleLinksOn, certQuestOn, codeActivationOn, mentorHintsOn, newGameIntroOn, parsePreviewEnv, parsePreviewPassword, parseReleaseEnv, releaseFlags, saveSlotsOn, menuGroupsOn, statustowerOn, webShopLink, webShopOn, worldMapOn } from './src/core/flags';
 import { checkBarrier, readMaps } from './tools/preview/barrier';
 
 // The supporter gate's test-build overrides (src/core/paywall.ts, src/core/unlock.ts). Production
@@ -25,6 +25,11 @@ const announce = flag('NINES_PAYGATE_ANNOUNCE');
 const testKey = process.env['NINES_UNLOCK_TEST_KEY'] ?? '';
 if (testKey !== '' && (paygate === '' || !/^[A-Za-z0-9_-]{43}$/.test(testKey))) {
   throw new Error('NINES_UNLOCK_TEST_KEY is for a test build only: set NINES_PAYGATE too, and give a raw Ed25519 public key in base64url');
+}
+// the same for a Bazibo code (release flag baziboCode): a test build may check BZB1 codes against a throwaway key
+const baziboTestKey = process.env['NINES_BAZIBO_TEST_KEY'] ?? '';
+if (baziboTestKey !== '' && (paygate === '' || !/^[A-Za-z0-9_-]{43}$/.test(baziboTestKey))) {
+  throw new Error('NINES_BAZIBO_TEST_KEY is for a test build only: set NINES_PAYGATE too, and give a raw Ed25519 public key in base64url');
 }
 
 // The hidden test route (src/core/tester.ts, docs/how-to/test-route.md; Mark's issue #68): it jumps
@@ -76,6 +81,10 @@ export const ACTIVATION_ENDPOINT = 'https://api.westerweel.work/nines/activate';
 // tools/webshop/links.json (the test-mode link in a preview, the live link in production), and nothing in a
 // build without the flag.
 const webShop = webShopOn(release);
+// A Bazibo code as the supporter unlock (release flag baziboCode): a build-time constant, so a build without it
+// carries no Bazibo key; checked offline, so it adds no request and no CSP entry.
+const baziboCode = baziboCodeOn(release);
+if (baziboTestKey !== '' && !baziboCode) throw new Error('NINES_BAZIBO_TEST_KEY: the build has no baziboCode (NINES_RELEASE=baziboCode)');
 const shopLink = webShopLink(release, JSON.parse(readFileSync(resolve(import.meta.dirname, 'tools', 'webshop', 'links.json'), 'utf8')) as { live: string; test: string });
 // connect-src: 'self', then the endpoints of the network features this build has, in this order
 // (tools/check-dist.mjs expects exactly that list)
@@ -148,7 +157,7 @@ const versionFile = (): Plugin => ({
 const testBuildGuard = (): Plugin => ({
   name: 'nines-test-build-guard',
   configResolved(c) {
-    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY', 'NINES_RELEASE', 'NINES_PREVIEW', 'NINES_PREVIEW_PASSWORD'].filter((n) => (process.env[n] ?? '') !== '');
+    const overrides = ['NINES_PAYGATE', 'NINES_PAYGATE_ANNOUNCE', 'NINES_UNLOCK_TEST_KEY', 'NINES_BAZIBO_TEST_KEY', 'NINES_RELEASE', 'NINES_PREVIEW', 'NINES_PREVIEW_PASSWORD'].filter((n) => (process.env[n] ?? '') !== '');
     const outDir = resolve(c.root, c.build.outDir);
     const intoDist = c.command === 'build' && outDir === resolve(import.meta.dirname, 'dist');
     // a test or preview build goes only under test-results/: never into dist/ or anything inside it,
@@ -174,6 +183,8 @@ export default defineConfig({
     __NINES_PAYGATE__: JSON.stringify(paygate),
     __NINES_PAYGATE_ANNOUNCE__: JSON.stringify(announce),
     __NINES_UNLOCK_KEY__: JSON.stringify(testKey),
+    __NINES_BAZIBO_KEY__: JSON.stringify(baziboTestKey),
+    __NINES_BAZIBO_CODE__: JSON.stringify(baziboCode),
     __NINES_BUILD__: JSON.stringify(build),
     __NINES_RELEASE__: JSON.stringify(release),
     __NINES_PREVIEW__: JSON.stringify(preview),
@@ -188,7 +199,7 @@ export default defineConfig({
     __NINES_WEB_SHOP__: JSON.stringify(webShop),
     __NINES_WEBSHOP_LINK__: JSON.stringify(shopLink),
   },
-  plugins: [testBuildGuard(), testRouteDefine(), saveSlotsDefine(), networkCsp(), versionFile(), ninesContent(release, process.env['VITEST'] ? [] : ['saveSlots', 'menuGroups']), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro, codeActivation, webShop }), serviceWorker(import.meta.dirname)],
+  plugins: [testBuildGuard(), testRouteDefine(), saveSlotsDefine(), networkCsp(), versionFile(), ninesContent(release, process.env['VITEST'] ? [] : ['saveSlots', 'menuGroups']), thirdPartyLicenses(import.meta.dirname), sitePages(import.meta.dirname, { mentorHints, newGameIntro, codeActivation, webShop, baziboCode }), serviceWorker(import.meta.dirname)],
   build: {
     target: 'es2022',
     outDir: 'dist',

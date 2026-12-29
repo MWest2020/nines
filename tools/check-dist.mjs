@@ -27,6 +27,9 @@ const turnedOn = (args.find((a) => a.startsWith('--release='))?.slice('--release
 // AGENTS.md rule 3's scoped exception).
 const FLAGS = JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'flags.json'), 'utf8'));
 for (const f of turnedOn) if (!Object.hasOwn(FLAGS, f)) throw new Error(`--release: "${f}" is not a release flag of src/core/flags.json`);
+// Bazibo's public key as src/core/unlock.ts has it (release flag baziboCode, below)
+const BAZIBO_KEY = /export const BAZIBO_PUBLIC_KEY = '([A-Za-z0-9_-]{43})'/.exec(readFileSync(join(ROOT, 'src', 'core', 'unlock.ts'), 'utf8'))?.[1];
+if (!BAZIBO_KEY) throw new Error('src/core/unlock.ts: BAZIBO_PUBLIC_KEY not found');
 const RELEASE_ONLY = {
   // the observatory (docs/plans/grafana-observatory.md): Grafana Labs' marks, and the logo file
   // loki also inside an identifier (LOKI_ADDR, loki_url): a letter on neither side, an underscore allowed
@@ -56,6 +59,11 @@ const RELEASE_ONLY = {
   // the website's buy button (issue #82): Stripe's Payment Link host and the button's class; the link itself
   // (tools/webshop/links.json) is the one outbound link it may ship, opened by the player's tap
   webShop: { names: /buy\.stripe\.com|pg-shop|web_shop_|web_buy_shop|\bStripe\b/, files: 'tools/webshop/links.json', links: Object.values(JSON.parse(readFileSync(join(ROOT, 'tools', 'webshop', 'links.json'), 'utf8'))).filter((l) => l !== '') },
+  // a Bazibo code as the supporter unlock (src/core/flags.ts baziboCode): Bazibo's public key (the capability
+  // itself: without it no BZB1 code can verify), the gate screen's line and its texts (content/locales/release/
+  // baziboCode) and the privacy page's section; the BZB1 prefix, Bazibo's domain string and the "not a code" key's
+  // name are parsing in every build, harmless without the key and the texts
+  baziboCode: { names: new RegExp(`${BAZIBO_KEY.replace(/-/g, '\\-')}|bazibo_note|\\bpg-bazibo\\b|NINES1\\. o[rf] BZB1\\.|A Bazibo code \\(website only\\)|Een Bazibo-code \\(alleen`), files: [], links: [] },
   // the saved games (src/core/flags.ts saveSlots): the slots' storage keys, the screen's module and styles (their
   // nsv- class names) and its texts; nines.save, its backups and Transfer progress ship in every build
   // the grouped menu (src/core/flags.ts menuGroups): its texts' keys; the menu's code ships in every build
@@ -179,8 +187,8 @@ for (const [flag, r] of Object.entries(RELEASE_ONLY)) {
 }
 // the marks are never in the game's name, page title, metadata or manifest, flag on or off (Grafana
 // Labs' trademark policy; the observatory plan, section 5, rule 4)
-// (codeActivation and webShop name no brand: the CSP in the head names the issuer's endpoint by design)
-const ALL_NAMES = new RegExp(Object.entries(RELEASE_ONLY).filter(([f]) => !['codeActivation', 'webShop'].includes(f)).map(([, r]) => r.names.source).join('|'), 'i');
+// (codeActivation, webShop and baziboCode name no brand: the CSP in the head names the issuer's endpoint by design)
+const ALL_NAMES = new RegExp(Object.entries(RELEASE_ONLY).filter(([f]) => !['codeActivation', 'webShop', 'baziboCode'].includes(f)).map(([, r]) => r.names.source).join('|'), 'i');
 for (const file of walk(DIST)) {
   const name = relative(DIST, file);
   const text = readFileSync(file, 'utf8');
@@ -250,6 +258,18 @@ else if (unlockKey !== '') {
   else if (!DIST.startsWith(join(ROOT, 'test-results'))) problems.push('--unlock-key: only for a build under test-results/, never dist/');
   else if (files.length > 0 && !files.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(unlockKey))) problems.push('--unlock-key: the build does not check codes against that key');
 } else if (files.length > 0 && !files.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(KEY))) problems.push("dist/ does not check unlock codes against UNLOCK_PUBLIC_KEY: is this a test build (NINES_UNLOCK_TEST_KEY)?");
+
+// a Bazibo code (release flag baziboCode, src/core/unlock.ts): a build with the flag checks BZB1 codes against
+// Bazibo's public key, or a test build's own key (--bazibo-key=, NINES_BAZIBO_TEST_KEY, under test-results/ only);
+// a build without it carries neither (RELEASE_ONLY above refuses the real key's name)
+const baziboKey = args.find((a) => a.startsWith('--bazibo-key='))?.slice('--bazibo-key='.length) ?? '';
+const shipsText = (needle) => files.some((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(needle));
+if (baziboKey !== '') {
+  if (!isOn('baziboCode')) problems.push('--bazibo-key: the build has no baziboCode');
+  else if (!/^[A-Za-z0-9_-]{43}$/.test(baziboKey) || baziboKey === BAZIBO_KEY) problems.push('--bazibo-key: a raw Ed25519 public key in base64url, not BAZIBO_PUBLIC_KEY');
+  else if (!DIST.startsWith(join(ROOT, 'test-results'))) problems.push('--bazibo-key: only for a build under test-results/, never dist/');
+  else if (files.length > 0 && !shipsText(baziboKey)) problems.push('--bazibo-key: the build does not check Bazibo codes against that key');
+} else if (isOn('baziboCode') && files.length > 0 && !shipsText(BAZIBO_KEY)) problems.push('baziboCode: the build does not check Bazibo codes against BAZIBO_PUBLIC_KEY: is this a test build (NINES_BAZIBO_TEST_KEY)?');
 
 if (problems.length > 0) {
   console.error(`dist/ check failed:\n  ${problems.join('\n  ')}`);

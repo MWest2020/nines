@@ -65,6 +65,16 @@ jobs:
           node tools/check-dist.mjs test-results/preview-mentor --release=mentorHints,mobileTerminal
           grep -q "connect-src 'self' https://api.worldofnines.com/v1/hint;" test-results/preview-mentor/index.html
           grep -q 'Anthropic (the API provider)' test-results/preview-mentor/privacy.html
+      # A Bazibo code as the supporter unlock (release flag baziboCode, off in production): the preview build checks
+      # BZB1 codes against Bazibo's public key, sends nothing (no CSP change) and has the privacy page's section; the
+      # production build above carries neither the key nor the texts (check-dist)
+      - name: Build and check the Bazibo code preview
+        run: |
+          NINES_RELEASE=baziboCode npx vite build --outDir test-results/preview-bazibo --logLevel warn
+          node tools/check-dist.mjs test-results/preview-bazibo --release=baziboCode
+          grep -q "connect-src 'self';" test-results/preview-bazibo/index.html
+          grep -q 'A Bazibo code (website only)' test-results/preview-bazibo/privacy.html
+          if grep -q 'Bazibo' dist/privacy.html; then echo "::error::the production privacy page names Bazibo"; exit 1; fi
       # The three MVP quests, played in a headless browser by typing real commands, offline
       # after the first load (the service worker), with the shop and the Career Trail; then the
       # touch controls and layouts on emulated phones and a tablet. Fails on any request outside

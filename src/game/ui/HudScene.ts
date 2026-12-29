@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { questKey } from '../../content/types';
 import { anyBadge } from '../../core/badges';
 import { karmaTier } from '../../core/karma';
-import { PAYWALL_ENABLED } from '../../core/paywall';
+import { hasUnlock, PAYWALL_ENABLED } from '../../core/paywall';
 import { VERSION_LABEL } from '../../core/version';
 import { LONG_PRESS_MS, setTester, TEST_ROUTE_BUILD, testerEntries, testerOn, testerPage } from '../../core/tester';
 import { openBattle } from '../battle/open';
@@ -250,7 +250,7 @@ export class HudScene extends Phaser.Scene {
       mentor: MENTOR_HINTS && !inApp(),
       saveSlots: SAVE_SLOTS,
       paywall: PAYWALL_ENABLED,
-      supporter: game.earlyPlayer || game.unlock !== null,
+      supporter: game.earlyPlayer || hasUnlock(game),
       tester: this.testerIsOn(),
     };
   }

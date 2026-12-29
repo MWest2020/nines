@@ -17,6 +17,7 @@
 // Nothing is faked: "owned" only comes from the store's answer or from a code whose signature
 // checks out.
 
+import { BAZIBO_CODE } from './flags';
 import { APPSTORE_UNLOCK, PLAY_UNLOCK, type StoreUnlock, type Verified } from './unlock';
 
 export type BillingKind = 'store' | 'code' | 'none';
@@ -93,8 +94,9 @@ export function codeBilling(price: string): Billing {
   };
 }
 
-/** What a player sees after entering a code: the locale key of the answer. */
-export function codeMessage(r: Verified): string {
+/** What a player sees after entering a code: the locale key of the answer. With the release flag baziboCode
+ *  "not a code" names both prefixes (its text ships only with the flag). */
+export function codeMessage(r: Verified, bazibo: boolean = BAZIBO_CODE): string {
   if (r.ok) return 'ui.paygate.code_ok';
   switch (r.reason) {
     case 'unsupported':
@@ -104,7 +106,7 @@ export function codeMessage(r: Verified): string {
     case 'signature':
       return 'ui.paygate.code_signature';
     default:
-      return 'ui.paygate.code_format';
+      return bazibo ? 'ui.paygate.code_format_bazibo' : 'ui.paygate.code_format';
   }
 }
 

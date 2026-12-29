@@ -40,7 +40,9 @@ case "$name" in
   # (on in production too since his "Nines saves aan." of 23 Dec 2026)
   # menuGroups: the grouped menu (Mark's mail of 23 Dec 2026: "nu gewoon teveel opties"), for him to decide on;
   # production keeps it off (src/core/flags.json)
-  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest,worldMap,codeActivation,webShop,saveSlots,menuGroups; start=mentorHints ;;
+  # baziboCode: a Bazibo code (BZB1.) opens the supporter unlock too (Mark's mail of 29 Dec 2026), checked against
+  # Bazibo's real public key (a code from bazibo-mint or bazibo.nl works); production keeps it off (src/core/flags.json)
+  hints) project=nines-hints-preview; release=observatory,mentorHints,mobileTerminal,newGameIntro,certQuest,worldMap,codeActivation,webShop,saveSlots,menuGroups,baziboCode; start=mentorHints ;;
   *) echo "usage: $0 observatory|statustower|hints" >&2; exit 2 ;;
 esac
 

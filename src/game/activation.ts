@@ -3,9 +3,8 @@
 // Transfer progress never carries them: a new browser is a new device), and the one request, loaded with
 // import() only in a build with the flag (src/game/unlock-activate.ts). Never in the app.
 
-import { afterAnswer, type ActivationState, DEVICE_KEY, dropMessage, isDeviceId, parseStates, shouldAsk, STATES_KEY } from '../core/activation';
+import { afterAnswer, type ActivationState, countableCode, DEVICE_KEY, dropMessage, isDeviceId, parseStates, shouldAsk, STATES_KEY } from '../core/activation';
 import { CODE_ACTIVATION } from '../core/flags';
-import { parseCode } from '../core/unlock';
 import type { GameApi } from './api';
 import { inApp } from './paygate';
 import type { GameStore } from './store';
@@ -43,8 +42,10 @@ let running = false;
 async function check(store: GameStore, api: Pick<GameApi, 'toast'>, entered: boolean): Promise<void> {
   if (inApp() || running) return;
   const code = store.game.unlock;
-  const parsed = parseCode(code);
-  if (code === null || !parsed.ok || parsed.code !== code) return;
+  // only Nines' own code: a Bazibo code (release flag baziboCode) is checked offline only, never sent to our
+  // issuer (no new request; core/activation.ts countableCode)
+  const parsed = countableCode(code);
+  if (code === null || parsed === null) return;
   const local = storage();
   if (local === null) return;
   const states = parseStates(local.getItem(STATES_KEY));

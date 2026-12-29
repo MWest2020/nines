@@ -156,6 +156,22 @@
 // before through the same code. To roll back: set it false here (nothing is stored by the menu). To drop it: delete the flag, groupedRows in menu.ts, the locale folder and
 // the code that names MENU_GROUPS.
 //
+// baziboCode (Mark's mail of 29 Dec 2026: "Nines ook op website en tussen bazibo unlock"): off. The one-time Bazibo
+// unlock (a BZB1. code: bought on bazibo.nl, or the code of a Bazibo or Cortibo store purchase) opens Nines' supporter
+// unlock too, on the website, as it already opens Bazibo and Cortibo. Checked offline against Bazibo's public key
+// over Bazibo's domain string, with a copy of Bazibo's revocation list (src/core/unlock.ts); stored in the save like
+// a web code. Nothing is sent: a BZB1 code is never counted at our issuer, also with codeActivation on
+// (src/game/activation.ts), so the flag adds no request, no CSP entry and no privacy section beyond one line that
+// says so. Web only, like the NINES1 code: the Android and iOS apps have no code field (AGENTS.md rule 3), so the
+// stores see no change. A build-time constant (BAZIBO_CODE, vite.config.ts defines __NINES_BAZIBO_CODE__): a build
+// without the flag carries neither Bazibo's key nor the flag's texts (tools/check-dist.mjs) and takes a BZB1 code as
+// no code at all, as before; a BZB1 code already in a save stays there, dormant (core/unlock.ts activeUnlock: it
+// opens nothing, it is not checked, it is not deleted). A preview turns it on: NINES_RELEASE=baziboCode (the hints
+// preview). Rollback: set it false (a save opened by a Bazibo code locks again at the gate, and opens again, with
+// nothing lost, once the flag is back; a NINES1 code or a store purchase in the meantime takes the dormant code's
+// place). To drop it: delete the flag, the BAZIBO_* parts of src/core/unlock.ts, activeUnlock,
+// content/locales/release/baziboCode and the code that names BAZIBO_CODE.
+//
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.
 
@@ -222,6 +238,16 @@ export function battleLinksOn(release: readonly string[], preview: string): bool
  *  request. */
 declare const __NINES_CODE_ACTIVATION__: boolean | undefined;
 export const CODE_ACTIVATION: boolean = typeof __NINES_CODE_ACTIVATION__ === 'boolean' ? __NINES_CODE_ACTIVATION__ : false;
+
+/** Does this build take a Bazibo code (BZB1.) as the supporter unlock (release flag baziboCode)? A build-time
+ *  constant (vite.config.ts defines __NINES_BAZIBO_CODE__), so a build without it carries no Bazibo key. */
+declare const __NINES_BAZIBO_CODE__: boolean | undefined;
+export const BAZIBO_CODE: boolean = typeof __NINES_BAZIBO_CODE__ === 'boolean' ? __NINES_BAZIBO_CODE__ : false;
+
+/** Whether a build with these release flags turned on takes a Bazibo code (for vite.config.ts). */
+export function baziboCodeOn(release: readonly string[]): boolean {
+  return flags.baziboCode === true || release.includes('baziboCode');
+}
 
 /** Does the website's gate screen sell the unlock (release flag webShop), and through which Stripe Payment
  *  Link? Build-time constants (vite.config.ts defines __NINES_WEB_SHOP__ and __NINES_WEBSHOP_LINK__): '' and
