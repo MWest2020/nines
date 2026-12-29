@@ -57,9 +57,10 @@ const RELEASE_ONLY = {
   // (tools/webshop/links.json) is the one outbound link it may ship, opened by the player's tap
   webShop: { names: /buy\.stripe\.com|pg-shop|web_shop_|web_buy_shop|\bStripe\b/, files: 'tools/webshop/links.json', links: Object.values(JSON.parse(readFileSync(join(ROOT, 'tools', 'webshop', 'links.json'), 'utf8'))).filter((l) => l !== '') },
   // a Bazibo code as the supporter unlock (src/core/flags.ts baziboCode): Bazibo's public key (the capability
-  // itself: without it no BZB1 code can verify), the gate screen's line and the privacy page's section; the BZB1
-  // prefix and Bazibo's domain string are parsing in every build, harmless without the key
-  baziboCode: { names: /Dpnm6nFTwx1A-kFUf7IMoz4SVUF-O_biI-edjvzpP_4|bazibo_note|code_format_bazibo|\bpg-bazibo\b|A Bazibo code \(website only\)|Een Bazibo-code \(alleen/, files: [], links: [] },
+  // itself: without it no BZB1 code can verify), the gate screen's line and its texts (content/locales/release/
+  // baziboCode) and the privacy page's section; the BZB1 prefix, Bazibo's domain string and the "not a code" key's
+  // name are parsing in every build, harmless without the key and the texts
+  baziboCode: { names: /Dpnm6nFTwx1A-kFUf7IMoz4SVUF-O_biI-edjvzpP_4|bazibo_note|\bpg-bazibo\b|NINES1\. o[rf] BZB1\.|A Bazibo code \(website only\)|Een Bazibo-code \(alleen/, files: [], links: [] },
   // the saved games (src/core/flags.ts saveSlots): the slots' storage keys, the screen's module and styles (their
   // nsv- class names) and its texts; nines.save, its backups and Transfer progress ship in every build
   // the grouped menu (src/core/flags.ts menuGroups): its texts' keys; the menu's code ships in every build
