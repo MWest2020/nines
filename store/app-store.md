@@ -123,3 +123,9 @@ The in-app purchase: one Non-Consumable, "supporter_unlock" (Supporter unlock). 
 The camera is used only in menu > Transfer progress > Scan QR codes, to read the QR codes that another device shows of a saved game. Frames are read on the device and never stored or sent. Saying no is fine: the player can open a .nines save file, pick a picture of the codes, or paste the saved game as text instead. These are saved games, not purchase codes: the iOS app has no code field and no way to buy outside the App Store.
 
 The game follows the device language (English or Dutch); menu > Language switches it. Nothing is sent from the app to our servers: progress stays on the device.
+
+## Review notes with baziboCode
+
+For the first store build with the release flag `baziboCode` on (src/core/flags.json): these notes replace "Review notes" above in the same release (tests/ios.test.ts fails while the flag is on and they are not in). The paragraphs above stay, except the camera paragraph's last sentence, which becomes: "These are saved games, not purchase codes."
+
+A code: menu (three bars, top right) > Settings > "Have a code?" takes a code for the same supporter unlock that a player bought earlier on our website or in our other app Bazibo (guideline 3.1.3(b), multiplatform services). The code is checked on the device, offline; nothing is sent. The app never shows a price, a link or any other way to buy outside the App Store, and the code field is never on the purchase screen; the same supporter unlock is always for sale as this in-app purchase.

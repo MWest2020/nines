@@ -420,13 +420,22 @@ title and description in `play_product.py`: no price in them.
 
 **Payments policy** (https://support.google.com/googleplay/android-developer/answer/9858738). The
 app sells the unlock only through Google Play Billing and never leads a player to another way to
-pay: in the app the gate screen has no code field, no website and no web price, the `#unlock=` link
+pay: in the app the gate screen has no website and no web price, the `#unlock=` link
 is ignored, and the notice a week before names no price (Play shows its own). An unlock bought on
 the website and carried in with Transfer progress is honoured (content bought elsewhere may be used
 in the app), but the app never says that a web code exists. The store listing (step 8 below) must
 not mention web codes, Stripe or the web price either. `tests/core/paygate.test.ts` checks the
-notice; the screen's code field and web texts appear only for `billing.kind === 'code'`, which the
+notice; the screen's web texts appear only for `billing.kind === 'code'`, which the
 app never gets (`src/game/paygate.ts billingFor`).
+
+**A code the player already has** (release flag `baziboCode`, off in store builds until Mark's "live"; his mail of
+29 Dec 2026, "ja, ook in de apps. doen", AGENTS.md rule 3). As Cortibo's and Bazibo's Android apps: the gate screen
+gets "Have a code?" and a field under Buy and Restore, and the menu's Settings the same row. It takes a NINES1 or a
+Bazibo `BZB1.` code, checked offline (Android System WebView 137+; an older one says to update it), stored like a
+web code. Section 2 requires Play Billing for payments accepted in the app; redeeming a code bought elsewhere is not
+one, and Play's "Understanding the Payments policy" allows content paid for elsewhere to be used in the app. Section 4
+forbids leading users to another payment method, so the field names no price, link, website or other app before a
+code is in. The app has no INTERNET permission and sends nothing: Data safety stays **No data collected**.
 
 **The billing plugin** (chosen on 29 Nov 2026, added at the switch-on on 2 Dec 2026). Adding any
 Google Play Billing plugin merges `com.android.vending.BILLING` into the manifest (the Billing

@@ -73,7 +73,7 @@ jobs:
           NINES_RELEASE=baziboCode npx vite build --outDir test-results/preview-bazibo --logLevel warn
           node tools/check-dist.mjs test-results/preview-bazibo --release=baziboCode
           grep -q "connect-src 'self';" test-results/preview-bazibo/index.html
-          grep -q 'A Bazibo code (website only)' test-results/preview-bazibo/privacy.html
+          grep -q 'A code you already have, and a Bazibo code' test-results/preview-bazibo/privacy.html
           if grep -q 'Bazibo' dist/privacy.html; then echo "::error::the production privacy page names Bazibo"; exit 1; fi
       # The three MVP quests, played in a headless browser by typing real commands, offline
       # after the first load (the service worker), with the shop and the Career Trail; then the
@@ -348,6 +348,29 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30
+      # An internal-test APK with the release flag baziboCode on (a code the player already has, in the app; Mark's
+      # mail of 29 Dec 2026, #192), for checking by hand: the flag's web build (under test-results/, never dist/) in
+      # place of the production one, then a debug build. Never signed, never uploaded to a store; the release AAB
+      # above is built from production before this step.
+      - name: Build an internal-test APK with baziboCode (never released)
+        env:
+          NINES_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          NINES_RELEASE=baziboCode npx vite build --outDir test-results/app-bazibo --logLevel warn
+          node tools/check-dist.mjs test-results/app-bazibo --release=baziboCode
+          rsync -a --delete --exclude cordova.js --exclude cordova_plugins.js --exclude plugins --exclude capacitor.config.json --exclude capacitor.plugins.json test-results/app-bazibo/ android/app/src/main/assets/public/
+          (cd android && JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon --console=plain -PninesVersionCode="$NINES_VERSION_CODE" assembleDebug)
+          mkdir -p test-results/apk && cp android/app/build/outputs/apk/debug/app-debug.apk test-results/apk/nines-bazibo-test-debug.apk
+          unzip -p test-results/apk/nines-bazibo-test-debug.apk 'assets/public/assets/*.js' | grep -q 'Dpnm6nFTwx1A-kFUf7IMoz4SVUF-O_biI-edjvzpP_4' || { echo "::error::the test APK does not carry Bazibo's key"; exit 1; }
+          unzip -p test-results/apk/nines-bazibo-test-debug.apk 'assets/public/assets/*.js' | grep -q 'Already have a code for the supporter unlock' || { echo "::error::the test APK has no code entry"; exit 1; }
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          if "$aapt2" dump badging test-results/apk/nines-bazibo-test-debug.apk | grep -q "android.permission.INTERNET"; then echo "::error::the test APK asks for INTERNET"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nines-bazibo-test-debug-apk
+          path: test-results/apk/nines-bazibo-test-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
   # Mark, 26 Nov 2026: "mag openbaar" (repo and the playable web version). Only main deploys;
   # the job gets the Pages permissions, the build job keeps contents: read.

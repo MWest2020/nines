@@ -5,7 +5,7 @@
 
 import { type Billing, codeBilling, codeMessage, noBilling } from '../core/billing';
 import { browserEnv, nativeBilling } from './billing-native';
-import { CODE_ACTIVATION } from '../core/flags';
+import { BAZIBO_CODE, CODE_ACTIVATION } from '../core/flags';
 import { ANNOUNCE_DATE, IOS_PURCHASE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
 import { type NativePlatform, nativePlatform } from './native';
 import { ACTIVE_PUBLIC_KEY, APPSTORE_UNLOCK, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
@@ -39,6 +39,21 @@ export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED, she
   if (shell === 'ios' && !iosOn) return IOS_NO_STORE;
   const target: NativePlatform = shell === 'ios' ? 'ios' : 'android';
   return (native[target] ??= nativeBilling(browserEnv, target));
+}
+
+/**
+ * Does this app take a code the player already has (release flag baziboCode; Mark's mail of 29 Dec 2026, "ja, ook in
+ * de apps. doen", AGENTS.md rule 3)? As Cortibo's and Bazibo's apps do: a NINES1 or BZB1 code bought elsewhere is
+ * checked offline and opens the same supporter unlock that the store sells (Google Play's payments policy section 4;
+ * App Store Review Guideline 3.1.3(b), multiplatform services). Where:
+ *   'android'  on the gate screen under Buy and Restore, and as the menu's "Have a code?"
+ *   'ios'      the menu's "Have a code?" only: never under Apple's buy button (as Cortibo's iOS app)
+ *   null       the website (it has its own field), or a build without the flag: no code entry in an app
+ * Never a price, a link or the website in it, and never a request: the app only redeems.
+ */
+export function appCodeEntry(app: boolean, shell: NativePlatform | null = nativePlatform(), flag: boolean = BAZIBO_CODE, enabled: boolean = PAYWALL_ENABLED): 'android' | 'ios' | null {
+  if (!flag || !app || !enabled) return null;
+  return shell === 'ios' ? 'ios' : 'android';
 }
 
 /** The key of the one-time notice, next to the save (never in it: it is about this device). */

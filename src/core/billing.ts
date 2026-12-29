@@ -96,10 +96,13 @@ export function codeBilling(price: string): Billing {
 
 /** What a player sees after entering a code: the locale key of the answer. With the release flag baziboCode
  *  "not a code" names both prefixes (its text ships only with the flag). */
-export function codeMessage(r: Verified, bazibo: boolean = BAZIBO_CODE): string {
+export function codeMessage(r: Verified, bazibo: boolean = BAZIBO_CODE, app: 'android' | 'ios' | null = null): string {
   if (r.ok) return 'ui.paygate.code_ok';
   switch (r.reason) {
     case 'unsupported':
+      // in an app the WebView is the browser: Android System WebView 137+, or iOS 17+ (as Bazibo and Cortibo say)
+      if (bazibo && app === 'android') return 'ui.paygate.code_unsupported_android';
+      if (bazibo && app === 'ios') return 'ui.paygate.code_unsupported_ios';
       return 'ui.paygate.code_unsupported';
     case 'revoked':
       return 'ui.paygate.code_revoked';

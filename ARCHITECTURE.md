@@ -1641,8 +1641,13 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   `activeUnlock` (`src/core/unlock.ts`) says it opens nothing, and the gate (`hasUnlock`), the HUD, a new code and a
   store's "owned" all ask it, so turning the flag off and on again loses no unlock (a NINES1 code or a store
   purchase entered meanwhile takes the dormant code's place).
-  Never in an app: the Android and iOS apps have no code field (AGENTS.md rule 3); whether they should take a code
-  as Cortibo's Android app does is Mark's decision, not this flag's. What it is worth: Bazibo's issuer counts a
+  In the apps (Mark's mail of 29 Dec 2026, "ja, ook in de apps. doen", #192; AGENTS.md rule 3's exception): with
+  the same flag the Android and iOS apps take a code the player already has, NINES1 or BZB1, as Cortibo's and
+  Bazibo's apps do (`appCodeEntry` in `src/game/paygate.ts`): the Android app under Buy and Restore on the gate
+  screen and in menu › Settings › "Have a code?", the iOS app only there (`codeOnly`), never under Apple's buy
+  button. Checked offline, stored like a web code, never counted (`checkActivation` returns in an app; the Android
+  app has no INTERNET permission). No price, link, website or other app named in it. A store purchase and a code
+  never take each other back (`applyStoreAnswer`). What it is worth: Bazibo's issuer counts a
   code's devices only where an app asks it to; Nines does not, so a shared BZB1 code opens Nines on any number of
   browsers (web-honour level, as above).
 - **In the save.** A redeemed code or a Play purchase is written to `unlock` and saved at once; it
@@ -1682,7 +1687,7 @@ the app, Stripe plus a signed code on the website), early players free, and a no
     `worldofnines.com/play/#unlock=<code>` and a QR, and the webhook mails the same code. The gate's web
     text then names the Android app's own way to buy. Only the website's branch of the gate screen asks
     for the button (`src/game/ui/webshop.ts`, the one module that names the link); the apps buy through
-    their store and never show the link, the web price or the code field (`tests/ios.test.ts`,
+    their store and never show the link or the web price (`tests/ios.test.ts`,
     `tests/e2e/webshop_smoke.py` in app mode). With both flags off the gate's web text still says the
     website sells nothing and the code is checked on the device only, as before.
 - **The notice** (`announce`): one dialogue at the next start, once per device

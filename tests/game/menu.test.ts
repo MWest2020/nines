@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { allGroupedRows, backFrom, flatRows, groupedRows, type MenuContext, type MenuRow } from '../../src/game/ui/menu';
 
-const production: MenuContext = { intro: true, phone: false, mentor: false, saveSlots: true, paywall: true, supporter: false, tester: false };
+const production: MenuContext = { intro: true, phone: false, mentor: false, saveSlots: true, paywall: true, supporter: false, code: false, tester: false };
 
 /** every combination of the context's switches */
 function contexts(): MenuContext[] {
@@ -39,6 +39,17 @@ describe('the grouped menu (menuGroups on)', () => {
     expect(groupedRows('settings', { ...production, phone: true, mentor: true })).toEqual(['language', 'controls', 'rotate', 'mentor', 'work', 'back']);
     expect(groupedRows('help', production)).toEqual(['keys', 'intro', 'credits', 'licenses', 'privacy', 'back']);
     expect(groupedRows('help', { ...production, supporter: true })).toEqual(['keys', 'intro', 'credits', 'licenses', 'privacy', 'supporter', 'back']);
+  });
+  it("an app that takes a code (release flag baziboCode) has Have a code? in Settings before Back, until the gate is passed", () => {
+    const app = { ...production, code: true };
+    expect(groupedRows('settings', app)).toEqual(['language', 'controls', 'work', 'code', 'back']);
+    expect(groupedRows('settings', { ...app, supporter: true })).toEqual(['language', 'controls', 'work', 'back']);
+    expect(groupedRows('settings', { ...app, paywall: false })).toEqual(['language', 'controls', 'work', 'back']);
+    // never on the first page (not under the purchase), and the website and production builds have none
+    expect(groupedRows('main', app)).not.toContain('code');
+    expect(allGroupedRows(production).has('code')).toBe(false);
+    expect(flatRows(app).slice(-3)).toEqual(['supporter', 'code', 'close']);
+    expect(flatRows(production)).not.toContain('code');
   });
   it('offers Transfer progress on the first page in a build without the saved games (they carry a Transfer per slot)', () => {
     expect(groupedRows('main', { ...production, saveSlots: false })).toContain('transfer');

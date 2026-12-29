@@ -161,9 +161,12 @@
 // unlock too, on the website, as it already opens Bazibo and Cortibo. Checked offline against Bazibo's public key
 // over Bazibo's domain string, with a copy of Bazibo's revocation list (src/core/unlock.ts); stored in the save like
 // a web code. Nothing is sent: a BZB1 code is never counted at our issuer, also with codeActivation on
-// (src/game/activation.ts), so the flag adds no request, no CSP entry and no privacy section beyond one line that
-// says so. Web only, like the NINES1 code: the Android and iOS apps have no code field (AGENTS.md rule 3), so the
-// stores see no change. A build-time constant (BAZIBO_CODE, vite.config.ts defines __NINES_BAZIBO_CODE__): a build
+// (src/game/activation.ts), so the flag adds no request, no CSP entry and no privacy section beyond one that says
+// so. In the apps too (Mark's mail of 29 Dec 2026, "ja, ook in de apps. doen", #192; AGENTS.md rule 3's exception):
+// the Android and iOS apps take a code the player already has, NINES1 or BZB1, as Cortibo's and Bazibo's apps do
+// (src/game/paygate.ts appCodeEntry): the Android app on the gate screen and in Settings, the iOS app in Settings
+// only. A store build carries it only once this file has it true: then the App Store review notes change in the
+// same release (store/app-store.md, "Review notes with baziboCode"). A build-time constant (BAZIBO_CODE, vite.config.ts defines __NINES_BAZIBO_CODE__): a build
 // without the flag carries neither Bazibo's key nor the flag's texts (tools/check-dist.mjs) and takes a BZB1 code as
 // no code at all, as before; a BZB1 code already in a save stays there, dormant (core/unlock.ts activeUnlock: it
 // opens nothing, it is not checked, it is not deleted). A preview turns it on: NINES_RELEASE=baziboCode (the hints
