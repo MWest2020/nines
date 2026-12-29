@@ -59,10 +59,11 @@ the steps). Until then the claim page is not there, and the count gets no answer
 
 1. Get a Bazibo code: a parent's code from bazibo.nl, or one minted by hand (`~/.local/bin/bazibo-mint "nines-test-<date>"`;
    it prints the code, so keep it out of logs and issues).
-2. Open the preview in a fresh browser profile and play past the intro to Junior Village (or bring a save whose
-   rate-limiter interview is won), then walk into the Medior gate at the east end of the main street.
+2. Open the preview in a fresh browser profile and play past the intro to Junior Village, then open the menu (☰, top
+   right) and choose **Supporter unlock** (or walk into the Medior gate at the east end of the main street).
 3. The gate screen says "Bought the full version of Bazibo? That code (it starts with BZB1.) opens Nines too". Paste the
-   code (or bazibo.nl's whole mail link) into the field and tap Unlock: "Unlocked", and the barrier is gone.
+   code (or bazibo.nl's whole mail link) into the field and tap Unlock: "Unlocked", and the barrier is gone. It stays
+   unlocked after a reload.
 4. Or open the preview with `#unlock=<the BZB1 code>` at the end of the address.
 
 A NINES1 code still works as before (in this preview: one signed with the issuer's test key). Nothing is sent for a
