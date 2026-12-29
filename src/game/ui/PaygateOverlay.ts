@@ -163,8 +163,8 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
         if (CODE_ACTIVATION) hint = 'ui.paygate.web_buy_counted';
         if (WEB_SHOP && shopped) hint = 'ui.paygate.web_buy_shop';
         body.append(row, el('p', 'pg-hint', t(hint)));
-        // a Bazibo code opens Nines too (release flag baziboCode; the website only: the apps have no code field),
-        // checked on this device and never counted at our issuer
+        // a Bazibo code opens Nines too (release flag baziboCode; this line on the website only: the apps name no other app
+        // before a code is in), checked on this device and never counted at our issuer
         if (BAZIBO_CODE) body.append(el('p', 'pg-hint pg-bazibo', t('ui.paygate.bazibo_note')));
         body.append(msg);
       } else {

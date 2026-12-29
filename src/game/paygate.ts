@@ -30,7 +30,8 @@ const IOS_NO_STORE: Billing = { ...noBilling, store: APPSTORE_UNLOCK };
  * How this build sells the unlock. The website: a code (core/unlock.ts; a web shop for codes comes
  * later). The Android app: Google Play Billing; the iOS app: the App Store, only while IOS_PURCHASE is
  * on (game/billing-native.ts), one adapter for the whole app, so the plugin is set up once. With the
- * gate off: nothing anywhere. The iOS app never gets the code (App Review Guideline 3.1.1).
+ * gate off: nothing anywhere. The iOS app never gets the website's code billing (App Review Guideline 3.1.1); a code
+ * the player already has comes in through appCodeEntry (release flag baziboCode), below.
  */
 export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED, shell: NativePlatform | null = nativePlatform(), iosOn: boolean = IOS_PURCHASE): Billing {
   if (!enabled) return noBilling;
@@ -51,9 +52,11 @@ export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED, she
  *   null       the website (it has its own field), or a build without the flag: no code entry in an app
  * Never a price, a link or the website in it, and never a request: the app only redeems.
  */
-export function appCodeEntry(app: boolean, shell: NativePlatform | null = nativePlatform(), flag: boolean = BAZIBO_CODE, enabled: boolean = PAYWALL_ENABLED): 'android' | 'ios' | null {
+export function appCodeEntry(app: boolean, shell: NativePlatform | null = nativePlatform(), flag: boolean = BAZIBO_CODE, enabled: boolean = PAYWALL_ENABLED, iosOn: boolean = IOS_PURCHASE): 'android' | 'ios' | null {
   if (!flag || !app || !enabled) return null;
-  return shell === 'ios' ? 'ios' : 'android';
+  // 3.1.3(b): a code only while the same unlock is for sale as the in-app purchase
+  if (shell === 'ios') return iosOn ? 'ios' : null;
+  return 'android';
 }
 
 /** The key of the one-time notice, next to the save (never in it: it is about this device). */

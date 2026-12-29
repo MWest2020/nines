@@ -124,7 +124,7 @@
 // website's gate screen gets a button that buys the supporter unlock through a Stripe Payment Link (€1, the web
 // price of paywall.json); after paying, the issuer shows the code and mails it with the worldofnines.com/play/
 // #unlock= link. Website only, never in an app: the Android and iOS apps buy through their store and never show
-// the link, the web price or the code field (Google Play's payments policy, App Review Guideline 3.1.1; the
+// the link or the web price (Google Play's payments policy, App Review Guideline 3.1.1; the
 // gate's billing is chosen at runtime, src/game/paygate.ts billingFor, and tests/ios.test.ts and
 // tests/e2e/webshop_smoke.py keep it so). The link comes from tools/webshop/links.json at build time
 // (WEBSHOP_LINK): the Stripe test-mode link in a preview, the live one in a production build, which refuses to

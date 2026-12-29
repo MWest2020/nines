@@ -108,8 +108,12 @@ describe('the privacy page', () => {
     expect(off).not.toMatch(/api\.westerweel\.work|Stripe|BZB1|Bazibo/);
     // a Bazibo code (release flag baziboCode) sends nothing: its section only says so
     const bazibo = releaseSections(html, { ...base, baziboCode: true });
-    expect(bazibo).toContain('A code you already have, and a Bazibo code');
-    expect(bazibo).toContain('Een code die je al hebt, en een Bazibo-code');
+    expect(bazibo).toContain('<h3>A code you already have</h3>');
+    expect(bazibo).toContain('<h3>Een code die je al hebt</h3>');
+    // the page ships inside the apps: no other app and no place to buy named (Bazibo's store compliance note, rule 6)
+    expect(releaseSections(html, base).length).toBeLessThan(bazibo.length);
+    const section = bazibo.slice(bazibo.indexOf('<h3>A code you already have</h3>'), bazibo.indexOf('</p>', bazibo.indexOf('<h3>A code you already have</h3>')));
+    expect(section).not.toMatch(/Bazibo|BZB1|Stripe|€|buy/i);
     expect(bazibo).toContain('The apps never send a code.');
     expect(bazibo).toContain('De apps versturen nooit een code.');
     expect(bazibo).toContain('It is sent nowhere');

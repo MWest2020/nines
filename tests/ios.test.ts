@@ -268,6 +268,9 @@ describe('a code the player already has, in the apps (release flag baziboCode; M
     expect(appCodeEntry(true, 'android', true, true)).toBe('android');
     expect(appCodeEntry(true, null, true, true)).toBe('android');
     expect(appCodeEntry(true, 'ios', true, true)).toBe('ios');
+    // 3.1.3(b): never while the iOS app has no in-app purchase of the same unlock
+    expect(appCodeEntry(true, 'ios', true, true, false)).toBeNull();
+    expect(appCodeEntry(true, 'android', true, true, false)).toBe('android');
     for (const shell of ['android', 'ios', null] as const) {
       expect(appCodeEntry(false, shell, true, true)).toBeNull();
       expect(appCodeEntry(true, shell, false, true)).toBeNull();

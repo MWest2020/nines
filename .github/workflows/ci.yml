@@ -73,7 +73,7 @@ jobs:
           NINES_RELEASE=baziboCode npx vite build --outDir test-results/preview-bazibo --logLevel warn
           node tools/check-dist.mjs test-results/preview-bazibo --release=baziboCode
           grep -q "connect-src 'self';" test-results/preview-bazibo/index.html
-          grep -q 'A code you already have, and a Bazibo code' test-results/preview-bazibo/privacy.html
+          grep -q '<h3>A code you already have</h3>' test-results/preview-bazibo/privacy.html
           if grep -q 'Bazibo' dist/privacy.html; then echo "::error::the production privacy page names Bazibo"; exit 1; fi
       # The three MVP quests, played in a headless browser by typing real commands, offline
       # after the first load (the service worker), with the shop and the Career Trail; then the
@@ -354,7 +354,8 @@ jobs:
       # above is built from production before this step.
       - name: Build an internal-test APK with baziboCode (never released)
         env:
-          NINES_VERSION_CODE: ${{ github.run_number }}
+          # its own version code (run number x 10 + 1), shown in the menu, so it is never mistaken for nines-debug-apk
+          NINES_VERSION_CODE: ${{ github.run_number }}1
         run: |
           NINES_RELEASE=baziboCode npx vite build --outDir test-results/app-bazibo --logLevel warn
           node tools/check-dist.mjs test-results/app-bazibo --release=baziboCode

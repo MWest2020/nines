@@ -63,7 +63,7 @@ const RELEASE_ONLY = {
   // itself: without it no BZB1 code can verify), the gate screen's line and its texts (content/locales/release/
   // baziboCode) and the privacy page's section; the BZB1 prefix, Bazibo's domain string and the "not a code" key's
   // name are parsing in every build, harmless without the key and the texts
-  baziboCode: { names: new RegExp(`${BAZIBO_KEY.replace(/-/g, '\\-')}|bazibo_note|\\bpg-bazibo\\b|NINES1\\. o[rf] BZB1\\.|starts with BZB1|begint met BZB1|Already have a code for the supporter|Heb je al een code voor de supporter|Update Android System WebView|Werk Android System WebView`), files: [], links: [] },
+  baziboCode: { names: new RegExp(`${BAZIBO_KEY.replace(/-/g, '\\-')}|bazibo_note|\\bpg-bazibo\\b|NINES1\\. o[rf] BZB1\\.|starts with BZB1|begint met BZB1|Already have a code for the supporter|Heb je al een code voor de supporter|Update Android System WebView|Werk Android System WebView|iPad to iOS 17|iPad bij naar iOS 17|A code you already have opens|Een code die je al hebt opent`), files: [], links: [] },
   // the saved games (src/core/flags.ts saveSlots): the slots' storage keys, the screen's module and styles (their
   // nsv- class names) and its texts; nines.save, its backups and Transfer progress ship in every build
   // the grouped menu (src/core/flags.ts menuGroups): its texts' keys; the menu's code ships in every build

@@ -1,7 +1,7 @@
 // The website's way to buy the supporter unlock (release flag webShop, src/core/flags.ts; issue #82): a plain
 // link to our Stripe Payment Link, opened in a new tab by the player's tap. The only module that names the
 // link (tests/ios.test.ts checks), and it gives nothing in an app: the Android and iOS apps buy through their
-// store and never show the link, the web price or the code field (Google Play's payments policy, App Review
+// store and never show the link or the web price (Google Play's payments policy, App Review
 // Guideline 3.1.1). The gate screen asks for it only for the website's billing (kind 'code').
 
 import { WEB_SHOP, WEBSHOP_LINK } from '../../core/flags';
