@@ -34,7 +34,7 @@ import { openTransfer } from './TransferOverlay';
 import { BATTLE_LINKS, SAVE_SLOTS } from '../../core/flags';
 import { inLinkVisit } from '../linkvisit';
 import { openPaygate } from './PaygateOverlay';
-import { billingFor, inApp } from '../paygate';
+import { appCodeEntry, billingFor, inApp } from '../paygate';
 
 /** The UI scenes, in drawing order. They go after the world scenes in the game config. */
 export const UI_SCENES = [HudScene, TrailScene, ShopScene, CreditsScene, CareerScene, WardrobeScene, BoardScene, JukeboxScene, BadgesScene, LibraryScene, ArcadeScene, CtfScene];
@@ -269,7 +269,18 @@ export class GameUi implements GameApi {
   async openPaygate(): Promise<void> {
     const release = this.hold();
     try {
-      await openPaygate(this.store, this.t, this.billing, (key) => this.toast(key));
+      await openPaygate(this.store, this.t, this.billing, (key) => this.toast(key), { appCode: appCodeEntry(inApp()) });
+    } finally {
+      release();
+    }
+  }
+
+  async openCodeEntry(): Promise<void> {
+    const appCode = appCodeEntry(inApp());
+    if (appCode === null) return;
+    const release = this.hold();
+    try {
+      await openPaygate(this.store, this.t, this.billing, (key) => this.toast(key), { appCode, codeOnly: true });
     } finally {
       release();
     }

@@ -143,9 +143,18 @@ keyboards. The TestFlight check below stays the proof.
   **€ 0,99** (Apple has no € 1,00 price point in the Netherlands). The gate screen has **Buy** with
   the App Store's own price and **Restore purchase**; restoring is also there after an unlock, as on
   Android.
-- No web price, no code field and no link to buying elsewhere in the iOS app: the iOS app never
-  gets the website's code adapter (`billingFor` in `src/game/paygate.ts`), and its gate texts name the
-  App Store, never Google Play (`storeText` in `src/core/billing.ts`, the `*_ios` keys).
+- No web price and no link to buying elsewhere in the iOS app: the iOS app never gets the website's code
+  adapter (`billingFor` in `src/game/paygate.ts`), and its gate texts name the App Store, never Google Play
+  (`storeText` in `src/core/billing.ts`, the `*_ios` keys).
+- **A code the player already has** (release flag `baziboCode`, off in store builds until Mark's "live"; Mark's
+  mail of 29 Dec 2026, "ja, ook in de apps. doen", AGENTS.md rule 3): menu › Settings › "Have a code?" opens the
+  code field alone (`appCodeEntry` in `src/game/paygate.ts`, `codeOnly` in `PaygateOverlay.ts`). A NINES1 code or a
+  Bazibo `BZB1.` code, checked offline in WebKit (Ed25519 needs iOS 17; older iOS says to update), stored like a
+  web code; nothing is sent. Never on the gate screen under Apple's buy button, no price, link or website, and no
+  other app named before a code is in: App Store Review Guideline 3.1.3(b), multiplatform services, as Cortibo's
+  iOS app (zirabo `docs/how-to/ios.md`) and Bazibo's (`'app-code-ios'`) do. The supporter unlock stays for sale as
+  the in-app purchase. The review notes for a store build with the flag are in `store/app-store.md`, "Review notes
+  with baziboCode": they replace "Review notes" in the same release.
 - The purchase is delivered and finished on the device with `cordova-plugin-purchase` (StoreKit), no
   receipt server (`needAppReceipt: false`). The save's unlock is `'appstore'`; the iOS app takes back
   only `'appstore'` (a refund, through Restore), the Android app only `'play'`. An unlock that comes in

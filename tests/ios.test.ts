@@ -260,6 +260,76 @@ describe("the website's way of paying never reaches an app (#50, #82)", () => {
 });
 
 
+describe('a code the player already has, in the apps (release flag baziboCode; Mark, 29 Dec 2026, #192)', () => {
+  const src = (...p: string[]) => read('src', ...p);
+
+  it('only an app with the flag and the gate on takes one; the Android app on the gate screen, the iOS app from Settings only', async () => {
+    const { appCodeEntry } = await import('../src/game/paygate');
+    expect(appCodeEntry(true, 'android', true, true)).toBe('android');
+    expect(appCodeEntry(true, null, true, true)).toBe('android');
+    expect(appCodeEntry(true, 'ios', true, true)).toBe('ios');
+    // 3.1.3(b): never while the iOS app has no in-app purchase of the same unlock
+    expect(appCodeEntry(true, 'ios', true, true, false)).toBeNull();
+    expect(appCodeEntry(true, 'android', true, true, false)).toBe('android');
+    for (const shell of ['android', 'ios', null] as const) {
+      expect(appCodeEntry(false, shell, true, true)).toBeNull();
+      expect(appCodeEntry(true, shell, false, true)).toBeNull();
+      expect(appCodeEntry(true, shell, true, false)).toBeNull();
+    }
+    // this build (the committed flags): none, so production and the store builds are unchanged
+    expect(appCodeEntry(true, 'ios')).toBeNull();
+    expect(appCodeEntry(true, 'android')).toBeNull();
+    // the apps still buy through their store: the website's code billing never reaches them
+    expect(billingFor(true, true, 'ios').kind).not.toBe('code');
+    expect(billingFor(true, true, 'android').kind).not.toBe('code');
+  });
+
+  it("the gate screen's store branch shows the field for the Android app only; the menu's entry has no buy button", () => {
+    const overlay = src('game', 'ui', 'PaygateOverlay.ts');
+    const at = overlay.indexOf("if (billing.kind === 'code') {");
+    const storeBranch = overlay.slice(overlay.indexOf('} else {', at), overlay.indexOf('let busy = false;'));
+    expect(storeBranch).toContain("if (appCode === 'android') body.append(el('h3', 'pg-sub', t('ui.paygate.have_code')), codeRow());");
+    expect(storeBranch.split('codeRow()').length - 1).toBe(1);
+    const codeOnly = overlay.slice(overlay.indexOf('if (codeOnly) {'), overlay.indexOf('return;', overlay.indexOf('if (codeOnly) {')));
+    expect(codeOnly).not.toMatch(/buy\(|pg-buy|price|webShop/i);
+    // with the flag off the app has no field at all, whatever the caller asks
+    expect(overlay).toContain('const appCode = BAZIBO_CODE ? (opts.appCode ?? null) : null;');
+    // an app never counts a code at our issuer
+    expect(overlay).toContain('if (CODE_ACTIVATION && appCode === null) {');
+  });
+
+  it("an old WebView gets the app's own words; the app's texts name no website, price or other app", async () => {
+    const { codeMessage } = await import('../src/core/billing');
+    const old = { ok: false as const, reason: 'unsupported' as const };
+    expect(codeMessage(old, true, 'android')).toBe('ui.paygate.code_unsupported_android');
+    expect(codeMessage(old, true, 'ios')).toBe('ui.paygate.code_unsupported_ios');
+    expect(codeMessage(old, true, null)).toBe('ui.paygate.code_unsupported');
+    expect(codeMessage(old, false, 'ios')).toBe('ui.paygate.code_unsupported');
+    for (const l of ['en', 'nl']) {
+      const lines = read('content', 'locales', 'release', 'baziboCode', `${l}.yaml`).split('\n');
+      for (const k of ['ui.paygate.app_code_hint', 'ui.paygate.code_unsupported_android', 'ui.paygate.code_unsupported_ios', 'ui.paygate.code_format_bazibo']) {
+        const line = lines.find((x) => x.startsWith(`${k}:`));
+        expect(line, `${l}: ${k}`).toBeDefined();
+        expect(line!.slice(line!.indexOf(':') + 1)).not.toMatch(/website|worldofnines|€|Stripe|Bazibo|buy|koop/i);
+      }
+    }
+  });
+
+  it('the review notes for a store build with the flag exist, and must be in Review notes once the flag is on', async () => {
+    const md = read('store', 'app-store.md');
+    const notes = (name: string) => md.split(/^## /m).find((x) => x.startsWith(`${name}\n`)) ?? '';
+    const withFlag = notes('Review notes with baziboCode');
+    expect(withFlag).toContain('Settings > "Have a code?"');
+    expect(withFlag).toContain('3.1.3(b)');
+    expect(withFlag).toContain('never on the purchase screen');
+    const flags = JSON.parse(read('src', 'core', 'flags.json')) as Record<string, boolean>;
+    if (flags['baziboCode'] === true) {
+      expect(notes('Review notes')).toContain('"Have a code?"');
+      expect(notes('Review notes')).not.toContain('has no code field');
+    }
+  });
+});
+
 describe('the App Store page (store/app-store.md, tools/store/app_store.py)', () => {
   const md = read('store', 'app-store.md');
   const sections = new Map<string, string>();

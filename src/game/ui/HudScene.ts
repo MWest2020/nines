@@ -24,7 +24,7 @@ import { PAD_EVENTS } from '../touch/pad';
 import { controlsSetting, cycleControlsSetting } from '../touch/settings';
 import { phoneTerminal, rotateTip, toggleRotateTip } from '../terminal/device';
 import { MENTOR_HINTS, MENU_GROUPS, NEW_GAME_INTRO, SAVE_SLOTS } from '../../core/flags';
-import { inApp } from '../paygate';
+import { appCodeEntry, inApp } from '../paygate';
 import { cycleMentor, MENTOR_MENU, mentorSetting } from '../hints/setting';
 import { BAND, C, CANVAS, dimmer, hex, panel, VIEW } from './theme';
 import { type Button, button, freshKeys, keyboardNav, navigate } from './widgets';
@@ -251,6 +251,7 @@ export class HudScene extends Phaser.Scene {
       saveSlots: SAVE_SLOTS,
       paywall: PAYWALL_ENABLED,
       supporter: game.earlyPlayer || hasUnlock(game),
+      code: appCodeEntry(inApp()) !== null,
       tester: this.testerIsOn(),
     };
   }
@@ -307,6 +308,9 @@ export class HudScene extends Phaser.Scene {
       // the supporter unlock (core/paywall.ts): only while the gate is on
       case 'supporter':
         return PAYWALL_ENABLED ? [t('ui.paygate.title'), () => this.fromMenu(() => this.ui.openPaygate())] : ['', () => undefined];
+      // a code the player already has, in an app (release flag baziboCode; game/paygate.ts appCodeEntry)
+      case 'code':
+        return [t('ui.paygate.have_code'), () => this.fromMenu(() => this.ui.openCodeEntry())];
       // the hidden test route (src/core/tester.ts, docs/how-to/test-route.md): only while it is on
       case 'tester':
         return [t('ui.tester.title'), () => this.fromMenu(() => this.openTester(0))];

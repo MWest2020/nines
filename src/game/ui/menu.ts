@@ -26,6 +26,7 @@ export type MenuRow =
   | 'saves'
   | 'transfer'
   | 'supporter'
+  | 'code'
   | 'tester'
   | 'settings'
   | 'help'
@@ -49,6 +50,8 @@ export interface MenuContext {
   paywall: boolean;
   /** this game passes the gate already (an early player, or an unlock) */
   supporter: boolean;
+  /** an app that takes a code the player already has (release flag baziboCode; game/paygate.ts appCodeEntry) */
+  code: boolean;
   /** the hidden test route is on (src/core/tester.ts) */
   tester: boolean;
 }
@@ -72,6 +75,7 @@ export function flatRows(c: MenuContext): MenuRow[] {
     ...(c.saveSlots ? (['saves'] as const) : []),
     'transfer',
     ...(c.paywall ? (['supporter'] as const) : []),
+    ...(c.paywall && c.code && !c.supporter ? (['code'] as const) : []),
     ...(c.tester ? (['tester'] as const) : []),
     'close',
   ];
@@ -83,12 +87,14 @@ export function flatRows(c: MenuContext): MenuRow[] {
  * - main: Resume (closes the menu), Career Trail, Badges, Wardrobe (a screen about the player, not a switch), Saved games (or, in a build without them, Transfer
  *   progress: the saved games carry a Transfer per slot), Settings, Help & info; the supporter unlock while this
  *   game has not passed the gate (once it has, the row moves to Help & info); the test route while it is on.
- * - settings: only switches (Language, Controls, the rotate tip on a phone, the mentor hint, Work as), then Back.
+ * - settings: the switches (Language, Controls, the rotate tip on a phone, the mentor hint, Work as), then, in an app
+ *   that takes a code (release flag baziboCode) while the gate is not passed, "Have a code?" (where Cortibo's apps
+ *   have it: in Settings, never under the iOS buy button), then Back.
  * - help: Keys, Replay the intro, Credits, Open source licences, Privacy, the supporter unlock once passed, Back.
  */
 export function groupedRows(page: MenuPage, c: MenuContext): MenuRow[] {
   if (page === 'settings') {
-    return ['language', 'controls', ...(c.phone ? (['rotate'] as const) : []), ...(c.mentor ? (['mentor'] as const) : []), 'work', 'back'];
+    return ['language', 'controls', ...(c.phone ? (['rotate'] as const) : []), ...(c.mentor ? (['mentor'] as const) : []), 'work', ...(c.paywall && c.code && !c.supporter ? (['code'] as const) : []), 'back'];
   }
   if (page === 'help') {
     return ['keys', ...(c.intro ? (['intro'] as const) : []), 'credits', 'licenses', 'privacy', ...(c.paywall && c.supporter ? (['supporter'] as const) : []), 'back'];

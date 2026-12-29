@@ -17,7 +17,9 @@ real key presses:
      throwaway Bazibo key (NINES_BAZIBO_TEST_KEY) into test-results/dist-paygate-bazibo shows the line, refuses a
      BZB1 code over the wrong domain, a tampered one and one signed by Nines' key, unlocks with a valid BZB1 code,
      with #unlock= and with bazibo.nl's pasted mail link (also its older ?unlock= form), and still unlocks with a
-     NINES1 code; the issuer's count (stubbed) gets the NINES1 code once and never a BZB1 code.
+     NINES1 code; the issuer's count (stubbed) gets the NINES1 code once and never a BZB1 code. In a stand-in
+     Android app the gate has Buy, Restore and the code field; in a stand-in iOS app the gate has no field and
+     menu > Settings > Have a code? has it alone; neither names a website, a web price or Bazibo, and neither sends.
 
 It fails on any request that leaves the origin and on any page error. By hand, under the memory
 cap from AGENTS.md (it builds first, then starts one browser):
@@ -42,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import Page, sync_playwright  # noqa: E402
 
 from battle_smoke import check  # noqa: E402
-from smoke import BASE, ROOT, Grid, Handler, Player, PAST_INTRO  # noqa: E402
+from smoke import BASE, ROOT, Grid, Handler, Player, PAST_INTRO, menu_keys  # noqa: E402
 
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 CHROME = os.environ.get("CHROME")
@@ -109,9 +111,12 @@ def gate_open(page: Page) -> bool:
 ACTIVATE = "https://api.westerweel.work/nines/activate"
 
 
-def open_page(browser, origin: str, save: str, outside: list[str], errors: list[str], fragment: str = "", counted: list[dict] | None = None):
+def open_page(browser, origin: str, save: str, outside: list[str], errors: list[str], fragment: str = "", counted: list[dict] | None = None, shell: str | None = None):
     ctx = browser.new_context(viewport={"width": 1280, "height": 800})
     ctx.add_init_script(PAST_INTRO)
+    if shell:
+        # a stand-in Capacitor shell (as webshop_smoke.py): the game takes itself for the Android or iOS app
+        ctx.add_init_script(f"window.Capacitor = {{ getPlatform: () => {json.dumps(shell)} }};")
     ctx.add_init_script(f"if (!sessionStorage.getItem('seeded')) {{ localStorage.setItem('nines.save', {json.dumps(save)}); sessionStorage.setItem('seeded', '1'); }}")
     if counted is not None:
         def issuer(route) -> None:
@@ -323,6 +328,53 @@ def bazibo_flag(keys: dict, shots: list[str]) -> None:
                 page.wait_for_function("() => (localStorage.getItem('nines.activation') || '').includes('activated')", timeout=8000)
                 check([b.get("code") for b in counted] == [nines], f"the NINES1 code, and only it, was counted once at the (stubbed) issuer: {len(counted)} calls")
                 ctx.close()
+                counted.clear()
+
+                # the apps (Mark's mail of 29 Dec 2026, "ja, ook in de apps. doen"), in a stand-in Capacitor shell
+                print("baziboCode on, the Android app: Buy, Restore and the code field on the gate screen; no website, no price of ours")
+                ctx, page = open_page(browser, origin, save_json(False, (38, 15), "right"), outside, errors, counted=counted, shell="android")
+                p = Player(page, "junior-village", (38, 15), "right")
+                p.tap("right", 150)
+                page.wait_for_timeout(800)
+                check(gate_open(page), "android: walking into the gate opens the gate screen")
+                text = page.locator(".pg-root").inner_text()
+                check(page.locator(".pg-buy").count() == 1 and page.locator(".pg-code").count() == 1, "android: Buy and the code field")
+                check(page.locator(".pg-bazibo").count() == 0 and "website" not in text.lower() and "€" not in text and "Bazibo" not in text, f"android: no website, no web price, no other app before a code is in: {text!r}")
+                msg = enter_code(page, nines_key)
+                check("not one of ours" in msg, f"android: a BZB1 code signed by Nines' key is refused: {msg!r}")
+                msg = enter_code(page, valid)
+                check("Unlocked" in msg and game_save(page)["unlock"] == valid, f"android: a valid Bazibo code unlocks: {msg!r}")
+                shots.append(shot(page, "paygate-bazibo-android.png"))
+                page.wait_for_timeout(1500)
+                ctx.close()
+
+                print("baziboCode on, the iOS app: no code field under the buy button; menu > Settings > Have a code? takes one")
+                ctx, page = open_page(browser, origin, save_json(False, (38, 15), "right"), outside, errors, counted=counted, shell="ios")
+                p = Player(page, "junior-village", (38, 15), "right")
+                p.tap("right", 150)
+                page.wait_for_timeout(800)
+                check(gate_open(page), "ios: walking into the gate opens the gate screen")
+                check(page.locator(".pg-code").count() == 0, "ios: no code field on the purchase screen")
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(600)
+                box = page.locator("canvas").bounding_box()
+                scale = box["width"] / 240
+                page.mouse.click(box["x"] + (240 - 2 * 14 - 2 + 7) * scale, box["y"] + 6 * scale)
+                page.wait_for_timeout(400)
+                for key in menu_keys("settings") + ["ArrowRight"] + ["ArrowDown"] * 3:  # Settings: Language, Controls, Work as, Have a code?
+                    page.keyboard.press(key)
+                    page.wait_for_timeout(120)
+                page.keyboard.press("Enter")
+                page.wait_for_timeout(800)
+                check(gate_open(page) and page.locator(".pg-code").count() == 1 and page.locator(".pg-buy").count() == 0, "ios: Settings > Have a code? opens the code field alone, no buy button")
+                text = page.locator(".pg-root").inner_text()
+                check("Have a code?" in text and "website" not in text.lower() and "€" not in text and "Bazibo" not in text, f"ios: the field names no website, price or other app: {text!r}")
+                msg = enter_code(page, nines)
+                check("Unlocked" in msg and game_save(page)["unlock"] == nines, f"ios: a NINES1 code unlocks: {msg!r}")
+                shots.append(shot(page, "paygate-bazibo-ios.png"))
+                page.wait_for_timeout(1500)
+                ctx.close()
+                check(counted == [], f"the apps never send a code: {len(counted)} calls")
                 check(not errors, f"no page errors {errors}")
             finally:
                 browser.close()

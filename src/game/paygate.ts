@@ -5,7 +5,7 @@
 
 import { type Billing, codeBilling, codeMessage, noBilling } from '../core/billing';
 import { browserEnv, nativeBilling } from './billing-native';
-import { CODE_ACTIVATION } from '../core/flags';
+import { BAZIBO_CODE, CODE_ACTIVATION } from '../core/flags';
 import { ANNOUNCE_DATE, IOS_PURCHASE, PAYWALL_ANNOUNCED, PAYWALL_ENABLED, SUPPORTER_PRICE } from '../core/paywall';
 import { type NativePlatform, nativePlatform } from './native';
 import { ACTIVE_PUBLIC_KEY, APPSTORE_UNLOCK, MAX_INPUT, type Subtle, type VerifyOptions } from '../core/unlock';
@@ -30,7 +30,8 @@ const IOS_NO_STORE: Billing = { ...noBilling, store: APPSTORE_UNLOCK };
  * How this build sells the unlock. The website: a code (core/unlock.ts; a web shop for codes comes
  * later). The Android app: Google Play Billing; the iOS app: the App Store, only while IOS_PURCHASE is
  * on (game/billing-native.ts), one adapter for the whole app, so the plugin is set up once. With the
- * gate off: nothing anywhere. The iOS app never gets the code (App Review Guideline 3.1.1).
+ * gate off: nothing anywhere. The iOS app never gets the website's code billing (App Review Guideline 3.1.1); a code
+ * the player already has comes in through appCodeEntry (release flag baziboCode), below.
  */
 export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED, shell: NativePlatform | null = nativePlatform(), iosOn: boolean = IOS_PURCHASE): Billing {
   if (!enabled) return noBilling;
@@ -39,6 +40,23 @@ export function billingFor(app: boolean, enabled: boolean = PAYWALL_ENABLED, she
   if (shell === 'ios' && !iosOn) return IOS_NO_STORE;
   const target: NativePlatform = shell === 'ios' ? 'ios' : 'android';
   return (native[target] ??= nativeBilling(browserEnv, target));
+}
+
+/**
+ * Does this app take a code the player already has (release flag baziboCode; Mark's mail of 29 Dec 2026, "ja, ook in
+ * de apps. doen", AGENTS.md rule 3)? As Cortibo's and Bazibo's apps do: a NINES1 or BZB1 code bought elsewhere is
+ * checked offline and opens the same supporter unlock that the store sells (Google Play's payments policy section 4;
+ * App Store Review Guideline 3.1.3(b), multiplatform services). Where:
+ *   'android'  on the gate screen under Buy and Restore, and as the menu's "Have a code?"
+ *   'ios'      the menu's "Have a code?" only: never under Apple's buy button (as Cortibo's iOS app)
+ *   null       the website (it has its own field), or a build without the flag: no code entry in an app
+ * Never a price, a link or the website in it, and never a request: the app only redeems.
+ */
+export function appCodeEntry(app: boolean, shell: NativePlatform | null = nativePlatform(), flag: boolean = BAZIBO_CODE, enabled: boolean = PAYWALL_ENABLED, iosOn: boolean = IOS_PURCHASE): 'android' | 'ios' | null {
+  if (!flag || !app || !enabled) return null;
+  // 3.1.3(b): a code only while the same unlock is for sale as the in-app purchase
+  if (shell === 'ios') return iosOn ? 'ios' : null;
+  return 'android';
 }
 
 /** The key of the one-time notice, next to the save (never in it: it is about this device). */

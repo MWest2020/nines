@@ -7,8 +7,9 @@
 //                      purchase record, read on the device, is the answer. Tests use mockStore.
 //   the app (iOS)      the App Store, the same product id, through the same plugin (StoreKit; #98,
 //                      docs/how-to/ios.md), while core/paywall.ts IOS_PURCHASE is on. Its unlock is
-//                      'appstore' in the save, Google Play's 'play'. No web price, code field or
-//                      link to buying elsewhere in it (App Review Guideline 3.1.1).
+//                      'appstore' in the save, Google Play's 'play'. No web price or link to
+//                      buying elsewhere in it (App Review Guideline 3.1.1); a code the player already
+//                      has only in Settings, behind baziboCode (game/paygate.ts appCodeEntry).
 //   the website        a web unlock code (codeBilling): bought through Stripe, mailed, entered or
 //                      opened from the mail's link, checked offline. Never offered in the app
 //                      (Google Play's payments policy: no other way to pay for digital goods in an
@@ -96,10 +97,13 @@ export function codeBilling(price: string): Billing {
 
 /** What a player sees after entering a code: the locale key of the answer. With the release flag baziboCode
  *  "not a code" names both prefixes (its text ships only with the flag). */
-export function codeMessage(r: Verified, bazibo: boolean = BAZIBO_CODE): string {
+export function codeMessage(r: Verified, bazibo: boolean = BAZIBO_CODE, app: 'android' | 'ios' | null = null): string {
   if (r.ok) return 'ui.paygate.code_ok';
   switch (r.reason) {
     case 'unsupported':
+      // in an app the WebView is the browser: Android System WebView 137+, or iOS 17+ (as Bazibo and Cortibo say)
+      if (bazibo && app === 'android') return 'ui.paygate.code_unsupported_android';
+      if (bazibo && app === 'ios') return 'ui.paygate.code_unsupported_ios';
       return 'ui.paygate.code_unsupported';
     case 'revoked':
       return 'ui.paygate.code_revoked';

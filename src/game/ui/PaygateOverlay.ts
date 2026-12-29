@@ -2,10 +2,12 @@
 // costs, that early players pass for free, and the way in: in the app Buy and Restore (Google Play
 // Billing), on the website a field for the code from the mail. Opened by walking into the Medior
 // gate or asking the taxi for a town behind it, and from the menu; only while the gate is on.
+// With the release flag baziboCode the apps take a code the player already has too (Mark, 29 Dec 2026): the
+// Android app under Buy and Restore, both apps from the menu's "Have a code?" (codeOnly), as Cortibo's apps do.
 //
 // The website's code is checked offline (core/unlock.ts) and written into the save, which is
-// saved at once; the world drops the barrier when the save changes. The app never shows the code
-// field or mentions the website's price (Google Play's payments policy).
+// saved at once; the world drops the barrier when the save changes. The app never mentions the website
+// or its price (Google Play's payments policy; App Store Review Guideline 3.1.1).
 
 import type { Billing, BillingReason } from '../../core/billing';
 import { codeMessage, storeText } from '../../core/billing';
@@ -44,8 +46,17 @@ const btn = (cls: string, text: string, onClick: () => void): HTMLButtonElement 
   return b;
 };
 
+/** How the screen opens: `appCode` says whether this app takes a code (game/paygate.ts appCodeEntry: 'android' on
+ *  this screen, 'ios' only from the menu); `codeOnly` is the menu's "Have a code?": the field alone, no price, no buy. */
+export interface PaygateOptions {
+  appCode?: 'android' | 'ios' | null;
+  codeOnly?: boolean;
+}
+
 /** Show the gate screen; resolves when the player closes it (button, Escape or Android back). */
-export function openPaygate(store: GameStore, t: Translate, billing: Billing, toast?: (key: string) => void): Promise<void> {
+export function openPaygate(store: GameStore, t: Translate, billing: Billing, toast?: (key: string) => void, opts: PaygateOptions = {}): Promise<void> {
+  const appCode = BAZIBO_CODE ? (opts.appCode ?? null) : null;
+  const codeOnly = appCode !== null && opts.codeOnly === true;
   return new Promise((resolve) => {
     const before = document.activeElement;
     const root = el('div', 'pg-root');
@@ -54,7 +65,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
     root.setAttribute('aria-labelledby', 'pg-title');
     const win = el('div', 'pg-window');
     const head = el('header', 'pg-head');
-    const title = el('h2', 'pg-title', t('ui.paygate.title'));
+    const title = el('h2', 'pg-title', t(codeOnly ? 'ui.paygate.have_code' : 'ui.paygate.title'));
     title.id = 'pg-title';
     const close = btn('pg-close', t('ui.close'), () => done());
     head.append(title, close);
@@ -74,9 +85,38 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
     const gets = el('ul', 'pg-gets');
     for (const k of ['ui.paygate.get.city', 'ui.paygate.get.paths', 'ui.paygate.get.branches', 'ui.paygate.get.later']) gets.append(el('li', 'pg-get', t(k)));
 
+    /** The code field and its Unlock button (the website's, and an app's with appCode). */
+    function codeRow(): HTMLDivElement {
+      const input = el('input', 'pg-code');
+      input.type = 'text';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.maxLength = MAX_INPUT;
+      input.setAttribute('aria-label', t('ui.paygate.code_label'));
+      input.placeholder = 'NINES1.…';
+      const go = btn(`pg-redeem${appCode === 'android' && !codeOnly ? '' : ' pg-primary'}`, t('ui.paygate.redeem'), () => void redeem(input.value));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          void redeem(input.value);
+        }
+      });
+      const row = el('div', 'pg-row');
+      row.append(input, go);
+      return row;
+    }
+
     function render(): void {
       const through = passes();
       body.replaceChildren();
+      // the menu's "Have a code?" in an app (release flag baziboCode): only the field. No price, no buy button, no
+      // website and no other app named before a code is in (Bazibo's store compliance note, rule 6)
+      if (codeOnly) {
+        if (through) body.append(el('p', 'pg-lead pg-through', t(through === 'early' ? 'ui.paygate.through_early' : 'ui.paygate.through_unlocked')));
+        else body.append(el('p', 'pg-lead', t('ui.paygate.app_code_hint')), codeRow());
+        body.append(msg);
+        return;
+      }
       if (through) {
         body.append(el('p', 'pg-lead pg-through', t(through === 'early' ? 'ui.paygate.through_early' : 'ui.paygate.through_unlocked')), gets);
         // a purchase from this app's store can be checked again here: Restore is the store's definitive
@@ -103,22 +143,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
         el('p', 'pg-early', t('ui.paygate.early')),
       );
       if (billing.kind === 'code') {
-        const input = el('input', 'pg-code');
-        input.type = 'text';
-        input.autocomplete = 'off';
-        input.spellcheck = false;
-        input.maxLength = MAX_INPUT;
-        input.setAttribute('aria-label', t('ui.paygate.code_label'));
-        input.placeholder = 'NINES1.…';
-        const go = btn('pg-redeem pg-primary', t('ui.paygate.redeem'), () => void redeem(input.value));
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            void redeem(input.value);
-          }
-        });
-        const row = el('div', 'pg-row');
-        row.append(input, go);
+        const row = codeRow();
         // the website's buy button (release flag webShop; null in an app and in a build without it), the code
         // field, and the notice that the code is counted once (release flag codeActivation)
         // (both flags are build-time constants: a build without them carries none of these branches)
@@ -138,14 +163,18 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
         if (CODE_ACTIVATION) hint = 'ui.paygate.web_buy_counted';
         if (WEB_SHOP && shopped) hint = 'ui.paygate.web_buy_shop';
         body.append(row, el('p', 'pg-hint', t(hint)));
-        // a Bazibo code opens Nines too (release flag baziboCode; the website only: the apps have no code field),
-        // checked on this device and never counted at our issuer
+        // a Bazibo code opens Nines too (release flag baziboCode; this line on the website only: the apps name no other app
+        // before a code is in), checked on this device and never counted at our issuer
         if (BAZIBO_CODE) body.append(el('p', 'pg-hint pg-bazibo', t('ui.paygate.bazibo_note')));
         body.append(msg);
       } else {
         const row = el('div', 'pg-row');
         row.append(btn('pg-buy pg-primary', price ? t('ui.paygate.buy', { price }) : t('ui.paygate.buy_plain'), () => void buy()), btn('pg-restore', t('ui.paygate.restore'), () => void restore()));
-        body.append(row, msg);
+        body.append(row);
+        // the Android app takes a code the player already has, under Buy and Restore (as Cortibo's and Bazibo's):
+        // the words "Have a code?" and the field, nothing about where to get one. Never in the iOS app's offer
+        if (appCode === 'android') body.append(el('h3', 'pg-sub', t('ui.paygate.have_code')), codeRow());
+        body.append(msg);
       }
     }
 
@@ -162,7 +191,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
           close.focus();
           // counted once on this device (release flag codeActivation); only an explicit "too many devices" or
           // "revoked" takes the unlock out again, and says so here
-          if (CODE_ACTIVATION) {
+          if (CODE_ACTIVATION && appCode === null) {
             await checkActivation(store, {
               toast: (key: string) => {
                 // the screen may be closed by now: then the game's own toast says why the unlock went
@@ -173,7 +202,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
               },
             }, true).catch(() => undefined);
           }
-        } else say(codeMessage(r), true);
+        } else say(codeMessage(r, BAZIBO_CODE, appCode), true);
       } finally {
         busy = false;
       }
@@ -247,6 +276,6 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
     const unback = pushBack(done);
     render();
     document.body.append(root);
-    (body.querySelector<HTMLElement>('.pg-code, .pg-primary') ?? close).focus();
+    (body.querySelector<HTMLElement>(appCode === 'android' && !codeOnly ? '.pg-primary' : '.pg-code, .pg-primary') ?? close).focus();
   });
 }

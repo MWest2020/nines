@@ -82,6 +82,8 @@ export interface GameApi {
   /** The supporter gate's screen (PaygateOverlay.ts): what the unlock gives and the way in. Only
    *  ever opened while the gate is on (core/paywall.ts). */
   openPaygate(): Promise<void>;
+  /** An app's "Have a code?" (release flag baziboCode): the code field alone (PaygateOverlay, codeOnly). */
+  openCodeEntry(): Promise<void>;
   /** A short line over the world, such as "+€150". */
   toast(key: string, params?: Params): void;
 

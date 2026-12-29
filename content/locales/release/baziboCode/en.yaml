@@ -1,5 +1,10 @@
 # Global strings of a Bazibo code as the supporter unlock, shipped only while the release flag baziboCode is on
 # (src/core/flags.ts; Mark's mail of 29 Dec 2026): the gate screen's line about it and "not a code" with both prefixes.
-# The website only: the apps have no code field.
+# The note and its line are the website's; the apps' own texts are below.
 ui.paygate.bazibo_note: "Bought the full version of Bazibo? That code (it starts with BZB1.) opens Nines too. It is checked on this device and sent nowhere."
 ui.paygate.code_format_bazibo: "That is not an unlock code. An unlock code starts with NINES1. or BZB1."
+# The apps (Mark's mail of 29 Dec 2026, "ja, ook in de apps. doen"): the menu's "Have a code?" and an old WebView. No
+# website, price or other app named before a code is in (Bazibo's store compliance note, rules 4 and 6).
+ui.paygate.app_code_hint: "Already have a code for the supporter unlock? Enter it here. It is checked on this device."
+ui.paygate.code_unsupported_android: "This device cannot check the code yet. Update Android System WebView in Google Play, then try again."
+ui.paygate.code_unsupported_ios: "Update your iPhone or iPad to iOS 17 or later to use a code."

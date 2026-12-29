@@ -1,4 +1,9 @@
 # Globale teksten van een Bazibo-code als supporter-unlock, alleen in een build met de release-flag baziboCode
-# (src/core/flags.ts; Marks mail van 29 dec 2026). Alleen de website: de apps hebben geen codeveld.
+# (src/core/flags.ts; Marks mail van 29 dec 2026). De notitie en haar regel zijn van de website; de eigen teksten van de apps staan hieronder.
 ui.paygate.bazibo_note: "De volledige versie van Bazibo gekocht? Die code (hij begint met BZB1.) opent Nines ook. Hij wordt op dit apparaat gecontroleerd en nergens heen gestuurd."
 ui.paygate.code_format_bazibo: "Dat is geen unlockcode. Een unlockcode begint met NINES1. of BZB1."
+# De apps (Marks mail van 29 dec 2026, "ja, ook in de apps. doen"): "Al een code?" in het menu en een oude WebView. Geen
+# website, prijs of andere app genoemd voordat er een code is (Bazibo's store compliance note, regels 4 en 6).
+ui.paygate.app_code_hint: "Heb je al een code voor de supporter-unlock? Vul hem hier in. Hij wordt op dit apparaat gecontroleerd."
+ui.paygate.code_unsupported_android: "Dit apparaat kan de code nog niet controleren. Werk Android System WebView bij via Google Play en probeer het opnieuw."
+ui.paygate.code_unsupported_ios: "Werk je iPhone of iPad bij naar iOS 17 of nieuwer om een code te gebruiken."

@@ -122,7 +122,15 @@ that breaks one.
    the Unlock button. Offline first: only the server's explicit "limit" or "revoked" takes the unlock out.
    Behind the release flag `webShop`, and only on the website, the gate screen may carry one outbound link:
    our Stripe Payment Link (`tools/webshop/links.json`), a plain link the player taps. Never in an app: the
-   Android and iOS apps never send a code, never show the link, the web price or the code field.
+   Android and iOS apps never send a code, never show the link or the web price.
+   **Scoped exception (Mark, 29 Dec 2026, issue #192, his mail "ja, ook in de apps. doen"):** behind the release
+   flag `baziboCode`, the apps take a code the player already has (a NINES1 code, or a Bazibo `BZB1.` code), as
+   Cortibo's and Bazibo's apps do: checked offline on the device and stored like a web code, never sent anywhere.
+   The Android app shows the field under Buy and Restore on the gate screen and in the menu's Settings as "Have a
+   code?"; the iOS app only in Settings, never under Apple's buy button (App Store Review Guideline 3.1.3(b),
+   multiplatform services: the same unlock stays for sale as the in-app purchase). No price, link, website or other
+   app is named in it before a code is in (Google Play's payments policy section 4; Guideline 3.1.1; Bazibo's
+   `docs/reference/store-compliance.md`). Everything else above still holds in the apps.
    Every network feature is opt-in (off until the player turns it on), documented in
    ARCHITECTURE.md and PLAY_STORE.md (Data safety) before it ships, and approved by Mark when it
    adds a server or a public endpoint. Until such a feature lands the game makes no requests
@@ -195,8 +203,9 @@ browsers.
 - The app id is `work.westerweel.nines` (Mark, 26 Nov 2026), configurable with `NINES_APP_ID`.
 - The iOS app (#98) is built only by `.github/workflows/ios.yml` and goes to TestFlight only; a
   submission to App Review, and copying signing secrets into a repository, wait for Mark's word. In the
-  iOS app buying goes through the App Store only: no web price, code field or link to another way to
-  pay ([docs/how-to/ios.md](docs/how-to/ios.md)).
+  iOS app buying goes through the App Store only: no web price or link to another way to pay, and a code
+  field only in Settings behind the release flag `baziboCode` (rule 3's exception of 29 Dec 2026;
+  [docs/how-to/ios.md](docs/how-to/ios.md)).
 - GitHub Pages deploys main to https://mwest2020.github.io/nines/ (Mark's "mag openbaar", 26 Nov
   2026). Two previews on their own Cloudflare Pages projects (`*.pages.dev`, noindex, a password on the
   barrier) are the only others: the observatory's (Mark, 9 Dec 2026: "Ja, maar dit enkel beschikbaar voor
