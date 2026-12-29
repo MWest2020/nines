@@ -10,7 +10,7 @@
 import type { Billing, BillingReason } from '../../core/billing';
 import { codeMessage, storeText } from '../../core/billing';
 import type { Translate } from '../../core/i18n';
-import { priceLine } from '../../core/paywall';
+import { hasUnlock, priceLine } from '../../core/paywall';
 import { MAX_INPUT, PLAY_UNLOCK } from '../../core/unlock';
 import { pushBack } from '../back';
 import type { GameStore } from '../store';
@@ -69,7 +69,7 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
       msg.classList.toggle('bad', bad);
     };
 
-    const passes = (): 'early' | 'unlocked' | null => (store.game.earlyPlayer ? 'early' : store.game.unlock !== null ? 'unlocked' : null);
+    const passes = (): 'early' | 'unlocked' | null => (store.game.earlyPlayer ? 'early' : hasUnlock(store.game) ? 'unlocked' : null);
 
     const gets = el('ul', 'pg-gets');
     for (const k of ['ui.paygate.get.city', 'ui.paygate.get.paths', 'ui.paygate.get.branches', 'ui.paygate.get.later']) gets.append(el('li', 'pg-get', t(k)));

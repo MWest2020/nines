@@ -164,11 +164,13 @@
 // (src/game/activation.ts), so the flag adds no request, no CSP entry and no privacy section beyond one line that
 // says so. Web only, like the NINES1 code: the Android and iOS apps have no code field (AGENTS.md rule 3), so the
 // stores see no change. A build-time constant (BAZIBO_CODE, vite.config.ts defines __NINES_BAZIBO_CODE__): a build
-// without the flag carries neither Bazibo's key nor the flag's texts (tools/check-dist.mjs), treats a BZB1 code as
-// no code at all, as before, and repairs one in a save to null. A preview turns it on: NINES_RELEASE=baziboCode (the
-// hints preview). Rollback: set it false (a save opened by a Bazibo code locks again at the gate; the code is still
-// in the buyer's mail and opens it again once the flag is back). To drop it: delete the flag, the BAZIBO_* parts of
-// src/core/unlock.ts, content/locales/release/baziboCode and the code that names BAZIBO_CODE.
+// without the flag carries neither Bazibo's key nor the flag's texts (tools/check-dist.mjs) and takes a BZB1 code as
+// no code at all, as before; a BZB1 code already in a save stays there, dormant (core/unlock.ts activeUnlock: it
+// opens nothing, it is not checked, it is not deleted). A preview turns it on: NINES_RELEASE=baziboCode (the hints
+// preview). Rollback: set it false (a save opened by a Bazibo code locks again at the gate, and opens again, with
+// nothing lost, once the flag is back; a NINES1 code or a store purchase in the meantime takes the dormant code's
+// place). To drop it: delete the flag, the BAZIBO_* parts of src/core/unlock.ts, activeUnlock,
+// content/locales/release/baziboCode and the code that names BAZIBO_CODE.
 //
 // NINES_RELEASE (vite.config.ts) names release flags to turn on for one build, comma-separated; the
 // build passes them in as __NINES_RELEASE__, and such a build never goes into dist/.

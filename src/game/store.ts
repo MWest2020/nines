@@ -351,7 +351,8 @@ export class GameStore {
    */
   async redeemCode(input: string, options: unlock.VerifyOptions): Promise<unlock.Verified> {
     const r = await unlock.verifyCode(input, options);
-    if (r.ok && this.state.unlock === null) this.setUnlock({ ...this.state, unlock: r.code });
+    // a dormant BZB1 code (a build without the release flag baziboCode) opens nothing, so a good code takes its place
+    if (r.ok && unlock.activeUnlock(this.state.unlock, options.bazibo) === null) this.setUnlock({ ...this.state, unlock: r.code });
     return r;
   }
 

@@ -31,7 +31,8 @@
 // Its own revocation list (BAZIBO_REVOKED, a copy of Bazibo's web/js/revoked.js, as Cortibo keeps one): a NINES1
 // id never revokes a BZB1 code, nor the other way round. Nothing is sent: a BZB1 code is never counted at our
 // issuer (core/activation.ts countableCode), so the flag adds no request. With the flag off a BZB1 code is not a
-// code here at all ('format'), as before, and one in a save is repaired to null (repairUnlock).
+// code here at all ('format'), as before; one already in a save stays there but opens nothing (dormant: activeUnlock),
+// so turning the flag off and on again loses no unlock.
 
 import { BAZIBO_CODE } from './flags';
 import type { GameState } from './save';
@@ -98,6 +99,15 @@ export type CodeFamily = 'nines' | 'bazibo';
 /** The family of a string with a code's prefix (no other check). */
 export const familyOf = (code: string): CodeFamily => (code.startsWith(BAZIBO_PREFIX) ? 'bazibo' : 'nines');
 
+/**
+ * The save's unlock as far as this build honours it: a BZB1 code in a build without the release flag baziboCode is
+ * dormant (kept in the save, so a rollback of the flag loses nothing, but it opens nothing: null here); every other
+ * value as it is. The gate, the HUD and a new code ask this, never `unlock !== null` itself.
+ */
+export function activeUnlock(unlock: string | null, bazibo: boolean = BAZIBO_CODE): string | null {
+  return unlock !== null && !bazibo && unlock.startsWith(BAZIBO_PREFIX) ? null : unlock;
+}
+
 // ---------- base64url, strict ----------
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
@@ -154,7 +164,13 @@ export function extractCode(input: unknown, bazibo: boolean = BAZIBO_CODE): stri
   const at = text.indexOf('#');
   if (/^https?:\/\//i.test(text) && at > 0) {
     const code = new URLSearchParams(text.slice(at + 1)).get('unlock');
-    return typeof code === 'string' && isCode(code) ? code : null;
+    if (typeof code === 'string' && isCode(code)) return code;
+  }
+  // bazibo.nl's older mail link, with ?unlock= (Bazibo's own verifier takes it): a BZB1 code only, NINES1 as before
+  const q = text.indexOf('?');
+  if (bazibo && /^https?:\/\//i.test(text) && q > 0) {
+    const code = new URLSearchParams(text.slice(q + 1, at > q ? at : undefined)).get('unlock');
+    if (typeof code === 'string' && code.startsWith(BAZIBO_PREFIX)) return code;
   }
   return null;
 }
@@ -259,14 +275,15 @@ export async function verifyCode(input: unknown, { publicKey = ACTIVE_PUBLIC_KEY
 
 /**
  * The save's `unlock` as loaded (core/save.ts deserialize): 'play', or a string with the shape of a
- * code (a BZB1 code only with the release flag baziboCode); anything else (true, a number, a garbled or foreign code, an object) is repaired to null:
+ * code (a BZB1 code too, in every build: without the release flag baziboCode it is kept but dormant); anything else (true, a number, a garbled or foreign code, an object) is repaired to null:
  * never a free pass. The signature is checked later, at start (checkStoredCode), because WebCrypto
  * is asynchronous.
  */
-export function repairUnlock(value: unknown, bazibo: boolean = BAZIBO_CODE): string | null {
+export function repairUnlock(value: unknown): string | null {
   if (isStoreUnlock(value)) return value;
-  if (typeof value !== 'string' || !(value.startsWith(CODE_PREFIX) || (bazibo && value.startsWith(BAZIBO_PREFIX)))) return null;
-  const p = parseCode(value, bazibo);
+  if (typeof value !== 'string' || !(value.startsWith(CODE_PREFIX) || value.startsWith(BAZIBO_PREFIX))) return null;
+  // a BZB1 code's shape is kept in every build: without the flag it is dormant (activeUnlock), never deleted
+  const p = parseCode(value, true);
   return p.ok && p.code === value ? value : null;
 }
 
@@ -277,6 +294,8 @@ export function repairUnlock(value: unknown, bazibo: boolean = BAZIBO_CODE): str
  */
 export async function checkStoredCode<G extends Pick<GameState, 'unlock'>>(game: G, options: VerifyOptions): Promise<G> {
   if (game.unlock === null || isStoreUnlock(game.unlock)) return game;
+  // a dormant BZB1 code (no flag in this build, so no key to check it with) is left as it is: it opens nothing
+  if (activeUnlock(game.unlock, options.bazibo ?? BAZIBO_CODE) === null) return game;
   const r = await verifyCode(game.unlock, options);
   if (r.ok || r.reason === 'unsupported') return game;
   return { ...game, unlock: null };
@@ -289,7 +308,8 @@ export async function checkStoredCode<G extends Pick<GameState, 'unlock'>>(game:
  * brought from another account's device): that store's own marker is taken back; the other store's
  * marker and a web code stay (this store cannot know about them). Never touches anything but `unlock`.
  */
-export function applyStoreAnswer<G extends Pick<GameState, 'unlock'>>(game: G, owned: boolean, store: StoreUnlock = PLAY_UNLOCK): G {
-  if (owned) return game.unlock === null ? { ...game, unlock: store } : game;
+export function applyStoreAnswer<G extends Pick<GameState, 'unlock'>>(game: G, owned: boolean, store: StoreUnlock = PLAY_UNLOCK, bazibo: boolean = BAZIBO_CODE): G {
+  // a dormant BZB1 code opens nothing here, so the store's own unlock takes its place
+  if (owned) return activeUnlock(game.unlock, bazibo) === null ? { ...game, unlock: store } : game;
   return game.unlock === store ? { ...game, unlock: null } : game;
 }

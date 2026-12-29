@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { codeBilling, codeMessage, mockStore, noBilling } from '../../src/core/billing';
+import { hasUnlock } from '../../src/core/paywall';
 import { BAZIBO_CODE } from '../../src/core/flags';
 import { memoryStorage, openSave } from '../../src/core/persist';
 import { deserialize, MIGRATIONS, newGame, SAVE_KEY, SAVE_VERSION, serialize } from '../../src/core/save';
@@ -18,6 +19,7 @@ import { checkSave, decodeCode, encodeCode, TransferRefused } from '../../src/co
 import {
   ACTIVE_BAZIBO_KEY,
   ACTIVE_PUBLIC_KEY,
+  activeUnlock,
   applyStoreAnswer,
   BAZIBO_CODE_CHARS,
   BAZIBO_CONTEXT,
@@ -187,15 +189,19 @@ describe('the unlock in the save (format 7)', () => {
       const g = { ...newGame('en', 2, true), unlock };
       expect(deserialize(serialize(g), 'en')).toEqual({ kind: 'ok', game: g });
     }
-    // the release flag baziboCode is off here (src/core/flags.json): a BZB1 code in a save is repaired off as well
-    const bazibo = await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.');
-    for (const bad of [true, 1, 'yes', 'PLAY', '', {}, ['play'], `${code}x`, code.replace('NINES1.', 'BZB1.'), bazibo, null, undefined]) {
+    for (const bad of [true, 1, 'yes', 'PLAY', '', {}, ['play'], `${code}x`, code.replace('NINES1.', 'BZB2.'), null, undefined]) {
       const raw = JSON.stringify({ format: 'nines-save', version: 7, game: { ...newGame('en', 2, true), unlock: bad } });
       const out = deserialize(raw, 'en');
       expect(out.kind === 'ok' && out.game.unlock, JSON.stringify(bad)).toBeNull();
       expect(out.kind === 'ok' && out.game.earlyPlayer).toBe(false);
     }
     expect(repairUnlock(code)).toBe(code);
+    // a BZB1-shaped string (here a NINES1 code with the other prefix) is kept, but never a pass: without the release
+    // flag baziboCode it is dormant, with it the signature check at start takes it out (tests below)
+    const shaped = code.replace('NINES1.', 'BZB1.');
+    const raw = JSON.stringify({ format: 'nines-save', version: 7, game: { ...newGame('en', 2, true), unlock: shaped } });
+    const out = deserialize(raw, 'en');
+    expect(out.kind === 'ok' && [out.game.unlock, hasUnlock(out.game), out.game.earlyPlayer]).toEqual([shaped, false, false]);
   });
 
   it('at start a forged code (right shape, wrong signature) is taken out; play stays; an old browser keeps it', async () => {
@@ -415,18 +421,46 @@ describe('a Bazibo code (release flag baziboCode)', () => {
     const p = parseCode(code, true);
     expect(p.ok && p.family).toBe('nines');
     expect(await verifyCode(code, { ...on(), revoked: ['2a31383f464d545b6269'] })).toEqual({ ok: false, reason: 'revoked' });
-    expect(repairUnlock(code, true)).toBe(code);
-    expect(repairUnlock(code, false)).toBe(code);
+    expect(repairUnlock(code)).toBe(code);
   });
 
-  it('stored like a web code: kept in the save and through a transfer with the flag; repaired off without it', async () => {
+  it("bazibo.nl's older ?unlock= link: a BZB1 code only, with the flag; NINES1 keeps the fragment only", async () => {
     const code = await bzb();
-    expect(repairUnlock(code, true)).toBe(code);
-    expect(repairUnlock(code, false)).toBeNull();
-    expect(repairUnlock(`${code}x`, true)).toBeNull();
+    expect(extractCode(`https://bazibo.nl/?unlock=${code}`, true)).toBe(code);
+    expect(extractCode(`https://bazibo.nl/?lang=en&unlock=${code}#top`, true)).toBe(code);
+    expect(extractCode(`https://bazibo.nl/?unlock=${code}`, false)).toBeNull();
+    const nines = await sign(payload());
+    expect(extractCode(`https://worldofnines.com/play/?unlock=${nines}`, true)).toBeNull();
+    expect(extractCode(`https://worldofnines.com/play/?unlock=${nines}`, false)).toBeNull();
+  });
+
+  it('stored like a web code with the flag; without it kept but dormant, so a rollback loses nothing', async () => {
+    const code = await bzb();
+    expect(repairUnlock(code)).toBe(code);
+    expect(repairUnlock(`${code}x`)).toBeNull();
+    expect(repairUnlock(code.replace('BZB1.', 'BZB2.'))).toBeNull();
+    // this build has the flag off: the save keeps the code through a load, but it opens nothing
+    const raw = JSON.stringify({ format: 'nines-save', version: 7, game: { ...newGame('en', 2, true), unlock: code } });
+    const loaded = deserialize(raw, 'en');
+    expect(loaded.kind === 'ok' && loaded.game.unlock).toBe(code);
+    expect(activeUnlock(code)).toBeNull();
+    expect(activeUnlock(code, true)).toBe(code);
+    expect(hasUnlock({ unlock: code })).toBe(false);
+    expect(hasUnlock({ unlock: code }, true)).toBe(true);
+    const nines = await sign(payload());
+    for (const u of [nines, PLAY_UNLOCK, 'appstore']) expect([activeUnlock(u), activeUnlock(u, true), hasUnlock({ unlock: u })]).toEqual([u, u, true]);
+    expect(hasUnlock({ unlock: null }, true)).toBe(false);
     const g = newGame('en', 1, true);
     expect((await checkStoredCode({ ...g, unlock: code }, on())).unlock).toBe(code);
-    expect((await checkStoredCode({ ...g, unlock: code }, off())).unlock).toBeNull();
+    // off: not checked (there is no key) and not taken out, also when it is forged; with the flag back it opens again
+    expect((await checkStoredCode({ ...g, unlock: code }, off())).unlock).toBe(code);
+    const forgedDormant = await bzb(payload(), other.privateKey);
+    expect((await checkStoredCode({ ...g, unlock: forgedDormant }, off())).unlock).toBe(forgedDormant);
+    expect((await checkStoredCode({ ...g, unlock: forgedDormant }, on())).unlock).toBeNull();
+    // a store's "owned" replaces a dormant code, never an active one; "not owned" leaves either alone
+    expect(applyStoreAnswer({ unlock: code }, true, PLAY_UNLOCK, false).unlock).toBe(PLAY_UNLOCK);
+    expect(applyStoreAnswer({ unlock: code }, true, PLAY_UNLOCK, true).unlock).toBe(code);
+    expect(applyStoreAnswer({ unlock: code }, false, PLAY_UNLOCK, false).unlock).toBe(code);
     // an old browser keeps it, as it keeps a NINES1 code
     expect((await checkStoredCode({ ...g, unlock: code }, { ...on(), subtle: undefined })).unlock).toBe(code);
     // the game's store: redeemed, saved at once, never an early player
@@ -439,6 +473,12 @@ describe('a Bazibo code (release flag baziboCode)', () => {
     expect(store.game.unlock).toBe(code);
     expect(store.game.earlyPlayer).toBe(false);
     expect(JSON.parse(st.data.get(SAVE_KEY)!).game.unlock).toBe(code);
+    // a second code changes nothing while the first opens; a NINES1 code takes a dormant BZB1 code's place
+    const second = await sign(payload({ 6: 99 }));
+    await store.redeemCode(second, on());
+    expect(store.game.unlock).toBe(code);
+    await store.redeemCode(second, off());
+    expect(store.game.unlock).toBe(second);
   });
 
   it("is never counted at our issuer: only Nines' own code is countable", async () => {

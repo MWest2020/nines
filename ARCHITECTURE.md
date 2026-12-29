@@ -1635,8 +1635,12 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   NINES1 code and checked at every start. Nothing is sent: `countableCode` (`src/core/activation.ts`) counts only
   NINES1 codes, so with `codeActivation` on a BZB1 code is still never posted to our issuer; no request, no CSP
   entry. The gate screen says "Bought the full version of Bazibo? That code (it starts with BZB1.) opens Nines too"
-  (website only). A build-time constant (`BAZIBO_CODE`): a build without the flag carries neither Bazibo's key nor
-  the flag's texts (`tools/check-dist.mjs`), takes a BZB1 code as no code, and repairs one in a save to null.
+  (website only). bazibo.nl's older `?unlock=` link form is taken for a BZB1 code too. A build-time constant
+  (`BAZIBO_CODE`): a build without the flag carries neither Bazibo's key nor the flag's texts
+  (`tools/check-dist.mjs`) and takes a BZB1 code as no code. A BZB1 code already in a save is kept there, dormant:
+  `activeUnlock` (`src/core/unlock.ts`) says it opens nothing, and the gate (`hasUnlock`), the HUD, a new code and a
+  store's "owned" all ask it, so turning the flag off and on again loses no unlock (a NINES1 code or a store
+  purchase entered meanwhile takes the dormant code's place).
   Never in an app: the Android and iOS apps have no code field (AGENTS.md rule 3); whether they should take a code
   as Cortibo's Android app does is Mark's decision, not this flag's. What it is worth: Bazibo's issuer counts a
   code's devices only where an app asks it to; Nines does not, so a shared BZB1 code opens Nines on any number of

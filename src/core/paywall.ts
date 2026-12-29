@@ -33,8 +33,10 @@
 // world's "is this map reachable" check. Battles that open a gate (the rate-limiter interview)
 // stay free: they ask gateWon, not townOpen.
 
+import { BAZIBO_CODE } from './flags';
 import flags from './paywall.json';
 import type { GameState } from './save';
+import { activeUnlock } from './unlock';
 
 // Replaced by vite.config.ts `define` ('on', 'off' or ''); absent when this file runs without Vite.
 declare const __NINES_PAYGATE__: string | undefined;
@@ -72,8 +74,9 @@ export function mayPassMediorGate(game: Pick<GameState, 'earlyPlayer'>, paid: bo
 }
 
 /** Does this save hold a supporter unlock (a Play purchase or a web code; core/unlock.ts checks
- *  its shape on load and the code's signature at start)? */
-export const hasUnlock = (game: Pick<GameState, 'unlock'>): boolean => game.unlock !== null;
+ *  its shape on load and the code's signature at start)? A BZB1 code counts only with the release flag
+ *  baziboCode (core/unlock.ts activeUnlock). */
+export const hasUnlock = (game: Pick<GameState, 'unlock'>, bazibo: boolean = BAZIBO_CODE): boolean => activeUnlock(game.unlock, bazibo) !== null;
 
 /** Is this town behind the gate? Every town after the first on the road (Junior Village). An
  *  unknown town is not (townOpen shuts it anyway). */
