@@ -103,9 +103,16 @@ describe('the privacy page', () => {
     const { releaseSections } = await import('../../tools/vite-plugin-site');
     const { ROOT } = await import('../helpers');
     const html = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8');
-    const base = { mentorHints: false, newGameIntro: false, codeActivation: false, webShop: false };
+    const base = { mentorHints: false, newGameIntro: false, codeActivation: false, webShop: false, baziboCode: false };
     const off = releaseSections(html, base);
-    expect(off).not.toMatch(/api\.westerweel\.work|Stripe/);
+    expect(off).not.toMatch(/api\.westerweel\.work|Stripe|BZB1|Bazibo/);
+    // a Bazibo code (release flag baziboCode) sends nothing: its section only says so
+    const bazibo = releaseSections(html, { ...base, baziboCode: true });
+    expect(bazibo).toContain('A Bazibo code (website only)');
+    expect(bazibo).toContain('Een Bazibo-code (alleen op de website)');
+    expect(bazibo).toContain('It is sent nowhere');
+    expect(bazibo).toContain('Hij wordt nergens heen gestuurd');
+    expect(bazibo).not.toMatch(/api\.westerweel\.work|Stripe/);
     const on = releaseSections(html, { ...base, codeActivation: true, webShop: true });
     expect(on).toContain('A supporter code is checked once (website only)');
     expect(on).toContain('Een supportercode wordt één keer gecontroleerd (alleen op de website)');

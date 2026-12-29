@@ -1,0 +1,4 @@
+# Globale teksten van een Bazibo-code als supporter-unlock, alleen in een build met de release-flag baziboCode
+# (src/core/flags.ts; Marks mail van 29 dec 2026). Alleen de website: de apps hebben geen codeveld.
+ui.paygate.bazibo_note: "De volledige versie van Bazibo gekocht? Die code (hij begint met BZB1.) opent Nines ook. Hij wordt op dit apparaat gecontroleerd en nergens heen gestuurd."
+ui.paygate.code_format_bazibo: "Dat is geen unlockcode. Een unlockcode begint met NINES1. of BZB1."

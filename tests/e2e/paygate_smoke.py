@@ -12,6 +12,11 @@ real key presses:
      still not an early player); the barrier is gone and the walk goes on into Medior City;
   3. an early player walks through the gate without seeing the screen;
   4. the deep link: index.html#unlock=<code> unlocks at start and the code leaves the address bar.
+  5. the release flag baziboCode (off in production): in the build above a Bazibo-shaped code (BZB1.) is no
+     code and the gate has no Bazibo line; a second test build with NINES_RELEASE=baziboCode and a throwaway
+     Bazibo key (NINES_BAZIBO_TEST_KEY) into test-results/dist-paygate-bazibo shows the line, refuses a BZB1
+     code over the wrong domain, a tampered one and one signed by Nines' key, unlocks with a valid BZB1 code
+     and with bazibo.nl's mail link at start, and still unlocks with a NINES1 code; nothing is sent.
 
 It fails on any request that leaves the origin and on any page error. By hand, under the memory
 cap from AGENTS.md (it builds first, then starts one browser):
@@ -41,6 +46,7 @@ from smoke import BASE, ROOT, Grid, Handler, Player, PAST_INTRO  # noqa: E402
 SHOTS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "test-results"
 CHROME = os.environ.get("CHROME")
 OUT = ROOT / "test-results" / "dist-paygate"
+OUT_BAZIBO = ROOT / "test-results" / "dist-paygate-bazibo"
 TOOL = ROOT / "tools" / "unlock" / "test-codes.mjs"
 DONE = ["disk-full", "service-down", "broken-pipeline", "night-pager", "friday-scope", "rate-limiter-interview"]
 
@@ -49,14 +55,19 @@ def node(*args: str) -> str:
     return subprocess.run(["node", str(TOOL), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def build(public_key: str) -> None:
+def build(public_key: str, bazibo_key: str = "") -> None:
     env = {**os.environ, "NINES_PAYGATE": "on", "NINES_UNLOCK_TEST_KEY": public_key}
-    env.pop("NINES_PAYGATE_ANNOUNCE", None)
-    subprocess.run(["npx", "vite", "build", "--outDir", str(OUT), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=env, check=True)
+    for k in ("NINES_PAYGATE_ANNOUNCE", "NINES_RELEASE", "NINES_BAZIBO_TEST_KEY"):
+        env.pop(k, None)
+    out = OUT
+    if bazibo_key:
+        env.update({"NINES_RELEASE": "baziboCode", "NINES_BAZIBO_TEST_KEY": bazibo_key})
+        out = OUT_BAZIBO
+    subprocess.run(["npx", "vite", "build", "--outDir", str(out), "--emptyOutDir", "--logLevel", "warn"], cwd=ROOT, env=env, check=True)
 
 
-def serve() -> tuple[http.server.ThreadingHTTPServer, str]:
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(OUT)))
+def serve(directory: Path = OUT) -> tuple[http.server.ThreadingHTTPServer, str]:
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(directory)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
 
@@ -118,6 +129,7 @@ def main() -> None:
     check(keys["publicKey"] in bundle and issuer not in bundle, "the test build carries the throwaway key, not the issuer's")
     good = node("sign", keys["seed"])
     other = node("sign", keys["seed"], "bazibo-unlock-v1")
+    bazibo_off = node("sign", keys["seed"], "bazibo-unlock-v1", "BZB1.")
     linked = node("sign", keys["seed"])
     # one character of the payload changed: a valid shape, a broken signature
     tampered = good[:10] + ("B" if good[10] != "B" else "C") + good[11:]
@@ -163,7 +175,11 @@ def main() -> None:
                 msg = enter_code(page, other)
                 check("not one of ours" in msg, f"a code for another domain is refused: {msg!r}")
                 msg = enter_code(page, "BZB1.not-a-nines-code")
-                check("not an unlock code" in msg, f"something else is not a code: {msg!r}")
+                check("not an unlock code" in msg and "BZB1" not in msg, f"something else is not a code: {msg!r}")
+                # the release flag baziboCode is off in this build (as in production): a well-formed Bazibo code is no code
+                msg = enter_code(page, bazibo_off)
+                check("not an unlock code" in msg, f"without the flag baziboCode a BZB1 code is no code: {msg!r}")
+                check(page.locator(".pg-bazibo").count() == 0, "without the flag the gate has no Bazibo line")
                 check(game_save(page)["unlock"] is None, "no refused code reached the save")
                 msg = enter_code(page, good)
                 check("Unlocked" in msg, f"a valid code unlocks: {msg!r}")
@@ -202,9 +218,88 @@ def main() -> None:
     finally:
         httpd.shutdown()
     check(outside == [], f"no request left the origin {outside}")
+    bazibo_flag(keys, shots)
     print("paygate smoke passed; screenshots:")
     for s in shots:
         print("  " + s)
+
+
+
+def bazibo_flag(keys: dict, shots: list[str]) -> None:
+    """The release flag baziboCode in a test build of its own: a Bazibo code opens the gate, NINES1 still does."""
+    bk = json.loads(node("keypair"))
+    build(keys["publicKey"], bk["publicKey"])
+    bundle = "".join(f.read_text() for f in (OUT_BAZIBO / "assets").glob("*.js"))
+    real = next(l for l in (ROOT / "src" / "core" / "unlock.ts").read_text().splitlines() if l.startswith("export const BAZIBO_PUBLIC_KEY")).split("'")[1]
+    check(bk["publicKey"] in bundle and real not in bundle, "the flag's test build carries the throwaway Bazibo key, not Bazibo's own")
+    plain = "".join(f.read_text() for f in (OUT / "assets").glob("*.js"))
+    check(real not in plain and bk["publicKey"] not in plain and "bazibo_note" not in plain, "the build without the flag carries no Bazibo key and none of its texts")
+    valid = node("sign", bk["seed"], "bazibo-unlock-v1", "BZB1.")
+    linked = node("sign", bk["seed"], "bazibo-unlock-v1", "BZB1.")
+    wrong_context = node("sign", bk["seed"], "nines-unlock-v1", "BZB1.")
+    nines_key = node("sign", keys["seed"], "bazibo-unlock-v1", "BZB1.")
+    tampered = valid[:12] + ("B" if valid[12] != "B" else "C") + valid[13:]
+    nines = node("sign", keys["seed"])
+    httpd, origin = serve(OUT_BAZIBO)
+    outside: list[str] = []
+    errors: list[str] = []
+    try:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=CHROME) if CHROME else pw.chromium.launch()
+            try:
+                print("baziboCode on: the gate takes a Bazibo code")
+                ctx, page = open_page(browser, origin, save_json(False, (38, 15), "right"), outside, errors)
+                p = Player(page, "junior-village", (38, 15), "right")
+                p.tap("right", 150)
+                page.wait_for_timeout(800)
+                check(gate_open(page), "walking into the gate opens the gate screen")
+                note = page.locator(".pg-bazibo")
+                check(note.count() == 1 and "BZB1." in note.inner_text(), "the gate says a Bazibo code opens Nines too")
+                msg = enter_code(page, "BZB1.not-a-code")
+                check("NINES1. or BZB1." in msg, f"not a code names both prefixes: {msg!r}")
+                for code, what in ((wrong_context, "signed over Nines' domain"), (tampered, "tampered"), (nines_key, "signed by Nines' key")):
+                    msg = enter_code(page, code)
+                    check("not one of ours" in msg, f"a BZB1 code {what} is refused: {msg!r}")
+                check(game_save(page)["unlock"] is None, "no refused code reached the save")
+                msg = enter_code(page, valid)
+                check("Unlocked" in msg, f"a valid Bazibo code unlocks: {msg!r}")
+                g = game_save(page)
+                check(g["unlock"] == valid and g["earlyPlayer"] is False, "the save holds the Bazibo code like a web code, still not an early player")
+                shots.append(shot(page, "paygate-bazibo-unlocked.png"))
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(600)
+                p.tap("right", 150)
+                page.wait_for_timeout(330)
+                p.tap("right", 150)
+                page.wait_for_function("() => JSON.parse(localStorage.getItem('nines.save')).game.player.map === 'medior-city'", timeout=6000)
+                check(True, "through the gate into Medior City with a Bazibo code")
+                ctx.close()
+
+                print("baziboCode on: a BZB1 code in the address's #unlock=, bazibo.nl's mail link pasted, and a NINES1 code as before")
+                ctx, page = open_page(browser, origin, save_json(False, (19, 15), "down"), outside, errors, f"#unlock={linked}")
+                page.wait_for_function("(code) => JSON.parse(localStorage.getItem('nines.save')).game.unlock === code", arg=linked, timeout=6000)
+                check("unlock" not in page.url, f"the code is gone from the address {page.url}")
+                ctx.close()
+                ctx, page = open_page(browser, origin, save_json(False, (38, 15), "right"), outside, errors)
+                p = Player(page, "junior-village", (38, 15), "right")
+                p.tap("right", 150)
+                page.wait_for_timeout(800)
+                msg = enter_code(page, f"https://bazibo.nl/#unlock={valid}")
+                check("Unlocked" in msg and game_save(page)["unlock"] == valid, f"bazibo.nl's mail link, pasted whole, unlocks: {msg!r}")
+                ctx.close()
+                ctx, page = open_page(browser, origin, save_json(False, (38, 15), "right"), outside, errors)
+                p = Player(page, "junior-village", (38, 15), "right")
+                p.tap("right", 150)
+                page.wait_for_timeout(800)
+                msg = enter_code(page, nines)
+                check("Unlocked" in msg and game_save(page)["unlock"] == nines, f"a NINES1 code still unlocks with the flag on: {msg!r}")
+                ctx.close()
+                check(not errors, f"no page errors {errors}")
+            finally:
+                browser.close()
+    finally:
+        httpd.shutdown()
+    check(outside == [], f"no request left the origin with the flag on {outside}")
 
 
 if __name__ == "__main__":

@@ -3,16 +3,21 @@
 // script never reads it. Each run makes a fresh key that exists only for that test run.
 //
 //   node tools/unlock/test-codes.mjs keypair                 -> {"publicKey": "<b64url>", "seed": "<b64>"}
-//   node tools/unlock/test-codes.mjs sign <seed> [context]   -> NINES1.<payload>.<sig>
+//   node tools/unlock/test-codes.mjs sign <seed> [context] [prefix]   -> NINES1.<payload>.<sig>
 //
 // The code format is src/core/unlock.ts's (context "nines-unlock-v1" unless another is given, to
-// make a code for the wrong domain).
+// make a code for the wrong domain; prefix "NINES1." unless "BZB1." is given, for a Bazibo-shaped code,
+// release flag baziboCode).
 
 import { createPrivateKey, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 
 const PKCS8_ED25519 = Buffer.from('302e020100300506032b657004220420', 'hex');
 
-const [cmd, seedArg, context = 'nines-unlock-v1'] = process.argv.slice(2);
+const [cmd, seedArg, context = 'nines-unlock-v1', prefix = 'NINES1.'] = process.argv.slice(2);
+if (!['NINES1.', 'BZB1.'].includes(prefix)) {
+  console.error('prefix: NINES1. or BZB1.');
+  process.exit(2);
+}
 
 if (cmd === 'keypair') {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -27,8 +32,8 @@ if (cmd === 'keypair') {
   payload.writeUInt32BE(Math.floor(Date.now() / 86400000), 2);
   randomBytes(10).copy(payload, 6);
   const sig = sign(null, Buffer.concat([Buffer.from(context, 'utf8'), payload]), key);
-  process.stdout.write(`NINES1.${payload.toString('base64url')}.${sig.toString('base64url')}\n`);
+  process.stdout.write(`${prefix}${payload.toString('base64url')}.${sig.toString('base64url')}\n`);
 } else {
-  console.error('usage: test-codes.mjs keypair | sign <seed> [context]');
+  console.error('usage: test-codes.mjs keypair | sign <seed> [context] [prefix]');
   process.exit(2);
 }

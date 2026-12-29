@@ -11,5 +11,6 @@
   "codeActivation": false,
   "webShop": false,
   "saveSlots": true,
-  "menuGroups": true
+  "menuGroups": true,
+  "baziboCode": false
 }

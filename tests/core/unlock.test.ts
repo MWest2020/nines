@@ -11,12 +11,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { codeBilling, codeMessage, mockStore, noBilling } from '../../src/core/billing';
+import { BAZIBO_CODE } from '../../src/core/flags';
 import { memoryStorage, openSave } from '../../src/core/persist';
 import { deserialize, MIGRATIONS, newGame, SAVE_KEY, SAVE_VERSION, serialize } from '../../src/core/save';
 import { checkSave, decodeCode, encodeCode, TransferRefused } from '../../src/core/transfer';
 import {
+  ACTIVE_BAZIBO_KEY,
   ACTIVE_PUBLIC_KEY,
   applyStoreAnswer,
+  BAZIBO_CODE_CHARS,
+  BAZIBO_CONTEXT,
+  BAZIBO_PUBLIC_KEY,
+  BAZIBO_REVOKED,
   b64urlDecode,
   b64urlEncode,
   checkStoredCode,
@@ -103,11 +109,21 @@ describe('the web unlock code', () => {
   });
 
   it('a code for another domain is refused: Bazibo\'s context, or signed without one', async () => {
-    expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1'), opts())).toEqual({ ok: false, reason: 'signature' });
-    expect(await verifyCode(await sign(payload(), keys.privateKey, ''), opts())).toEqual({ ok: false, reason: 'signature' });
-    expect(await verifyCode(await sign(payload(), keys.privateKey, 'nines-unlock-v2'), opts())).toEqual({ ok: false, reason: 'signature' });
-    // a Bazibo-shaped code is not even a code of ours
-    expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.'), opts())).toEqual({ ok: false, reason: 'format' });
+    for (const bazibo of [false, true]) {
+      const o = { ...opts(), bazibo, baziboKey: publicKey };
+      expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1'), o)).toEqual({ ok: false, reason: 'signature' });
+      expect(await verifyCode(await sign(payload(), keys.privateKey, ''), o)).toEqual({ ok: false, reason: 'signature' });
+      expect(await verifyCode(await sign(payload(), keys.privateKey, 'nines-unlock-v2'), o)).toEqual({ ok: false, reason: 'signature' });
+    }
+    // without the release flag baziboCode a Bazibo-shaped code is not even a code of ours
+    expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.'), { ...opts(), bazibo: false, baziboKey: publicKey })).toEqual({ ok: false, reason: 'format' });
+  });
+
+  it('the release flag baziboCode is off in this build and in production, so a BZB1 code is refused by default', async () => {
+    expect(BAZIBO_CODE).toBe(false);
+    expect(ACTIVE_BAZIBO_KEY).toBe('');
+    expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.'), { ...opts(), baziboKey: publicKey })).toEqual({ ok: false, reason: 'format' });
+    expect(parseCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.')).ok).toBe(false);
   });
 
   it('a code signed by another key is refused', async () => {
@@ -171,7 +187,9 @@ describe('the unlock in the save (format 7)', () => {
       const g = { ...newGame('en', 2, true), unlock };
       expect(deserialize(serialize(g), 'en')).toEqual({ kind: 'ok', game: g });
     }
-    for (const bad of [true, 1, 'yes', 'PLAY', '', {}, ['play'], `${code}x`, code.replace('NINES1.', 'BZB1.'), null, undefined]) {
+    // the release flag baziboCode is off here (src/core/flags.json): a BZB1 code in a save is repaired off as well
+    const bazibo = await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.');
+    for (const bad of [true, 1, 'yes', 'PLAY', '', {}, ['play'], `${code}x`, code.replace('NINES1.', 'BZB1.'), bazibo, null, undefined]) {
       const raw = JSON.stringify({ format: 'nines-save', version: 7, game: { ...newGame('en', 2, true), unlock: bad } });
       const out = deserialize(raw, 'en');
       expect(out.kind === 'ok' && out.game.unlock, JSON.stringify(bad)).toBeNull();
@@ -290,5 +308,159 @@ describe('the store and the billing adapters', () => {
   it('the public key in the repo is the one in docs (PLAY_STORE.md, ARCHITECTURE.md)', () => {
     const arch = readFileSync(join(ROOT, 'ARCHITECTURE.md'), 'utf8');
     expect(arch).toContain(UNLOCK_PUBLIC_KEY);
+  });
+});
+
+describe('a Bazibo code (release flag baziboCode)', () => {
+  // the flag is off in this build (src/core/flags.json): every test here says which way it runs
+  const on = () => ({ publicKey, subtle, bazibo: true, baziboKey: bkPublic });
+  const off = () => ({ ...on(), bazibo: false });
+  let bk: CryptoKeyPair;
+  let bkPublic = '';
+  beforeAll(async () => {
+    bk = (await webcrypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
+    bkPublic = b64urlEncode(new Uint8Array(await webcrypto.subtle.exportKey('raw', bk.publicKey)));
+  });
+  /** A code as Bazibo's issuer makes it: BZB1., signed over "bazibo-unlock-v1" || payload with Bazibo's key. */
+  const bzb = (p: Uint8Array = payload(), key?: CryptoKey, context = BAZIBO_CONTEXT): Promise<string> => sign(p, key ?? bk.privateKey, context, 'BZB1.');
+
+  it("is Bazibo's code: Bazibo's and Cortibo's public key, Bazibo's domain string, 114 characters", () => {
+    expect(BAZIBO_PUBLIC_KEY).toBe('Dpnm6nFTwx1A-kFUf7IMoz4SVUF-O_biI-edjvzpP_4');
+    expect(b64urlDecode(BAZIBO_PUBLIC_KEY, 32)).not.toBeNull();
+    expect(BAZIBO_PUBLIC_KEY).not.toBe(UNLOCK_PUBLIC_KEY);
+    expect(BAZIBO_CONTEXT).toBe('bazibo-unlock-v1');
+    expect(BAZIBO_CODE_CHARS).toBe(114);
+    expect(BAZIBO_REVOKED).toEqual([]);
+    const bytes = signedBytes(payload(), 'bazibo');
+    expect(new TextDecoder().decode(bytes.subarray(0, BAZIBO_CONTEXT.length))).toBe('bazibo-unlock-v1');
+  });
+
+  it("a code minted by Bazibo's issuer (internetnl-cli netnl.bazibo.mint) verifies with the flag, and only with it", async () => {
+    // the test vector Cortibo checks too (MWest2020/zirabo tests/unit/unlock-code.test.mjs): minted with the issuer's own
+    // mint() from the public test seed bytes(range(32)), day 20437, code id 0123456789abcdef0011
+    const pub = 'A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg';
+    const code = 'BZB1.AQEAAE_VASNFZ4mrze8AEQ.Qzck2pUNctmDl99TiRqWeyaQWFHxortlhfYYqAeOlU5JZgkTQXNbETn27nfR2blZ4T-R-Op9YIo7c1qjtEJ-DQ';
+    const ok = { ok: true, code, id: '0123456789abcdef0011', day: 20437 };
+    expect(await verifyCode(code, { subtle, bazibo: true, baziboKey: pub })).toEqual(ok);
+    // bazibo.nl's mail link, pasted whole, and our own link form
+    expect(await verifyCode(`https://bazibo.nl/#unlock=${code}`, { subtle, bazibo: true, baziboKey: pub })).toEqual(ok);
+    expect(await verifyCode(`https://worldofnines.com/play/#unlock=${code}`, { subtle, bazibo: true, baziboKey: pub })).toEqual(ok);
+    // not signed by Bazibo's real key; and without the flag no code at all
+    expect(await verifyCode(code, { subtle, bazibo: true, baziboKey: BAZIBO_PUBLIC_KEY })).toEqual({ ok: false, reason: 'signature' });
+    expect(await verifyCode(code, { subtle, bazibo: false, baziboKey: pub })).toEqual({ ok: false, reason: 'format' });
+  });
+
+  it('valid: a BZB1 code signed by Bazibo\'s key opens, offline, with its id and day', async () => {
+    const code = await bzb();
+    expect(code).toHaveLength(BAZIBO_CODE_CHARS);
+    expect(await verifyCode(code, on())).toEqual({ ok: true, code, id: '2a31383f464d545b6269', day: 20786 });
+    const p = parseCode(code, true);
+    expect(p.ok && p.family).toBe('bazibo');
+    expect(await verifyCode(`  ${code.slice(0, 40)}\n${code.slice(40)}​`, on())).toEqual({ ok: true, code, id: '2a31383f464d545b6269', day: 20786 });
+    // off, as in production: refused before any crypto
+    expect(await verifyCode(code, off())).toEqual({ ok: false, reason: 'format' });
+  });
+
+  it("revoked: an id on Bazibo's list no longer opens; the two lists never stand in for each other", async () => {
+    const code = await bzb();
+    const id = '2a31383f464d545b6269';
+    expect(await verifyCode(code, { ...on(), baziboRevoked: [id.toUpperCase()] })).toEqual({ ok: false, reason: 'revoked' });
+    // Nines' own list does not revoke a Bazibo code, and Bazibo's list does not revoke a Nines code with the same id
+    expect((await verifyCode(code, { ...on(), revoked: [id] })).ok).toBe(true);
+    expect((await verifyCode(await sign(payload()), { ...on(), baziboRevoked: [id] })).ok).toBe(true);
+    // a revoked code in a save is taken out at start
+    const g = newGame('en', 1, true);
+    expect((await checkStoredCode({ ...g, unlock: code }, { ...on(), baziboRevoked: [id] })).unlock).toBeNull();
+  });
+
+  it('tampered: any changed payload or signature byte, version and product are refused', async () => {
+    const code = await bzb();
+    const p = parseCode(code, true);
+    if (!p.ok) throw new Error('parse');
+    for (const at of [1, 2, 6, 15]) {
+      const changed = new Uint8Array(p.payload);
+      changed[at]! ^= 1;
+      expect((await verifyCode(`BZB1.${b64urlEncode(changed)}.${b64urlEncode(p.sig)}`, on())).ok).toBe(false);
+    }
+    const sig = new Uint8Array(p.sig);
+    sig[33]! ^= 0x01;
+    expect(await verifyCode(`BZB1.${b64urlEncode(p.payload)}.${b64urlEncode(sig)}`, on())).toEqual({ ok: false, reason: 'signature' });
+    expect(await verifyCode(await bzb(payload({ 0: 2 })), on())).toEqual({ ok: false, reason: 'version' });
+    expect(await verifyCode(await bzb(payload({ 1: 2 })), on())).toEqual({ ok: false, reason: 'product' });
+    for (const bad of ['BZB1.', code.slice(0, -1), `${code}A`, code.replace('BZB1.', 'BZB2.'), code.replace('BZB1.', 'bzb1.')]) expect(parseCode(bad, true).ok, bad.slice(0, 12)).toBe(false);
+    // the forged code in a save is taken out at start
+    const forged = await bzb(payload(), other.privateKey);
+    expect((await checkStoredCode({ ...newGame('en', 1, true), unlock: forged }, on())).unlock).toBeNull();
+  });
+
+  it("wrong context or wrong key: Nines' domain on a BZB1 code, Bazibo's on a NINES1 code, and each family's key only", async () => {
+    // a BZB1 code signed over Nines' domain string
+    expect(await verifyCode(await bzb(payload(), bk.privateKey, CONTEXT), on())).toEqual({ ok: false, reason: 'signature' });
+    expect(await verifyCode(await bzb(payload(), bk.privateKey, ''), on())).toEqual({ ok: false, reason: 'signature' });
+    // a NINES1 code signed over Bazibo's domain string, with Bazibo's key or ours
+    expect(await verifyCode(await sign(payload(), bk.privateKey, BAZIBO_CONTEXT), on())).toEqual({ ok: false, reason: 'signature' });
+    expect(await verifyCode(await sign(payload(), keys.privateKey, BAZIBO_CONTEXT), on())).toEqual({ ok: false, reason: 'signature' });
+    // a BZB1 code signed by Nines' key, and a NINES1 code signed by Bazibo's: keys never cross
+    expect(await verifyCode(await bzb(payload(), keys.privateKey), on())).toEqual({ ok: false, reason: 'signature' });
+    expect(await verifyCode(await sign(payload(), bk.privateKey), on())).toEqual({ ok: false, reason: 'signature' });
+    // a build without the flag carries no Bazibo key: nothing verifies, even with the flag forced on
+    expect(await verifyCode(await bzb(), { ...on(), baziboKey: '' })).toEqual({ ok: false, reason: 'unsupported' });
+  });
+
+  it('NINES1 is unchanged with the flag on: the same answers, the same save', async () => {
+    const code = await sign(payload());
+    expect(await verifyCode(code, on())).toEqual(await verifyCode(code, off()));
+    expect(await verifyCode(code, on())).toEqual({ ok: true, code, id: '2a31383f464d545b6269', day: 20786 });
+    expect(parseCode(code, true)).toEqual({ ...parseCode(code, false) });
+    const p = parseCode(code, true);
+    expect(p.ok && p.family).toBe('nines');
+    expect(await verifyCode(code, { ...on(), revoked: ['2a31383f464d545b6269'] })).toEqual({ ok: false, reason: 'revoked' });
+    expect(repairUnlock(code, true)).toBe(code);
+    expect(repairUnlock(code, false)).toBe(code);
+  });
+
+  it('stored like a web code: kept in the save and through a transfer with the flag; repaired off without it', async () => {
+    const code = await bzb();
+    expect(repairUnlock(code, true)).toBe(code);
+    expect(repairUnlock(code, false)).toBeNull();
+    expect(repairUnlock(`${code}x`, true)).toBeNull();
+    const g = newGame('en', 1, true);
+    expect((await checkStoredCode({ ...g, unlock: code }, on())).unlock).toBe(code);
+    expect((await checkStoredCode({ ...g, unlock: code }, off())).unlock).toBeNull();
+    // an old browser keeps it, as it keeps a NINES1 code
+    expect((await checkStoredCode({ ...g, unlock: code }, { ...on(), subtle: undefined })).unlock).toBe(code);
+    // the game's store: redeemed, saved at once, never an early player
+    const st = memoryStorage();
+    const { game, slot } = openSave(st, 'en', 1);
+    const store = new GameStore(content(), { ...game, earlyPlayer: false }, slot);
+    expect((await store.redeemCode(code, off())).ok).toBe(false);
+    expect(store.game.unlock).toBeNull();
+    expect((await store.redeemCode(code, on())).ok).toBe(true);
+    expect(store.game.unlock).toBe(code);
+    expect(store.game.earlyPlayer).toBe(false);
+    expect(JSON.parse(st.data.get(SAVE_KEY)!).game.unlock).toBe(code);
+  });
+
+  it("is never counted at our issuer: only Nines' own code is countable", async () => {
+    const { countableCode } = await import('../../src/core/activation');
+    const code = await bzb();
+    const nines = await sign(payload());
+    expect(countableCode(code, true)).toBeNull();
+    expect(countableCode(code, false)).toBeNull();
+    expect(countableCode(nines, true)?.id).toBe('2a31383f464d545b6269');
+    expect(countableCode(nines, false)?.id).toBe('2a31383f464d545b6269');
+    for (const v of [null, PLAY_UNLOCK, 'appstore', `${nines}x`]) expect(countableCode(v, true)).toBeNull();
+  });
+
+  it('the gate screen names both prefixes with the flag; its texts are in both languages, only under the flag', () => {
+    expect(codeMessage({ ok: false, reason: 'format' }, true)).toBe('ui.paygate.code_format_bazibo');
+    expect(codeMessage({ ok: false, reason: 'format' }, false)).toBe('ui.paygate.code_format');
+    expect(codeMessage({ ok: false, reason: 'revoked' }, true)).toBe('ui.paygate.code_revoked');
+    for (const l of ['en', 'nl']) {
+      const text = readFileSync(join(ROOT, 'content', 'locales', 'release', 'baziboCode', `${l}.yaml`), 'utf8');
+      expect(text).toMatch(/^ui\.paygate\.bazibo_note: /m);
+      expect(text).toMatch(/^ui\.paygate\.code_format_bazibo: .*BZB1\./m);
+      expect(readFileSync(join(ROOT, 'content', 'locales', `${l}.yaml`), 'utf8')).not.toMatch(/bazibo_note|code_format_bazibo/);
+    }
   });
 });

@@ -16,7 +16,7 @@ import { pushBack } from '../back';
 import type { GameStore } from '../store';
 import { verifyOptions } from '../paygate';
 import { checkActivation } from '../activation';
-import { CODE_ACTIVATION, WEB_SHOP } from '../../core/flags';
+import { BAZIBO_CODE, CODE_ACTIVATION, WEB_SHOP } from '../../core/flags';
 import { webShopButton } from './webshop';
 import './paygate.css';
 
@@ -137,7 +137,11 @@ export function openPaygate(store: GameStore, t: Translate, billing: Billing, to
         let hint = 'ui.paygate.web_buy';
         if (CODE_ACTIVATION) hint = 'ui.paygate.web_buy_counted';
         if (WEB_SHOP && shopped) hint = 'ui.paygate.web_buy_shop';
-        body.append(row, el('p', 'pg-hint', t(hint)), msg);
+        body.append(row, el('p', 'pg-hint', t(hint)));
+        // a Bazibo code opens Nines too (release flag baziboCode; the website only: the apps have no code field),
+        // checked on this device and never counted at our issuer
+        if (BAZIBO_CODE) body.append(el('p', 'pg-hint pg-bazibo', t('ui.paygate.bazibo_note')));
+        body.append(msg);
       } else {
         const row = el('div', 'pg-row');
         row.append(btn('pg-buy pg-primary', price ? t('ui.paygate.buy', { price }) : t('ui.paygate.buy_plain'), () => void buy()), btn('pg-restore', t('ui.paygate.restore'), () => void restore()));

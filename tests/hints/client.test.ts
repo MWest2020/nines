@@ -68,8 +68,8 @@ describe('the privacy page', () => {
   const html = readFileSync(join(ROOT, 'site', 'privacy.html'), 'utf8');
 
   it('has the mentor hint section, in English and Dutch, only for a build with the flag', () => {
-    const on = releaseSections(html, { mentorHints: true, newGameIntro: false, codeActivation: false, webShop: false });
-    const off = releaseSections(html, { mentorHints: false, newGameIntro: false, codeActivation: false, webShop: false });
+    const on = releaseSections(html, { mentorHints: true, newGameIntro: false, codeActivation: false, webShop: false, baziboCode: false });
+    const off = releaseSections(html, { mentorHints: false, newGameIntro: false, codeActivation: false, webShop: false, baziboCode: false });
     expect(on).toContain('Anthropic (the API provider)');
     expect(on).toContain('Anthropic (de API-aanbieder)');
     expect(on).not.toContain('release:');
@@ -78,8 +78,8 @@ describe('the privacy page', () => {
   });
 
   it('says where the new-game intro keeps its answers (on the device, sent nowhere), only for a build with that flag', () => {
-    const on = releaseSections(html, { mentorHints: false, newGameIntro: true, codeActivation: false, webShop: false });
-    const off = releaseSections(html, { mentorHints: false, newGameIntro: false, codeActivation: false, webShop: false });
+    const on = releaseSections(html, { mentorHints: false, newGameIntro: true, codeActivation: false, webShop: false, baziboCode: false });
+    const off = releaseSections(html, { mentorHints: false, newGameIntro: false, codeActivation: false, webShop: false, baziboCode: false });
     expect(on).toContain('The new-game intro asks your name');
     expect(on).toContain('De intro van een nieuw spel vraagt je naam');
     expect(on).toContain('never sent anywhere');
