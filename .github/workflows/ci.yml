@@ -74,7 +74,7 @@ jobs:
           node tools/check-dist.mjs test-results/preview-bazibo --release=baziboCode
           grep -q "connect-src 'self';" test-results/preview-bazibo/index.html
           grep -q 'A Bazibo code (website only)' test-results/preview-bazibo/privacy.html
-          ! grep -q 'Bazibo' dist/privacy.html
+          if grep -q 'Bazibo' dist/privacy.html; then echo "::error::the production privacy page names Bazibo"; exit 1; fi
       # The three MVP quests, played in a headless browser by typing real commands, offline
       # after the first load (the service worker), with the shop and the Career Trail; then the
       # touch controls and layouts on emulated phones and a tablet. Fails on any request outside

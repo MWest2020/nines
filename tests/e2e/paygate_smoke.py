@@ -71,8 +71,9 @@ def build(public_key: str, bazibo_key: str = "") -> None:
         subprocess.run(["node", "tools/check-dist.mjs", str(out), f"--release={BAZIBO_RELEASE}", f"--unlock-key={public_key}", f"--bazibo-key={bazibo_key}"], cwd=ROOT, check=True)
 
 
-def serve(directory: Path = OUT) -> tuple[http.server.ThreadingHTTPServer, str]:
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(directory)))
+def serve(directory: Path | None = None) -> tuple[http.server.ThreadingHTTPServer, str]:
+    # OUT is read at call time: webshop_smoke.py sets pg.OUT to its own build
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=str(directory or OUT)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, f"http://127.0.0.1:{httpd.server_address[1]}"
 
@@ -295,6 +296,7 @@ def bazibo_flag(keys: dict, shots: list[str]) -> None:
                 ctx, page = open_page(browser, origin, save_json(False, (19, 15), "down"), outside, errors, f"#unlock={linked}", counted=counted)
                 page.wait_for_function("(code) => JSON.parse(localStorage.getItem('nines.save')).game.unlock === code", arg=linked, timeout=6000)
                 check("unlock" not in page.url, f"the code is gone from the address {page.url}")
+                page.wait_for_timeout(1500)  # a count would follow the unlock: give it time to show up
                 ctx.close()
                 ctx, page = open_page(browser, origin, save_json(False, (38, 15), "right"), outside, errors, counted=counted)
                 p = Player(page, "junior-village", (38, 15), "right")
