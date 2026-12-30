@@ -428,7 +428,7 @@ not mention web codes, Stripe or the web price either. `tests/core/paygate.test.
 notice; the screen's web texts appear only for `billing.kind === 'code'`, which the
 app never gets (`src/game/paygate.ts billingFor`).
 
-**A code the player already has** (release flag `baziboCode`, off in store builds until Mark's "live"; his mail of
+**A code the player already has** (release flag `baziboCode`, on since Mark's "Ja live" of 29 Dec 2026, 23:56, in store builds from 1.1.0; his mail of
 29 Dec 2026, "ja, ook in de apps. doen", AGENTS.md rule 3). As Cortibo's and Bazibo's Android apps: the gate screen
 gets "Have a code?" and a field under Buy and Restore, and the menu's Settings the same row. It takes a NINES1 or a
 Bazibo `BZB1.` code, checked offline (Android System WebView 137+; an older one says to update it), stored like a

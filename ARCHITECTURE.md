@@ -1623,7 +1623,8 @@ the app, Stripe plus a signed code on the website), early players free, and a no
   and when pasted into an open tab (`hashchange`), and removed from the address with
   `history.replaceState`, also while the gate is off; the fragment never reaches a server
   log). Web only: the app never takes a code from a link and never shows the field.
-- **A Bazibo code** (release flag `baziboCode`, off in production; Mark's mail of 29 Dec 2026: "Nines ook op
+- **A Bazibo code** (release flag `baziboCode`, on in production since Mark's mail of 29 Dec 2026, 23:56, "Ja live":
+  the website from that merge, the apps from store version 1.1.0; his mail of 29 Dec 2026: "Nines ook op
   website en tussen bazibo unlock"). While the flag is on, the website's field and the `#unlock=` link also take
   Bazibo's one-time unlock, the `BZB1.` code that already opens Bazibo and Cortibo: Bazibo's format unchanged
   (the same 16-byte payload, product 1; Ed25519 over `bazibo-unlock-v1` || payload), checked offline against
