@@ -12,8 +12,9 @@ no request leaves the machine. By real key presses and clicks:
   4. no answer (the request fails): the unlock stays, "pending"; the next start asks once more ("retried"),
      the start after that asks nothing;
   5. a code that came in a save (Transfer progress) is counted once at start;
-  6. the apps (a stubbed Capacitor shell, iOS and Android): no link, no web price, no code field, and no
-     request, even with a code in the save.
+  6. the apps (a stubbed Capacitor shell, iOS and Android): no link, no web price and no request, even with a
+     code in the save; no code field on the iOS gate screen, and on Android's only while the release flag
+     baziboCode is on (src/core/flags.json; a code the player already has, checked offline, never counted).
 
 It fails on any other request that leaves the origin and on any page error. By hand, under the memory cap from
 AGENTS.md:
@@ -201,7 +202,10 @@ def main() -> None:
                     ctx, page = open_page(browser, origin, at_gate, outside, errors, issuer, shell=shell)
                     open_gate(page)
                     text = page.locator(".pg-root").inner_text()
-                    check(page.locator("a.pg-shop").count() == 0 and page.locator(".pg-code").count() == 0, f"{shell}: no shop link and no code field")
+                    # the Android app takes a code the player already has on its gate screen while baziboCode is on
+                    # (paygate_smoke.py checks that field); iOS never under Apple's buy button
+                    fields = 1 if shell == "android" and pg.PROD_BAZIBO else 0
+                    check(page.locator("a.pg-shop").count() == 0 and page.locator(".pg-code").count() == fields, f"{shell}: no shop link, {fields} code field(s)")
                     check("€" not in text and "Stripe" not in text and "worldofnines" not in text and "website" not in text.lower(), f"{shell}: no web price and no website: {text!r}")
                     check(TEST_LINK not in page.content(), f"{shell}: the link is nowhere on the page")
                     shots.append(pg.shot(page, f"webshop-{shell}.png"))

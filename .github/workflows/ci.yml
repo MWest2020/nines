@@ -65,9 +65,9 @@ jobs:
           node tools/check-dist.mjs test-results/preview-mentor --release=mentorHints,mobileTerminal
           grep -q "connect-src 'self' https://api.worldofnines.com/v1/hint;" test-results/preview-mentor/index.html
           grep -q 'Anthropic (the API provider)' test-results/preview-mentor/privacy.html
-      # A Bazibo code as the supporter unlock (release flag baziboCode, off in production): the preview build checks
-      # BZB1 codes against Bazibo's public key, sends nothing (no CSP change) and has the privacy page's section; the
-      # production build above carries neither the key nor the texts (check-dist)
+      # A Bazibo code as the supporter unlock (release flag baziboCode, on in production since 29 Dec 2026): the
+      # preview build checks BZB1 codes against Bazibo's public key, sends nothing (no CSP change) and has the privacy
+      # page's section; check-dist makes the production build above carry Bazibo's own key and no test key
       - name: Build and check the Bazibo code preview
         run: |
           NINES_RELEASE=baziboCode npx vite build --outDir test-results/preview-bazibo --logLevel warn
@@ -242,7 +242,8 @@ jobs:
       # Counting a web code once per browser and the website's buy button (release flags codeActivation and
       # webShop, #50 and #82; off in production): a test copy with both on, the issuer stubbed by the browser.
       # The shop link, the notice, ok / limit / no answer, a code from a save, and the iOS and Android apps
-      # with no link, no web price, no code field and no request (tests/e2e/webshop_smoke.py).
+      # with no link, no web price and no request; a code field only on Android's gate screen while baziboCode is
+      # on (tests/e2e/webshop_smoke.py).
       - name: Count a web code and buy on the website, flags on in a test build; nothing of it in the apps
         run: '"$RUNNER_TEMP/e2e/bin/python" -u tests/e2e/webshop_smoke.py "$RUNNER_TEMP/webshop-shots"'
       # worldofnines.com (web/, docs/how-to/site.md): the website around the game, the game under
