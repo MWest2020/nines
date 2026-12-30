@@ -12,8 +12,9 @@ real key presses:
      still not an early player); the barrier is gone and the walk goes on into Medior City;
   3. an early player walks through the gate without seeing the screen;
   4. the deep link: index.html#unlock=<code> unlocks at start and the code leaves the address bar.
-  5. the release flag baziboCode (off in production): in the build above a Bazibo-shaped code (BZB1.) is no
-     code and the gate has no Bazibo line; a second test build with NINES_RELEASE=baziboCode,codeActivation and a
+  5. the release flag baziboCode (on in production since Mark's "Ja live" of 29 Dec 2026; the build above follows
+     src/core/flags.json): off, a Bazibo-shaped code (BZB1.) is no code and the gate has no Bazibo line; on, the gate
+     has the line and a BZB1 code signed by anyone but Bazibo is refused; a second test build with NINES_RELEASE=baziboCode,codeActivation and a
      throwaway Bazibo key (NINES_BAZIBO_TEST_KEY) into test-results/dist-paygate-bazibo shows the line, refuses a
      BZB1 code over the wrong domain, a tampered one and one signed by Nines' key, unlocks with a valid BZB1 code,
      with #unlock= and with bazibo.nl's pasted mail link (also its older ?unlock= form), and still unlocks with a
@@ -52,6 +53,8 @@ OUT = ROOT / "test-results" / "dist-paygate"
 OUT_BAZIBO = ROOT / "test-results" / "dist-paygate-bazibo"
 BAZIBO_RELEASE = "baziboCode,codeActivation"
 TOOL = ROOT / "tools" / "unlock" / "test-codes.mjs"
+# the release flag baziboCode as committed (src/core/flags.json): the plain test build above follows it
+PROD_BAZIBO = json.loads((ROOT / "src" / "core" / "flags.json").read_text()).get("baziboCode") is True
 DONE = ["disk-full", "service-down", "broken-pipeline", "night-pager", "friday-scope", "rate-limiter-interview"]
 
 
@@ -197,11 +200,18 @@ def main() -> None:
                 msg = enter_code(page, other)
                 check("not one of ours" in msg, f"a code for another domain is refused: {msg!r}")
                 msg = enter_code(page, "BZB1.not-a-nines-code")
-                check("not an unlock code" in msg and "BZB1" not in msg, f"something else is not a code: {msg!r}")
-                # the release flag baziboCode is off in this build (as in production): a well-formed Bazibo code is no code
-                msg = enter_code(page, bazibo_off)
-                check("not an unlock code" in msg, f"without the flag baziboCode a BZB1 code is no code: {msg!r}")
-                check(page.locator(".pg-bazibo").count() == 0, "without the flag the gate has no Bazibo line")
+                if PROD_BAZIBO:
+                    check("NINES1. or BZB1." in msg, f"something else is not a code, naming both prefixes: {msg!r}")
+                    # the flag is on in this build (as in production): a BZB1 code not signed by Bazibo's own key is refused
+                    msg = enter_code(page, bazibo_off)
+                    check("not one of ours" in msg, f"a BZB1 code signed by another key is refused: {msg!r}")
+                    check(page.locator(".pg-bazibo").count() == 1, "with the flag the gate has the Bazibo line")
+                else:
+                    check("not an unlock code" in msg and "BZB1" not in msg, f"something else is not a code: {msg!r}")
+                    # the release flag baziboCode is off in this build: a well-formed Bazibo code is no code
+                    msg = enter_code(page, bazibo_off)
+                    check("not an unlock code" in msg, f"without the flag baziboCode a BZB1 code is no code: {msg!r}")
+                    check(page.locator(".pg-bazibo").count() == 0, "without the flag the gate has no Bazibo line")
                 check(game_save(page)["unlock"] is None, "no refused code reached the save")
                 msg = enter_code(page, good)
                 check("Unlocked" in msg, f"a valid code unlocks: {msg!r}")
@@ -254,7 +264,10 @@ def bazibo_flag(keys: dict, shots: list[str]) -> None:
     real = next(l for l in (ROOT / "src" / "core" / "unlock.ts").read_text().splitlines() if l.startswith("export const BAZIBO_PUBLIC_KEY")).split("'")[1]
     check(bk["publicKey"] in bundle and real not in bundle, "the flag's test build carries the throwaway Bazibo key, not Bazibo's own")
     plain = "".join(f.read_text() for f in (OUT / "assets").glob("*.js"))
-    check(real not in plain and bk["publicKey"] not in plain and "bazibo_note" not in plain, "the build without the flag carries no Bazibo key and none of its texts")
+    if PROD_BAZIBO:
+        check(real in plain and bk["publicKey"] not in plain, "the plain build (the flag on, as in production) carries Bazibo's own key, not the throwaway one")
+    else:
+        check(real not in plain and bk["publicKey"] not in plain and "bazibo_note" not in plain, "the build without the flag carries no Bazibo key and none of its texts")
     valid = node("sign", bk["seed"], "bazibo-unlock-v1", "BZB1.")
     linked = node("sign", bk["seed"], "bazibo-unlock-v1", "BZB1.")
     wrong_context = node("sign", bk["seed"], "nines-unlock-v1", "BZB1.")

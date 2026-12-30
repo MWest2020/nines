@@ -156,7 +156,9 @@
 // before through the same code. To roll back: set it false here (nothing is stored by the menu). To drop it: delete the flag, groupedRows in menu.ts, the locale folder and
 // the code that names MENU_GROUPS.
 //
-// baziboCode (Mark's mail of 29 Dec 2026: "Nines ook op website en tussen bazibo unlock"): off. The one-time Bazibo
+// baziboCode (Mark's mail of 29 Dec 2026: "Nines ook op website en tussen bazibo unlock"): on in production since his mail
+// of 29 Dec 2026, 23:56 ("Ja live"): worldofnines.com/play from that merge, the Android and iOS apps from store
+// version 1.1.0. The one-time Bazibo
 // unlock (a BZB1. code: bought on bazibo.nl, or the code of a Bazibo or Cortibo store purchase) opens Nines' supporter
 // unlock too, on the website, as it already opens Bazibo and Cortibo. Checked offline against Bazibo's public key
 // over Bazibo's domain string, with a copy of Bazibo's revocation list (src/core/unlock.ts); stored in the save like

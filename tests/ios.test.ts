@@ -276,9 +276,10 @@ describe('a code the player already has, in the apps (release flag baziboCode; M
       expect(appCodeEntry(true, shell, false, true)).toBeNull();
       expect(appCodeEntry(true, shell, true, false)).toBeNull();
     }
-    // this build (the committed flags): none, so production and the store builds are unchanged
-    expect(appCodeEntry(true, 'ios')).toBeNull();
-    expect(appCodeEntry(true, 'android')).toBeNull();
+    // this build (the committed flags): the flag decides; on since Mark's "Ja live" of 29 Dec 2026 (store 1.1.0)
+    const flags = JSON.parse(read('src', 'core', 'flags.json')) as Record<string, boolean>;
+    expect(appCodeEntry(true, 'ios')).toBe(flags['baziboCode'] === true ? 'ios' : null);
+    expect(appCodeEntry(true, 'android')).toBe(flags['baziboCode'] === true ? 'android' : null);
     // the apps still buy through their store: the website's code billing never reaches them
     expect(billingFor(true, true, 'ios').kind).not.toBe('code');
     expect(billingFor(true, true, 'android').kind).not.toBe('code');

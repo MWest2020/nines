@@ -146,7 +146,7 @@ keyboards. The TestFlight check below stays the proof.
 - No web price and no link to buying elsewhere in the iOS app: the iOS app never gets the website's code
   adapter (`billingFor` in `src/game/paygate.ts`), and its gate texts name the App Store, never Google Play
   (`storeText` in `src/core/billing.ts`, the `*_ios` keys).
-- **A code the player already has** (release flag `baziboCode`, off in store builds until Mark's "live"; Mark's
+- **A code the player already has** (release flag `baziboCode`, on since Mark's "Ja live" of 29 Dec 2026, 23:56, in store builds from 1.1.0; Mark's
   mail of 29 Dec 2026, "ja, ook in de apps. doen", AGENTS.md rule 3): menu › Settings › "Have a code?" opens the
   code field alone (`appCodeEntry` in `src/game/paygate.ts`, `codeOnly` in `PaygateOverlay.ts`). A NINES1 code or a
   Bazibo `BZB1.` code, checked offline in WebKit (Ed25519 needs iOS 17; older iOS says to update), stored like a
