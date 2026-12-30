@@ -12,8 +12,9 @@ no request leaves the machine. By real key presses and clicks:
   4. no answer (the request fails): the unlock stays, "pending"; the next start asks once more ("retried"),
      the start after that asks nothing;
   5. a code that came in a save (Transfer progress) is counted once at start;
-  6. the apps (a stubbed Capacitor shell, iOS and Android): no link, no web price, no code field, and no
-     request, even with a code in the save.
+  6. the apps (a stubbed Capacitor shell, iOS and Android): no link, no web price and no request, even with a
+     code in the save; no code field on the iOS gate screen, and on Android's only while the release flag
+     baziboCode is on (src/core/flags.json; a code the player already has, checked offline, never counted).
 
 It fails on any other request that leaves the origin and on any page error. By hand, under the memory cap from
 AGENTS.md:
@@ -138,7 +139,12 @@ def main() -> None:
                 text = page.locator(".pg-root").inner_text()
                 check("checks the code once with our server" in text and "No account, no IP address kept" in text, "the notice says what is sent, before Unlock")
                 check("Have the Android app? There you buy through Google Play" in text, "the Android app's own way to buy")
-                check("does not sell the unlock" not in text and "sent nowhere" not in text, "no text that says the website sells nothing or sends nothing")
+                # the Bazibo line (release flag baziboCode) rightly says a BZB1 code is sent nowhere: it is never counted
+                bazibo = page.locator(".pg-bazibo")
+                if pg.PROD_BAZIBO:
+                    check(bazibo.count() == 1 and "sent nowhere" in bazibo.inner_text(), "the Bazibo line says a Bazibo code is sent nowhere")
+                rest = text.replace(bazibo.inner_text(), "") if bazibo.count() else text
+                check("does not sell the unlock" not in rest and "sent nowhere" not in rest, "no other text that says the website sells nothing or sends nothing")
                 check(storage(page, "nines.device") is None, "no device number before a code is entered")
                 shots.append(pg.shot(page, "webshop-gate.png"))
 
@@ -201,7 +207,10 @@ def main() -> None:
                     ctx, page = open_page(browser, origin, at_gate, outside, errors, issuer, shell=shell)
                     open_gate(page)
                     text = page.locator(".pg-root").inner_text()
-                    check(page.locator("a.pg-shop").count() == 0 and page.locator(".pg-code").count() == 0, f"{shell}: no shop link and no code field")
+                    # the Android app takes a code the player already has on its gate screen while baziboCode is on
+                    # (paygate_smoke.py checks that field); iOS never under Apple's buy button
+                    fields = 1 if shell == "android" and pg.PROD_BAZIBO else 0
+                    check(page.locator("a.pg-shop").count() == 0 and page.locator(".pg-code").count() == fields, f"{shell}: no shop link, {fields} code field(s)")
                     check("€" not in text and "Stripe" not in text and "worldofnines" not in text and "website" not in text.lower(), f"{shell}: no web price and no website: {text!r}")
                     check(TEST_LINK not in page.content(), f"{shell}: the link is nowhere on the page")
                     shots.append(pg.shot(page, f"webshop-{shell}.png"))

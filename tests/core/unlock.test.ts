@@ -121,11 +121,13 @@ describe('the web unlock code', () => {
     expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.'), { ...opts(), bazibo: false, baziboKey: publicKey })).toEqual({ ok: false, reason: 'format' });
   });
 
-  it('the release flag baziboCode is off in this build and in production, so a BZB1 code is refused by default', async () => {
-    expect(BAZIBO_CODE).toBe(false);
-    expect(ACTIVE_BAZIBO_KEY).toBe('');
-    expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.'), { ...opts(), baziboKey: publicKey })).toEqual({ ok: false, reason: 'format' });
-    expect(parseCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.')).ok).toBe(false);
+  it('the release flag baziboCode follows flags.json (on in production since Mark\'s "Ja live" of 29 Dec 2026); off, a BZB1 code is refused', async () => {
+    const committed = (JSON.parse(readFileSync(join(ROOT, 'src', 'core', 'flags.json'), 'utf8')) as Record<string, boolean>)['baziboCode'] === true;
+    expect(BAZIBO_CODE).toBe(committed);
+    // on, Bazibo's own key (a test build brings its own); off, none, so no BZB1 code can verify
+    expect(ACTIVE_BAZIBO_KEY).toBe(committed ? BAZIBO_PUBLIC_KEY : '');
+    expect(await verifyCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.'), { ...opts(), bazibo: false, baziboKey: publicKey })).toEqual({ ok: false, reason: 'format' });
+    expect(parseCode(await sign(payload(), keys.privateKey, 'bazibo-unlock-v1', 'BZB1.'), false).ok).toBe(false);
   });
 
   it('a code signed by another key is refused', async () => {
@@ -201,7 +203,7 @@ describe('the unlock in the save (format 7)', () => {
     const shaped = code.replace('NINES1.', 'BZB1.');
     const raw = JSON.stringify({ format: 'nines-save', version: 7, game: { ...newGame('en', 2, true), unlock: shaped } });
     const out = deserialize(raw, 'en');
-    expect(out.kind === 'ok' && [out.game.unlock, hasUnlock(out.game), out.game.earlyPlayer]).toEqual([shaped, false, false]);
+    expect(out.kind === 'ok' && [out.game.unlock, hasUnlock(out.game, false), out.game.earlyPlayer]).toEqual([shaped, false, false]);
   });
 
   it('at start a forged code (right shape, wrong signature) is taken out; play stays; an old browser keeps it', async () => {
@@ -439,16 +441,16 @@ describe('a Bazibo code (release flag baziboCode)', () => {
     expect(repairUnlock(code)).toBe(code);
     expect(repairUnlock(`${code}x`)).toBeNull();
     expect(repairUnlock(code.replace('BZB1.', 'BZB2.'))).toBeNull();
-    // this build has the flag off: the save keeps the code through a load, but it opens nothing
+    // with the flag off (a rollback) the save keeps the code through a load, but it opens nothing
     const raw = JSON.stringify({ format: 'nines-save', version: 7, game: { ...newGame('en', 2, true), unlock: code } });
     const loaded = deserialize(raw, 'en');
     expect(loaded.kind === 'ok' && loaded.game.unlock).toBe(code);
-    expect(activeUnlock(code)).toBeNull();
+    expect(activeUnlock(code, false)).toBeNull();
     expect(activeUnlock(code, true)).toBe(code);
-    expect(hasUnlock({ unlock: code })).toBe(false);
+    expect(hasUnlock({ unlock: code }, false)).toBe(false);
     expect(hasUnlock({ unlock: code }, true)).toBe(true);
     const nines = await sign(payload());
-    for (const u of [nines, PLAY_UNLOCK, 'appstore']) expect([activeUnlock(u), activeUnlock(u, true), hasUnlock({ unlock: u })]).toEqual([u, u, true]);
+    for (const u of [nines, PLAY_UNLOCK, 'appstore']) expect([activeUnlock(u, false), activeUnlock(u, true), hasUnlock({ unlock: u }, false)]).toEqual([u, u, true]);
     expect(hasUnlock({ unlock: null }, true)).toBe(false);
     const g = newGame('en', 1, true);
     expect((await checkStoredCode({ ...g, unlock: code }, on())).unlock).toBe(code);
