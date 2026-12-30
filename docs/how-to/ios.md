@@ -216,8 +216,10 @@ Everything in [store/app-store.md](../../store/app-store.md) goes in with the AP
 - `iap`: the purchase's names, price, territories, review note and `store/app-store/iap-review.png`.
 - `shots`: `store/app-store/<lang>/{iphone,ipad}/*.png`, made by
   `tools/store/screenshots.py --app-store` from the real game (docstring there).
-- `build N`: attach build N (once Apple says VALID) to version 1.0; `submit`: version 1.0 with the
-  purchase to App Review.
+- `build N`: attach build N (once Apple says VALID) to the version; `submit`: the version (with the purchase
+  while it is not approved yet) to App Review, refused while another submission is with Apple. The version is
+  `package.json`'s: an update (1.1.0, 30 Dec 2026) gets a new version from `texts` once every earlier one is live,
+  with What's New from store/app-store.md's "<locale> what's new, <version>" sections.
 
 The first Non-Consumable cannot go to App Review through the API: Apple answers
 `FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION`. So for version 1.0 `submit` is not used: on 22 Dec 2026
