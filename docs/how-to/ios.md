@@ -230,6 +230,12 @@ Purchases and Subscriptions** clicks **Select In-App Purchases or Subscriptions*
 **Done**, **Save**, then **Add for Review** and **Submit to App Review**. From the second purchase or version
 on, `submit` works.
 
+**Version 1.1.0** (30 Dec 2026, Mark's "Ja live" on "Nines 1.1 ja"): `texts` made the version and set What's New and the
+review notes with the code paragraph; build 1.1.0 (3.1), from main 298a3a3 (ios run 52666761182), attached with
+`build 3.1`. `submit` stopped at the purchase: `supporter_unlock` is still Ready to Submit (it did not go in with 1.0),
+and Apple's API answers `FIRST_NON_CONSUMABLE_MUST_BE_SUBMITTED_ON_VERSION` again. So Mark attaches it on the 1.1.0
+version page and submits there (#196). `~/.local/bin/nines-asc-watch` (read-only) prints the versions and submissions.
+
 App Privacy has no API: Mark answers it once in App Store Connect › App Privacy: **"No, we do not collect
 data from this app"** (store/app-store.md says why that is true).
 
