@@ -139,7 +139,12 @@ def main() -> None:
                 text = page.locator(".pg-root").inner_text()
                 check("checks the code once with our server" in text and "No account, no IP address kept" in text, "the notice says what is sent, before Unlock")
                 check("Have the Android app? There you buy through Google Play" in text, "the Android app's own way to buy")
-                check("does not sell the unlock" not in text and "sent nowhere" not in text, "no text that says the website sells nothing or sends nothing")
+                # the Bazibo line (release flag baziboCode) rightly says a BZB1 code is sent nowhere: it is never counted
+                bazibo = page.locator(".pg-bazibo")
+                if pg.PROD_BAZIBO:
+                    check(bazibo.count() == 1 and "sent nowhere" in bazibo.inner_text(), "the Bazibo line says a Bazibo code is sent nowhere")
+                rest = text.replace(bazibo.inner_text(), "") if bazibo.count() else text
+                check("does not sell the unlock" not in rest and "sent nowhere" not in rest, "no other text that says the website sells nothing or sends nothing")
                 check(storage(page, "nines.device") is None, "no device number before a code is entered")
                 shots.append(pg.shot(page, "webshop-gate.png"))
 
