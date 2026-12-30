@@ -59,7 +59,7 @@ safety, not in the pitch (Mark, 28 Nov 2026).
 
 **Short description** (78 of 80): A pixel RPG for people who like terminals and want to keep their skills sharp.
 
-**Full description** (2540 of 4000):
+**Full description** (2598 of 4000):
 
 ```text
 For people who like terminals, and want (or need) to keep their skills sharp.
@@ -84,6 +84,7 @@ Between incidents come the conversations: a system-design interview at the white
 • Karma: a fixer behind the office pays well for shady jobs. The consequences are yours
 • Or go independent: skip the procedures, get paid more, get billed for the damage
 • Play in English or Dutch
+• Three saved games, each with its own name, side by side
 • Made for your phone too: turn it sideways and the terminal fills the screen, about 80 columns wide. Scroll with a finger, pinch to resize the text, double-tap a suggested command to run it
 • Touch controls for the map, portrait and landscape, and full keyboard support
 
@@ -96,7 +97,7 @@ Free to download. Junior Village is free; the rest of the world opens with a one
 
 **Korte beschrijving** (76 van 80): Pixel-RPG voor wie graag in de terminal zit en z'n skills scherp wil houden.
 
-**Volledige beschrijving** (2697 van 4000):
+**Volledige beschrijving** (2761 van 4000):
 
 ```text
 Voor wie graag in de terminal zit en z'n skills scherp wil (of moet) houden.
@@ -121,6 +122,7 @@ Tussen de storingen door komen de gesprekken: een system-design-interview aan he
 • Karma: een fixer achter het kantoor betaalt goed voor schimmige klusjes. De gevolgen zijn voor jou
 • Of word zzp'er: sla de procedures over, verdien meer, betaal zelf de schade
 • Speel in het Nederlands of het Engels
+• Drie opgeslagen spellen, elk met een eigen naam, naast elkaar
 • Ook gemaakt voor je telefoon: houd hem dwars en de terminal vult het scherm, zo'n 80 kolommen breed. Scroll met je vinger, knijp om de letters groter of kleiner te maken, tik twee keer op een voorgestelde opdracht om hem uit te voeren
 • Aanraakbediening voor de kaart, staand en liggend, en volledige toetsenbordbediening
 
@@ -170,6 +172,21 @@ A new start: Tilde, a retired sysop on her old bulletin board, explains the inte
 </en-US>
 <nl-NL>
 Een nieuw begin: Tilde, een gepensioneerde sysop op haar oude BBS, legt het internet uit en vraagt je naam, uiterlijk en leeftijd. Je wordt wakker in je eigen huis aan de Loopbacklaan, in een slaapkamer vol consoles en pc's, ontmoet de buren en loopt Junior Village in voor je eerste klus. Opgeslagen spellen gaan gewoon verder; Intro opnieuw spelen staat in het menu.
+</nl-NL>
+```
+
+### Release notes, 1.1.0 (13)
+
+Store version 1.1.0 (Mark's mail of 29 Dec 2026, 23:56: "Ja live", on "Nines 1.1 ja"), on Google Play and the App Store
+together, built from main with the release flags saveSlots, menuGroups and baziboCode on; sent by
+`tools/store/play_production.py --with-texts --commit` (Play allows 500 characters per language).
+
+```text
+<en-US>
+Three saved games: start a new game next to the one you play, give each its own name, and carry one to another device with Transfer progress (menu > Saved games). A tidier menu: what you need while playing is on the first page, the rest under Settings and Help & info. Have a code for the supporter unlock? Menu > Settings > Have a code?
+</en-US>
+<nl-NL>
+Drie opgeslagen spellen: begin een nieuw spel naast het spel dat je speelt, geef elk een eigen naam en neem er een mee naar een ander apparaat met Voortgang overzetten (menu > Opgeslagen spellen). Een overzichtelijker menu: wat je tijdens het spelen nodig hebt op de eerste pagina, de rest onder Instellingen en Help & info. Heb je een code voor de supporter-unlock? Menu > Instellingen > Heb je een code?
 </nl-NL>
 ```
 

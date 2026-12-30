@@ -6,13 +6,18 @@ Adapted from Cortibo's scripts/app-store.py (MWest2020/zirabo), the same API key
 Steps (each one can run again; it changes only what differs):
   check      the app record, the version, the in-app purchase and the builds, as they are now
   app        price (free), availability (every territory), category, content rights, age rating
-  texts      name, subtitle, privacy URL (app info); description, keywords, promotional text, URLs,
-             (version 1.0), en-US and nl-NL; the review contact and notes
+  texts      name, subtitle, privacy URL (app info); description, keywords, promotional text, URLs and,
+             for a version after the first, What's New (the version), en-US and nl-NL; the review contact and notes
   iap        the Non-Consumable supporter_unlock: names, € 0,99, every territory, review note and screenshot
   shots      the screenshots of store/app-store/<lang>/{iphone,ipad}/*.png (tools/store/screenshots.py --app-store)
-  build N    attach build N (once VALID) to version 1.0
-  submit     send version 1.0 with the in-app purchase to App Review (Mark's go of 18 Dec 2026, #98); refuses
-             without an attached build
+  build N    attach build N (once VALID) to the version
+  submit     send the version to App Review (with the in-app purchase while that is not approved yet; Mark's
+             go of 18 Dec 2026, #98, and his "Nines 1.1 ja" of 29 Dec 2026); refuses without an attached build,
+             and while another version of the app is waiting for or in review (never replaces one in review)
+
+The version is package.json's "version" (1.1.0 since 30 Dec 2026; 1.0 was the first). When the app has no
+version of that name, the open one (PREPARE_FOR_SUBMISSION) is renamed to it, or, once every version is
+live or closed, a new one is made.
 
 The key: ~/.config/apple/asc.env (APPLE_KEY_ID, APPLE_ISSUER_ID, APPLE_KEY_FILE), as Bazibo's. Exit 3
 while App Store Connect has no app with the bundle ID (Mark creates it once, docs/how-to/ios.md).
@@ -31,7 +36,8 @@ import requests
 ROOT = Path(__file__).resolve().parents[2]
 STORE = ROOT / "store"
 BUNDLE = "work.westerweel.nines"
-VERSION = "1.0"
+VERSION = json.loads((ROOT / "package.json").read_text())["version"]
+FIRST = "1.0"  # the first version: no What's New
 PRODUCT = "supporter_unlock"
 SITE = "https://worldofnines.com"
 LOCALES = ["en-US", "nl-NL"]
@@ -103,6 +109,16 @@ def texts(locale):
     return {**f, "description": full}
 
 
+def whats_new(locale):
+    """The section `## <locale> what's new, <VERSION>` of store/app-store.md (Apple allows 4000 characters)."""
+    body = SEC.get(f"{locale} what's new, {VERSION}", "").strip()
+    if not body or len(body) > 4000:
+        sys.exit(f"store/app-store.md: no section '{locale} what's new, {VERSION}' (or over 4000 characters)")
+    if re.search(r"Google|Android|Play Store|€|\$|https?://", body):
+        sys.exit(f"store/app-store.md {locale}: What's New names another store, a price or a link (guidelines 2.3.10, 3.1.1)")
+    return body
+
+
 def review_notes():
     body = SEC["Review notes"]
     return "\n\n".join(" ".join(p.split("\n")) for p in body.split("\n\n"))
@@ -116,16 +132,30 @@ def the_app():
     return apps[0]
 
 
-def the_version(aid):
+def the_version(aid, create=True):
     vs = get(f"/v1/apps/{aid}/appStoreVersions", **{"filter[platform]": "IOS", "limit": 10})["data"]
     v = next((x for x in vs if x["attributes"]["versionString"] == VERSION), None)
     if not v:
         # a new app record comes with one version ("1.0" by default): use that one, named VERSION
         open_ = [x for x in vs if x["attributes"]["appStoreState"] == "PREPARE_FOR_SUBMISSION"]
-        if len(open_) != 1:
+        if len(open_) == 1:
+            v = patch(f"/v1/appStoreVersions/{open_[0]['id']}", {"data": {"type": "appStoreVersions", "id": open_[0]["id"], "attributes": {"versionString": VERSION}}})["data"]
+        elif not open_ and all(x["attributes"]["appStoreState"] in DONE_STATES for x in vs):
+            if not create:
+                sys.exit(f"no version {VERSION} yet (the step texts makes it): {[(x['attributes']['versionString'], x['attributes']['appStoreState']) for x in vs]}")
+            # an update: every version is live or closed, so App Store Connect takes a new one
+            v = post("/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": "AFTER_APPROVAL"},
+                                                       "relationships": {"app": rel("apps", aid)}}})["data"]
+            print("made version", VERSION)
+        else:
             sys.exit(f"no version {VERSION} and not exactly one open version: {[(x['attributes']['versionString'], x['attributes']['appStoreState']) for x in vs]}")
-        v = patch(f"/v1/appStoreVersions/{open_[0]['id']}", {"data": {"type": "appStoreVersions", "id": open_[0]["id"], "attributes": {"versionString": VERSION}}})["data"]
     return v
+
+
+# a version in one of these states is done with: live, taken off, rejected for good or replaced
+DONE_STATES = {"READY_FOR_SALE", "REMOVED_FROM_SALE", "DEVELOPER_REMOVED_FROM_SALE", "REPLACED_WITH_NEW_VERSION", "NOT_APPLICABLE"}
+# a review submission in one of these states is with Apple: never replace or add to it
+IN_REVIEW = {"WAITING_FOR_REVIEW", "IN_REVIEW", "UNRESOLVED_ISSUES"}
 
 
 def editable_info(aid):
@@ -223,6 +253,8 @@ def step_texts(aid, v):
         vhave = {L["attributes"]["locale"]: L for L in get(f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]}
         va = {"description": t["description"], "keywords": t["Keywords"], "promotionalText": t["Promotional text"],
               "marketingUrl": URLS[loc]["marketing"], "supportUrl": URLS[loc]["support"]}
+        if VERSION != FIRST:
+            va["whatsNew"] = whats_new(loc)
         if loc in vhave:
             patch(f"/v1/appStoreVersionLocalizations/{vhave[loc]['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": vhave[loc]["id"], "attributes": va}})
         else:
@@ -350,7 +382,11 @@ def step_build(aid, v, number):
 
 
 def step_submit(aid, v):
-    """Version 1.0 with the in-app purchase to App Review. A first in-app purchase goes in with the version."""
+    """The version to App Review; the in-app purchase with it while it is not approved (a first one goes in with a version)."""
+    busy = [(s["id"], s["attributes"]["state"]) for s in get("/v1/reviewSubmissions", **{"filter[app]": aid, "filter[platform]": "IOS"})["data"]
+            if s["attributes"]["state"] in IN_REVIEW]
+    if busy:
+        sys.exit(f"a submission is with Apple already {busy}: never replace one in review; submit again once it is done")
     b = get(f"/v1/appStoreVersions/{v['id']}/build").get("data")
     if not b:
         sys.exit("no build attached to the version: run the step build N first")
@@ -379,7 +415,7 @@ def main(argv):
         sys.exit(__doc__)
     app = the_app()
     aid = app["id"]
-    v = the_version(aid)
+    v = the_version(aid, create=any(s != "check" for s in argv))
     steps = {"check": step_check, "app": step_app, "texts": step_texts, "iap": step_iap, "shots": step_shots, "submit": step_submit}
     i = 0
     while i < len(argv):

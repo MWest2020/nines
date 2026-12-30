@@ -8,7 +8,8 @@ Limits: name and subtitle 30, keywords 100 (comma-separated), promotional text 1
 purchase description 45, description 4000. `tests/ios.test.ts` checks them.
 
 App Store Connect app `6847529410`, bundle ID `work.westerweel.nines`, SKU `nines-ios`, primary language
-English (U.S.), Dutch as the second language. Version 1.0.
+English (U.S.), Dutch as the second language. Version 1.0 (live since 23 Dec 2026), then 1.1.0 (30 Dec 2026): the
+version is `package.json`'s, its What's New the sections below.
 
 ## en-US
 
@@ -52,6 +53,7 @@ Between incidents come the conversations: a system-design interview at the white
 • Karma: a fixer behind the office pays well for shady jobs. The consequences are yours
 • Or go independent: skip the procedures, get paid more, get billed for the damage
 • Play in English or Dutch
+• Three saved games, each with its own name, side by side
 • Made for the iPhone: turn it sideways and the terminal fills the screen, about 80 columns wide. Scroll with a finger, pinch to resize the text, double-tap a suggested command to run it
 • Touch controls for the map, portrait and landscape, and full keyboard support on an iPad with a keyboard
 
@@ -81,10 +83,27 @@ Tussen de storingen door komen de gesprekken: een system-design-interview aan he
 • Karma: een fixer achter het kantoor betaalt goed voor schimmige klusjes. De gevolgen zijn voor jou
 • Of word zzp'er: sla de procedures over, verdien meer, betaal zelf de schade
 • Speel in het Nederlands of het Engels
+• Drie opgeslagen spellen, elk met een eigen naam, naast elkaar
 • Gemaakt voor de iPhone: houd hem dwars en de terminal vult het scherm, zo'n 80 kolommen breed. Scroll met je vinger, knijp om de letters groter of kleiner te maken, tik twee keer op een voorgestelde opdracht om hem uit te voeren
 • Aanraakbediening voor de kaart, staand en liggend, en volledige toetsenbordbediening op een iPad met toetsenbord
 
 Gratis te downloaden. Juniordorp is gratis; de rest van de wereld gaat open met een eenmalige supporter-unlock, een in-app-aankoop. Geen abonnement, geen advertenties, geen account.
+
+## en-US what's new, 1.1.0
+
+Three saved games: start a new game next to the one you play, give each its own name, and carry one to another device with Transfer progress (menu > Saved games).
+
+A tidier menu: what you need while playing is on the first page; the rest is under Settings and Help & info.
+
+Have a code for the supporter unlock? Menu > Settings > Have a code?
+
+## nl-NL what's new, 1.1.0
+
+Drie opgeslagen spellen: begin een nieuw spel naast het spel dat je speelt, geef elk een eigen naam en neem er een mee naar een ander apparaat met Voortgang overzetten (menu > Opgeslagen spellen).
+
+Een overzichtelijker menu: wat je tijdens het spelen nodig hebt staat op de eerste pagina, de rest onder Instellingen en Help & info.
+
+Heb je een code voor de supporter-unlock? Menu > Instellingen > Heb je een code?
 
 ## Everything else
 
